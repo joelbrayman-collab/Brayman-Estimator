@@ -14693,3 +14693,8 @@ Memorializes important ChatGPT / Cursor work. This is **not** a verbatim transcr
 - Finder-style columns on the project documents page and the company library (`finder.py`, `finder.html`, `finder.js`); "List & search" keeps the existing list. Project "Download folder (zip)" in the same structure.
 - Not built: the Mac sync helper (token-authenticated export/upload; no migration planned: a single secret in the environment). Sync.com has no cloud upload interface; its WebDAV server runs on the Mac.
 - Tests: `tests/test_documents_filing_20261209.py` plus the documents suites.
+
+## 9 Dec 2026 - Update Estimate with Spreadsheet (Joel)
+- New button "Update Estimate with Spreadsheet" on project home; spreadsheets (.xlsx/.xlsm) in a project are ignored until Joel clicks it and selects a document. Reads the "House TES" sheet only (the other copy is ignored).
+- A locked estimate is never edited: warning "You are entering changes to a Locked Project Estimate" with Yes (new estimate version, sheet added as its own section), No (nothing changes) or Generate Change Order (Draft, not sent to anyone). Unlocked estimates ask "Upload Spreadsheet numbers into the Project Estimate?".
+- Adds openpyxl==3.1.5 (and et_xmlfile) to requirements. No migration. Tests: tests/test_spreadsheet_import_20261209.py.

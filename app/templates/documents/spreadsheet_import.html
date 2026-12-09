@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Update Estimate with Spreadsheet | Brayman Construction Platform{% endblock %}
+{% block page_title %}Update Estimate with Spreadsheet{% endblock %}
+{% block content %}
+<section class="page-header" data-spreadsheet-import>
+  <div>
+    <p class="eyebrow">{{ project.project_number }} · {{ project.name }}</p>
+    <h2>Update Estimate with Spreadsheet</h2>
+    <p class="page-purpose">Spreadsheets in this project are left alone. Nothing is read until you choose one here.</p>
+  </div>
+  <div class="page-actions"><a class="button-secondary" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a></div>
+</section>
+
+{% if error %}
+<section class="card"><p class="flash-error">{{ error }}</p><p><a href="{{ url_for('documents.spreadsheet_pick', project_id=project.id) }}">Choose another spreadsheet</a></p></section>
+{% elif parsed is none %}
+<section class="card" data-spreadsheet-picker>
+  <h3>Select a document</h3>
+  {% if sheets %}
+  <ul class="plain-list">
+    {% for s in sheets %}
+    <li><a href="{{ url_for('documents.spreadsheet_import', project_id=project.id, public_id=s.document.public_id) }}">{{ s.document.title }}</a> <span class="muted">{{ s.filename }}</span></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>No spreadsheets (.xlsx or .xlsm) are filed in this project yet. Upload one in <a href="{{ url_for('documents.project_documents', project_id=project.id) }}">Project documents</a> and come back.</p>
+  {% endif %}
+</section>
+{% else %}
+<section class="card" data-spreadsheet-preview>
+  <h3>{{ parsed.title }} <span class="muted">from {{ filename }}</span></h3>
+  <table class="data-table">
+    <thead><tr><th>Line</th><th>Qty</th><th>Unit</th><th>Cost each</th><th>Amount</th></tr></thead>
+    <tbody>
+    {% for l in parsed.lines %}
+    <tr><td>{{ l.description }}{% if l.kind == 'labour' %} <span class="muted">(labour)</span>{% endif %}</td><td>{{ l.quantity|round(2) }}</td><td>{{ l.unit }}</td><td>{{ '%.2f'|format(l.unit_cost) }}</td><td>{{ '%.2f'|format(l.amount) }}</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr><td colspan="4">Subtotal</td><td>{{ '%.2f'|format(parsed.subtotal) }}</td></tr>
+      <tr><td colspan="4">Margin ({{ parsed.margin_percent }}%)</td><td>{{ '%.2f'|format(parsed.margin) }}</td></tr>
+      <tr><td colspan="4"><strong>Total before HST</strong></td><td><strong>{{ '%.2f'|format(parsed.total) }}</strong></td></tr>
+    </tfoot>
+  </table>
+  {% for w in parsed.warnings %}<p class="muted">{{ w }}</p>{% endfor %}
+</section>
+
+<section class="card" data-spreadsheet-choice>
+  {% if not has_estimate %}
+  <p>This project has no estimate to add these numbers to. You can still generate a Draft Change Order from them.</p>
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="button-primary" name="choice" value="change_order">Generate Change Order</button>
+    <button class="button-secondary" name="choice" value="no">No</button></form>
+  {% elif locked %}
+  <h3 class="flash-error" data-locked-warning>{{ locked_warning }}</h3>
+  <p>{{ version_label }} is locked and will not be changed. <strong>Yes</strong> adds these numbers to a new version of the estimate. <strong>Generate Change Order</strong> makes a Draft Change Order (held for review, not sent to anyone). <strong>No</strong> changes nothing.</p>
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="button-primary" name="choice" value="new_version">Yes</button>
+    <button class="button-secondary" name="choice" value="no">No</button>
+    <button class="button-secondary" name="choice" value="change_order">Generate Change Order</button></form>
+  {% else %}
+  <h3>Upload Spreadsheet numbers into the Project Estimate?</h3>
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="button-primary" name="choice" value="new_version">Yes</button>
+    <button class="button-secondary" name="choice" value="no">No</button>
+    <button class="button-secondary" name="choice" value="change_order">Generate Change Order</button></form>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

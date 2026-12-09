@@ -129,6 +129,13 @@ def _render_context(context, scope, *, template="documents/context.html", **extr
 def library():
     scope = _scope()
     filters = Filters.from_args(request.args)
+    if not request.args and may_see_context_kind(scope, CONTEXT_PROJECT):
+        from app.models import Project
+        from app.services.documents import finder
+        projects = Project.query.filter_by(organization_id=_org()).order_by(Project.project_number).all()
+        return render_template("documents/finder.html", context=resolve_context(_org(), CONTEXT_COMPANY),
+                               project=None, connected=None, tree=finder.company_tree(scope, projects),
+                               upload_url=_upload_url(resolve_context(_org(), CONTEXT_COMPANY)), company_url=None)
     results = search(scope, filters, page=_page())
     company = resolve_context(_org(), CONTEXT_COMPANY)
     return render_template("documents/library.html", results=results, filters=filters, context=company,
@@ -208,7 +215,26 @@ def project_documents(project_id):
     scope = _scope()
     context = _context_or_404(CONTEXT_PROJECT, project_id, scope)
     report = connect_project_lazily(_org(), project_id)  # existing plans, contracts and signed PDFs appear here
+    if request.args.get("view") != "list":
+        from app.models import Project
+        from app.services.documents import finder
+        project = Project.query.filter_by(id=project_id, organization_id=_org()).first_or_404()
+        return render_template("documents/finder.html", context=context, project=project, connected=report,
+                               tree=finder.project_tree(scope, project), upload_url=_upload_url(context),
+                               company_url=url_for("documents.library"))
     return _render_context(context, scope, connected=report, project_id=project_id)
+
+
+@documents_bp.route("/projects/<int:project_id>/documents/tree.json")
+def project_tree_json(project_id):
+    from flask import jsonify
+
+    from app.models import Project
+    from app.services.documents import finder
+    scope = _scope()
+    _context_or_404(CONTEXT_PROJECT, project_id, scope)
+    project = Project.query.filter_by(id=project_id, organization_id=_org()).first_or_404()
+    return jsonify(finder.project_subfolders(scope, project))
 
 
 @documents_bp.route("/customers/<int:client_id>/documents")

@@ -37,7 +37,7 @@
    attention items plus the facts already computed below (customer information, spending over budget). #}
 {% set _na = [] %}
 {% if _missing %}{% set _ = _na.append({"what": "Customer information incomplete — missing " ~ (_missing|join(", ")|lower), "status": "", "action": "Complete information", "href": url_for('clients.edit_client', client_id=project.client.id, return_to='/projects/' ~ project.id), "attr": "data-customer-incomplete"}) %}{% endif %}
-{% if project_overview and project_overview.uncovered is not none and project_overview.uncovered > 0 %}{% set _ = _na.append({"what": "Spending is over the budget with no approved change order covering it", "status": "$" ~ "{:,.2f}".format(project_overview.uncovered) ~ " uncovered", "action": "Open change orders", "href": "/project-controls/change-orders", "attr": "data-glance-uncovered"}) %}{% endif %}
+{% if project_economics_visible() and project_overview and project_overview.uncovered is not none and project_overview.uncovered > 0 %}{% set _ = _na.append({"what": "Spending is over the budget with no approved change order covering it", "status": "$" ~ "{:,.2f}".format(project_overview.uncovered) ~ " uncovered", "action": "Open change orders", "href": "/project-controls/change-orders", "attr": "data-glance-uncovered"}) %}{% endif %}
 {% for i in (project_attention or []) if not (_missing and "Customer information incomplete" in (i.what or "")) %}{% set _ = _na.append({"what": i.what, "status": ((i.who ~ " · ") if i.who else "") ~ (i.status or "") ~ ((" · " ~ i.when) if i.when else ""), "action": i.action, "href": i.href, "attr": "data-attention-action"}) %}{% endfor %}
 <section class="ts-attention project-needs" data-ts-attention data-needs-attention aria-label="Needs attention">
     <h2>Needs attention <span class="na-count">{{ _na|length }}</span></h2>
@@ -50,17 +50,17 @@
     {% endif %}
 </section>
 {% if project_progress %}
-<section class="project-health project-progress" data-project-health data-project-progress aria-label="Project performance"{% if project_health %} data-health-status="{{ project_health.status }}"{% endif %}>
+<section class="project-health project-progress" data-project-health data-project-progress aria-label="Project performance"{% if project_health and project_economics_visible() %} data-health-status="{{ project_health.status }}"{% endif %}>
     {% for b in project_progress %}
     <div class="health-bar-block" data-progress="{{ b.key }}" data-progress-state="{{ b.state }}">
         <p class="health-label">{{ b.label }}
-            <strong{% if b.key == 'budget' %} data-health-used{% endif %}>{% if b.state == 'measured' %}{{ b.pct }}%{% elif b.key == 'completion' %}Not yet recorded{% else %}Not available{% endif %}</strong></p>
+            <strong{% if b.key == 'budget' %} data-health-used{% endif %}>{% if b.state == 'measured' %}{{ b.pct }}%{% elif b.key == 'completion' %}Not yet recorded{% elif b.state == 'restricted' %}Restricted{% else %}Not available{% endif %}</strong></p>
         <div class="health-track{% if b.state != 'measured' %} is-unavailable{% endif %}" role="progressbar" aria-valuemin="0" aria-valuemax="100"{% if b.state == 'measured' %} aria-valuenow="{{ b.bar_pct }}"{% else %} aria-valuetext="Not available"{% endif %} aria-label="{{ b.label }}">
-            <div class="health-fill {% if b.key == 'budget' and project_health %}health-{{ project_health.status }}{% endif %}" style="width: {{ b.bar_pct }}%"></div></div>
+            <div class="health-fill {% if b.key == 'budget' and b.state == 'measured' and project_health %}health-{{ project_health.status }}{% endif %}" style="width: {{ b.bar_pct }}%"></div></div>
         <p class="health-note muted-copy">{{ b.detail }}</p>
     </div>
     {% endfor %}
-    {% if project_health %}<p class="health-note muted-copy health-status-line">Project status <strong class="health-text-{{ project_health.status }}" data-health-label>{{ project_health.status_label or "Not measured yet" }}</strong> &middot; {{ project_health.reason }}</p>{% endif %}
+    {% if project_health and project_economics_visible() %}<p class="health-note muted-copy health-status-line">Project status <strong class="health-text-{{ project_health.status }}" data-health-label>{{ project_health.status_label or "Not measured yet" }}</strong> &middot; {{ project_health.reason }}</p>{% endif %}
 </section>
 {% endif %}
 {% if project_overview %}
@@ -382,7 +382,7 @@
         <div class="panel-header">
             <h2>Purchasing</h2>
             <a href="{{ url_for('supplier_office.project_requests', project_id=project.id) }}">Supplier requests, concrete and orders</a>
-            <span data-governed-links> · <a href="{{ url_for('supplier_office.commitments', project_id=project.id) }}">Subcontracts &amp; early orders</a> · <a href="{{ url_for('schedule.planning', project_id=project.id) }}">Schedule planning</a> · <a href="{{ url_for('projects.package_controls', id=project.id) }}">Cost control</a></span>
+            <span data-governed-links> · <a href="{{ url_for('supplier_office.commitments', project_id=project.id) }}">Subcontracts &amp; early orders</a> · <a href="{{ url_for('schedule.planning', project_id=project.id) }}">Schedule planning</a>{% if project_economics_visible() %} · <a href="{{ url_for('projects.package_controls', id=project.id) }}">Cost control</a>{% endif %}</span>
         </div>
         {% if purchase_orders %}
         <table class="data-table">

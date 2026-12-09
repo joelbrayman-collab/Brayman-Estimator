@@ -86,3 +86,43 @@ def test_completion_is_not_yet_recorded_and_never_inferred(app):
     block = block[:block.index("</div>\n    </div>")]
     assert 'data-progress-state="unavailable"' in page and "Not yet recorded" in block
     assert pp.completion_bar(None, "org")["pct"] is None
+
+
+def test_budget_and_cost_are_restricted_without_project_economics_access(app):
+    from app import db
+    from app.services.access_domains import ACCESS_DOMAIN_PROJECT_PERFORMANCE, grant_access_domain
+    from app.services.organizations import DEFAULT_ORGANIZATION_ID
+    from tests.documents_support import OWNER, _membership
+    from app.models.user import User
+
+    world = make_world()
+    pid = world["project"].id
+    staff_page = signed_in(app, STAFF).get(f"/projects/{pid}").get_data(as_text=True)
+    assert 'data-progress-state="restricted"' in staff_page and "Restricted" in staff_page
+    assert "data-health-status" not in staff_page and "data-glance-uncovered" not in staff_page
+    assert "Project status" not in staff_page
+    owner_page = signed_in(app, OWNER).get(f"/projects/{pid}").get_data(as_text=True)
+    assert 'data-progress="budget"' in owner_page and 'data-progress-state="restricted"' not in owner_page
+    staff = User.query.filter_by(email=STAFF[0]).one()
+    grant_access_domain(membership_id=_membership(staff).id, domain_key=ACCESS_DOMAIN_PROJECT_PERFORMANCE)
+    db.session.commit()
+    granted = signed_in(app, STAFF).get(f"/projects/{pid}").get_data(as_text=True)
+    assert 'data-progress-state="restricted"' not in granted
+
+
+def test_every_link_on_the_home_page_opens(app):
+    world = make_world()
+    pid = world["project"].id
+    staff = signed_in(app, STAFF)
+    page = staff.get(f"/projects/{pid}").get_data(as_text=True)
+    main = page[page.index("<main"):]
+    hrefs = set(re.findall(r'href="(/[^"#]*)"', page[page.index("data-step-bar"):]))
+    assert f"/schedule?project_id={pid}" in hrefs
+    bad = []
+    for h in sorted(hrefs):
+        if h.startswith("/static") or h.startswith("/logout"):
+            continue
+        r = staff.get(h)
+        if r.status_code >= 400:
+            bad.append((h, r.status_code))
+    assert not bad, bad

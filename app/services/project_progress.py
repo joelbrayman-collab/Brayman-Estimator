@@ -17,6 +17,7 @@ from decimal import Decimal
 
 MEASURED = "measured"
 UNAVAILABLE = "unavailable"
+RESTRICTED = "restricted"
 
 
 def _bar(key, label, pct, detail, reason=""):
@@ -67,6 +68,12 @@ def billing_bar(overview):
                 f"${billed:,.2f} of ${Decimal(contract):,.2f} before HST billed")
 
 
-def assemble_progress(project, organization_id, health, overview, today=None):
-    return [budget_bar(health), completion_bar(project, organization_id), labour_bar(project, organization_id),
+def restricted_budget_bar():
+    """Budget and direct cost are project economics: people without that access see that it exists, not the figures."""
+    return {"key": "budget", "label": "Budget used", "state": RESTRICTED, "pct": None, "bar_pct": 0,
+            "detail": "Shown to people with project financial access."}
+
+
+def assemble_progress(project, organization_id, health, overview, today=None, economics_visible=True):
+    return [budget_bar(health) if economics_visible else restricted_budget_bar(), completion_bar(project, organization_id), labour_bar(project, organization_id),
             billing_bar(overview)]

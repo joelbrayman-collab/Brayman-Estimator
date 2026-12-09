@@ -233,7 +233,10 @@ def project_task_screen_vars(project, organization_id, *, hub, records, operatin
     try:
         from app.services.project_progress import assemble_progress
 
-        progress = assemble_progress(project, organization_id, health, overview)
+        from app.services.financial_access import can_view_project_economics
+
+        progress = assemble_progress(project, organization_id, health, overview,
+                                     economics_visible=can_view_project_economics(current_user, organization_id))
     except Exception:  # the progress bars never stop the project home from opening
         progress = None
     documents_url = (url_for(documents_endpoint, project_id=project.id)

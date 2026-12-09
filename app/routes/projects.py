@@ -225,7 +225,16 @@ def project_task_screen_vars(project, organization_id, *, hub, records, operatin
         health = assemble_project_health(project, organization_id)
     except Exception:  # the health bars never stop the project home from opening
         health = None
+    overview = None
+    if health is not None:
+        try:
+            from app.services.project_overview import assemble_project_overview
+
+            overview = assemble_project_overview(project, organization_id, health, health.get("revenue"))
+        except Exception:  # the at-a-glance facts never stop the project home from opening
+            overview = None
     return {
+        "project_overview": overview,
         "project_health": health,
         "next_step": step,
         "project_facts": facts,

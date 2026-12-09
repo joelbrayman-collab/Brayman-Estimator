@@ -50,3 +50,19 @@ def test_health_status_bands(monkeypatch):
 def test_sidebar_has_no_forced_collapse():
     js = (Path(__file__).resolve().parents[1] / "app/static/js/shell.js").read_text()
     assert "min-width: 901px" not in js
+
+
+def test_home_shows_glance_and_never_fails(app):
+    world = make_world()
+    staff = signed_in(app, STAFF)
+    page = staff.get(f"/projects/{world['project'].id}")
+    assert page.status_code == 200
+    text = page.get_data(as_text=True)
+    assert "data-glance-money" in text and "data-glance-changes" in text and "data-glance-week" in text
+
+
+def test_uncovered_spend():
+    from app.services.project_overview import uncovered_spend
+    assert uncovered_spend({"budget": Decimal("100"), "actual": Decimal("130")}) == Decimal("30")
+    assert uncovered_spend({"budget": Decimal("100"), "actual": Decimal("90")}) == Decimal("0")
+    assert uncovered_spend({"budget": None, "actual": None}) is None

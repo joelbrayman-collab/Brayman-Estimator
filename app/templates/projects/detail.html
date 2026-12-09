@@ -69,6 +69,40 @@
 .health-note{margin:4px 0 0;font-size:.85rem}
 </style>
 {% endif %}
+{% if project_overview %}
+{% set _o = project_overview %}
+<section class="project-glance" data-project-glance aria-label="This job at a glance">
+    <p class="glance-line" data-glance-money>
+        <strong>Billed</strong> ${{ "{:,.2f}".format(_o.money.billed) }}
+        <span class="glance-dot">&middot;</span> <strong>Paid</strong> ${{ "{:,.2f}".format(_o.money.paid) }}
+        <span class="glance-dot">&middot;</span> <strong>Owing</strong> ${{ "{:,.2f}".format(_o.money.outstanding) }}
+        {% if _o.money.left_to_bill is not none %}<span class="glance-dot">&middot;</span> <strong>Left to bill</strong> ${{ "{:,.2f}".format(_o.money.left_to_bill) }} before HST{% endif %}
+    </p>
+    {% if _o.uncovered is not none and _o.uncovered > 0 %}
+    <p class="glance-line glance-warn" data-glance-uncovered>Spending is ${{ "{:,.2f}".format(_o.uncovered) }} over the budget with no approved change order covering it.
+        <a href="/project-controls/change-orders">Open change orders</a></p>
+    {% endif %}
+    <p class="glance-line" data-glance-changes>
+        <strong>Change orders</strong>
+        {% if _o.changes.open_count or _o.changes.approved_count %}{{ _o.changes.open_count }} open (${{ "{:,.2f}".format(_o.changes.open_total) }}) <span class="glance-dot">&middot;</span> {{ _o.changes.approved_count }} approved (${{ "{:,.2f}".format(_o.changes.approved_total) }}){% else %}none yet{% endif %}
+    </p>
+    <div class="glance-line" data-glance-week><strong>Next 7 days</strong>
+        {% if _o.week %}<ul class="glance-week">{% for e in _o.week %}<li>{{ e.date.strftime('%a %b %d') }} &middot; {{ e.kind }} &middot; {{ e.label }}</li>{% endfor %}</ul>{% else %}nothing scheduled or arriving{% endif %}
+    </div>
+    {% if _o["items"] %}
+    <details class="glance-items" data-glance-items><summary>Work items ({{ _o["items"]|length }})</summary>
+        <p class="glance-chips">{% for i in _o["items"] %}<span class="glance-chip">{{ i.name }}{% if i.hours %} &middot; {{ "%.0f"|format(i.hours) }} h{% endif %}</span>{% endfor %}</p>
+    </details>
+    {% endif %}
+</section>
+<style>
+.project-glance{margin:0 0 18px;padding:2px 0;border-top:1px solid #e5e7eb}
+.glance-line{margin:8px 0}.glance-dot{color:#9ca3af;margin:0 4px}
+.glance-warn{color:#8a2b2b}
+.glance-week{margin:4px 0 0 18px;padding:0}
+.glance-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.glance-chip{background:#eef2f7;border-radius:12px;padding:2px 10px;font-size:.85rem}
+</style>
+{% endif %}
 
 {{ ts.next_step(next_step, eyebrow=next_step.eyebrow) }}
 

@@ -30,19 +30,23 @@ def _locked_estimate_cost(project):
                 .filter(Estimate.project_id == project.id).order_by(EstimateVersion.id.desc()).all())
     for version in versions:
         if _version_is_locked(version):
-            return as_money(version_direct_cost(version)), version.display_label
-    return None, None
+            snapshot = getattr(version, "pricing_snapshot", None)
+            selling = as_money(snapshot.pre_tax_selling_price) if snapshot is not None else None
+            return as_money(version_direct_cost(version)), version.display_label, selling
+    return None, None, None
 
 
 def assemble_project_health(project, organization_id: str) -> dict:
     monitor = assemble_monitor_v1(project, organization_id)
     budget = monitor.get("current_authorized_estimated_cost")
     source = "customer commitment and approved change orders"
+    revenue = monitor.get("current_authorized_pre_tax_revenue")
     if budget is None:
-        budget, label = _locked_estimate_cost(project)
+        budget, label, selling = _locked_estimate_cost(project)
         source = f"approved estimate ({label})" if label else None
+        revenue = revenue if revenue is not None else selling
     actual = monitor.get("actual_direct_cost_to_date")
-    result = {"budget": budget, "actual": actual, "source": source, "used_pct": None, "bar_pct": 0,
+    result = {"revenue": revenue, "budget": budget, "actual": actual, "source": source, "used_pct": None, "bar_pct": 0,
               "status": NONE, "status_label": "", "reason": "", "margin_gap": None}
     if budget is None or Decimal(budget) <= 0:
         result["reason"] = "No approved estimate yet, so there is no budget to measure against."

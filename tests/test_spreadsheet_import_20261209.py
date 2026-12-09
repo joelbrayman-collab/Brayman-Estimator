@@ -114,3 +114,21 @@ def test_labour_repriced_at_company_rate():
     assert fixed["subtotal"] == Decimal("14264") - Decimal("7300") + Decimal("10200")
     assert fixed["margin"] == (fixed["subtotal"] * Decimal("0.15")).quantize(Decimal("0.01"))
     assert si.with_labour_rate(parsed, None) is parsed
+
+
+@pytest.mark.no_office_auth
+def test_upload_from_computer_files_then_previews(app):
+    world = make_world()
+    staff = signed_in(app, STAFF)
+    pid = world["project"].id
+    page = staff.get(f"/projects/{pid}/estimate/spreadsheet").get_data(as_text=True)
+    assert "data-spreadsheet-upload" in page and 'type="file"' in page
+    url = f"/projects/{pid}/estimate/spreadsheet/upload"
+    bad = staff.post(url, data={"file": (io.BytesIO(b"x"), "notes.txt")}, content_type="multipart/form-data")
+    assert bad.status_code == 302 and ChangeOrder.query.count() == 0
+    ok = staff.post(url, data={"file": (io.BytesIO(tes_bytes()), "My TES.xlsx")}, content_type="multipart/form-data")
+    assert ok.status_code == 302 and "/estimate/spreadsheet/" in ok.headers["Location"]
+    assert "data-spreadsheet-preview" in staff.get(ok.headers["Location"]).get_data(as_text=True)
+    again = staff.post(url, data={"file": (io.BytesIO(tes_bytes()), "My TES.xlsx")}, content_type="multipart/form-data")
+    assert again.headers["Location"] == ok.headers["Location"]  # same file: no second copy
+    assert ChangeOrder.query.count() == 0  # uploading never changes the estimate

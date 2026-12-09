@@ -14,8 +14,26 @@
 {% if error %}
 <section class="card"><p class="flash-error">{{ error }}</p><p><a href="{{ url_for('documents.spreadsheet_pick', project_id=project.id) }}">Choose another spreadsheet</a></p></section>
 {% elif parsed is none %}
+<section class="card" data-spreadsheet-upload>
+  <h3>Select a file from your computer</h3>
+  <form method="post" action="{{ url_for('documents.spreadsheet_upload', project_id=project.id) }}" enctype="multipart/form-data" id="sheet-upload-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label id="sheet-drop" style="display:block;border:2px dashed #b9b4a8;border-radius:12px;padding:28px;text-align:center;cursor:pointer">
+      <strong>Drag a spreadsheet here</strong> or <span style="text-decoration:underline">Select file</span> (.xlsx or .xlsm)
+      <input type="file" name="file" accept=".xlsx,.xlsm" style="display:none" id="sheet-file">
+    </label>
+    <p class="muted">The file is saved in this project's documents. Nothing is added to the estimate until you say so on the next page.</p>
+  </form>
+</section>
+<script>
+(function(){var f=document.getElementById('sheet-file'),d=document.getElementById('sheet-drop'),form=document.getElementById('sheet-upload-form');
+if(!f||!d)return;f.addEventListener('change',function(){if(f.files.length)form.submit();});
+['dragover','dragenter'].forEach(function(e){d.addEventListener(e,function(ev){ev.preventDefault();d.style.background='#efece4';});});
+['dragleave','drop'].forEach(function(e){d.addEventListener(e,function(ev){ev.preventDefault();d.style.background='';});});
+d.addEventListener('drop',function(ev){if(ev.dataTransfer.files.length){f.files=ev.dataTransfer.files;form.submit();}});})();
+</script>
 <section class="card" data-spreadsheet-picker>
-  <h3>Select a document</h3>
+  <h3>Or select a spreadsheet already in this project</h3>
   {% if sheets %}
   <ul class="plain-list">
     {% for s in sheets %}
@@ -23,7 +41,7 @@
     {% endfor %}
   </ul>
   {% else %}
-  <p>No spreadsheets (.xlsx or .xlsm) are filed in this project yet. Upload one in <a href="{{ url_for('documents.project_documents', project_id=project.id) }}">Project documents</a> and come back.</p>
+  <p>No spreadsheets (.xlsx or .xlsm) are filed in this project yet.</p>
   {% endif %}
 </section>
 {% else %}

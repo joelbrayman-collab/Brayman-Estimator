@@ -14707,3 +14707,20 @@ Memorializes important ChatGPT / Cursor work. This is **not** a verbatim transcr
 ## 9 Dec 2026 — Practice (HostPapa Training Centre) update: Gate 1 + project home
 - The Training Centre database is at FG-042 M2 (`d3b6c9e2f5a7`), which exists only on `gate1/financial-foundation`, not `main`; the installer could not upgrade it to `main` (it stopped before any change; service restored on `ed60592`).
 - Branch `practice/gate1-plus-project-home` = `gate1/financial-foundation` (`c186476`) + the project-home changes of 9 Dec (sidebar, Project documents/Back, health bars, at-a-glance). No migration added. Tests: 174 passed (home, documents, monitor, home-planning, FG-042).
+## 9 Dec 2026 — Project home: sidebar stays open, Project documents button, health bars (Joel, direct instruction)
+- `shell.js`: removed the forced collapse at 901–1200 px; the saved choice (localStorage) always wins and the sidebar is open by default.
+- Project home: "Project documents" button top right (existing `documents.project_documents` page); documents page gets "Back to project".
+- Project home: two bars from `app/services/project_health.py` (read-only): Budget used % (actual direct cost / budget; budget = MONITOR current authorized cost, else the locked estimate version's direct cost) and Project status (green under 85% and margin on plan, yellow at 85% or margin >5 points under plan, red over 100%).
+- No migration, no model change. Tests: `tests/test_project_home_health_20261209.py` (4) plus documents, monitor, selected-work, home-planning and attention suites (124 passed). Mac release gate NOT run from the cloud workspace; required before any Production deploy.
+- Same day, addition (Joel: "add the items and deploy them all"): `app/services/project_overview.py` and a compact "at a glance" block on project home: billed/paid/owing/left to bill, spending over budget not covered by an approved change order, change-order counts and totals, next 7 days (scheduled work and supplier deliveries), work items with estimated hours. Spend is not tagged by work item in the database, so per-item spent colouring needs a model/migration change (not done; needs approval). Tests: `tests/test_project_home_health_20261209.py` (6).
+
+## 9 Dec 2026 — Documents: Finder-style columns, one folder structure, folder zip (Joel: deploy approved)
+- `app/services/documents/filing.py`: A. PROJECTS / year / stage (1 - Estimates, 2 - Booked, 3 - Completed, 4 - Lost) / "BC number - project name" / subfolder (CUSTOMER-FACING, INTERNAL - DO NOT SHARE, Source Quotes & Purchases, Drawings & Specs, Permits & Compliance, Schedule, Photos, Closeout & Warranty, Other). Internal, economics or financial documents always file under INTERNAL - DO NOT SHARE.
+- Finder-style columns on the project documents page and the company library (`finder.py`, `finder.html`, `finder.js`); "List & search" keeps the existing list. Project "Download folder (zip)" in the same structure.
+- Not built: the Mac sync helper (token-authenticated export/upload; no migration planned: a single secret in the environment). Sync.com has no cloud upload interface; its WebDAV server runs on the Mac.
+- Tests: `tests/test_documents_filing_20261209.py` plus the documents suites.
+
+## 9 Dec 2026 - Update Estimate with Spreadsheet (Joel)
+- New button "Update Estimate with Spreadsheet" on project home; spreadsheets (.xlsx/.xlsm) in a project are ignored until Joel clicks it and selects a document. Reads the "House TES" sheet only (the other copy is ignored).
+- A locked estimate is never edited: warning "You are entering changes to a Locked Project Estimate" with Yes (new estimate version, sheet added as its own section), No (nothing changes) or Generate Change Order (Draft, not sent to anyone). Unlocked estimates ask "Upload Spreadsheet numbers into the Project Estimate?".
+- Adds openpyxl==3.1.5 (and et_xmlfile) to requirements. No migration. Tests: tests/test_spreadsheet_import_20261209.py.

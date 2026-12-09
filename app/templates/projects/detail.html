@@ -36,7 +36,7 @@
         {% endif %}
     </div>
     {% if project_documents_url %}
-    <div class="hub-heading-actions"><a class="button-secondary" href="{{ project_documents_url }}" data-project-documents-button>Project documents</a></div>
+    <div class="hub-heading-actions"><a class="button-secondary" href="{{ project_documents_url }}" data-project-documents-button>Project documents</a> <a class="button-secondary" href="{{ url_for('documents.spreadsheet_pick', project_id=project.id) }}" data-update-estimate-spreadsheet>Update Estimate with Spreadsheet</a></div>
     {% endif %}
 </div>
 {% if project_health %}

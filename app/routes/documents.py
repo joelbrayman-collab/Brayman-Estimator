@@ -12,7 +12,7 @@ from __future__ import annotations
 from datetime import date
 from io import BytesIO
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, send_file, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, send_file, url_for
 from flask_login import current_user
 
 from app import db
@@ -223,6 +223,81 @@ def project_documents(project_id):
                                tree=finder.project_tree(scope, project), upload_url=_upload_url(context),
                                company_url=url_for("documents.library"))
     return _render_context(context, scope, connected=report, project_id=project_id)
+
+
+@documents_bp.route("/projects/<int:project_id>/estimate/spreadsheet", methods=["GET"])
+def spreadsheet_pick(project_id):
+    """Update Estimate with Spreadsheet, step 1: pick which spreadsheet. Nothing is read until one is chosen."""
+    from app.models import Project
+    from app.services import spreadsheet_import as si
+    scope = _scope()
+    context = _context_or_404(CONTEXT_PROJECT, project_id, scope)
+    project = Project.query.filter_by(id=project_id, organization_id=_org()).first_or_404()
+    connect_project_lazily(_org(), project_id)
+    page = search(scope, Filters(context_kind=CONTEXT_PROJECT, context_id=project.id), page=1, page_size=500)
+    sheets = []
+    for row in page.rows:
+        version = row.document.current_version
+        if version is not None and si.is_spreadsheet(version.original_filename):
+            sheets.append({"document": row.document, "filename": version.original_filename})
+    return render_template("documents/spreadsheet_import.html", project=project, context=context, sheets=sheets,
+                           parsed=None, document=None, locked=False, locked_warning=si.LOCKED_WARNING, error=None)
+
+
+@documents_bp.route("/projects/<int:project_id>/estimate/spreadsheet/<public_id>", methods=["GET", "POST"])
+def spreadsheet_import(project_id, public_id):
+    """Step 2: preview what the spreadsheet says; step 3 (POST): Yes / No / Generate Change Order."""
+    from app.models import Project
+    from app.services import spreadsheet_import as si
+    scope = _scope()
+    context = _context_or_404(CONTEXT_PROJECT, project_id, scope)
+    project = Project.query.filter_by(id=project_id, organization_id=_org()).first_or_404()
+    document = _document_or_404(public_id, scope)
+    version = document.current_version
+    if version is None or not si.is_spreadsheet(version.original_filename):
+        abort(404)
+    if not DocumentLink.query.filter_by(document_id=document.id, project_id=project.id, unlinked_at=None).first():
+        abort(404)
+    try:
+        parsed = si.parse_tes(read_version_bytes(version))
+    except (si.SpreadsheetImportError, DocumentUnavailable) as exc:
+        return render_template("documents/spreadsheet_import.html", project=project, context=context, sheets=[],
+                               parsed=None, document=document, locked=False, locked_warning=si.LOCKED_WARNING,
+                               error=str(exc))
+    estimate, current, locked = si.project_estimate_state(project)
+    company_rate = si.company_labour_rate(_org())
+    sheet_labour = [l for l in parsed["lines"] if l["kind"] == "labour"]
+    sheet_rate = (sheet_labour[0]["unit_cost"] if sheet_labour else None)
+    use_company = company_rate is not None and request.values.get("rate", "company") != "sheet"
+    if use_company:
+        parsed = si.with_labour_rate(parsed, company_rate)
+    if request.method == "POST":
+        choice = request.form.get("choice")
+        back = url_for("documents.spreadsheet_pick", project_id=project.id)
+        if choice == "no":
+            flash("Nothing was changed. The spreadsheet was not added to the estimate.", "success")
+            return redirect(back)
+        if choice not in ("new_version", "change_order"):
+            abort(400)
+        try:
+            kind, obj = si.apply_import(project, parsed, choice, organization_id=_org())
+        except Exception as exc:  # noqa: BLE001 - one plain message; the page stays open
+            db.session.rollback()
+            flash(str(exc) or "That could not be added.", "error")
+            return redirect(request.url)
+        if kind == "change_order":
+            flash(f"Draft change order {obj.number} created from the spreadsheet. It is held for review and has not "
+                  "been sent to anyone.", "success")
+            return redirect(url_for("project_controls.view_change_order", id=obj.id)
+                            if "project_controls.view_change_order" in current_app.view_functions
+                            else url_for("projects.view_project", id=project.id))
+        flash(f"Spreadsheet numbers added as {obj.display_label}. The locked version was not touched.", "success")
+        return redirect(url_for("projects.view_project", id=project.id))
+    return render_template("documents/spreadsheet_import.html", project=project, context=context, sheets=[],
+                           parsed=parsed, document=document, filename=version.original_filename, locked=locked,
+                           has_estimate=estimate is not None, company_rate=company_rate, sheet_rate=sheet_rate,
+                           use_company=use_company, version_label=current.display_label if current else None,
+                           locked_warning=si.LOCKED_WARNING, error=None)
 
 
 @documents_bp.route("/projects/<int:project_id>/documents/folder.zip")

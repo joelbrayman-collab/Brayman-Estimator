@@ -176,10 +176,7 @@ def view_project(id):
         estimates=hub["estimates"],
         proposals=hub["proposals"],
         change_orders=hub["change_orders"],
-        breadcrumb_items=[
-            {"label": "Projects", "url": url_for("projects.list_projects")},
-            {"label": project.name, "url": None},
-        ],
+        breadcrumb_items=[],  # the identification header names the project once (9 Dec 2026)
         construction_revision=current_revision_for_project(
             organization_id=org_id,
             project_id=project.id,
@@ -233,7 +230,21 @@ def project_task_screen_vars(project, organization_id, *, hub, records, operatin
             overview = assemble_project_overview(project, organization_id, health, health.get("revenue"))
         except Exception:  # the at-a-glance facts never stop the project home from opening
             overview = None
+    try:
+        from app.services.project_progress import assemble_progress
+
+        progress = assemble_progress(project, organization_id, health, overview)
+    except Exception:  # the progress bars never stop the project home from opening
+        progress = None
+    documents_url = (url_for(documents_endpoint, project_id=project.id)
+                     if documents_endpoint in current_app.view_functions else None)
     return {
+        "project_progress": progress,
+        "project_actions": {
+            "documents_url": documents_url,
+            "spreadsheet_url": url_for("documents.spreadsheet_pick", project_id=project.id) if documents_url else None,
+            "calendar_url": url_for("schedule.company", project_id=project.id),
+        },
         "project_overview": overview,
         "project_health": health,
         "next_step": step,

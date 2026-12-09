@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}{{ project.name }} | Brayman Construction Platform{% endblock %}
-{% block page_title %}{{ project.name }}{% endblock %}
+{% block page_title %}Project Home{% endblock %}
 
 {% block content %}
 {% from "partials/contextual_help.html" import contextual_help with context %}
@@ -12,11 +12,11 @@
    Every earlier action, panel and data-* hook is kept; it moved into its section or into More actions. #}
 <div class="task-screen project-task-screen" data-project-task-screen>
 <div class="page-heading ts-context project-context" data-ts-context>
-    {# Office tidy (Joel, 24 Oct 2026): no "Project Hub" label over the name; number, client and current/closed on one line. #}
+    {# One compact identification header (Joel, 9 Dec 2026): the name once, number, client, address and stage; no breadcrumb repeat. #}
     <div class="hub-heading-identity">
         <h1>{{ project.name }} <span class="ts-stage" data-ts-stage data-project-stage>{{ project.status }}</span></h1>
-        <p class="hub-project-numbers" data-project-identity><strong data-brayman-project-number>{{ project.project_number or "No project number" }}</strong>{% if project.client_project_number %} · <span data-client-project-number>Client Project # {{ project.client_project_number }}</span>{% endif %} · {{ project.client.name }}</p>
-        {% if job_address %}<p class="hub-project-address" data-project-address>{{ job_address }}</p>{% endif %}
+        <p class="hub-project-numbers" data-project-identity><a class="hub-back" href="{{ url_for('projects.list_projects') }}">&larr; Projects</a> · <strong data-brayman-project-number>{{ project.project_number or "No project number" }}</strong>{% if project.client_project_number %} · <span data-client-project-number>Client Project # {{ project.client_project_number }}</span>{% endif %} · {{ project.client.name }}{% if job_address %} · <span class="hub-project-address" data-project-address>{{ job_address }}</span>{% endif %}</p>
+        <p class="hub-operating-identity">{{ operating_identity }}</p>
         {% if not project_is_closed %}
         <details class="hub-client-number"><summary>{% if project.client_project_number %}Change Client Project #{% else %}Add Client Project #{% endif %}</summary>
             <form method="post" action="{{ url_for('projects.update_client_project_number', id=project.id) }}" data-client-number-form>
@@ -26,65 +26,53 @@
                 <button type="submit" class="button-quiet">Save</button>
             </form>
         </details>
-        <style>.hub-project-numbers{margin:2px 0;color:var(--muted,#4b5563)}.hub-project-numbers strong{color:var(--ink,#1f2328);font-variant-numeric:tabular-nums}.hub-client-number{font-size:.9rem;margin:2px 0}.hub-client-number form{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:6px}.hub-client-number input{min-height:40px;padding:6px 8px}</style>
-        {% endif %}
-        <p class="hub-operating-identity">{{ operating_identity }}</p>
-        {% set _missing = customer_missing(project.client) if project.operating_state != "CLOSED" else [] %}
-        {% if _missing %}
-        <p class="hub-customer-incomplete" data-customer-incomplete>Customer information incomplete — missing {{ _missing|join(", ")|lower }}. <a href="{{ url_for('clients.edit_client', client_id=project.client.id, return_to='/projects/' ~ project.id) }}">Complete information</a></p>
-        <style>.hub-customer-incomplete { margin: 4px 0 0; padding: 4px 10px; background: #fff7e0; border: 1px solid #f0d58a; border-radius: 8px; font-size: .9rem; display: inline-block; }</style>
         {% endif %}
     </div>
-    {% if project_documents_url %}
-    <div class="hub-heading-actions"><a class="button-secondary" href="{{ project_documents_url }}" data-project-documents-button>Project documents</a> <a class="button-secondary" href="{{ url_for('documents.spreadsheet_pick', project_id=project.id) }}" data-update-estimate-spreadsheet>Update Estimate with Spreadsheet</a></div>
+    {% if project_actions and project_actions.calendar_url %}
+    <a class="button-secondary project-calendar-button" href="{{ project_actions.calendar_url }}" data-project-calendar-button>&#128197; Project Calendar</a>
     {% endif %}
 </div>
-{% if project_health %}
-{% set _h = project_health %}
-<section class="project-health" data-project-health data-health-status="{{ _h.status }}" aria-label="Project budget and status">
-    <div class="health-bar-block">
-        <p class="health-label">Budget used
-            <strong data-health-used>{% if _h.used_pct is not none %}{{ _h.used_pct }}%{% else %}&mdash;{% endif %}</strong></p>
-        <div class="health-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ _h.bar_pct }}" aria-label="Budget used">
-            <div class="health-fill health-{{ _h.status }}" style="width: {{ _h.bar_pct }}%"></div></div>
-        <p class="health-note muted-copy">{% if _h.budget is not none %}${{ "{:,.2f}".format(_h.actual or 0) }} of ${{ "{:,.2f}".format(_h.budget) }} direct cost &middot; budget from the {{ _h.source }}{% else %}{{ _h.reason }}{% endif %}</p>
-    </div>
-    <div class="health-bar-block">
-        <p class="health-label">Project status
-            <strong class="health-text-{{ _h.status }}" data-health-label>{{ _h.status_label or "Not measured yet" }}</strong></p>
-        <div class="health-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ 100 if _h.status != 'none' else 0 }}" aria-label="Project status">
-            <div class="health-fill health-{{ _h.status }}" style="width: {{ 100 if _h.status != 'none' else 0 }}%"></div></div>
-        <p class="health-note muted-copy">{{ _h.reason }} Green under 85% of budget and margin on plan, yellow at 85% or margin under plan, red past 100%.</p>
-    </div>
+{% set _missing = customer_missing(project.client) if project.operating_state != "CLOSED" else [] %}
+{# Needs Attention: one numbered list, each item links to the screen that resolves it. Only real findings: the job's
+   attention items plus the facts already computed below (customer information, spending over budget). #}
+{% set _na = [] %}
+{% if _missing %}{% set _ = _na.append({"what": "Customer information incomplete — missing " ~ (_missing|join(", ")|lower), "status": "", "action": "Complete information", "href": url_for('clients.edit_client', client_id=project.client.id, return_to='/projects/' ~ project.id), "attr": "data-customer-incomplete"}) %}{% endif %}
+{% if project_overview and project_overview.uncovered is not none and project_overview.uncovered > 0 %}{% set _ = _na.append({"what": "Spending is over the budget with no approved change order covering it", "status": "$" ~ "{:,.2f}".format(project_overview.uncovered) ~ " uncovered", "action": "Open change orders", "href": "/project-controls/change-orders", "attr": "data-glance-uncovered"}) %}{% endif %}
+{% for i in (project_attention or []) if not (_missing and "Customer information incomplete" in (i.what or "")) %}{% set _ = _na.append({"what": i.what, "status": ((i.who ~ " · ") if i.who else "") ~ (i.status or "") ~ ((" · " ~ i.when) if i.when else ""), "action": i.action, "href": i.href, "attr": "data-attention-action"}) %}{% endfor %}
+<section class="ts-attention project-needs" data-ts-attention data-needs-attention aria-label="Needs attention">
+    <h2>Needs attention <span class="na-count">{{ _na|length }}</span></h2>
+    {% if _na %}
+    <ol class="na-numbered" data-attention-list>
+        {% for n in _na %}<li class="na-item" data-attention-number="{{ loop.index }}"><span class="na-num">{{ loop.index }}</span><a class="na-link" href="{{ n.href }}" {{ n.attr|safe }}><span class="na-what">{{ n.what }}</span>{% if n.status %}<span class="na-meta">{{ n.status }}</span>{% endif %}</a><a class="na-go" href="{{ n.href }}">{{ n.action }}</a></li>{% endfor %}
+    </ol>
+    {% else %}
+    <p class="na-empty">Nothing on this job is waiting on you.</p>
+    {% endif %}
 </section>
-<style>
-.project-context{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
-.hub-heading-actions{margin-left:auto}
-.project-health{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 24px;margin:12px 0 18px}
-.health-label{margin:0 0 4px;display:flex;justify-content:space-between;font-weight:600}
-.health-track{height:14px;border-radius:8px;background:#e5e7eb;overflow:hidden}
-.health-fill{height:100%;border-radius:8px;background:#9ca3af}
-.health-green{background:#2e9e5b}.health-yellow{background:#e0a800}.health-red{background:#d64545}.health-none{background:#9ca3af}
-.health-text-green{color:#1f7a44}.health-text-yellow{color:#8a6500}.health-text-red{color:#b02a2a}
-.health-note{margin:4px 0 0;font-size:.85rem}
-</style>
+{% if project_progress %}
+<section class="project-health project-progress" data-project-health data-project-progress aria-label="Project performance"{% if project_health %} data-health-status="{{ project_health.status }}"{% endif %}>
+    {% for b in project_progress %}
+    <div class="health-bar-block" data-progress="{{ b.key }}" data-progress-state="{{ b.state }}">
+        <p class="health-label">{{ b.label }}
+            <strong{% if b.key == 'budget' %} data-health-used{% endif %}>{% if b.state == 'measured' %}{{ b.pct }}%{% elif b.key == 'completion' %}Not yet recorded{% else %}Not available{% endif %}</strong></p>
+        <div class="health-track{% if b.state != 'measured' %} is-unavailable{% endif %}" role="progressbar" aria-valuemin="0" aria-valuemax="100"{% if b.state == 'measured' %} aria-valuenow="{{ b.bar_pct }}"{% else %} aria-valuetext="Not available"{% endif %} aria-label="{{ b.label }}">
+            <div class="health-fill {% if b.key == 'budget' and project_health %}health-{{ project_health.status }}{% endif %}" style="width: {{ b.bar_pct }}%"></div></div>
+        <p class="health-note muted-copy">{{ b.detail }}</p>
+    </div>
+    {% endfor %}
+    {% if project_health %}<p class="health-note muted-copy health-status-line">Project status <strong class="health-text-{{ project_health.status }}" data-health-label>{{ project_health.status_label or "Not measured yet" }}</strong> &middot; {{ project_health.reason }}</p>{% endif %}
+</section>
 {% endif %}
 {% if project_overview %}
 {% set _o = project_overview %}
-<section class="project-glance" data-project-glance aria-label="This job at a glance">
+<section class="project-glance" data-project-glance aria-label="Money and schedule">
     <p class="glance-line" data-glance-money>
         <strong>Billed</strong> ${{ "{:,.2f}".format(_o.money.billed) }}
         <span class="glance-dot">&middot;</span> <strong>Paid</strong> ${{ "{:,.2f}".format(_o.money.paid) }}
         <span class="glance-dot">&middot;</span> <strong>Owing</strong> ${{ "{:,.2f}".format(_o.money.outstanding) }}
         {% if _o.money.left_to_bill is not none %}<span class="glance-dot">&middot;</span> <strong>Left to bill</strong> ${{ "{:,.2f}".format(_o.money.left_to_bill) }} before HST{% endif %}
-    </p>
-    {% if _o.uncovered is not none and _o.uncovered > 0 %}
-    <p class="glance-line glance-warn" data-glance-uncovered>Spending is ${{ "{:,.2f}".format(_o.uncovered) }} over the budget with no approved change order covering it.
-        <a href="/project-controls/change-orders">Open change orders</a></p>
-    {% endif %}
-    <p class="glance-line" data-glance-changes>
-        <strong>Change orders</strong>
-        {% if _o.changes.open_count or _o.changes.approved_count %}{{ _o.changes.open_count }} open (${{ "{:,.2f}".format(_o.changes.open_total) }}) <span class="glance-dot">&middot;</span> {{ _o.changes.approved_count }} approved (${{ "{:,.2f}".format(_o.changes.approved_total) }}){% else %}none yet{% endif %}
+        <span class="glance-dot">&middot;</span> <span data-glance-changes><strong>Change orders</strong>
+        {% if _o.changes.open_count or _o.changes.approved_count %}{{ _o.changes.open_count }} open (${{ "{:,.2f}".format(_o.changes.open_total) }}), {{ _o.changes.approved_count }} approved (${{ "{:,.2f}".format(_o.changes.approved_total) }}){% else %}none yet{% endif %}</span>
     </p>
     <div class="glance-line" data-glance-week><strong>Next 7 days</strong>
         {% if _o.week %}<ul class="glance-week">{% for e in _o.week %}<li>{{ e.date.strftime('%a %b %d') }} &middot; {{ e.kind }} &middot; {{ e.label }}</li>{% endfor %}</ul>{% else %}nothing scheduled or arriving{% endif %}
@@ -95,20 +83,36 @@
     </details>
     {% endif %}
 </section>
+{% endif %}
 <style>
-.project-glance{margin:0 0 18px;padding:2px 0;border-top:1px solid #e5e7eb}
-.glance-line{margin:8px 0}.glance-dot{color:#9ca3af;margin:0 4px}
-.glance-warn{color:#8a2b2b}
-.glance-week{margin:4px 0 0 18px;padding:0}
+.project-context{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.project-context h1{margin:0 0 2px;font-size:1.5rem}
+.hub-client-number{font-size:.85rem;margin:0}.hub-project-numbers,.hub-operating-identity{margin:2px 0;color:var(--muted,#4b5563);font-size:.92rem}
+.hub-project-numbers strong{color:var(--ink,#1f2328);font-variant-numeric:tabular-nums}
+.hub-client-number form{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:6px}.hub-client-number input{min-height:40px;padding:6px 8px}
+.project-calendar-button{font-weight:700;min-height:44px;display:inline-flex;align-items:center;padding:0 18px;white-space:nowrap}
+.project-needs{margin:6px 0 10px}.project-needs h2{margin:0 0 4px;font-size:1.05rem}
+.na-numbered{list-style:none;margin:0;padding:0}.na-numbered .na-item{display:flex;align-items:center;gap:10px;padding:5px 0;border-top:1px solid #eef0f3}
+.na-num{display:inline-flex;width:24px;height:24px;border-radius:50%;background:#f3ead2;align-items:center;justify-content:center;font-weight:700;font-size:.85rem;flex:none}
+.na-numbered .na-link{flex:1;display:flex;flex-direction:column;text-decoration:none;color:inherit}
+.project-health{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 18px;margin:8px 0 10px}
+.health-label{margin:0 0 3px;display:flex;justify-content:space-between;font-weight:600;font-size:.92rem}
+.health-track{height:12px;border-radius:8px;background:#e5e7eb;overflow:hidden;border:1px solid #d6dae0}
+.health-track.is-unavailable{background:repeating-linear-gradient(45deg,#f1f2f4,#f1f2f4 6px,#e5e7eb 6px,#e5e7eb 12px)}
+.health-fill{height:100%;border-radius:8px;background:#2e9e5b}
+.health-yellow{background:#e0a800}.health-red{background:#d64545}.health-none{background:#9ca3af}.health-green{background:#2e9e5b}
+.health-text-green{color:#1f7a44}.health-text-yellow{color:#8a6500}.health-text-red{color:#b02a2a}
+.health-note{margin:3px 0 0;font-size:.8rem}.health-status-line{grid-column:1/-1}
+.project-glance{margin:0 0 10px;padding:2px 0;border-top:1px solid #e5e7eb}
+.glance-line{margin:5px 0}.glance-dot{color:#9ca3af;margin:0 4px}
+.glance-week{margin:2px 0 0 18px;padding:0}
 .glance-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.glance-chip{background:#eef2f7;border-radius:12px;padding:2px 10px;font-size:.85rem}
 </style>
-{% endif %}
 
 {{ ts.next_step(next_step, eyebrow=next_step.eyebrow) }}
 
 <div class="project-overview-grid">
     {{ ts.state(project_facts) }}
-    {{ ts.attention(project_attention, heading="Needs you on this job", empty="Nothing on this job is waiting on you.") }}
 </div>
 
 <nav class="project-sections" aria-label="Parts of this job">

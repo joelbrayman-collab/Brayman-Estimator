@@ -2700,3 +2700,5 @@ body.login-page {
 /* Advanced fold (Joel, 16 Nov 2026): the engineering views stay one click away, never in the way. */
 .advanced-fold { margin: 18px 0; border-top: 1px solid #e3ded4; padding-top: 10px; }
 .advanced-fold > summary { cursor: pointer; color: #1f3a5f; font-weight: 600; min-height: 40px; display: flex; align-items: center; }
+.step-bar-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-left: auto; }
+.step-bar-actions .button-secondary { min-height: 40px; display: inline-flex; align-items: center; }

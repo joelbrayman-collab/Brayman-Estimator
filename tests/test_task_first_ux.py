@@ -504,7 +504,7 @@ def test_the_project_page_is_a_task_screen_with_one_next_step_and_every_action_k
     main = page[page.index('<main'):]
     assert main.count("data-next-step-action") == 1 and main.count('class="ts-primary"') == 1
     assert 'data-next-step="setup"' in main and ">Continue setup</a>" in main
-    assert "What Calibrayt already knows" in main and "Needs you on this job" in main
+    assert "What Calibrayt already knows" in main and "Needs attention" in main and "data-needs-attention" in main
     for section in HUB_SECTIONS:
         assert f'data-ts-section="{section}"' in main, section
         assert f'<details class="ts-details" id="{section}" data-ts-section="{section}" >' in main  # closed

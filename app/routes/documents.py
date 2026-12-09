@@ -244,6 +244,42 @@ def spreadsheet_pick(project_id):
                            parsed=None, document=None, locked=False, locked_warning=si.LOCKED_WARNING, error=None)
 
 
+@documents_bp.route("/projects/<int:project_id>/estimate/spreadsheet/upload", methods=["POST"])
+def spreadsheet_upload(project_id):
+    """Bring a spreadsheet in from the computer: it is filed in the project's documents, then opened for the preview.
+    Nothing is added to the estimate here."""
+    from app.services import spreadsheet_import as si
+    scope = _scope()
+    context = _context_or_404(CONTEXT_PROJECT, project_id, scope)
+    back = redirect(url_for("documents.spreadsheet_pick", project_id=project_id))
+    file = request.files.get("file")
+    try:
+        if file is None or not file.filename:
+            raise ingest.DocumentError("Choose a spreadsheet to upload.")
+        if not si.is_spreadsheet(file.filename):
+            raise ingest.DocumentError("Choose an Excel file (.xlsx or .xlsm).")
+        blob = ingest.prepare_upload(file.filename, file.read())
+        existing, _other = ingest.find_duplicates(_org(), blob.sha256)
+        document = None
+        for candidate in existing:
+            try:
+                document = require_document(candidate.public_id, scope)
+                break
+            except DocumentNotFound:
+                continue
+        if document is not None:
+            try:
+                ingest.link_existing_here(document, _actor(), context)
+            except ingest.DocumentError:
+                pass  # already filed in this project
+        else:
+            document = ingest.file_document(_org(), _actor(), blob=blob, context=context)
+    except ingest.DocumentError as exc:
+        flash(str(exc), "error")
+        return back
+    return redirect(url_for("documents.spreadsheet_import", project_id=project_id, public_id=document.public_id))
+
+
 @documents_bp.route("/projects/<int:project_id>/estimate/spreadsheet/<public_id>", methods=["GET", "POST"])
 def spreadsheet_import(project_id, public_id):
     """Step 2: preview what the spreadsheet says; step 3 (POST): Yes / No / Generate Change Order."""

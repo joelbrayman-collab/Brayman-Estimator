@@ -108,8 +108,8 @@ def test_projects_workspace_matches_home_action_language(client, app):
     assert html.count('class="projects-view-count"') == 2
     assert f'href="/projects/{current_id}"' in html
     detail = client.get(f"/projects/{current_id}").get_data(as_text=True)
-    assert 'aria-label="Breadcrumb"' in detail
-    assert 'href="/projects/">Projects</a>' in detail
+    assert 'aria-label="Breadcrumb"' not in detail  # Project Home names the project once (9 Dec 2026)
+    assert ">&larr; Projects</a>" in detail and "hub-back" in detail
     assert "Project stage" in detail
     # Task-First UX (31 Oct 2026): the Project page's parts are closed sections with contractor names.
     assert "Pricing assumptions" in detail

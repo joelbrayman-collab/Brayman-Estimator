@@ -7,5 +7,11 @@
     </li>
     {% endfor %}
   </ol>
+  {% if project_actions and project_actions.documents_url %}
+  <div class="step-bar-actions" data-project-action-bar>
+    <a class="button-secondary" href="{{ project_actions.documents_url }}" data-project-documents-button>Project Documents</a>
+    {% if project_actions.spreadsheet_url %}<a class="button-secondary" href="{{ project_actions.spreadsheet_url }}" data-update-estimate-spreadsheet>Update Estimate with Excel Calcs</a>{% endif %}
+  </div>
+  {% endif %}
   {% if step_bar.next %}<a class="step-bar-next" href="{{ step_bar.next.url }}" data-step-next="{{ step_bar.next.key }}">{{ step_bar.next.label }} &rarr;</a>{% endif %}
 </nav>

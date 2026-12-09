@@ -1,0 +1,80 @@
+"""Project Home redesign (Joel, 9 Dec 2026): one header, action bar, project Calendar, numbered Needs attention,
+four progress bars (0% is not 'not available'), compact money/schedule. Synthetic data only."""
+
+from __future__ import annotations
+
+import re
+from decimal import Decimal
+
+import pytest
+
+from app.services import project_progress as pp
+from tests.documents_support import STAFF, app, make_world, signed_in  # noqa: F401
+
+pytestmark = pytest.mark.no_office_auth
+
+
+def _page(app):
+    world = make_world()
+    staff = signed_in(app, STAFF)
+    pid = world["project"].id
+    return pid, world, staff.get(f"/projects/{pid}").get_data(as_text=True)
+
+
+def test_project_name_is_shown_once_in_the_page_and_no_breadcrumb(app):
+    pid, world, page = _page(app)
+    main = page[page.index("<main"):]
+    assert main.count(f"<h1>{world['project'].name}") == 1
+    assert 'aria-label="Breadcrumb"' not in page
+    body = re.sub(r"<(title|nav)[^>]*>.*?</(title|nav)>", "", main, flags=re.S)
+    assert body.count(world["project"].name) == 1
+
+
+def test_action_bar_holds_documents_and_excel_calcs_with_the_step_indicators(app):
+    pid, world, page = _page(app)
+    bar = page[page.index("data-step-bar"):]
+    bar = bar[:bar.index("</nav>")]
+    assert "data-project-action-bar" in bar
+    assert "data-project-documents-button" in bar and "Project Documents" in bar
+    assert "data-update-estimate-spreadsheet" in bar and "Update Estimate with Excel Calcs" in bar
+    for step in ("Set up", "Plan", "Price", "Review", "Quote"):
+        assert step in bar
+
+
+def test_calendar_button_opens_this_projects_calendar(app):
+    pid, world, page = _page(app)
+    assert f'href="/schedule?project_id={pid}"' in page and "data-project-calendar-button" in page
+
+
+def test_needs_attention_is_one_numbered_list_with_links(app):
+    pid, world, page = _page(app)
+    main = page[page.index("<main"):]
+    assert main.count("data-needs-attention") == 1
+    assert main.index("data-needs-attention") < main.index("data-project-progress") < main.index("data-next-step=")
+    if "data-attention-number" in main:
+        assert 'data-attention-number="1"' in main and main.count("<ol class=\"na-numbered\"") == 1
+
+
+def test_four_progress_bars_always_render(app):
+    pid, world, page = _page(app)
+    for key in ("budget", "completion", "labour", "billing"):
+        assert f'data-progress="{key}"' in page
+
+
+def test_zero_is_measured_and_missing_data_is_unavailable():
+    zero = pp._bar("billing", "Customer billing", Decimal("0"), "$0.00 of $100.00")
+    assert zero["state"] == pp.MEASURED and zero["pct"] == 0 and zero["bar_pct"] == 0
+    none = pp._bar("billing", "Customer billing", None, "", "No contract amount yet.")
+    assert none["state"] == pp.UNAVAILABLE and none["pct"] is None and none["detail"] == "No contract amount yet."
+    over = pp._bar("budget", "Budget used", Decimal("130"), "")
+    assert over["pct"] == 130 and over["bar_pct"] == 100
+    assert pp.billing_bar({"money": {"contract_pre_tax": Decimal("1000"), "billed_pre_tax": Decimal("0")}})["state"] == pp.MEASURED
+    assert pp.billing_bar({"money": {"contract_pre_tax": None}})["state"] == pp.UNAVAILABLE
+    assert pp.budget_bar({"used_pct": None, "reason": "no budget"})["state"] == pp.UNAVAILABLE
+
+
+def test_glance_keeps_billed_paid_owing_left_changes_and_week(app):
+    pid, world, page = _page(app)
+    if "data-project-glance" in page:
+        for hook in ("data-glance-money", "data-glance-changes", "data-glance-week"):
+            assert hook in page

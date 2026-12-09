@@ -34,7 +34,8 @@ def money(project, organization_id, contract_pre_tax):
     paid = sum((_d(i.amount_paid) for i in rows), Decimal("0"))
     billed_pre_tax = sum((_d(i.subtotal) for i in rows), Decimal("0"))
     left = None if contract_pre_tax is None else max(Decimal("0"), _d(contract_pre_tax) - billed_pre_tax)
-    return {"billed": billed, "paid": paid, "outstanding": billed - paid, "left_to_bill": left, "count": len(rows)}
+    return {"billed": billed, "paid": paid, "outstanding": billed - paid, "left_to_bill": left, "count": len(rows),
+            "billed_pre_tax": billed_pre_tax, "contract_pre_tax": None if contract_pre_tax is None else _d(contract_pre_tax)}
 
 
 def uncovered_spend(health):

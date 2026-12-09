@@ -14703,3 +14703,7 @@ Memorializes important ChatGPT / Cursor work. This is **not** a verbatim transcr
 | Tests | Full suite 4,238 passed, 72 failed, 11 skipped; 56 of the 72 fail identically on `1167e203` (approved master templates and browser runtime absent in the cloud workspace); the other 16 were caused by this gate and were fixed. New: 25 S2b, 30+2 M1, 14 M3/markup, 29+3+4 baseline tests |
 | Commit hash | `b03c77c0` |
 
+
+## 9 Dec 2026 — Practice (HostPapa Training Centre) update: Gate 1 + project home
+- The Training Centre database is at FG-042 M2 (`d3b6c9e2f5a7`), which exists only on `gate1/financial-foundation`, not `main`; the installer could not upgrade it to `main` (it stopped before any change; service restored on `ed60592`).
+- Branch `practice/gate1-plus-project-home` = `gate1/financial-foundation` (`c186476`) + the project-home changes of 9 Dec (sidebar, Project documents/Back, health bars, at-a-glance). No migration added. Tests: 174 passed (home, documents, monitor, home-planning, FG-042).

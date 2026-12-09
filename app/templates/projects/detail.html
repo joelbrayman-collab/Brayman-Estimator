@@ -35,7 +35,74 @@
         <style>.hub-customer-incomplete { margin: 4px 0 0; padding: 4px 10px; background: #fff7e0; border: 1px solid #f0d58a; border-radius: 8px; font-size: .9rem; display: inline-block; }</style>
         {% endif %}
     </div>
+    {% if project_documents_url %}
+    <div class="hub-heading-actions"><a class="button-secondary" href="{{ project_documents_url }}" data-project-documents-button>Project documents</a></div>
+    {% endif %}
 </div>
+{% if project_health %}
+{% set _h = project_health %}
+<section class="project-health" data-project-health data-health-status="{{ _h.status }}" aria-label="Project budget and status">
+    <div class="health-bar-block">
+        <p class="health-label">Budget used
+            <strong data-health-used>{% if _h.used_pct is not none %}{{ _h.used_pct }}%{% else %}&mdash;{% endif %}</strong></p>
+        <div class="health-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ _h.bar_pct }}" aria-label="Budget used">
+            <div class="health-fill health-{{ _h.status }}" style="width: {{ _h.bar_pct }}%"></div></div>
+        <p class="health-note muted-copy">{% if _h.budget is not none %}${{ "{:,.2f}".format(_h.actual or 0) }} of ${{ "{:,.2f}".format(_h.budget) }} direct cost &middot; budget from the {{ _h.source }}{% else %}{{ _h.reason }}{% endif %}</p>
+    </div>
+    <div class="health-bar-block">
+        <p class="health-label">Project status
+            <strong class="health-text-{{ _h.status }}" data-health-label>{{ _h.status_label or "Not measured yet" }}</strong></p>
+        <div class="health-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ 100 if _h.status != 'none' else 0 }}" aria-label="Project status">
+            <div class="health-fill health-{{ _h.status }}" style="width: {{ 100 if _h.status != 'none' else 0 }}%"></div></div>
+        <p class="health-note muted-copy">{{ _h.reason }} Green under 85% of budget and margin on plan, yellow at 85% or margin under plan, red past 100%.</p>
+    </div>
+</section>
+<style>
+.project-context{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.hub-heading-actions{margin-left:auto}
+.project-health{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 24px;margin:12px 0 18px}
+.health-label{margin:0 0 4px;display:flex;justify-content:space-between;font-weight:600}
+.health-track{height:14px;border-radius:8px;background:#e5e7eb;overflow:hidden}
+.health-fill{height:100%;border-radius:8px;background:#9ca3af}
+.health-green{background:#2e9e5b}.health-yellow{background:#e0a800}.health-red{background:#d64545}.health-none{background:#9ca3af}
+.health-text-green{color:#1f7a44}.health-text-yellow{color:#8a6500}.health-text-red{color:#b02a2a}
+.health-note{margin:4px 0 0;font-size:.85rem}
+</style>
+{% endif %}
+{% if project_overview %}
+{% set _o = project_overview %}
+<section class="project-glance" data-project-glance aria-label="This job at a glance">
+    <p class="glance-line" data-glance-money>
+        <strong>Billed</strong> ${{ "{:,.2f}".format(_o.money.billed) }}
+        <span class="glance-dot">&middot;</span> <strong>Paid</strong> ${{ "{:,.2f}".format(_o.money.paid) }}
+        <span class="glance-dot">&middot;</span> <strong>Owing</strong> ${{ "{:,.2f}".format(_o.money.outstanding) }}
+        {% if _o.money.left_to_bill is not none %}<span class="glance-dot">&middot;</span> <strong>Left to bill</strong> ${{ "{:,.2f}".format(_o.money.left_to_bill) }} before HST{% endif %}
+    </p>
+    {% if _o.uncovered is not none and _o.uncovered > 0 %}
+    <p class="glance-line glance-warn" data-glance-uncovered>Spending is ${{ "{:,.2f}".format(_o.uncovered) }} over the budget with no approved change order covering it.
+        <a href="/project-controls/change-orders">Open change orders</a></p>
+    {% endif %}
+    <p class="glance-line" data-glance-changes>
+        <strong>Change orders</strong>
+        {% if _o.changes.open_count or _o.changes.approved_count %}{{ _o.changes.open_count }} open (${{ "{:,.2f}".format(_o.changes.open_total) }}) <span class="glance-dot">&middot;</span> {{ _o.changes.approved_count }} approved (${{ "{:,.2f}".format(_o.changes.approved_total) }}){% else %}none yet{% endif %}
+    </p>
+    <div class="glance-line" data-glance-week><strong>Next 7 days</strong>
+        {% if _o.week %}<ul class="glance-week">{% for e in _o.week %}<li>{{ e.date.strftime('%a %b %d') }} &middot; {{ e.kind }} &middot; {{ e.label }}</li>{% endfor %}</ul>{% else %}nothing scheduled or arriving{% endif %}
+    </div>
+    {% if _o["items"] %}
+    <details class="glance-items" data-glance-items><summary>Work items ({{ _o["items"]|length }})</summary>
+        <p class="glance-chips">{% for i in _o["items"] %}<span class="glance-chip">{{ i.name }}{% if i.hours %} &middot; {{ "%.0f"|format(i.hours) }} h{% endif %}</span>{% endfor %}</p>
+    </details>
+    {% endif %}
+</section>
+<style>
+.project-glance{margin:0 0 18px;padding:2px 0;border-top:1px solid #e5e7eb}
+.glance-line{margin:8px 0}.glance-dot{color:#9ca3af;margin:0 4px}
+.glance-warn{color:#8a2b2b}
+.glance-week{margin:4px 0 0 18px;padding:0}
+.glance-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.glance-chip{background:#eef2f7;border-radius:12px;padding:2px 10px;font-size:.85rem}
+</style>
+{% endif %}
 
 {{ ts.next_step(next_step, eyebrow=next_step.eyebrow) }}
 

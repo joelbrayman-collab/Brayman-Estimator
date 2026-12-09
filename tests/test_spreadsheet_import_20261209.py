@@ -104,3 +104,13 @@ def test_locked_estimate_warning_and_new_version(app):
     new = max(estimate.versions, key=lambda v: v.version_number)
     section = [s for s in new.sections if s.name == "Thickened Edge Slab"]
     assert section and len(section[0].line_items) == 5
+
+
+def test_labour_repriced_at_company_rate():
+    parsed = si.parse_tes(tes_bytes())
+    fixed = si.with_labour_rate(parsed, Decimal("75"))
+    labour = [l for l in fixed["lines"] if l["kind"] == "labour"]
+    assert [l["amount"] for l in labour] == [Decimal("7200.00"), Decimal("3000.00")]  # 96 h and 40 h at $75
+    assert fixed["subtotal"] == Decimal("14264") - Decimal("7300") + Decimal("10200")
+    assert fixed["margin"] == (fixed["subtotal"] * Decimal("0.15")).quantize(Decimal("0.01"))
+    assert si.with_labour_rate(parsed, None) is parsed

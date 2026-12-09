@@ -265,6 +265,12 @@ def spreadsheet_import(project_id, public_id):
                                parsed=None, document=document, locked=False, locked_warning=si.LOCKED_WARNING,
                                error=str(exc))
     estimate, current, locked = si.project_estimate_state(project)
+    company_rate = si.company_labour_rate(_org())
+    sheet_labour = [l for l in parsed["lines"] if l["kind"] == "labour"]
+    sheet_rate = (sheet_labour[0]["unit_cost"] if sheet_labour else None)
+    use_company = company_rate is not None and request.values.get("rate", "company") != "sheet"
+    if use_company:
+        parsed = si.with_labour_rate(parsed, company_rate)
     if request.method == "POST":
         choice = request.form.get("choice")
         back = url_for("documents.spreadsheet_pick", project_id=project.id)
@@ -289,7 +295,8 @@ def spreadsheet_import(project_id, public_id):
         return redirect(url_for("projects.view_project", id=project.id))
     return render_template("documents/spreadsheet_import.html", project=project, context=context, sheets=[],
                            parsed=parsed, document=document, filename=version.original_filename, locked=locked,
-                           has_estimate=estimate is not None, version_label=current.display_label if current else None,
+                           has_estimate=estimate is not None, company_rate=company_rate, sheet_rate=sheet_rate,
+                           use_company=use_company, version_label=current.display_label if current else None,
                            locked_warning=si.LOCKED_WARNING, error=None)
 
 

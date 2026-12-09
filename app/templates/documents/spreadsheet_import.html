@@ -42,25 +42,32 @@
       <tr><td colspan="4"><strong>Total before HST</strong></td><td><strong>{{ '%.2f'|format(parsed.total) }}</strong></td></tr>
     </tfoot>
   </table>
+  {% if company_rate is not none and sheet_rate is not none and company_rate != sheet_rate %}
+  <form method="get" data-labour-rate>
+    <p>Labour rate: the sheet uses <strong>${{ '%.2f'|format(sheet_rate) }}/hr</strong>; the company rate is <strong>${{ '%.2f'|format(company_rate) }}/hr</strong>.
+    <label><input type="radio" name="rate" value="company" {{ 'checked' if use_company }} onchange="this.form.submit()"> Company rate</label>
+    <label><input type="radio" name="rate" value="sheet" {{ 'checked' if not use_company }} onchange="this.form.submit()"> Sheet rate</label></p>
+  </form>
+  {% endif %}
   {% for w in parsed.warnings %}<p class="muted">{{ w }}</p>{% endfor %}
 </section>
 
 <section class="card" data-spreadsheet-choice>
   {% if not has_estimate %}
   <p>This project has no estimate to add these numbers to. You can still generate a Draft Change Order from them.</p>
-  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <form method="post" action="?rate={{ 'company' if use_company else 'sheet' }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button class="button-primary" name="choice" value="change_order">Generate Change Order</button>
     <button class="button-secondary" name="choice" value="no">No</button></form>
   {% elif locked %}
   <h3 class="flash-error" data-locked-warning>{{ locked_warning }}</h3>
   <p>{{ version_label }} is locked and will not be changed. <strong>Yes</strong> adds these numbers to a new version of the estimate. <strong>Generate Change Order</strong> makes a Draft Change Order (held for review, not sent to anyone). <strong>No</strong> changes nothing.</p>
-  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <form method="post" action="?rate={{ 'company' if use_company else 'sheet' }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button class="button-primary" name="choice" value="new_version">Yes</button>
     <button class="button-secondary" name="choice" value="no">No</button>
     <button class="button-secondary" name="choice" value="change_order">Generate Change Order</button></form>
   {% else %}
   <h3>Upload Spreadsheet numbers into the Project Estimate?</h3>
-  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <form method="post" action="?rate={{ 'company' if use_company else 'sheet' }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button class="button-primary" name="choice" value="new_version">Yes</button>
     <button class="button-secondary" name="choice" value="no">No</button>
     <button class="button-secondary" name="choice" value="change_order">Generate Change Order</button></form>

@@ -134,6 +134,31 @@ def add_as_section(version, parsed):
     return section
 
 
+def company_labour_rate(organization_id):
+    """The company's approved labour rate per hour (None if none is set)."""
+    from app.services import estimate_economics as ee
+
+    try:
+        return ee.company_defaults(organization_id)["labour_rate"]
+    except Exception:  # noqa: BLE001 - no rate set: the sheet's own rate is used
+        return None
+
+
+def with_labour_rate(parsed, rate):
+    """Copy of parsed with every labour line priced at ``rate`` per hour; totals and margin recomputed."""
+    if rate is None:
+        return parsed
+    lines = []
+    for line in parsed["lines"]:
+        if line["kind"] == "labour":
+            line = dict(line, unit_cost=Decimal(rate), amount=_money(line["quantity"] * Decimal(rate)))
+        lines.append(line)
+    subtotal = _money(sum((l["amount"] for l in lines), Decimal("0")))
+    margin = _money(subtotal * parsed["margin_percent"] / HUNDRED)
+    return dict(parsed, lines=lines, subtotal=subtotal, margin=margin, total=subtotal + margin, hst=None,
+                grand_total=None)
+
+
 def apply_import(project, parsed, choice, *, organization_id):
     """choice: "new_version" | "change_order". Returns (kind, object)."""
     from app import db

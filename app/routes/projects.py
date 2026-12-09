@@ -219,7 +219,14 @@ def project_task_screen_vars(project, organization_id, *, hub, records, operatin
     documents_endpoint = "documents.project_documents"
     # The Next step is the one primary action: the same task is not offered a second time in this job's list.
     items = [i for i in items if not step.get("url") or i.get("href") != step["url"]]
+    from app.services.project_health import assemble_project_health
+
+    try:
+        health = assemble_project_health(project, organization_id)
+    except Exception:  # the health bars never stop the project home from opening
+        health = None
     return {
+        "project_health": health,
         "next_step": step,
         "project_facts": facts,
         "project_attention": items,

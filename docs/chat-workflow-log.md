@@ -14680,3 +14680,9 @@ Memorializes important ChatGPT / Cursor work. This is **not** a verbatim transcr
 | Implementation result | See [ux/real-plan-observations-2026-11-15.md](ux/real-plan-observations-2026-11-15.md) |
 | Tests | See final report |
 | Commit hash | See git log |
+
+## 9 Dec 2026 — Project home: sidebar stays open, Project documents button, health bars (Joel, direct instruction)
+- `shell.js`: removed the forced collapse at 901–1200 px; the saved choice (localStorage) always wins and the sidebar is open by default.
+- Project home: "Project documents" button top right (existing `documents.project_documents` page); documents page gets "Back to project".
+- Project home: two bars from `app/services/project_health.py` (read-only): Budget used % (actual direct cost / budget; budget = MONITOR current authorized cost, else the locked estimate version's direct cost) and Project status (green under 85% and margin on plan, yellow at 85% or margin >5 points under plan, red over 100%).
+- No migration, no model change. Tests: `tests/test_project_home_health_20261209.py` (4) plus documents, monitor, selected-work, home-planning and attention suites (124 passed). Mac release gate NOT run from the cloud workspace; required before any Production deploy.

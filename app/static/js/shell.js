@@ -70,14 +70,13 @@
       setMobileOpen(false);
       return;
     }
+    // The sidebar stays open until the user collapses it; the saved choice always wins
+    // (Joel, 9 Dec 2026). No width-based forced collapse on desktop.
     let collapsed = false;
     try {
       collapsed = localStorage.getItem(storageKey) === "1";
     } catch (err) {
-      collapsed = window.matchMedia("(max-width: 1200px)").matches;
-    }
-    if (window.matchMedia("(max-width: 1200px) and (min-width: 901px)").matches) {
-      collapsed = true;
+      collapsed = false;
     }
     setCollapsed(collapsed);
   }

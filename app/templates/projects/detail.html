@@ -35,7 +35,40 @@
         <style>.hub-customer-incomplete { margin: 4px 0 0; padding: 4px 10px; background: #fff7e0; border: 1px solid #f0d58a; border-radius: 8px; font-size: .9rem; display: inline-block; }</style>
         {% endif %}
     </div>
+    {% if project_documents_url %}
+    <div class="hub-heading-actions"><a class="button-secondary" href="{{ project_documents_url }}" data-project-documents-button>Project documents</a></div>
+    {% endif %}
 </div>
+{% if project_health %}
+{% set _h = project_health %}
+<section class="project-health" data-project-health data-health-status="{{ _h.status }}" aria-label="Project budget and status">
+    <div class="health-bar-block">
+        <p class="health-label">Budget used
+            <strong data-health-used>{% if _h.used_pct is not none %}{{ _h.used_pct }}%{% else %}&mdash;{% endif %}</strong></p>
+        <div class="health-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ _h.bar_pct }}" aria-label="Budget used">
+            <div class="health-fill health-{{ _h.status }}" style="width: {{ _h.bar_pct }}%"></div></div>
+        <p class="health-note muted-copy">{% if _h.budget is not none %}${{ "{:,.2f}".format(_h.actual or 0) }} of ${{ "{:,.2f}".format(_h.budget) }} direct cost &middot; budget from the {{ _h.source }}{% else %}{{ _h.reason }}{% endif %}</p>
+    </div>
+    <div class="health-bar-block">
+        <p class="health-label">Project status
+            <strong class="health-text-{{ _h.status }}" data-health-label>{{ _h.status_label or "Not measured yet" }}</strong></p>
+        <div class="health-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ 100 if _h.status != 'none' else 0 }}" aria-label="Project status">
+            <div class="health-fill health-{{ _h.status }}" style="width: {{ 100 if _h.status != 'none' else 0 }}%"></div></div>
+        <p class="health-note muted-copy">{{ _h.reason }} Green under 85% of budget and margin on plan, yellow at 85% or margin under plan, red past 100%.</p>
+    </div>
+</section>
+<style>
+.project-context{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.hub-heading-actions{margin-left:auto}
+.project-health{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px 24px;margin:12px 0 18px}
+.health-label{margin:0 0 4px;display:flex;justify-content:space-between;font-weight:600}
+.health-track{height:14px;border-radius:8px;background:#e5e7eb;overflow:hidden}
+.health-fill{height:100%;border-radius:8px;background:#9ca3af}
+.health-green{background:#2e9e5b}.health-yellow{background:#e0a800}.health-red{background:#d64545}.health-none{background:#9ca3af}
+.health-text-green{color:#1f7a44}.health-text-yellow{color:#8a6500}.health-text-red{color:#b02a2a}
+.health-note{margin:4px 0 0;font-size:.85rem}
+</style>
+{% endif %}
 
 {{ ts.next_step(next_step, eyebrow=next_step.eyebrow) }}
 

@@ -126,3 +126,22 @@ def test_every_link_on_the_home_page_opens(app):
         if r.status_code >= 400:
             bad.append((h, r.status_code))
     assert not bad, bad
+
+
+def test_project_calendar_shows_only_this_projects_items(app):
+    from app.models import Project
+    from app.models.user import User
+    from tests.test_company_appointments import _create
+
+    world = make_world()
+    staff_user = User.query.filter_by(email=STAFF[0]).one()
+    mine, other = world["project"], Project.query.filter_by(name="Hillside Garage (synthetic)").one()
+    _create(staff_user, title="Zebra pour for Lakeview", visibility="COMPANY", project_id=mine.id)
+    _create(staff_user, title="Quokka framing for Hillside", visibility="COMPANY", project_id=other.id)
+    staff = signed_in(app, STAFF)
+    home = staff.get(f"/projects/{mine.id}").get_data(as_text=True)
+    href = re.search(r'href="([^"]+)" data-project-calendar-button', home).group(1)
+    page = staff.get(href).get_data(as_text=True)
+    assert "Zebra pour for Lakeview" in page and "Quokka framing for Hillside" not in page
+    company = staff.get("/schedule?scope=company").get_data(as_text=True)
+    assert "Quokka framing for Hillside" in company  # the company calendar still shows both

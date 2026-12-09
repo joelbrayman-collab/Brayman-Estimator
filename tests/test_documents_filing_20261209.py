@@ -46,3 +46,16 @@ def test_finder_pages(app):
     company = staff.get("/documents").get_data(as_text=True)
     assert "A. PROJECTS" in company and "data-finder" in company
     assert staff.get("/documents?q=x").status_code == 200  # search keeps its list page
+
+
+@pytest.mark.no_office_auth
+def test_folder_zip(app):
+    import io
+    import zipfile
+    world = make_world()
+    staff = signed_in(app, STAFF)
+    response = staff.get(f"/projects/{world['project'].id}/documents/folder.zip")
+    assert response.status_code == 200 and response.mimetype == "application/zip"
+    names = zipfile.ZipFile(io.BytesIO(response.data)).namelist()
+    assert any(n.endswith("/INTERNAL - DO NOT SHARE/") for n in names)
+    assert len([n for n in names if n.endswith("/")]) == len(f.SUBFOLDERS)

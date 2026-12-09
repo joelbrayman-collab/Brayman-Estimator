@@ -12,6 +12,7 @@
   </div>
   <div class="docs-header-actions">
     {% if project %}<a class="button-secondary" href="{{ url_for('projects.view_project', id=project.id) }}" data-documents-back-to-project>&larr; Back to project</a>
+    <a class="button-secondary" href="{{ url_for('documents.project_folder_zip', project_id=project.id) }}" data-documents-folder-zip>Download folder (zip)</a>
     <a class="button-quiet" href="?view=list" data-documents-list-view>List &amp; search</a>{% else %}
     <a class="button-quiet" href="?q=" data-documents-list-view>List &amp; search</a>{% endif %}
     <a class="button-primary" href="{{ upload_url }}" data-documents-upload>Upload a document</a>

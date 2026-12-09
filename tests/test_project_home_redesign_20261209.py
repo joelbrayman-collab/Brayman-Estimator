@@ -78,3 +78,11 @@ def test_glance_keeps_billed_paid_owing_left_changes_and_week(app):
     if "data-project-glance" in page:
         for hook in ("data-glance-money", "data-glance-changes", "data-glance-week"):
             assert hook in page
+
+
+def test_completion_is_not_yet_recorded_and_never_inferred(app):
+    pid, world, page = _page(app)
+    block = page[page.index('data-progress="completion"'):]
+    block = block[:block.index("</div>\n    </div>")]
+    assert 'data-progress-state="unavailable"' in page and "Not yet recorded" in block
+    assert pp.completion_bar(None, "org")["pct"] is None

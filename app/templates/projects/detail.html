@@ -54,7 +54,7 @@
     {% for b in project_progress %}
     <div class="health-bar-block" data-progress="{{ b.key }}" data-progress-state="{{ b.state }}">
         <p class="health-label">{{ b.label }}
-            <strong{% if b.key == 'budget' %} data-health-used{% endif %}>{% if b.state == 'measured' %}{{ b.pct }}%{% else %}Not available{% endif %}</strong></p>
+            <strong{% if b.key == 'budget' %} data-health-used{% endif %}>{% if b.state == 'measured' %}{{ b.pct }}%{% elif b.key == 'completion' %}Not yet recorded{% else %}Not available{% endif %}</strong></p>
         <div class="health-track{% if b.state != 'measured' %} is-unavailable{% endif %}" role="progressbar" aria-valuemin="0" aria-valuemax="100"{% if b.state == 'measured' %} aria-valuenow="{{ b.bar_pct }}"{% else %} aria-valuetext="Not available"{% endif %} aria-label="{{ b.label }}">
             <div class="health-fill {% if b.key == 'budget' and project_health %}health-{{ project_health.status }}{% endif %}" style="width: {{ b.bar_pct }}%"></div></div>
         <p class="health-note muted-copy">{{ b.detail }}</p>

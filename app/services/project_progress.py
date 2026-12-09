@@ -4,17 +4,15 @@ Four bars from data the app already keeps. Each has a state so the page can tell
 "not available" (the number cannot be worked out, so no percent is shown):
 
 budget    direct cost used of the budget      (project_health, already on the page)
-schedule  scheduled work items finished       (active schedule items whose scheduled end has passed)
+completion not yet recorded: the app keeps no completion data
 labour    approved hours used of allowed      (assemble_project_performance)
 billing   billed before tax of the contract   (customer invoices, project_overview.money)
 
-Schedule completion is the schedule's own measure: the app keeps no percent-complete field, and this does not
-invent one.
+Completion is shown as "Not yet recorded" until a real completion record exists; nothing is inferred.
 """
 
 from __future__ import annotations
 
-from datetime import date
 from decimal import Decimal
 
 MEASURED = "measured"
@@ -37,17 +35,11 @@ def budget_bar(health):
     return _bar("budget", "Budget used", health["used_pct"], d)
 
 
-def schedule_bar(project, organization_id, today=None):
-    from app.models.schedule import SCHEDULE_STATUS_ACTIVE, WorkScheduleItem
-
-    today = today or date.today()
-    rows = WorkScheduleItem.query.filter_by(organization_id=organization_id, project_id=project.id,
-                                            status=SCHEDULE_STATUS_ACTIVE).all()
-    if not rows:
-        return _bar("completion", "Schedule completion", None, "", "Nothing is scheduled yet.")
-    done = sum(1 for r in rows if r.scheduled_end < today)
-    return _bar("completion", "Schedule completion", Decimal(done) * 100 / len(rows),
-                f"{done} of {len(rows)} scheduled items past their end date")
+def completion_bar(project, organization_id):
+    """Project completion. The app keeps no task or project completion record (checked 9 Dec 2026: work elements and
+    activities, schedule items, time entries and work packages carry none), so this is "Not yet recorded". It is
+    never worked out from dates or hours. When a completion record is added, read it here."""
+    return _bar("completion", "Project completion", None, "", "Not yet recorded.")
 
 
 def labour_bar(project, organization_id):
@@ -76,5 +68,5 @@ def billing_bar(overview):
 
 
 def assemble_progress(project, organization_id, health, overview, today=None):
-    return [budget_bar(health), schedule_bar(project, organization_id, today), labour_bar(project, organization_id),
+    return [budget_bar(health), completion_bar(project, organization_id), labour_bar(project, organization_id),
             billing_bar(overview)]

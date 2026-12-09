@@ -129,6 +129,13 @@ def _render_context(context, scope, *, template="documents/context.html", **extr
 def library():
     scope = _scope()
     filters = Filters.from_args(request.args)
+    if not request.args and may_see_context_kind(scope, CONTEXT_PROJECT):
+        from app.models import Project
+        from app.services.documents import finder
+        projects = Project.query.filter_by(organization_id=_org()).order_by(Project.project_number).all()
+        return render_template("documents/finder.html", context=resolve_context(_org(), CONTEXT_COMPANY),
+                               project=None, connected=None, tree=finder.company_tree(scope, projects),
+                               upload_url=_upload_url(resolve_context(_org(), CONTEXT_COMPANY)), company_url=None)
     results = search(scope, filters, page=_page())
     company = resolve_context(_org(), CONTEXT_COMPANY)
     return render_template("documents/library.html", results=results, filters=filters, context=company,
@@ -208,7 +215,69 @@ def project_documents(project_id):
     scope = _scope()
     context = _context_or_404(CONTEXT_PROJECT, project_id, scope)
     report = connect_project_lazily(_org(), project_id)  # existing plans, contracts and signed PDFs appear here
+    if request.args.get("view") != "list":
+        from app.models import Project
+        from app.services.documents import finder
+        project = Project.query.filter_by(id=project_id, organization_id=_org()).first_or_404()
+        return render_template("documents/finder.html", context=context, project=project, connected=report,
+                               tree=finder.project_tree(scope, project), upload_url=_upload_url(context),
+                               company_url=url_for("documents.library"))
     return _render_context(context, scope, connected=report, project_id=project_id)
+
+
+@documents_bp.route("/projects/<int:project_id>/documents/folder.zip")
+def project_folder_zip(project_id):
+    """The project's documents as one zip in the standard folder structure, ready to drop into Sync."""
+    import zipfile
+
+    from app.models import Project
+    from app.services.documents import filing
+    scope = _scope()
+    _context_or_404(CONTEXT_PROJECT, project_id, scope)
+    project = Project.query.filter_by(id=project_id, organization_id=_org()).first_or_404()
+    page = search(scope, Filters(context_kind=CONTEXT_PROJECT, context_id=project.id), page=1, page_size=500)
+    buffer = BytesIO()
+    used = set()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for sub in filing.SUBFOLDERS:  # every standard folder appears, empty ones too
+            archive.writestr(f"{filing.project_folder(project)}/{sub}/", "")
+        for row in page.rows:
+            document = row.document
+            version = DocumentVersion.query.filter_by(document_id=document.id, is_current=True,
+                                                      organization_id=document.organization_id).first()
+            if version is None:
+                continue
+            try:
+                data = read_version_bytes(version)
+            except DocumentUnavailable:
+                continue
+            name = filing.document_path(project, document.document_type, document.sensitivity, document.title,
+                                        version.original_filename or document.title)
+            name = name.split("/", 3)[3]  # relative to A. PROJECTS/year/stage
+            base, n = name, 1
+            while name in used:
+                n += 1
+                stem, dot, ext = base.rpartition(".")
+                name = f"{stem} ({n}).{ext}" if dot else f"{base} ({n})"
+            used.add(name)
+            archive.writestr(name, data)
+    buffer.seek(0)
+    response = send_file(buffer, mimetype="application/zip", as_attachment=True,
+                         download_name=f"{filing.project_folder(project)}.zip")
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+@documents_bp.route("/projects/<int:project_id>/documents/tree.json")
+def project_tree_json(project_id):
+    from flask import jsonify
+
+    from app.models import Project
+    from app.services.documents import finder
+    scope = _scope()
+    _context_or_404(CONTEXT_PROJECT, project_id, scope)
+    project = Project.query.filter_by(id=project_id, organization_id=_org()).first_or_404()
+    return jsonify(finder.project_subfolders(scope, project))
 
 
 @documents_bp.route("/customers/<int:client_id>/documents")

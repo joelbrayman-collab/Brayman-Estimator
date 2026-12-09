@@ -3,6 +3,10 @@ import os
 import re
 import tempfile
 
+from app.sqlite_runtime import prefer_modern_sqlite
+
+prefer_modern_sqlite()  # before SQLAlchemy loads: the training server's system SQLite is 3.26 (see app/sqlite_runtime.py)
+
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 from flask import Flask, abort, g, redirect, request, send_from_directory, session, url_for
@@ -278,6 +282,35 @@ def _register_office_auth(app: Flask) -> None:
     @app.context_processor
     def _session_timeout_settings():
         return {"session_timeout": page_settings()}
+
+    @app.context_processor
+    def _project_economics_visibility():
+        """FG-042 S2b: templates ask this before showing any project cost, price or profit figure."""
+        def project_economics_visible():
+            from flask_login import current_user
+
+            from app.services.financial_access import can_view_project_economics
+            from app.services.organizations import OrganizationAccessError, get_current_organization_id
+
+            try:
+                return can_view_project_economics(current_user, get_current_organization_id())
+            except OrganizationAccessError:
+                return False
+
+        def project_baseline_visible():
+            """The project baseline holds loaded labour rates: owner or System Administrator only."""
+            from flask_login import current_user
+
+            from app.services.financial_access import can_view_employee_cost
+            from app.services.organizations import OrganizationAccessError, get_current_organization_id
+
+            try:
+                return can_view_employee_cost(current_user, get_current_organization_id())
+            except OrganizationAccessError:
+                return False
+
+        return {"project_economics_visible": project_economics_visible,
+                "project_baseline_visible": project_baseline_visible}
 
     @app.context_processor
     def _training_site():
@@ -567,6 +600,7 @@ def create_app(config=None):
     from app.routes.projects import projects_bp
     from app.routes import project_scope as project_scope_routes  # noqa: F401
     from app.routes import package_controls as package_controls_routes  # noqa: F401
+    from app.routes import project_baseline as project_baseline_routes  # noqa: F401
     from app.routes import project_setup as project_setup_routes  # noqa: F401
     from app.routes import project_construction as project_construction_routes  # noqa: F401
     from app.routes.punch_list import punch_list_bp

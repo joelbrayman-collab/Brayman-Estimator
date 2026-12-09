@@ -45,6 +45,18 @@ Memorializes important ChatGPT / Cursor work. This is **not** a verbatim transcr
 
 ## Entries
 
+### 2026-11-24 — Living Project P&L: design approvals recorded; Gate 1 Feature Gate drafted
+
+| Field | Content |
+|-------|---------|
+| Date | 2026-11-24 |
+| Branch | `gate1/financial-foundation` |
+| Objective | Record R5 and Project Dashboard approvals, close S0 design requirements, draft Gate 1 (S1, S2, S2b) Feature Gate FG-042 with migrations and acceptance criteria. |
+| Business decision | Joel approved R5, the dashboard visual master and the S0 Consolidated Package as the governing specification. Geleynse commercial items stay provisional; no baseline is frozen; no estimate is modified. |
+| Authorization | Documentation only. **No code, no migration, no deployment.** Migrations need Joel's approval of FG-042 section 12. |
+| Files | `docs/architecture/living-project-pl-design-approvals-2026-11-24.md`, `docs/feature-gates/FG-042-...md`, `docs/feature-gates/README.md` |
+| Note | Repository is public: no loaded rates, wages or project profit are recorded in it. |
+
 ### 2026-10-14 — V1 Master Completion Directive: reconciliation and first implementation batch
 
 | Field | Content |
@@ -14699,3 +14711,14 @@ Memorializes important ChatGPT / Cursor work. This is **not** a verbatim transcr
 - A locked estimate is never edited: warning "You are entering changes to a Locked Project Estimate" with Yes (new estimate version, sheet added as its own section), No (nothing changes) or Generate Change Order (Draft, not sent to anyone). Unlocked estimates ask "Upload Spreadsheet numbers into the Project Estimate?".
 - Adds openpyxl==3.1.5 (and et_xmlfile) to requirements. No migration. Tests: tests/test_spreadsheet_import_20261209.py.
 - 9 Dec 2026 (later): the Update Estimate with Spreadsheet page now has Select file and drag-and-drop. The file is filed in the project's documents (same file = no second copy), then opened for the preview; the estimate is untouched until Yes / Generate Change Order.
+
+| Field | Content |
+|-------|---------|
+| Date | 2026-11-24 |
+| Branch | `gate1/financial-foundation` |
+| Objective | Gate 1 Financial Foundation (FG-042): M1 + S2 employee link and dated loaded rate, S2b project-performance permission, shared markup and M3, S1 + M2 immutable project baseline |
+| Business decision | Joel 24 Nov: migrations M1, M2, M3 approved as described in FG-042, including the optional other-employment-cost field (must not duplicate costs already in the profile); proceed in order without interim approvals; return Gate 1 validation for Production authorization |
+| Implementation result | See FG-042 section 17 and ADR-059. Two disclosed additive columns: `other_employment_cost_note`, `reconciliation_json` |
+| Tests | Full suite 4,238 passed, 72 failed, 11 skipped; 56 of the 72 fail identically on `1167e203` (approved master templates and browser runtime absent in the cloud workspace); the other 16 were caused by this gate and were fixed. New: 25 S2b, 30+2 M1, 14 M3/markup, 29+3+4 baseline tests |
+| Commit hash | `b03c77c0` |
+

@@ -300,7 +300,9 @@ def test_access_matching_email_does_not_auto_link(app):
     person = OrganizationPerson.query.one()
     assert person.email_address == owner.email
     assert not hasattr(identity, "user_id")
-    assert "user_id" not in OrganizationPerson.__table__.columns
+    # FG-042 M1 (Joel, 24 Nov 2026) adds an explicit Person-to-User link. A matching email still never creates it:
+    # the link stays empty until an owner or System Administrator sets it.
+    assert person.user_id is None
     assert User.query.filter_by(email=owner.email).one().id == owner.id
 
 
@@ -672,7 +674,7 @@ def test_alembic_pac_upgrade_downgrade(tmp_path):
         alembic_cfg.set_main_option("script_location", "migrations")
         alembic_cfg.set_main_option("sqlalchemy.url", db_uri)
         script = ScriptDirectory.from_config(alembic_cfg)
-        assert script.get_heads() == ["q1a2b3c4d5e6"]
+        assert script.get_heads() == ["d3b6c9e2f5a7"]
 
         command.upgrade(alembic_cfg, "f6a7b8c9d0e1")
         engine = db.engine
@@ -718,8 +720,8 @@ def test_alembic_pac_upgrade_downgrade(tmp_path):
         command.upgrade(alembic_cfg, "head")
         with engine.begin() as conn:
             heads = conn.execute(sa.text("SELECT version_num FROM alembic_version")).fetchall()
-            assert [row[0] for row in heads] == ["q1a2b3c4d5e6"]
-            assert script.get_heads() == ["q1a2b3c4d5e6"]
+            assert [row[0] for row in heads] == ["d3b6c9e2f5a7"]
+            assert script.get_heads() == ["d3b6c9e2f5a7"]
             row_count = conn.execute(
                 sa.text("SELECT COUNT(*) FROM organization_people")
             ).scalar()

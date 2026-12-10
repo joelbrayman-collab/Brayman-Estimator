@@ -505,6 +505,7 @@ step("12 proposal: a template, sign off, send to the client; the client accepts 
   await shot(pg, "12-proposal", "ready");
   const send = pg.locator("form[action$='/send-to-client']");
   assert.equal(await send.locator("[name=client_email]").inputValue(), CLIENT.email);
+  await send.locator("[data-send-confirm] input").check();
   await submit(pg, send.locator("button[type=submit]"));
   assert.match(await flash(pg), /Proposal sent to/);
   await shot(pg, "12-proposal", "sent");

@@ -183,3 +183,49 @@ def test_the_panel_and_buttons_work_on_the_page(app):
     assert any("900004" in i.description for i in co.items)
     page = client.get(f"/project-controls/change-orders/{co.id}?tab=items").get_data(as_text=True)
     assert "data-new-invoices" not in page
+
+
+# --- Confirm this is ready to send to the client (10 Dec 2026) ---
+
+def _confirm_app(app):
+    app.config["REQUIRE_SEND_CONFIRMATION"] = True
+
+
+def test_a_change_order_is_not_sent_to_the_client_without_the_confirmation(app):
+    _confirm_app(app)
+    co = _co()
+    client = _signed_in(app)
+    box = app.jinja_env.from_string(
+        '{% from "partials/send_confirm.html" import send_confirm %}{{ send_confirm(name) }}').render(name="Absorb Client")
+    assert "data-send-confirm" in box and "Confirm this is ready to send to Absorb Client." in box and "required" in box
+    refused = client.post(f"/project-controls/change-orders/{co.id}/send-for-signature",
+                          data={"signer_name": "Allen", "signer_email": "allen@example.com", "countersign_required": "yes"})
+    assert refused.status_code == 303
+    follow = client.get(f"/project-controls/change-orders/{co.id}").get_data(as_text=True)
+    assert "Confirm this is ready to send to Absorb Client. Nothing was sent." in follow
+    from app.models.signing import SigningRequest
+
+    assert SigningRequest.query.count() == 0  # nothing was created or emailed
+
+
+def test_the_confirmation_lets_the_send_through(app):
+    _confirm_app(app)
+    co = _co()
+    client = _signed_in(app)
+    res = client.post(f"/project-controls/change-orders/{co.id}/send-for-signature",
+                      data={"signer_name": "Allen", "signer_email": "allen@example.com", "countersign_required": "yes",
+                            "confirm_ready_to_send": "yes"}, follow_redirects=True)
+    # The confirmed request reaches the signing engine (which has its own checks); the confirmation did not stop it.
+    assert "Nothing was sent." not in res.get_data(as_text=True)
+
+
+def test_a_proposal_and_the_walkthrough_invite_also_need_the_confirmation(app):
+    _confirm_app(app)
+    co = _co()
+    client = _signed_in(app)
+    for url, data in (
+        ("/proposals/1/send-to-client", {"client_name": "Allen", "client_email": "a@example.com"}),
+        (f"/projects/{co.project_id}/final-walkthrough/invite", {}),
+    ):
+        res = client.post(url, data=data)
+        assert res.status_code == 303, url

@@ -302,6 +302,7 @@ test("12: sent to the client with a 14-day link, the client's PDF is exactly the
   await go(pg, proposalPage());
   const form = pg.locator("[data-proposal-send]");
   await form.locator("[name=valid_days]").fill("14");
+  await form.locator("[data-send-confirm] input").check();
   await Promise.all([pg.waitForNavigation(), form.locator("button[type=submit]").click()]);
   assert.match(await pg.locator("body").innerText(), /authorized for customer issue/);
   const url = await pg.locator("[data-proposal-link-url]").inputValue();

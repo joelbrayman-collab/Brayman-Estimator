@@ -189,6 +189,12 @@ def _register_office_auth(app: Flask) -> None:
         return load_user_for_session(user_id)
 
     @app.before_request
+    def refuse_unconfirmed_client_send():
+        from app.services.send_confirmation import check_client_send
+
+        return check_client_send()
+
+    @app.before_request
     def reject_api_mutating_methods():
         from app.services.shared_api import ERROR_METHOD_NOT_ALLOWED, api_error
 

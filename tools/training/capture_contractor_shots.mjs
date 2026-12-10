@@ -642,6 +642,7 @@ step("c10: a proposal template, sign off, send to Morgan, Morgan accepts on her 
   const send = pg.locator("form[action$='/send-to-client']");
   assert.match(await send.locator("[name=client_email]").inputValue(), /morgan\.ellis/);
   await shot(pg, "c10-send", send.locator("button[type=submit]"));
+  await send.locator("[data-send-confirm] input").check();
   await submit(pg, send.locator("button[type=submit]"));
   assert.match(await flash(pg), /Proposal sent to/);
   const mail = newestMail("PROPOSAL_INVITATION", "morgan.ellis@training.calibraytai.invalid");

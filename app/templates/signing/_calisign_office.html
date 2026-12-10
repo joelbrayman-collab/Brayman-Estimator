@@ -3,10 +3,12 @@
    presents it with the approved CaliSIGN identity (docs/branding/calisign/README.md). Every action posts to the
    existing signing_office routes. #}
 {% from "partials/calisign.html" import calisign_identifier, calisign_mark %}
+{% from "partials/send_confirm.html" import send_confirm %}
 {% macro calisign_office_panel(overlay, family, source_id, send_url, document_label, document_kind, project, prefill=None, prefill_note="", invitation_url="", show_invitation=False, countersign_party="Brayman") %}
 {% set view = calisign_view(family, source_id) %}
 {% set fallback = calisign_client_prefill(project) %}
 {% set signer = prefill or fallback %}
+{% set _confirm_to = (project.client.name if project and project.client else (signer.name if signer else "")) %}
 <section class="calisign-panel" data-calisign-panel="{{ family|lower }}" data-signing-overlay="true" data-signing-label="{{ overlay.hub_label }}" data-signing-status="{{ overlay.request_status or '' }}" aria-labelledby="calisign-title-{{ family|lower }}-{{ source_id }}">
     <header class="calisign-panel-head">
         <h2 class="calisign-visually-hidden" id="calisign-title-{{ family|lower }}-{{ source_id }}">Electronic signature (CaliSIGN)</h2>
@@ -58,12 +60,14 @@
         {% if overlay.can_invite %}
         <form method="post" action="{{ url_for('signing_office.invite', request_id=overlay.request_id) }}" data-calisign-once>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {{ send_confirm(_confirm_to) }}
             <button type="submit" class="calisign-btn">Send invitation</button>
         </form>
         {% endif %}
         {% if overlay.can_resend %}
         <form method="post" action="{{ url_for('signing_office.resend', request_id=overlay.request_id) }}" data-calisign-once>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {{ send_confirm(_confirm_to) }}
             <button type="submit" class="calisign-btn">Resend Invitation</button>
         </form>
         {% endif %}
@@ -92,6 +96,7 @@
                     <span>{{ countersign_party }} countersigns after the client signs</span></label>
             </div>
             <p class="calisign-note">The signer receives a CaliSIGN email: “{{ document_kind|capitalize }} ready to Review &amp; Sign”, with a secure link to the frozen document. No CalibraytAI account is needed to sign.</p>
+            {{ send_confirm(_confirm_to) }}
             <button type="submit" class="calisign-btn is-primary" data-calisign-send-submit>{{ calisign_mark(18) }}Send for E-Signature</button>
         </form>
     </details>

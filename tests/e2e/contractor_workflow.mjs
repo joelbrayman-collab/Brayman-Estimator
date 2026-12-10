@@ -250,11 +250,13 @@ test("the contractor estimates a footing job from sign-in to an issued proposal"
     // The early draft still carries its old prices and cannot be sent.
     await page.goto(`${base}/proposals/${earlyId}`);
     await page.fill("[data-proposal-send] [name=client_email]", "e2e.client@example.invalid");
+    await page.locator("[data-proposal-send] [data-send-confirm] input").check();
     await submit(page.getByRole("button", { name: "Send proposal to client" }));
     assert.match(await flash(), /copied before the current pricing/);
     // The proposal goes to the client as a link.
     await page.goto(proposalUrl);
     await page.fill("[data-proposal-send] [name=client_email]", "e2e.client@example.invalid");
+    await page.locator("[data-proposal-send] [data-send-confirm] input").check();
     await submit(page.getByRole("button", { name: "Send proposal to client" }));
     assert.match(await flash(), /Proposal sent to/);
     const clientLink = await page.locator("[data-proposal-link-url]").inputValue();

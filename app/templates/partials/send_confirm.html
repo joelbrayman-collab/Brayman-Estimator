@@ -1,0 +1,7 @@
+{# Confirm this is ready to send (Joel, 10 Dec 2026): required on every form that emails a client. #}
+{% macro send_confirm(recipient) %}
+<label class="send-confirm" data-send-confirm>
+    <input type="checkbox" name="confirm_ready_to_send" value="yes" required aria-required="true">
+    <span><strong>Confirm this is ready to send to {{ recipient or "the client" }}.</strong> It reaches them as soon as you send it.</span>
+</label>
+{% endmacro %}

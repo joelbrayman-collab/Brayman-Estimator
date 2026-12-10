@@ -204,6 +204,7 @@ test("one synthetic job from estimate to a closed project, office, customer, sup
     const proposalUrl = page.url();
     const proposalId = proposalUrl.match(/proposals\/(\d+)/)[1];
     await page.fill("[data-proposal-send] [name=client_email]", "e2e.lifecycle.client@example.invalid");
+    await page.locator("[data-proposal-send] [data-send-confirm] input").check();
     await ben.submit(page.getByRole("button", { name: "Send proposal to client" }));
     assert.match(await ben.flash(), /Proposal sent to/);
     const proposalLink = (await page.locator("[data-proposal-link-url]").inputValue()).replace(/^https?:\/\/[^/]+/, base);
@@ -241,6 +242,7 @@ test("one synthetic job from estimate to a closed project, office, customer, sup
     if (!(await sendContract.isVisible())) await page.locator("[data-calisign-send-open]").first().click();
     assert.equal(await sendContract.locator("[name=signer_name]").inputValue(), "E2E Lifecycle Client");
     await sendContract.locator("[name=signer_email]").fill("e2e.lifecycle.client@example.invalid");
+    await sendContract.locator("[data-send-confirm] input").check();
     await ben.submit(sendContract.getByRole("button", { name: "Send for E-Signature" }));
     assert.match(await ben.flash(), /Invitation issued/);
     const signLink = (await page.locator("[data-signing-invitation]").inputValue()).replace(/^https?:\/\/[^/]+/, base);
@@ -294,6 +296,7 @@ test("one synthetic job from estimate to a closed project, office, customer, sup
     assert.match(await ben.flash(), /Estimate signed off and locked/);
     const addOnProposalUrl = page.url();
     await page.fill("[data-proposal-send] [name=client_email]", "e2e.lifecycle.client@example.invalid");
+    await page.locator("[data-proposal-send] [data-send-confirm] input").check();
     await ben.submit(page.getByRole("button", { name: "Send proposal to client" }));
     assert.match(await ben.flash(), /Proposal sent to/);
     const addOnLink = (await page.locator("[data-proposal-link-url]").inputValue()).replace(/^https?:\/\/[^/]+/, base);
@@ -597,6 +600,7 @@ test("one synthetic job from estimate to a closed project, office, customer, sup
     if (!(await coSend.isVisible())) await page.locator("[data-calisign-send-open]").first().click();
     await coSend.locator("[name=signer_name]").fill("E2E Lifecycle Client");
     await coSend.locator("[name=signer_email]").fill("e2e.lifecycle.client@example.invalid");
+    await coSend.locator("[data-send-confirm] input").check();
     await ben.submit(coSend.getByRole("button", { name: "Send for E-Signature" }));
     assert.match(await ben.flash(), /Invitation issued/);
     const coLink = (await page.locator("[data-signing-invitation]").inputValue()).replace(/^https?:\/\/[^/]+/, base);
@@ -616,6 +620,7 @@ test("one synthetic job from estimate to a closed project, office, customer, sup
     assert.match(hub, /Related Change Orders[\s\S]*Customer asked for a step in the footing/);
 
     // ---------------------------------------------------------------- 8. closeout: customer walkthrough → punch list → closed
+    await page.locator(`form[action="/projects/${projectId}/final-walkthrough/invite"] [data-send-confirm] input`).check();
     await ben.submit(page.locator(`form[action="/projects/${projectId}/final-walkthrough/invite"] button`));
     const walkLink = (await page.locator(".walkthrough-copy-link input").inputValue()).replace(/^https?:\/\/[^/]+/, base);
     await customer.go(walkLink);

@@ -1176,6 +1176,7 @@
         {% if walkthrough_can_mutate %}
         <form method="post" action="{{ url_for('final_walkthrough.invite', project_id=project.id) }}" class="punch-list-action">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% from "partials/send_confirm.html" import send_confirm %}{{ send_confirm(project.client.name if project.client else "") }}
             <button type="submit">
                 {% if walkthrough_latest_invitation and walkthrough_latest_invitation.status in ['OPEN', 'RESPONDED'] %}
                 {{ contractor_copy.WALKTHROUGH_SEND_ANOTHER }}

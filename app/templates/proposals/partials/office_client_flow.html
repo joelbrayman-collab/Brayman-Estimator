@@ -42,6 +42,7 @@
         <label>Client name <input type="text" name="client_name" value="{{ client_link.sent_to_name if client_link else proposal.client_name }}" required></label>
         <label>Client email <input type="email" name="client_email" value="{{ client_link.sent_to_email if client_link else (proposal.client_email or '') }}" required></label>
         <label>Link valid for (days) <input type="number" name="valid_days" value="30" min="1" max="90"></label>
+        {% from "partials/send_confirm.html" import send_confirm %}{{ send_confirm(client_link.sent_to_name if client_link else proposal.client_name) }}
         <div class="form-actions"><button type="submit" class="button is-primary">{{ "Send the proposal again" if client_link else "Send proposal to client" }}</button></div>
     </form>
     <p class="muted-copy">The client gets an email with a link. They review the proposal there, tick the box and select Accept Proposal. Sending it again replaces the earlier link.</p>

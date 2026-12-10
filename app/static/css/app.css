@@ -2707,3 +2707,7 @@ body.login-page {
 .step-bar:has(.step-bar-actions) { gap: 8px 12px; margin-bottom: 8px; padding: 6px 12px; }
 .step-bar:has(.step-bar-actions) .step-bar-next { min-height: 40px; padding: 0 16px; font-size: .95rem; white-space: nowrap; }
 .step-bar:has(.step-bar-actions) .step-bar-item a { padding-right: 8px; min-height: 36px; }
+
+/* Confirm this is ready to send (10 Dec 2026) */
+.send-confirm{display:flex;gap:10px;align-items:flex-start;margin:10px 0;padding:10px 12px;background:#fff7e0;border:1px solid #f0d58a;border-radius:8px;font-size:.95rem}
+.send-confirm input{margin-top:3px;min-width:20px;min-height:20px}

@@ -50,6 +50,19 @@ def test_client_page_shows_the_link_expiry_as_valid_until(app, client):
     assert f"Valid until: {_words(day)}" in pdf_text
 
 
+def test_single_digit_days_have_no_leading_zero_on_the_page_and_in_the_pdf(app, client):
+    _user, _project, proposal, sent = _sent("EST-VU-9")
+    link = db.session.get(ProposalClientLink, sent.link.id)
+    day = date(2037, 1, 8)
+    link.expires_at = datetime.combine(day, time(18, 0))
+    db.session.commit()
+    stamp, text = _valid_until_on_page(client.get(sent.path).get_data(as_text=True))
+    assert text == "January 8, 2037" and stamp == "2037-01-08"
+    pdf = client.get(sent.path + "/pdf")
+    pdf_text = "".join(page.extract_text() for page in PdfReader(BytesIO(pdf.data)).pages)
+    assert "Valid until: January 8, 2037" in pdf_text and "January 08" not in pdf_text
+
+
 def test_expiry_late_in_the_evening_is_the_ottawa_date_not_the_utc_date(app, client):
     _user, _project, proposal, sent = _sent("EST-VU-2")
     link = db.session.get(ProposalClientLink, sent.link.id)

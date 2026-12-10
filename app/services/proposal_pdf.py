@@ -463,12 +463,12 @@ def generate_proposal_pdf(proposal, *, valid_until=None, invariant: bool = False
         company_lines.append(Paragraph("<br/>".join(contact_bits), styles["meta"]))
 
     created = (
-        proposal.created_at.strftime("%B %d, %Y")
+        f"{proposal.created_at:%B} {proposal.created_at.day}, {proposal.created_at.year}"
         if proposal.created_at
         else "—"
     )
     valid_until = valid_until or proposal.valid_until
-    valid_until = valid_until.strftime("%B %d, %Y") if valid_until else "—"
+    valid_until = f"{valid_until:%B} {valid_until.day}, {valid_until.year}" if valid_until else "—"  # no leading zero
     right_block = [
         Paragraph(_escape(CUSTOMER_DOCUMENT_TITLE), styles["title"]),
         Paragraph(_escape(proposal.proposal_number), styles["right_meta"]),

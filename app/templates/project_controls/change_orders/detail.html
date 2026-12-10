@@ -107,6 +107,7 @@
         <div class="form-grid">
             <div><p class="eyebrow">Subtotal</p><p>${{ "%.2f"|format(change_order.subtotal) }}</p></div>
             <div><p class="eyebrow">Markup ({{ "%.2f"|format(change_order.markup_percent) }}%)</p><p>${{ "%.2f"|format(change_order.markup) }}</p></div>
+            {% if change_order.absorbed_percent and change_order.absorbed_percent > 0 %}<div data-absorbed-line><p class="eyebrow">Brayman absorbs ({{ "%.2f"|format(change_order.absorbed_percent) }}%)</p><p>−${{ "%.2f"|format(change_order.absorbed_amount) }}</p></div>{% endif %}
             <div><p class="eyebrow">Tax ({{ "%.2f"|format(change_order.tax_percent) }}%)</p><p>${{ "%.2f"|format(change_order.tax) }}</p></div>
             <div><p class="eyebrow">Grand Total</p><p><strong>${{ "%.2f"|format(change_order.total) }}</strong></p></div>
         </div>
@@ -189,6 +190,7 @@
         <div class="form-grid">
             <div><p class="eyebrow">Subtotal</p><p>${{ "%.2f"|format(change_order.subtotal) }}</p></div>
             <div><p class="eyebrow">Markup</p><p>${{ "%.2f"|format(change_order.markup) }}</p></div>
+            {% if change_order.absorbed_percent and change_order.absorbed_percent > 0 %}<div><p class="eyebrow">Brayman absorbs ({{ "%.2f"|format(change_order.absorbed_percent) }}%)</p><p>−${{ "%.2f"|format(change_order.absorbed_amount) }}</p></div>{% endif %}
             <div><p class="eyebrow">Tax</p><p>${{ "%.2f"|format(change_order.tax) }}</p></div>
             <div><p class="eyebrow">Grand Total</p><p><strong>${{ "%.2f"|format(change_order.total) }}</strong></p></div>
         </div>

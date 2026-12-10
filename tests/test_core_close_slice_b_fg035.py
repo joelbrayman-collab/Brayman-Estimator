@@ -765,7 +765,7 @@ def test_no_live_schema_change():
     alembic_cfg = Config(cfg_path)
     alembic_cfg.set_main_option("script_location", "migrations")
     script = ScriptDirectory.from_config(alembic_cfg)
-    assert script.get_heads() == ["d3b6c9e2f5a7"]
+    assert script.get_heads() == ["e4c7d0f3a6b8"]
     versions = Path("migrations/versions")
     newest = sorted(versions.glob("*.py"))
     assert any(path.name.startswith("b2c3d4e5f6a7") for path in newest)

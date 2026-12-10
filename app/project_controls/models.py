@@ -79,6 +79,9 @@ class ChangeOrder(db.Model):
         default=Decimal("0"),
     )
     markup = db.Column(db.Numeric(14, 2), nullable=False, default=Decimal("0"))
+    # Share of the change order price (before tax) that Brayman absorbs instead of charging the customer.
+    absorbed_percent = db.Column(db.Numeric(8, 2), nullable=False, default=Decimal("0"), server_default="0")
+    absorbed_amount = db.Column(db.Numeric(14, 2), nullable=False, default=Decimal("0"), server_default="0")
     tax_percent = db.Column(
         db.Numeric(8, 2),
         nullable=False,

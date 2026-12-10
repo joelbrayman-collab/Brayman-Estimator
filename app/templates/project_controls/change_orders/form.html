@@ -76,6 +76,11 @@
             <input type="number" name="markup_percent" value="{{ form.markup_percent }}" step="0.01" min="0">
         </label>
         <label>
+            Brayman absorbs (% of the change order price)
+            <input type="number" name="absorbed_percent" data-absorbed-percent value="{{ form.absorbed_percent or '0.00' }}" step="0.01" min="0" max="100">
+            <span class="muted-copy">The share of this change order Brayman pays itself. The customer is charged the rest, plus tax.</span>
+        </label>
+        <label>
             Tax %
             <input type="number" name="tax_percent" value="{{ form.tax_percent }}" step="0.01" min="0" placeholder="Project rate">
             {% if not change_order %}<span class="muted-copy">Filled from the project's proposal or estimate. Leave blank to use the project's rate.</span>{% endif %}

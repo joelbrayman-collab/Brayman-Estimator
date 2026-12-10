@@ -323,6 +323,11 @@ def generate_change_order_pdf(change_order) -> BytesIO:
     else:
         before_tax = Decimal(str(change_order.subtotal or 0)) + Decimal(str(change_order.markup or 0))
         total_rows = [["Change order price before tax", _money(before_tax)], tax_row]
+    if Decimal(str(change_order.absorbed_amount or 0)) > 0:
+        total_rows.insert(
+            -1,
+            [f"Absorbed by Brayman ({Decimal(str(change_order.absorbed_percent)):.2f}%)", "-" + _money(change_order.absorbed_amount)],
+        )
     totals = Table(
         total_rows + [["Grand Total", _money(change_order.total)]],
         colWidths=[2.2 * inch, 1.3 * inch],

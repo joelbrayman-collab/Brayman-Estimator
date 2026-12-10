@@ -115,6 +115,25 @@ def apply_item_calculations(item):
     return item
 
 
+def _apply_absorbed_share(change_order):
+    """Brayman absorbs a percent of the priced change order (before tax); tax is charged on what is left.
+
+    Runs after either pricing path, from the freshly priced total and tax, so it is repeatable.
+    """
+    pct = as_decimal(change_order.absorbed_percent or 0)
+    if pct < 0 or pct > HUNDRED:
+        raise ChangeOrderServiceError("The share Brayman absorbs must be between 0 and 100 percent.")
+    change_order.absorbed_percent = pct
+    pre_tax = as_money(as_decimal(change_order.total) - as_decimal(change_order.tax))
+    absorbed = as_money(pre_tax * pct / HUNDRED)
+    change_order.absorbed_amount = absorbed
+    if absorbed == 0:
+        return
+    charged = pre_tax - absorbed
+    change_order.tax = as_money(charged * as_decimal(change_order.tax_percent or 0) / HUNDRED)
+    change_order.total = as_money(charged + change_order.tax)
+
+
 def recalculate_change_order(change_order):
     subtotal = Decimal("0")
     for item in change_order.items:
@@ -132,6 +151,7 @@ def recalculate_change_order(change_order):
             price_change_order_from_snapshot(change_order)
         except PricingEngineError as exc:
             raise ChangeOrderServiceError(str(exc)) from exc
+        _apply_absorbed_share(change_order)
         change_order.updated_at = datetime.utcnow()
         return change_order
 
@@ -146,6 +166,7 @@ def recalculate_change_order(change_order):
     taxable = change_order.subtotal + change_order.markup
     change_order.tax = as_money(taxable * tax_percent / HUNDRED)
     change_order.total = as_money(taxable + change_order.tax)
+    _apply_absorbed_share(change_order)
     change_order.updated_at = datetime.utcnow()
     return change_order
 
@@ -214,6 +235,7 @@ def create_change_order(
     requested_date=None,
     estimate_version=None,
     markup_percent=0,
+    absorbed_percent=0,
     tax_percent=None,
     notes=None,
     copy_estimate_lines=False,
@@ -268,6 +290,7 @@ def create_change_order(
         requested_date=requested_date or local_today(),
         approved_date=local_today() if status == "Approved" else None,
         markup_percent=as_decimal(markup_percent),
+        absorbed_percent=as_decimal(absorbed_percent or 0),
         tax_percent=(
             project_default_tax_percent(project)
             if tax_percent is None or (isinstance(tax_percent, str) and not tax_percent.strip())
@@ -383,6 +406,8 @@ def update_change_order(change_order, **fields):
         change_order.markup_percent = as_decimal(fields["markup_percent"])
     if "tax_percent" in fields:
         change_order.tax_percent = as_decimal(fields["tax_percent"])
+    if "absorbed_percent" in fields:
+        change_order.absorbed_percent = as_decimal(fields["absorbed_percent"] or 0)
 
     if (
         "approved_internal_direct_cost" in fields

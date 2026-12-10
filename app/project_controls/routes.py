@@ -123,6 +123,7 @@ def _form_from_change_order(change_order):
             else ""
         ),
         "markup_percent": f"{change_order.markup_percent:.2f}",
+        "absorbed_percent": f"{change_order.absorbed_percent or 0:.2f}",
         "tax_percent": f"{change_order.tax_percent:.2f}",
         "notes": change_order.notes or "",
         "approved_internal_direct_cost": (
@@ -280,6 +281,7 @@ def create_change_order_route():
                     requested_by=form_actor("requested_by"),
                     requested_date=_parse_date(request.form.get("requested_date")),
                     markup_percent=request.form.get("markup_percent") or 0,
+                    absorbed_percent=request.form.get("absorbed_percent") or 0,
                     tax_percent=request.form.get("tax_percent") or None,
                     notes=request.form.get("notes", ""),
                     status=request.form.get("status") or "Draft",
@@ -311,6 +313,7 @@ def create_change_order_route():
         "requested_date": local_today().isoformat(),
         "project_id": str(bound_project.id) if bound_project else "",
         "markup_percent": "0.00",
+        "absorbed_percent": "0.00",
         # The project's established rate (accepted proposal / estimate / organization), never a silent 0 %.
         # With no project chosen yet the field stays blank and the chosen project's rate is used.
         "tax_percent": f"{project_default_tax_percent(bound_project):.2f}" if bound_project else "",
@@ -496,6 +499,7 @@ def edit_change_order(id):
                 requested_date=_parse_date(request.form.get("requested_date")),
                 project_id=request.form.get("project_id", type=int),
                 markup_percent=request.form.get("markup_percent") or 0,
+                absorbed_percent=request.form.get("absorbed_percent") or 0,
                 tax_percent=request.form.get("tax_percent") or 0,
                 notes=request.form.get("notes", ""),
                 status=request.form.get("status") or change_order.status,

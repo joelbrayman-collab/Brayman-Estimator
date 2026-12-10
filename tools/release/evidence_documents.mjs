@@ -83,6 +83,9 @@ test("office: upload a WSIB clearance, confirm its expiry, see it in attention, 
   assert.equal(await menu.count(), 1, "Documents is in the menu (More)");
   await submit(pg, menu);
   assert.equal(pathOf(pg), "/documents");
+  // 9 Dec 2026: /documents opens the Finder-style folder view; List & search is the same library as a table.
+  assert.equal(await pg.locator("[data-finder], [data-documents-library]").count() >= 1, true);
+  await go(pg, "/documents?q=");
   assert.equal(await pg.locator("[data-documents-library]").count(), 1);
 
   await go(pg, `/subcontractors/${facts.sub_id}/documents`);
@@ -125,7 +128,7 @@ test("office: upload a WSIB clearance, confirm its expiry, see it in attention, 
 test("phone: the library and a document page do not scroll sideways", async () => {
   const { ctx, pg } = await session(PHONE);
   await signIn(pg, facts.staff);
-  await go(pg, "/documents");
+  await go(pg, "/documents?q=");
   await noSideways(pg, "library");
   await go(pg, `/subcontractors/${facts.sub_id}/documents`);
   await noSideways(pg, "subcontractor documents");

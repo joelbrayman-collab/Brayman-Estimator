@@ -179,7 +179,7 @@ test("6: the office sees REV1 approved and its signed copy in the project's Docu
   const { pg } = await office();
   await go(pg, review());
   assert.equal(await pg.locator("[data-summary-revision=REV1]").getAttribute("data-revision-state"), "approved");
-  await go(pg, `/projects/${facts.project_id}/documents`);
+  await go(pg, `/projects/${facts.project_id}/documents?view=list`);
   assert.match(await pg.locator("body").innerText(), /Internal Project Financial Summary REV1 — approved by/);
   await screen(pg, "office-documents-signed-rev1-1280");
 });
@@ -289,7 +289,7 @@ test("11: authorized for customer issue on the proposal (and its send form), est
   assert.equal(await pg.locator("[data-customer-issue-status]").getAttribute("data-customer-issue-status"), "authorized");
   await go(pg, `/projects/${facts.estimate_project_id}/guided/pricing`);
   assert.equal(await pg.locator("[data-customer-issue-status]").getAttribute("data-customer-issue-status"), "authorized");
-  await go(pg, `/projects/${facts.estimate_project_id}/documents`);
+  await go(pg, `/projects/${facts.estimate_project_id}/documents?view=list`);
   assert.match(await pg.locator("body").innerText(), /Customer estimate REV1 .* approved for customer issue by Ben Approver Synthetic/);
   await screen(pg, "office-estimate-documents-1280");
   const phone = (await approverPhone()).pg;  // a phone with no office session still reaches nothing

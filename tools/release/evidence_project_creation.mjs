@@ -291,7 +291,8 @@ step("Plans are optional; Review shows every section with Edit; Finish shows Pro
   S.project = pathOf(pg);
   const head = await pg.locator(".hub-heading-identity").innerText();
   assert.match(head, /Linda Bushel \(synthetic\)/);
-  assert.match(head, /Customer information incomplete — missing email, phone/);
+  // Project Home (9 Dec 2026): the notice is the first item of the numbered Needs attention list under the header.
+  assert.match(await pg.locator("[data-needs-attention]").innerText(), /Customer information incomplete — missing email, phone/);
 });
 
 step("Home lists Linda's missing information once; Complete information returns to Home and clears it", async () => {

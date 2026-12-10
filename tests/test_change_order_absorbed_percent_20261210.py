@@ -113,3 +113,73 @@ def test_the_input_is_on_the_form_and_the_page_shows_the_line(app):
     assert co.absorbed_percent == Decimal("40.00")
     pdf = client.get(f"/project-controls/change-orders/{co.id}/pdf")
     assert pdf.status_code == 200 and pdf.data[:4] == b"%PDF"
+
+
+# --- New invoices: Include Invoices / Don't include (10 Dec 2026) ---
+
+def _signed_in(app):
+    from app.models.user import UserMembership
+    from app.services.instance_authority import set_instance_owner
+    from tests.auth_fixtures import ensure_office_user, login_office_user
+
+    user = ensure_office_user()
+    membership = UserMembership.query.filter_by(user_id=user.id, organization_id=DEFAULT_ORGANIZATION_ID, is_active=True).one()
+    set_instance_owner(DEFAULT_ORGANIZATION_ID, membership.id, user)
+    client = app.test_client()
+    login_office_user(client)
+    return client
+
+
+def _record(project, amount, note, cost_class="material"):
+    from datetime import date
+
+    from app.services.direct_cost_actuals import create_direct_cost_actual
+
+    return create_direct_cost_actual(project, cost_class=cost_class, amount=amount, incurred_on=date(2026, 12, 9), note=note,
+                                     actor_display_name="Test")
+
+
+def test_new_invoices_are_offered_included_once_and_never_twice(app):
+    from app.project_controls.invoice_intake import decide_invoices, pending_invoices
+
+    co = _co()
+    project = co.project
+    a = _record(project, "100.00", "Perkins invoice 900001")
+    b = _record(project, "50.00", "Perkins invoice 900002")
+    _record(project, "75.00", "Crew day", cost_class="labour")
+    assert {x.id for x in pending_invoices(co)} == {a.id, b.id}  # labour is not an invoice
+    assert decide_invoices(co, [a.id], include=True, actor="Joel") == 1
+    db.session.refresh(co)
+    assert co.subtotal == Decimal("3821.82")
+    assert any("900001" in i.description for i in co.items)
+    assert decide_invoices(co, [a.id], include=True, actor="Joel") == 0  # cannot be added twice
+    db.session.refresh(co)
+    assert co.subtotal == Decimal("3821.82")
+    assert decide_invoices(co, [b.id], include=False, actor="Joel") == 1  # set aside: no line, no longer offered
+    db.session.refresh(co)
+    assert co.subtotal == Decimal("3821.82") and pending_invoices(co) == []
+
+
+def test_a_cost_taken_by_one_change_order_is_not_offered_to_another(app):
+    from app.project_controls.invoice_intake import decide_invoices, pending_invoices
+
+    co = _co()
+    inv = _record(co.project, "10.00", "Perkins invoice 900003")
+    decide_invoices(co, [inv.id], include=True, actor="Joel")
+    second = create_change_order(project=co.project, title="Another", tax_percent=13)
+    assert pending_invoices(second) == []
+
+
+def test_the_panel_and_buttons_work_on_the_page(app):
+    co = _co()
+    inv = _record(co.project, "42.00", "Perkins invoice 900004")
+    client = _signed_in(app)
+    page = client.get(f"/project-controls/change-orders/{co.id}?tab=items").get_data(as_text=True)
+    assert "data-new-invoices" in page and "Include Invoices" in page and "Don&#39;t include" in page or "Don't include" in page
+    assert "900004" in page
+    done = client.post(f"/project-controls/change-orders/{co.id}/invoices", data={"action": "include", "actual_id": str(inv.id)})
+    assert done.status_code in (302, 303)
+    db.session.refresh(co)
+    assert any("900004" in i.description for i in co.items)
+    page = client.get(f"/project-controls/change-orders/{co.id}?tab=items").get_data(as_text=True)
+    assert "data-new-invoices" not in page

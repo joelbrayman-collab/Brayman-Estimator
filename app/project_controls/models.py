@@ -151,3 +151,23 @@ class ChangeOrderItem(db.Model):
 
     def __repr__(self):
         return f"<ChangeOrderItem {self.description}>"
+
+
+class ChangeOrderCostDecision(db.Model):
+    """What was decided about a recorded project cost when it was offered to a change order (10 Dec 2026).
+
+    One row per recorded cost: included (it became a line on the change order) or excluded (set aside).
+    A cost with a row is never offered again, so an invoice cannot be added twice.
+    """
+
+    __tablename__ = "change_order_cost_decisions"
+    __table_args__ = (db.UniqueConstraint("actual_id", name="uq_change_order_cost_decisions_actual_id"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    organization_id = db.Column(db.String(50), db.ForeignKey("organizations.id", ondelete="RESTRICT"), nullable=False, index=True)
+    project_id = db.Column(db.Integer, db.ForeignKey("projects.id", ondelete="RESTRICT"), nullable=False, index=True)
+    change_order_id = db.Column(db.Integer, db.ForeignKey("change_orders.id", ondelete="CASCADE"), nullable=False, index=True)
+    actual_id = db.Column(db.Integer, db.ForeignKey("project_direct_cost_actuals.id", ondelete="RESTRICT"), nullable=False)
+    decision = db.Column(db.String(10), nullable=False)  # "included" or "excluded"
+    decided_by = db.Column(db.String(150), nullable=False)
+    decided_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)

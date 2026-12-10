@@ -419,6 +419,31 @@ def create_from_estimate_version(estimate_id, version_id):
     )
 
 
+@project_controls_bp.route("/project-controls/change-orders/<int:id>/invoices", methods=["POST"])
+def decide_change_order_invoices(id):
+    """Include the new invoices in this change order, or set them aside."""
+    from flask_login import current_user
+
+    from app.project_controls.invoice_intake import decide_invoices
+    from app.services.financial_access import require_project_economics
+    from app.services.work_scope import actor_name
+
+    require_project_economics()
+    change_order = repo.get_change_order(id)
+    if change_order is None:
+        abort(404)
+    include = request.form.get("action") == "include"
+    ids = [x for x in request.form.getlist("actual_id") if x.isdigit()]
+    try:
+        count = decide_invoices(change_order, ids, include=include, actor=actor_name(current_user))
+    except ChangeOrderServiceError as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("project_controls.view_change_order", id=id, tab="items"))
+    word = "added to this change order" if include else "set aside"
+    flash(f"{count} invoice{'s' if count != 1 else ''} {word}.", "success")
+    return redirect(url_for("project_controls.view_change_order", id=id, tab="items"))
+
+
 @project_controls_bp.route("/project-controls/change-orders/<int:id>")
 def view_change_order(id):
     change_order = repo.get_change_order(id)
@@ -458,8 +483,17 @@ def view_change_order(id):
     from app.services import work_packages as WP
 
     package_options = [(p.id, p.display_name) for p in WP.packages(G.get_guided(organization_id, change_order.project_id))]
+    new_invoices = []
+    from flask_login import current_user
+    from app.services.financial_access import can_view_project_economics
+
+    if change_order.status == "Draft" and can_view_project_economics(current_user, organization_id):
+        from app.project_controls.invoice_intake import pending_invoices
+
+        new_invoices = pending_invoices(change_order)
     return render_template(
         "project_controls/change_orders/detail.html",
+        new_invoices=new_invoices,
         package_options=package_options,
         package_names=dict(package_options),
         change_order=change_order,

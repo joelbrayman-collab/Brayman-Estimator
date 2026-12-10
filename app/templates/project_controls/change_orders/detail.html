@@ -84,7 +84,34 @@
    show_invitation=signing_overlay.request_status == "SENT", countersign_party=calisign_company()) }}
 
 <nav class="co-tabs" aria-label="Change order sections">
-    <a class="co-tab{% if tab == 'overview' %} is-active{% endif %}" href="{{ url_for('project_controls.view_change_order', id=change_order.id, tab='overview') }}">Overview</a>
+    <a class="co-tab{% if new_invoices %}
+<section class="form-panel" data-new-invoices>
+    <h2>New invoices ({{ new_invoices|length }})</h2>
+    <p class="muted-copy">Costs recorded on this project that no change order has used yet. Include them in this change order, or set them aside. Each invoice is offered once.</p>
+    <form method="post" action="{{ url_for('project_controls.decide_change_order_invoices', id=change_order.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <table class="data-table">
+            <thead><tr><th></th><th>Date</th><th>Invoice</th><th class="num">Amount</th></tr></thead>
+            <tbody>
+            {% for inv in new_invoices %}
+            <tr data-new-invoice-row>
+                <td><input type="checkbox" name="actual_id" value="{{ inv.id }}" checked aria-label="Select this invoice"></td>
+                <td>{{ inv.incurred_on }}</td>
+                <td>{{ (inv.note or inv.cost_class)[:140] }}</td>
+                <td class="num">${{ "%.2f"|format(inv.amount) }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        <div class="form-actions">
+            <button type="submit" name="action" value="include" class="button-link primary" data-include-invoices>Include Invoices</button>
+            <button type="submit" name="action" value="exclude" class="button-link" data-dont-include-invoices>Don't include</button>
+        </div>
+    </form>
+</section>
+{% endif %}
+
+{% if tab == 'overview' %} is-active{% endif %}" href="{{ url_for('project_controls.view_change_order', id=change_order.id, tab='overview') }}">Overview</a>
     <a class="co-tab{% if tab == 'items' %} is-active{% endif %}" href="{{ url_for('project_controls.view_change_order', id=change_order.id, tab='items') }}">Items</a>
     <a class="co-tab{% if tab == 'notes' %} is-active{% endif %}" href="{{ url_for('project_controls.view_change_order', id=change_order.id, tab='notes') }}">Notes</a>
     <a class="co-tab{% if tab == 'history' %} is-active{% endif %}" href="{{ url_for('project_controls.view_change_order', id=change_order.id, tab='history') }}">History</a>

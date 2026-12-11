@@ -496,6 +496,12 @@ def create_app(config=None):
     app.config["BRAND_LOGO_MAX_BYTES"] = 5 * 1024 * 1024
     app.config["BUILD_ORIGINAL_MAX_BYTES"] = 25 * 1024 * 1024
     app.config["DOCUMENT_MAX_BYTES"] = 25 * 1024 * 1024  # company documents (31 Oct 2026)
+    # Audit F-2 (11 Dec 2026): one global ceiling on the whole request body, applied before Flask buffers it.
+    # The per-feature caps above only speak after a file has been read into memory, so an oversized POST was
+    # absorbed in full before any of them ran. 100 MB clears the largest legitimate one (the historical
+    # workbook folder import measures 39 MB on the office Mac's own corpus); it is a DoS ceiling, not a
+    # product limit, and is deliberately above every per-feature cap so those keep saying the helpful error.
+    app.config["MAX_CONTENT_LENGTH"] = int(os.environ.get("MAX_CONTENT_LENGTH") or 100 * 1024 * 1024)
 
     if config:
         app.config.update(config)
@@ -720,6 +726,44 @@ def create_app(config=None):
     app.register_blueprint(documents_bp)
     app.register_blueprint(equipment_bp)
     app.cli.add_command(documents_cli)
+
+    @app.after_request
+    def security_headers(response):
+        """Audit F-4 (11 Dec 2026): baseline headers on every response, office, Field, supplier,
+        public signing and API alike. Deliberately a small set that cannot break this app:
+
+        - X-Frame-Options SAMEORIGIN + frame-ancestors 'self': the signing ceremony, drawing
+          preview, site-plan viewer and document preview embed our own pages in iframes, so the
+          value is 'self', not 'none' (those embeds would break).
+        - form-action 'self' + base-uri 'self': every form in the templates posts to our own
+          routes (verified by sweep, 11 Dec 2026); these two close the framing-the-forms vector
+          without touching scripts.
+        - Referrer-Policy strict-origin-when-cross-origin: routes that already set a stricter
+          'no-referrer' keep it (checked first — test_reset_link_fragment asserts that value).
+        - Strict-Transport-Security: on responses the app can see arrived over TLS. Render
+          terminates TLS at its proxy, so plain is_secure is never true in production; the
+          proxy's X-Forwarded-Proto: https is honored for THIS header only (a wrongly-present
+          HSTS header on a site already forcing HTTPS costs nothing; the reverse — Render
+          redirecting http — is what protects visitors). X-Forwarded-For remains untrusted per
+          PP-2 (app/services/client_ip.py); this reads Proto, not For.
+
+        A full script-src/style-src CSP is NOT included: 30 templates carry inline scripts and
+        the app leans on them throughout (verified sweep, 11 Dec 2026). Shipping it would break
+        pages; designing it is its own governed work item (audit F-4 note)."""
+        if "X-Frame-Options" not in response.headers:
+            response.headers["X-Frame-Options"] = "SAMEORIGIN"
+        csp = response.headers.get("Content-Security-Policy", "")
+        additions = [d for d in ("frame-ancestors 'self'", "form-action 'self'", "base-uri 'self'")
+                     if d.split()[0] not in csp]
+        response.headers["Content-Security-Policy"] = "; ".join(filter(None, [csp.rstrip("; "), *additions]))
+        if "X-Content-Type-Options" not in response.headers:
+            response.headers["X-Content-Type-Options"] = "nosniff"
+        if "Referrer-Policy" not in response.headers:
+            response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        arrived_over_tls = request.is_secure or request.headers.get("X-Forwarded-Proto", "").lower() == "https"
+        if arrived_over_tls and "Strict-Transport-Security" not in response.headers:
+            response.headers["Strict-Transport-Security"] = "max-age=63072000"
+        return response
 
     @app.route("/field-sw.js")
     def field_service_worker():

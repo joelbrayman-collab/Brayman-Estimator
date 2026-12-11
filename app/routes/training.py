@@ -291,7 +291,11 @@ def tutor_state():
     svc.set_tutor(trainee, request.form.get("minimized") == "1")
     if request.headers.get("X-Requested-With") == "fetch":
         return jsonify({"minimized": trainee.tutor_minimized})
-    return redirect(request.form.get("back") or url_for("training.home"))
+    # Audit F-3 (11 Dec 2026): the 'back' form field is sanitized like the practice flows' back paths, not
+    # redirected raw — an absolute URL or javascript: value in the form is refused, the tutor home is used.
+    from app.training import practice as P
+
+    return redirect(P._safe_training_path(request.form.get("back") or "") or url_for("training.home"))
 
 
 @training_bp.route("/tutor/ask", methods=["POST"])

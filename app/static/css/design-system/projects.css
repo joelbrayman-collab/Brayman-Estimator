@@ -1,0 +1,30 @@
+/* Design Standard V1: Projects register, matched to the approved Figma register (table, sticky header, status chip,
+   next action). Scoped; existing columns and data only (no project manager or target date exists to show). */
+body[data-ds="1"] .projects-workspace { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--surface); }
+body[data-ds="1"] .projects-head,
+body[data-ds="1"] .projects-row { grid-template-columns: minmax(0, 3fr) 9rem minmax(0, 2fr); gap: 0 var(--inset); padding-left: 12px; padding-right: 12px; }
+body[data-ds="1"] .projects-head { position: sticky; top: 0; z-index: 2; background: var(--surface-muted); color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: none; padding-top: 0; padding-bottom: 0; min-height: 36px; align-items: center; border-bottom: 1px solid var(--line); }
+body[data-ds="1"] .projects-head-next,
+body[data-ds="1"] .projects-row-next { display: block; }
+body[data-ds="1"] .projects-row { padding-top: 8px; padding-bottom: 8px; min-height: 44px; border-bottom: 1px solid var(--line); }
+body[data-ds="1"] .projects-row:hover { background: var(--row-hover); }
+body[data-ds="1"] .projects-row-name { font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: 0; }
+body[data-ds="1"] .projects-row:hover .projects-row-name { color: var(--ink); }
+body[data-ds="1"] .projects-row-client,
+body[data-ds="1"] .projects-row-location,
+body[data-ds="1"] .projects-row-clientno { font-size: 12px; line-height: 16px; color: var(--muted); }
+body[data-ds="1"] .projects-row-stage { justify-self: start; font-size: 12px; font-weight: 600; line-height: 16px; padding: 2px 8px; border-radius: 999px; background: var(--warning-soft); color: var(--warning); border: 1px solid var(--warning-line); }
+body[data-ds="1"] .projects-row-next { font-size: 14px; line-height: 20px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+body[data-ds="1"] .projects-view a.is-current { border-color: var(--gold); }
+@media (max-width: 720px) {
+  body[data-ds="1"] .projects-head { display: none; }
+  body[data-ds="1"] .projects-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px var(--inset); }
+  body[data-ds="1"] .projects-row-next { grid-column: 1 / -1; color: var(--muted); }
+}
+body[data-ds="1"] .projects-search input[type=search] { border-radius: var(--radius, 5px); min-height: 36px; font-size: 14px; border-color: var(--line); }
+body[data-ds="1"] .projects-search .button-quiet { border-radius: var(--radius, 5px); min-height: 36px; }
+body[data-ds="1"] .projects-intro .home-start { border-radius: var(--radius, 5px); letter-spacing: 0; font-size: 14px; font-weight: 600; min-height: 36px; padding: 0 14px; display: inline-flex; align-items: center; }
+body[data-ds="1"] .projects-workspace { border-radius: var(--radius, 5px); }
+@media (pointer: coarse), (max-width: 720px) {
+  body[data-ds="1"] .projects-search input[type=search], body[data-ds="1"] .projects-search .button-quiet, body[data-ds="1"] .projects-intro .home-start { min-height: 44px; }
+}

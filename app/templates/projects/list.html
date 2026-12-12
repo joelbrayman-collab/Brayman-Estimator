@@ -40,6 +40,7 @@
     <div class="projects-head">
         <span>Project</span>
         <span>Project stage</span>
+        <span class="projects-head-next">Next action</span>
     </div>
     {% for project in projects %}
     <a class="projects-row" href="{{ url_for('projects.view_project', id=project.id) }}">
@@ -54,6 +55,7 @@
             {% endif %}
         </span>
         <span class="projects-row-stage">{{ project.status or "—" }}</span>
+        <span class="projects-row-next">{{ next_steps.get(project.id) or "—" }}</span>
     </a>
     {% endfor %}
 </div>

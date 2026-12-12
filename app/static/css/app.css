@@ -2177,6 +2177,11 @@ body.login-page {
     color: var(--text);
 }
 
+.projects-row-next,
+.projects-head-next {
+    display: none;
+}
+
 .projects-row-identity {
     display: flex;
     flex-direction: column;

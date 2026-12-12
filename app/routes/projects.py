@@ -1,3 +1,4 @@
+import logging
 from io import BytesIO
 
 from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, send_file, url_for
@@ -114,9 +115,22 @@ def list_projects():
 
         words = query.lower().split()
         projects = [p for p in projects if all(w in _project_haystack(p) for w in words)]
+    # Register "Next action" column (Design Standard V1): each job's one next step from the existing resolver. Read only.
+    next_steps = {}
+    if projects:
+        from app.services.project_next_step import next_step
+
+        for project in projects[:60]:
+            try:
+                next_steps[project.id] = (next_step(project, org_id) or {}).get("title") or ""
+            except Exception:  # one job's next step never hides the register
+                if current_app.testing:
+                    raise
+                logging.getLogger(__name__).exception("next step could not be read for a job in the register")
     return render_template(
         "projects/list.html",
         projects=projects,
+        next_steps=next_steps,
         search_query=query,
         list_view=view,
         current_count=current_count,

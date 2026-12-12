@@ -454,15 +454,16 @@ def test_home_and_the_full_list_are_one_list_including_company_facts(client, app
         _seed_governed_events()
     home = _html(client.get("/"))
     full = _html(client.get("/operations/attention"))
-    assert "WHAT NEEDS MY ATTENTION?" in home and 'data-attention-all' in home
+    assert "Your Priorities" in home and 'data-attention-all' in home
     shown = re.findall(r'data-attention-provider="([^"]+)"', home.split("data-attention-others")[0])
     assert len(shown) == 5
     for provider in shown:
         assert f'data-attention-provider="{provider}"' in full
     assert 'data-company-attention-details' in full  # the labour facts, job by job, for Company Management
     # Joel, 15 Nov 2026: Today (Tomorrow after 14:00) comes first, then attention, then the guided starts.
-    assert home.index("Today and coming days") < home.index("data-needs-attention") < home.index("data-wizard-home")
-    assert "Start something" in home and "Guided Wizards" not in home
+    # Approved Company Home order: Get to Work, then Your Priorities and Coming Up.
+    assert home.index("data-wizard-home") < home.index("data-needs-attention") < home.index("company-commitments-title")
+    assert "Get to Work" in home and "Guided Wizards" not in home
 
 
 def test_the_company_attention_route_still_works_and_points_to_the_one_list(client, app):

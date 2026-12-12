@@ -246,7 +246,9 @@ def test_new_project_type_role_and_the_fourteen_stage_scope(env):
     application, d, _ben = env
     # Home (compact, 27 Oct 2026): Estimate a Project, with Continue manually opening Start New Estimate.
     # Slice C (1 Nov 2026): the band's Price This Job opens the same page (the wizard / manual fork is gone).
-    assert 'href="/estimating/start" data-guided-task="price" data-start-wizard="GUIDED_ESTIMATING" data-home-start-estimate' in d.get("/")
+    _home = d.get("/")  # attribute order changed with the approved Company Home card; same hooks, same target
+    _price = re.search(r'<a [^>]*data-guided-task="price"[^>]*>', _home).group(0)
+    assert 'href="/estimating/start"' in _price and 'data-start-wizard="GUIDED_ESTIMATING"' in _price and "data-home-start-estimate" in _price
     start = d.get("/estimating/start")
     assert "Create a new project" in start and "Estimate an existing project" in start
     client()

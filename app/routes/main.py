@@ -12,6 +12,44 @@ main_bp = Blueprint("main", __name__)
 HOME_ATTENTION_SHOWN = 5  # Task-First UX (31 Oct 2026): the top 5 items, each with one task button; Start stays above the fold
 
 
+MY_PROJECTS_SHOWN = 4
+
+
+def _my_projects(organization_id):
+    """My Projects on Home (Design Standard V1): the current jobs the office list already shows, most recent first,
+    each with its one next step from the existing resolver. Read only; no new rule, no new access."""
+    from app.services.project_next_step import next_step
+    from app.services.shared_api import list_current_operating_projects
+
+    rows = []
+    try:
+        projects = list_current_operating_projects(organization_id)
+        total = len(projects)
+        for project in projects[:MY_PROJECTS_SHOWN]:
+            try:
+                step = next_step(project, organization_id)
+            except Exception:  # one job's next step never hides the others
+                import logging
+
+                from flask import current_app
+
+                if current_app.testing:
+                    raise
+                logging.getLogger(__name__).exception("next step could not be read for a job on Home")
+                step = None
+            rows.append({"project": project, "next": (step or {}).get("title") or ""})
+    except Exception:
+        import logging
+
+        from flask import current_app
+
+        if current_app.testing:
+            raise
+        logging.getLogger(__name__).exception("My Projects could not be read")
+        return {"rows": [], "total": 0}
+    return {"rows": rows, "total": total}
+
+
 @main_bp.route("/")
 def dashboard():
     today = local_today()
@@ -39,7 +77,8 @@ def dashboard():
 
         logging.getLogger(__name__).exception("needs attention could not be read")
         attention = None
-    return render_template("dashboard.html", view=view, attention=attention, attention_shown=HOME_ATTENTION_SHOWN)
+    return render_template("dashboard.html", view=view, attention=attention, attention_shown=HOME_ATTENTION_SHOWN,
+                           my_projects=_my_projects(get_current_organization_id()))
 
 
 @main_bp.route("/attention/count")

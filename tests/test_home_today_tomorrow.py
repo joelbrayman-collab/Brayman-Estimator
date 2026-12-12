@@ -94,7 +94,8 @@ def test_from_two_pm_home_shows_tomorrow_instead(signed_in, app, monkeypatch):
     panel = html.split('data-home-focus="tomorrow"', 1)[1].split("Coming days", 1)[0]
     assert contractor_copy.HOME_TOMORROW in html
     assert "Tomorrow Job" in panel and "Today Job" not in panel
-    assert "Tomorrow Job" not in html.split("Coming days", 1)[1]  # not repeated under the coming days
+    # not repeated under the coming days (My Projects, below the agenda, legitimately lists current jobs)
+    assert "Tomorrow Job" not in html.split("Coming days", 1)[1].split("data-my-projects", 1)[0]
     assert "Monday 16 November" in panel
 
 
@@ -108,7 +109,7 @@ def test_what_is_going_on_comes_before_everything_else_on_home(signed_in, monkey
     for hour in (9, 16):
         _at(monkeypatch, hour)
         html = _home(signed_in)
-        focus = html.index('aria-label="Today and coming days"')
+        focus = html.index('aria-label="Daily company agenda"')
         for later in ("data-needs-attention", "data-home-counts"):
             if later in html:
                 assert focus < html.index(later), (hour, later)

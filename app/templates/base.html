@@ -6,10 +6,14 @@
     <title>{% block title %}Brayman Construction Platform{% endblock %}</title>
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='branding/brayman-construction-logo.png') }}">
     {% include "partials/home_screen.html" %}
+    {# Design Standard V1 (12 Dec 2026): one switch. ?ds=0 or DESIGN_SYSTEM_V1=False gives the previous look and the CDN icon font. #}
+    {% set ds_on = config.get('DESIGN_SYSTEM_V1', True) and request.args.get('ds') != '0' %}
+    {% if not ds_on %}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    {% endif %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/v1-refinement.css') }}">
     {# Task-First UX (31 Oct 2026): the Task Screen standard and the shared attention list. #}
@@ -21,10 +25,16 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/calisign.css', v='cs-2') }}">
     <script src="{{ url_for('static', filename='js/calisign.js', v='cs-2') }}" defer></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/working.css', v='wk-1') }}">
+    {% if ds_on %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css', v='ds-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/icons.css', v='ds-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/shell.css', v='ds-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/components.css', v='ds-1') }}">
+    {% endif %}
     {% block extra_css %}{% endblock %}
     <meta name="csrf-token" content="{{ csrf_token() }}">
 </head>
-<body class="app-shell" data-sidebar-collapsed="false">
+<body class="app-shell" data-sidebar-collapsed="false"{% if ds_on %} data-ds="1"{% endif %}>
     {% include "training/_site_bar.html" %}
     <div class="shell-overlay" id="shell-overlay" hidden></div>
 

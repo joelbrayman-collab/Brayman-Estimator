@@ -1,0 +1,85 @@
+/* CalibraytAI Design Standard V1 (owner-approved 12 Dec 2026): design tokens.
+   SCOPED: every rule is under body[data-ds="1"], which only base.html (the internal application) sets.
+   Field Crew, Supplier Hub, sign-in, signing, Training Centre, emails and pinned pages do not extend
+   base.html, so they keep their current look until their own stage. tokens.css (the old file) is untouched.
+   Switch off (rollback): ?ds=0 on a page, or DESIGN_SYSTEM_V1 = False in the app config, or one line in base.html.
+   Brand assets (logos, CaliSIGN, Cal artwork, document masters) are never recoloured by these tokens. */
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("../../fonts/inter/inter-latin-wght-normal.woff2") format("woff2-variations"), url("../../fonts/inter/inter-latin-wght-normal.woff2") format("woff2");
+}
+
+body[data-ds="1"] {
+    --ds-font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+    /* Interface gold (brand gold #c79a2b stays inside approved brand assets only) */
+    --gold: #C49A42;
+    --brand-gold: #C49A42;
+    --gold-hover: #D0AA58;
+    --gold-ink: #78561C;
+    --gold-soft: #ECDBB4;
+    --action-ink: #2B2D30;
+
+    /* Ink, lines, surfaces */
+    --text: #35383C;
+    --ink: #35383C;
+    --ink-soft: #35383C;
+    --muted: #555B62;
+    --border: #E1DFD9;
+    --line: #E1DFD9;
+    --surface-line: #E1DFD9;
+    --workspace: #FFFFFF;
+    --white: #FFFFFF;
+    --surface: #FFFFFF;
+    --surface-muted: #F5F5F3;
+    --row-hover: #ECEBE7;
+    --focus: #78561C;
+    --focus-on-dark: #D0AA58;
+    --focus-ring: 0 0 0 2px #fff, 0 0 0 4px #78561C;
+
+    /* Sidebar: soft graphite */
+    --sidebar: #45494D;
+    --sidebar-elevated: #575B5F;
+    --sidebar-border: #686C70;
+    --sidebar-icon: #DADDE0;
+    --sidebar-width: 210px;
+    --sidebar-collapsed-width: 60px;
+    --header-height: 48px;
+
+    /* Status */
+    --warning: #674712;
+    --warning-soft: #FBF5E8;
+    --warning-line: #ECDBB4;
+    --ok: #35482C;
+    --ok-soft: #F1F5ED;
+    --ok-line: #DCE4D5;
+    --danger: #B33A3A;
+    --danger-soft: #FBEDED;
+    --danger-line: #EBCACA;
+
+    /* Spacing and shape */
+    --gutter: 20px;
+    --inset: 16px;
+    --section-gap: 10px;
+    --radius-sm: 5px;
+    --radius-md: 5px;
+    --radius-lg: 8px;
+    --radius-dialog: 8px;
+    --radius-popover: 6px;
+    --shadow-soft: none;
+    --control-height: 36px;
+    --control-pad-y: 6px;
+    --control-pad-x: 12px;
+
+    font-family: var(--ds-font);
+    background: var(--workspace);
+    color: var(--text);
+}
+
+/* 44px touch targets on touch screens and phones (decision 5) */
+@media (pointer: coarse), (max-width: 767px) {
+    body[data-ds="1"] { --control-height: 44px; }
+}

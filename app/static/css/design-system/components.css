@@ -1,0 +1,72 @@
+/* Design Standard V1: shared components. One place, applied through the class names the templates already use.
+   Scoped to body[data-ds="1"]. Low specificity (:where) so a page's own layout rules still decide layout. */
+
+/* Buttons */
+body[data-ds="1"] :where(.button, .button-link, .button-primary, .button-secondary, .button-quiet, .button-destructive, button:not([class])) {
+    border-radius: var(--radius-sm);
+    min-height: var(--control-height);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+    color: var(--action-ink);
+}
+body[data-ds="1"] :where(.button, .button-link, .button-primary):hover { background-color: var(--gold-hover); opacity: 1; }
+body[data-ds="1"] :where(.button-secondary, .button-quiet, .button-destructive) { background: #fff; }
+body[data-ds="1"] :where(.button-secondary, .button-quiet, .button-destructive):hover { background-color: var(--row-hover); }
+body[data-ds="1"] :where(.button-destructive) { color: var(--danger); border-color: var(--danger-line); }
+
+/* Form controls */
+body[data-ds="1"] input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"])),
+body[data-ds="1"] select,
+body[data-ds="1"] textarea {
+    border-radius: var(--radius-sm);
+    border-color: var(--border);
+    padding: 6px 10px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text);
+}
+body[data-ds="1"] input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"])),
+body[data-ds="1"] select { min-height: var(--control-height); }
+body[data-ds="1"] label { font-size: 14px; font-weight: 600; color: var(--text); }
+body[data-ds="1"] :where(.field-hint, .muted-copy) { color: var(--muted); }
+
+/* Panels, cards, empty states: flat, 1px border, 5px radius, no shadow */
+body[data-ds="1"] :where(.panel, .form-panel, .empty-state, .card, .metric-card) {
+    border-color: var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: none;
+    background: #fff;
+}
+body[data-ds="1"] .panel-header h2 { font-size: 16px; line-height: 24px; font-weight: 600; }
+
+/* Page title */
+body[data-ds="1"] :where(.page-heading h1, .page-title) { font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -0.035em; }
+body[data-ds="1"] :where(.page-purpose) { font-size: 14px; line-height: 20px; color: var(--muted); }
+
+/* Tables */
+body[data-ds="1"] .data-table { border-radius: var(--radius-md); box-shadow: none; border-color: var(--border); font-size: 14px; }
+body[data-ds="1"] .data-table th { background: var(--surface-muted); color: var(--muted); font-size: 12px; line-height: 16px; font-weight: 600; padding: 8px 12px; }
+body[data-ds="1"] .data-table td { padding: 8px 12px; font-variant-numeric: tabular-nums; }
+body[data-ds="1"] .data-table tbody tr:hover { background: var(--row-hover); }
+
+/* Status pills and banners (never colour alone: the existing text label stays) */
+body[data-ds="1"] :where(.status, .badge, .pill) { border-radius: 999px; }
+body[data-ds="1"] .alert { border: 1px solid var(--border); background: var(--surface-muted); color: var(--text); padding: 8px 12px; font-size: 14px; }
+body[data-ds="1"] .alert-success { background: var(--ok-soft); border-color: var(--ok-line); color: var(--ok); }
+body[data-ds="1"] .alert-warning { background: var(--warning-soft); border-color: var(--warning-line); color: var(--warning); }
+body[data-ds="1"] :where(.alert-error, .alert-danger) { background: var(--danger-soft); border-color: var(--danger-line); color: var(--danger); }
+
+/* Dialogs and popovers */
+body[data-ds="1"] dialog { border-radius: var(--radius-dialog); border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(20, 20, 20, 0.12); }
+body[data-ds="1"] dialog::backdrop { background: rgba(53, 56, 60, 0.6); }
+
+/* Tabs (shared; partials/ds/tabs.html in WP-2G) */
+body[data-ds="1"] .ds-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+body[data-ds="1"] .ds-tab { min-height: 40px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: none; }
+body[data-ds="1"] .ds-tab:hover { color: var(--text); }
+body[data-ds="1"] .ds-tab[aria-selected="true"], body[data-ds="1"] .ds-tab.is-active { color: var(--gold-ink); font-weight: 600; border-bottom-color: var(--gold); }
+
+@media (prefers-reduced-motion: reduce) {
+    body[data-ds="1"] * { transition: none !important; animation-duration: 0.01ms !important; }
+}

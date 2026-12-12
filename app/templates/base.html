@@ -43,6 +43,8 @@
                 >
                     <i class="bi bi-list" aria-hidden="true"></i>
                 </button>
+                {# Back (12 Dec 2026): on every screen, returns to the screen the person just came from; shown by back_button.js once there is one. #}
+                <a class="header-icon-btn header-back-btn" href="#" id="header-back-btn" data-global-back hidden aria-label="Back to the previous screen" title="Back"><i class="bi bi-arrow-left" aria-hidden="true"></i><span class="header-back-label">Back</span></a>
                 {% block header_title %}<h1 class="header-page-title">{% block page_title %}Workspace{% endblock %}</h1>{% endblock %}
             </div>
 
@@ -120,6 +122,7 @@
     </div>
 
     <script src="{{ url_for('static', filename='js/shell.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/back_button.js', v='bk-1') }}" defer></script>
     <script src="{{ url_for('static', filename='js/working.js', v='wk-1') }}" defer></script>
     <script src="{{ url_for('static', filename='js/task_screen.js', v='tf-1') }}" defer></script>
     <script src="{{ url_for('static', filename='js/contextual_help.js', v='d5-voice') }}" defer></script>

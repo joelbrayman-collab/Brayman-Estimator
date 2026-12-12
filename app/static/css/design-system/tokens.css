@@ -2,7 +2,7 @@
    SCOPED: every rule is under body[data-ds="1"], which only base.html (the internal application) sets.
    Field Crew, Supplier Hub, sign-in, signing, Training Centre, emails and pinned pages do not extend
    base.html, so they keep their current look until their own stage. tokens.css (the old file) is untouched.
-   Switch off (rollback): ?ds=0 on a page, or DESIGN_SYSTEM_V1 = False in the app config, or one line in base.html.
+   Diagnostic switch only (not a rollback): ?ds=0 on a page, or DESIGN_SYSTEM_V1 = False in the app config, shows the previous shell and look for comparison. Full rollback is redeployment of the previous verified stable release (docs/ux/design-standard-v1/ROLLBACK.md).
    Brand assets (logos, CaliSIGN, Cal artwork, document masters) are never recoloured by these tokens. */
 @font-face {
     font-family: "Inter";

@@ -1,0 +1,72 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: Inter, 'Segoe UI', system-ui, sans-serif;
+  /* Owner-approved master palette. Keep these values consistent across workspaces. */
+  --color-ink: #35383C;
+  --color-muted: #555b62;
+  --color-line: #E1DFD9;
+  --color-paper: #FFFFFF;
+  --color-surface: #F5F5F3;
+  --color-surface-hover: #ECEBE7;
+  --color-sidebar: #45494D;
+  --color-sidebar-selected: #575B5F;
+  --color-sidebar-icon: #DADDE0;
+  --color-sidebar-line: #686C70;
+  --color-gold: #C49A42;
+  --color-gold-hover: #D0AA58;
+  --color-gold-ink: #78561C;
+  --color-action-ink: #2B2D30;
+  --color-warning: #FBF5E8;
+  --color-warning-line: #ECDBB4;
+  --color-warning-ink: #674712;
+  --color-success: #F1F5ED;
+  --color-success-line: #DCE4D5;
+  --color-success-ink: #35482C;
+  --color-danger: #B33A3A;
+  --color-danger-surface: #FBEDED;
+  --color-danger-line: #EBCACA;
+  --color-disabled: #74777A;
+  --text-page-title: 24px;
+  --text-page-title--line-height: 30px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --spacing-sidebar: 210px;
+  --spacing-sidebar-rail: 60px;
+  --spacing-nav-row: 40px;
+  --spacing-topbar: 48px;
+  --spacing-control: 36px;
+  --spacing-document-toolbar: 38px;
+  --spacing-estimate-row: 38px;
+  --spacing-project-row: 52px;
+  --spacing-notification: 32px;
+  --spacing-metadata: 55px;
+  --spacing-metadata-compact: 48px;
+  --spacing-gutter: 20px;
+  --spacing-inset: 16px;
+  --spacing-section-gap: 10px;
+  --radius-control: 5px;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

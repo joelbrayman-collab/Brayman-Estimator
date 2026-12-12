@@ -1,7 +1,7 @@
 """Capture before/after screenshots of Stage 1 pages from a synthetic in-memory database (never real data).
 
 Usage: python3 tools/design_system/capture.py <output dir> [width height]
-Renders each page twice: standard on (default) and ?ds=0 (previous look). Also dumps computed shell metrics.
+Renders each page twice: standard on (default) and ?ds=0 (previous look, diagnostic comparison only). Also dumps computed shell metrics.
 """
 import json, sys, threading, time
 from pathlib import Path

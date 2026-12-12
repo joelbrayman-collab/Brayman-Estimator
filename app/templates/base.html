@@ -6,7 +6,7 @@
     <title>{% block title %}Brayman Construction Platform{% endblock %}</title>
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='branding/brayman-construction-logo.png') }}">
     {% include "partials/home_screen.html" %}
-    {# Design Standard V1 (12 Dec 2026): one switch. ?ds=0 or DESIGN_SYSTEM_V1=False gives the previous look and the CDN icon font. #}
+    {# Design Standard V1 (12 Dec 2026): diagnostic switch (not a rollback mechanism; see docs/ux/design-standard-v1/ROLLBACK.md). ?ds=0 or DESIGN_SYSTEM_V1=False shows the previous shell and the CDN icon font for comparison. #}
     {% set ds_on = config.get('DESIGN_SYSTEM_V1', True) and request.args.get('ds') != '0' %}
     {% if not ds_on %}
     <link rel="preconnect" href="https://fonts.googleapis.com">

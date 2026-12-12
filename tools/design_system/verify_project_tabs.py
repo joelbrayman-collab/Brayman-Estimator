@@ -7,6 +7,8 @@ import json, sys, threading, time
 from pathlib import Path
 from werkzeug.serving import make_server
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parent))
+import _browser  # noqa: E402
 
 root = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(root))
@@ -36,7 +38,7 @@ metrics = {}
 
 res = {}
 with sync_playwright() as pw:
-    b = pw.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+    b = _browser.launch(pw)
     for label, (w, h) in {"desktop": (W, H), "iphone": (390, 844), "ipad": (820, 1180)}.items():
         ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=2, has_touch=label != "desktop")
         pg = ctx.new_page()

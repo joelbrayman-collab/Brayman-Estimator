@@ -32,6 +32,12 @@
     <a class="button-secondary project-calendar-button" href="{{ project_actions.calendar_url }}" data-project-calendar-button>&#128197; Project Calendar</a>
     {% endif %}
 </div>
+<dl class="ph-meta" aria-label="Project details">
+    <div><dt>Project Lead</dt><dd>{{ project_lead_name(project) }}</dd></div>
+    <div><dt>Created</dt><dd>{{ project.created_at|local_time("%Y-%m-%d", zone_label=False) }}</dd></div>
+    <div><dt>Client</dt><dd>{{ project.client.name }}</dd></div>
+    <div><dt>Job address</dt><dd>{{ job_address or "—" }}</dd></div>
+</dl>
 {# Design Standard V1: function tabs over the sections below (progressive enhancement; project_home_tabs.js). Activity is not
    built: no activity feed exists to connect. The jump strip that follows remains for no-script use and is hidden once tabs run. #}
 <div class="ds-hubtabs" role="tablist" aria-label="Project functions" data-hub-tabs hidden>
@@ -40,8 +46,8 @@
     <button type="button" role="tab" data-hub-tab="proposals" aria-selected="false">Proposals &amp; Contracts</button>
     <button type="button" role="tab" data-hub-tab="purchasing" aria-selected="false">Purchasing</button>
     <button type="button" role="tab" data-hub-tab="schedule" aria-selected="false">Schedule</button>
-    <button type="button" role="tab" data-hub-tab="documents" aria-selected="false">Documents</button>
     {% if project_economics_visible() %}<button type="button" role="tab" data-hub-tab="costs" aria-selected="false">Costs</button>{% endif %}
+    <button type="button" role="tab" data-hub-tab="documents" aria-selected="false">Documents</button>
 </div>
 {% set _missing = customer_missing(project.client) if project.operating_state != "CLOSED" else [] %}
 {# Needs Attention: one numbered list, each item links to the screen that resolves it. Only real findings: the job's
@@ -51,7 +57,7 @@
 {% if project_economics_visible() and project_overview and project_overview.uncovered is not none and project_overview.uncovered > 0 %}{% set _ = _na.append({"what": "Spending is over the budget with no approved change order covering it", "status": "$" ~ "{:,.2f}".format(project_overview.uncovered) ~ " uncovered", "action": "Open change orders", "href": "/project-controls/change-orders", "attr": "data-glance-uncovered"}) %}{% endif %}
 {% for i in (project_attention or []) if not (_missing and "Customer information incomplete" in (i.what or "")) %}{% set _ = _na.append({"what": i.what, "status": ((i.who ~ " · ") if i.who else "") ~ (i.status or "") ~ ((" · " ~ i.when) if i.when else ""), "action": i.action, "href": i.href, "attr": "data-attention-action"}) %}{% endfor %}
 <section class="ts-attention project-needs" data-ts-attention data-needs-attention aria-label="Needs attention">
-    <h2>Needs attention <span class="na-count">{{ _na|length }}</span></h2>
+    <h2>Outstanding Actions <span class="na-count">{{ _na|length }}</span></h2>
     {% if _na %}
     <ol class="na-numbered" data-attention-list>
         {% for n in _na %}<li class="na-item" data-attention-number="{{ loop.index }}"><span class="na-num">{{ loop.index }}</span><a class="na-link" href="{{ n.href }}" {{ n.attr|safe }}><span class="na-what">{{ n.what }}</span>{% if n.status %}<span class="na-meta">{{ n.status }}</span>{% endif %}</a><a class="na-go" href="{{ n.href }}">{{ n.action }}</a></li>{% endfor %}
@@ -77,6 +83,10 @@
 {% if project_overview %}
 {% set _o = project_overview %}
 <section class="project-glance" data-project-glance aria-label="Money and schedule">
+    <div class="glance-head"><h2>Upcoming Commitments</h2><span>Next 7 days</span></div>
+    <div class="glance-line" data-glance-week><strong>Next 7 days</strong>
+        {% if _o.week %}<ul class="glance-week">{% for e in _o.week %}<li>{{ e.date.strftime('%a %b %d') }} &middot; {{ e.kind }} &middot; {{ e.label }}</li>{% endfor %}</ul>{% else %}nothing scheduled or arriving{% endif %}
+    </div>
     <p class="glance-line" data-glance-money>
         <strong>Billed</strong> ${{ "{:,.2f}".format(_o.money.billed) }}
         <span class="glance-dot">&middot;</span> <strong>Paid</strong> ${{ "{:,.2f}".format(_o.money.paid) }}
@@ -85,9 +95,6 @@
         <span class="glance-dot">&middot;</span> <span data-glance-changes><strong>Change orders</strong>
         {% if _o.changes.open_count or _o.changes.approved_count %}{{ _o.changes.open_count }} open (${{ "{:,.2f}".format(_o.changes.open_total) }}), {{ _o.changes.approved_count }} approved (${{ "{:,.2f}".format(_o.changes.approved_total) }}){% else %}none yet{% endif %}</span>
     </p>
-    <div class="glance-line" data-glance-week><strong>Next 7 days</strong>
-        {% if _o.week %}<ul class="glance-week">{% for e in _o.week %}<li>{{ e.date.strftime('%a %b %d') }} &middot; {{ e.kind }} &middot; {{ e.label }}</li>{% endfor %}</ul>{% else %}nothing scheduled or arriving{% endif %}
-    </div>
     {% if _o["items"] %}
     <details class="glance-items" data-glance-items><summary>Work items ({{ _o["items"]|length }})</summary>
         <p class="glance-chips">{% for i in _o["items"] %}<span class="glance-chip">{{ i.name }}{% if i.hours %} &middot; {{ "%.0f"|format(i.hours) }} h{% endif %}</span>{% endfor %}</p>

@@ -7,6 +7,8 @@ import json, sys, threading, time
 from pathlib import Path
 from werkzeug.serving import make_server
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parent))
+import _browser  # noqa: E402
 
 root = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(root))
@@ -34,7 +36,7 @@ base = "http://127.0.0.1:5099"
 pages = {"home": "/", "projects": "/projects", "project_home": f"/projects/{pid}"}
 metrics = {}
 with sync_playwright() as pw:
-    b = pw.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+    b = _browser.launch(pw)
     ctx = b.new_context(viewport={"width": W, "height": H}, device_scale_factor=2)
     pg = ctx.new_page()
     pg.goto(base + "/login"); pg.fill("input[name=email]", DEFAULT_OFFICE_EMAIL); pg.fill("input[name=password]", DEFAULT_OFFICE_PASSWORD)

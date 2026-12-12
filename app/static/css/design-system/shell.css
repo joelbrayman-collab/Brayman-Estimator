@@ -110,3 +110,11 @@ body[data-ds="1"] .ds-back::after { content: ""; position: absolute; inset: -12p
 body[data-ds="1"] .ds-crumb-divider[hidden] { display: none; }
 body[data-ds="1"] .ds-crumbrow:not(:has(.ds-back:not([hidden]))):not(:has(.breadcrumbs)) { display: none; }
 body[data-ds="1"] .hc-top { padding: 8px var(--inset); gap: 0; }
+
+/* Inline text links: a 44px touch area without moving the text. The padding is the extra hit area and the equal negative
+   margin cancels it in the layout. Touch and narrow screens only; desktop is unchanged. */
+@media (pointer: coarse), (max-width: 720px) {
+    body[data-ds="1"] .shell-workspace :where(a:not([class]), a.hub-back, .muted-copy a, .ts-state a, .ts-details-body p a, td a:not([class])) {
+        display: inline-block; padding: 13px 4px; margin: -13px -4px; min-height: 0;
+    }
+}

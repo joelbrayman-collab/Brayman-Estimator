@@ -4,6 +4,8 @@ import json, sys, threading
 from pathlib import Path
 from werkzeug.serving import make_server
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parent))
+import _browser  # noqa: E402
 root = Path(__file__).resolve().parents[2]; sys.path.insert(0, str(root))
 from app import create_app, db  # noqa
 from app.models import Client, Project  # noqa
@@ -24,7 +26,7 @@ def login(pg):
     pg.goto(B + "/login"); pg.fill("input[name=email]", DEFAULT_OFFICE_EMAIL); pg.fill("input[name=password]", DEFAULT_OFFICE_PASSWORD)
     pg.click("button[type=submit]"); pg.wait_for_load_state("networkidle")
 with sync_playwright() as pw:
-    br = pw.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+    br = _browser.launch(pw)
     ctx = br.new_context(viewport={"width": 1366, "height": 768}); pg = ctx.new_page(); login(pg)
     # 1 history back
     pg.goto(B + "/projects"); pg.goto(B + f"/projects/{pid}")

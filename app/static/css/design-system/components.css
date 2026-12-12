@@ -88,3 +88,44 @@ body[data-ds="1"] .hub-tabs-on .project-sections-grid > .ts-details[hidden] { di
 @media print { body[data-ds="1"] .ds-hubtabs { display: none; } }
 @media (max-width: 480px) { body[data-ds="1"] .ds-hubtabs [role=tab] { min-height: 44px; } }
 body[data-ds="1"] .project-task-screen.hub-tabs-on [hidden] { display: none !important; }
+
+/* ---- Project Home header and Overview (approved Figma ProjectHome). Presentation only; every hook and datum is kept. ---- */
+body[data-ds="1"] .project-task-screen .project-context { background: none; border: 0; box-shadow: none; padding: 0; margin: 0 0 6px; }
+body[data-ds="1"] .project-task-screen .project-context h1 { font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -0.035em; margin: 0; }
+body[data-ds="1"] .project-task-screen .hub-project-numbers { font-size: 14px; line-height: 20px; color: var(--muted); margin: 2px 0 0; }
+body[data-ds="1"] .project-task-screen .hub-operating-identity { font-size: 12px; line-height: 16px; color: var(--muted); margin: 2px 0 0; }
+body[data-ds="1"] .ph-meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 8px 0 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--surface-muted); }
+body[data-ds="1"] .ph-meta > div { padding: 6px var(--inset); min-width: 0; border-left: 1px solid var(--line); }
+body[data-ds="1"] .ph-meta > div:first-child { border-left: 0; }
+body[data-ds="1"] .ph-meta dt { font-size: 12px; line-height: 16px; color: var(--muted); font-weight: 500; }
+body[data-ds="1"] .ph-meta dd { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body[data-ds="1"] .project-task-screen .ds-hubtabs { margin-bottom: 0; }
+
+/* Overview: Outstanding Actions (3fr) beside Upcoming Commitments (2fr); everything else full width beneath. */
+body[data-ds="1"] .project-task-screen.hub-tabs-on[data-hub-active="overview"] { display: grid; grid-auto-flow: row dense; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 24px; align-items: start; }
+body[data-ds="1"] .project-task-screen.hub-tabs-on[data-hub-active="overview"] > * { grid-column: 1 / -1; }
+body[data-ds="1"] .project-task-screen.hub-tabs-on[data-hub-active="overview"] > .ts-attention { grid-column: 1; grid-row: span 1; }
+body[data-ds="1"] .project-task-screen.hub-tabs-on[data-hub-active="overview"] > .project-glance { grid-column: 2; }
+body[data-ds="1"] .project-task-screen .ts-attention,
+body[data-ds="1"] .project-task-screen .project-glance { border: 1px solid var(--line); border-radius: var(--radius, 5px); background: var(--surface); overflow: hidden; margin: var(--section-gap) 0 0; padding: 0; }
+body[data-ds="1"] .project-task-screen .ts-attention > h2,
+body[data-ds="1"] .project-task-screen .glance-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 0 12px; margin: 0; background: var(--surface-muted); border-bottom: 1px solid var(--line); }
+body[data-ds="1"] .project-task-screen .ts-attention > h2,
+body[data-ds="1"] .project-task-screen .glance-head h2 { font-size: 16px; line-height: 24px; font-weight: 700; margin: 0; letter-spacing: 0; }
+body[data-ds="1"] .project-task-screen .glance-head span { font-size: 14px; color: var(--muted); }
+body[data-ds="1"] .project-task-screen .ts-attention .na-count { background: none; color: var(--muted); font-weight: 400; padding: 0; }
+body[data-ds="1"] .project-task-screen .ts-attention .na-count::before { content: "("; }
+body[data-ds="1"] .project-task-screen .ts-attention .na-count::after { content: ")"; }
+body[data-ds="1"] .project-task-screen .ts-attention > :not(h2) { margin-left: 12px; margin-right: 12px; }
+body[data-ds="1"] .project-task-screen .ts-attention > :last-child { margin-bottom: 10px; }
+body[data-ds="1"] .project-task-screen .ts-attention > h2 + * { margin-top: 10px; }
+body[data-ds="1"] .project-task-screen .project-glance > :not(.glance-head) { margin-left: 12px; margin-right: 12px; }
+body[data-ds="1"] .project-task-screen .project-glance > .glance-line:first-of-type { margin-top: 10px; }
+body[data-ds="1"] .project-task-screen .project-glance > :last-child { margin-bottom: 10px; }
+body[data-ds="1"] .project-task-screen .project-glance .glance-week { margin-left: 0; padding-left: 18px; }
+@media (max-width: 899px) {
+  body[data-ds="1"] .project-task-screen.hub-tabs-on[data-hub-active="overview"] { display: block; }
+  body[data-ds="1"] .ph-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body[data-ds="1"] .ph-meta > div:nth-child(3) { border-left: 0; border-top: 1px solid var(--line); }
+  body[data-ds="1"] .ph-meta > div:nth-child(4) { border-top: 1px solid var(--line); }
+}

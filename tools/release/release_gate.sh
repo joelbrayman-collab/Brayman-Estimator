@@ -39,7 +39,7 @@
 # (SHA-256 MANIFEST, read-only) when it ends. A second run with the same label never truncates or replaces the first.
 set -u
 usage() { sed -n '2,39p' "$0"; exit 2; }
-RUN_ID_ARG=""; LABEL=""; SHA=""; BRANCH=""; MAIN_BASE=""; LIVE_BASE=""; LIVE_DEPLOY=""; BROWSER_EXPECTED=263; MIGRATION_TO=""; NEW_TABLES=""; ALTERED_TABLES=""; ALTERED_CHECKS=""; FILLED_COLUMNS=""; POPULATED_TABLES=""
+RUN_ID_ARG=""; LABEL=""; SHA=""; BRANCH=""; MAIN_BASE=""; LIVE_BASE=""; LIVE_DEPLOY=""; BROWSER_EXPECTED=337; MIGRATION_TO=""; NEW_TABLES=""; ALTERED_TABLES=""; ALTERED_CHECKS=""; FILLED_COLUMNS=""; POPULATED_TABLES=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --label) LABEL=$2; shift 2;;

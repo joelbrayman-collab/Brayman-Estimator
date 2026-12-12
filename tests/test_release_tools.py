@@ -242,3 +242,22 @@ def test_gate_refuses_filled_columns_without_a_migration():
         capture_output=True, text=True,
     )
     assert bad.returncode == 2 and "--filled-columns <table.column,...> needs --migration-to" in bad.stdout
+
+
+def test_postcheck_compares_against_the_immediate_pre_migration_backup():
+    """12 Dec 2026: records entered between the gate and the release (a change-order line on CO-000001) stopped
+    the post-release check because it compared with the older gate backup. After a migration it must count the
+    pre-migration backup release_migrate.sh recorded, and still prove live = that backup plus the new tables."""
+    text = POST.read_text()
+    assert 'PREMIG=$(val PRE_MIGRATION_BACKUP_MAC "$STATE")' in text
+    assert 'migration_check.py" count-rows --db "$PREMIG"' in text
+    assert "ROW_BASELINE=pre-migration backup" in text
+    # the new-table adjustment still runs after the baseline is swapped, and the final comparison is still exact
+    assert text.index("ROW_BASELINE=") < text.index('NEWN=$(echo "$NEW_TABLES"')
+    assert '[ "$LROWS" = "$BROWS" ] || stop "records differ' in text
+
+
+def test_gate_default_browser_count_matches_the_real_suite():
+    """The default was 263 after the suite had grown to 337, so a clean gate run stopped (rc1209c, 10 Dec 2026)."""
+    text = (RELEASE / "release_gate.sh").read_text()
+    assert "BROWSER_EXPECTED=337;" in text and "BROWSER_EXPECTED=263" not in text

@@ -189,6 +189,17 @@ DEST=$(rr_require "$GSTATE" CLONE "release state") || stop "$DEST"
 MIGRATION_TO=$(val MIGRATION_TO "$GSTATE"); NEW_TABLES=$(val NEW_TABLES "$GSTATE")
 POPULATED_TABLES=$(val POPULATED_TABLES "$GSTATE"); SEEDED=$(val MIGRATION_SEEDED "$STATE")
 BACKUP_ROWS=$BROWS
+# 12 Dec 2026: compare against the IMMEDIATE pre-migration backup (release_migrate.sh records it as
+# PRE_MIGRATION_BACKUP_MAC), not the older gate backup, so records legitimately entered between the gate and the
+# release do not stop the check. The database is still proven identical to that backup plus the declared new tables.
+PREMIG=$(val PRE_MIGRATION_BACKUP_MAC "$STATE")
+if [ -n "$MIGRATION_TO" ] && [ -n "$PREMIG" ]; then
+  [ -f "$PREMIG" ] || stop "the pre-migration backup $PREMIG recorded for this run is missing on this Mac"
+  PREROWS=$(/usr/bin/python3 "$DEST/tools/release/migration_check.py" count-rows --db "$PREMIG" | grep '^TABLES=') || stop "could not count the rows of the pre-migration backup $PREMIG"
+  [ -n "$PREROWS" ] || stop "could not count the rows of the pre-migration backup $PREMIG"
+  BROWS=$PREROWS; BACKUP_ROWS=$PREROWS
+  echo "ROW_BASELINE=pre-migration backup $PREMIG ($PREROWS), not the gate backup"
+fi
 if [ -n "$RUN_ID" ]; then
   [ "$(rr_val SHA "$RUN_DIR/gate/READY_FOR_PUSH")" = "$SHA" ] || stop "run $RUN_ID: READY_FOR_PUSH and the release state name different commits"
 fi

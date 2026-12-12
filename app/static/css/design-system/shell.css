@@ -63,3 +63,47 @@ body[data-ds="1"] .breadcrumbs-list [aria-current="page"] { color: var(--text); 
 
 /* Flash messages and banners */
 body[data-ds="1"] .alert { border-radius: var(--radius-sm); }
+
+/* Universal Back (WP-2F): first item of the breadcrumb row, 20px high, 16px divider, same place on every workspace */
+body[data-ds="1"] .ds-crumbrow { display: flex; align-items: center; gap: 12px; min-height: 20px; margin-bottom: 12px; }
+body[data-ds="1"] .ds-crumbrow .breadcrumbs { margin: 0; min-width: 0; }
+body[data-ds="1"] .ds-back { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0; color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: none; flex: none; position: relative; }
+body[data-ds="1"] .ds-back:hover { color: var(--text); }
+body[data-ds="1"] .ds-back .bi { font-size: 16px; }
+body[data-ds="1"] .ds-back[hidden] { display: none; }
+body[data-ds="1"] .ds-crumb-divider { width: 1px; height: 16px; background: var(--border); flex: none; }
+/* 44px touch target without enlarging the 20px visual row */
+body[data-ds="1"] .ds-back::after { content: ""; position: absolute; inset: -12px -10px; }
+
+/* Mobile (iPhone): rebuilt for touch and one-handed use, not a shrunk desktop. 44px targets, no horizontal overflow. */
+@media (pointer: coarse), (max-width: 767px) {
+    body[data-ds="1"] .sidebar-link { min-height: 44px; }
+    body[data-ds="1"] .header-plan-btn,
+    body[data-ds="1"] .header-company,
+    body[data-ds="1"] .header-user-btn { min-height: 44px; }
+    body[data-ds="1"] .shell-workspace { width: calc(100% - 2 * var(--inset)); }
+    body[data-ds="1"] .step-bar-actions { flex-wrap: wrap; width: 100%; max-width: 100%; }
+    body[data-ds="1"] .step-bar-actions > * { max-width: 100%; white-space: normal; }
+    body[data-ds="1"] .data-table { display: block; overflow-x: auto; max-width: 100%; }
+}
+@media (pointer: coarse), (max-width: 767px) {
+    body[data-ds="1"] :where(summary, .button, .button-link, .button-secondary, .button-quiet, .button-primary, button, select, a.home-calendar, .step-bar a, .breadcrumbs-list a, [role="tab"], .ds-tab) { min-height: 44px; }
+    body[data-ds="1"] :where(summary, .button-link, .button-secondary, .step-bar a, [role="tab"]) { display: inline-flex; align-items: center; }
+    body[data-ds="1"] summary { display: flex; }
+    body[data-ds="1"] :where(.is-current, .tab-link, .projects-tabs a, .segmented a) { min-height: 44px; display: inline-flex; align-items: center; }
+    body[data-ds="1"] .step-bar { max-width: 100%; overflow-x: hidden; }
+}
+/* 44px floor: a deliberate accessibility minimum that beats page-specific compact rules */
+@media (pointer: coarse), (max-width: 767px) {
+    body[data-ds="1"] :where(.step-bar a, .step-bar-next, .step-bar-actions .button-secondary, .home-start, .home-calendar, .hc-calendar, .home-list a, .page-heading a.button-link, .page-heading button) { min-height: 44px !important; }
+    body[data-ds="1"] .step-bar { overflow-x: clip; }
+    body[data-ds="1"] .step-bar-actions { margin-left: 0; }
+}
+@media (max-width: 480px) {
+    /* Every header control stays; the row scrolls sideways inside the header instead of widening the page. */
+    body[data-ds="1"] .shell-header { padding: 0 8px; gap: 8px; }
+    body[data-ds="1"] .header-actions { min-width: 0; flex: 1; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; gap: 4px; }
+    body[data-ds="1"] .header-actions::-webkit-scrollbar { display: none; }
+    body[data-ds="1"] .header-actions > * { flex: none; }
+    body[data-ds="1"] .header-left { flex: none; }
+}

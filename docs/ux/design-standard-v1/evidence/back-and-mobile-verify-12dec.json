@@ -1,0 +1,83 @@
+{
+ "back_visible_after_history": true,
+ "back_returns_to_projects": true,
+ "deep_link_back_visible": true,
+ "deep_link_parent": "/",
+ "scroll_before_after": [
+  290,
+  290
+ ],
+ "dirty_prompted_once_and_stayed": [
+  true,
+  true
+ ],
+ "iphone_se_home": {
+  "overflowX": 0,
+  "smallTargets": [
+   "A. 275x42"
+  ]
+ },
+ "iphone_se_projects": {
+  "overflowX": 0,
+  "smallTargets": []
+ },
+ "iphone_se_project_home": {
+  "overflowX": 0,
+  "smallTargets": [
+   "A.hub-back 75x18",
+   "A. 52x17",
+   "A. 95x17",
+   "A. 140x17",
+   "A. 73x40",
+   "A. 69x40",
+   "A. 46x17",
+   "A. 83x17"
+  ]
+ },
+ "iphone_std_home": {
+  "overflowX": 0,
+  "smallTargets": [
+   "A. 290x42"
+  ]
+ },
+ "iphone_std_projects": {
+  "overflowX": 0,
+  "smallTargets": []
+ },
+ "iphone_std_project_home": {
+  "overflowX": 0,
+  "smallTargets": [
+   "A.hub-back 75x18",
+   "A. 52x17",
+   "A. 95x17",
+   "A. 140x17",
+   "A. 77x40",
+   "A. 73x40",
+   "A. 46x17",
+   "A. 83x17"
+  ]
+ },
+ "iphone_max_home": {
+  "overflowX": 0,
+  "smallTargets": [
+   "A. 330x42"
+  ]
+ },
+ "iphone_max_projects": {
+  "overflowX": 0,
+  "smallTargets": []
+ },
+ "iphone_max_project_home": {
+  "overflowX": 0,
+  "smallTargets": [
+   "A.hub-back 75x18",
+   "A. 52x17",
+   "A. 95x17",
+   "A. 140x17",
+   "A. 89x40",
+   "A. 84x40",
+   "A. 46x17",
+   "A. 83x17"
+  ]
+ }
+}

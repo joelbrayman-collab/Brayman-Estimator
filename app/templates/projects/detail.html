@@ -32,6 +32,17 @@
     <a class="button-secondary project-calendar-button" href="{{ project_actions.calendar_url }}" data-project-calendar-button>&#128197; Project Calendar</a>
     {% endif %}
 </div>
+{# Design Standard V1: function tabs over the sections below (progressive enhancement; project_home_tabs.js). Activity is not
+   built: no activity feed exists to connect. The jump strip that follows remains for no-script use and is hidden once tabs run. #}
+<div class="ds-hubtabs" role="tablist" aria-label="Project functions" data-hub-tabs hidden>
+    <button type="button" role="tab" data-hub-tab="overview" aria-selected="true">Overview</button>
+    <button type="button" role="tab" data-hub-tab="estimate" aria-selected="false">Estimate</button>
+    <button type="button" role="tab" data-hub-tab="proposals" aria-selected="false">Proposals &amp; Contracts</button>
+    <button type="button" role="tab" data-hub-tab="purchasing" aria-selected="false">Purchasing</button>
+    <button type="button" role="tab" data-hub-tab="schedule" aria-selected="false">Schedule</button>
+    <button type="button" role="tab" data-hub-tab="documents" aria-selected="false">Documents</button>
+    {% if project_economics_visible() %}<button type="button" role="tab" data-hub-tab="costs" aria-selected="false">Costs</button>{% endif %}
+</div>
 {% set _missing = customer_missing(project.client) if project.operating_state != "CLOSED" else [] %}
 {# Needs Attention: one numbered list, each item links to the screen that resolves it. Only real findings: the job's
    attention items plus the facts already computed below (customer information, spending over budget). #}
@@ -1561,5 +1572,6 @@
 {% endcall %}
 </div>
 
+{% if config.get('DESIGN_SYSTEM_V1', True) and request.args.get('ds') != '0' %}<script src="{{ url_for('static', filename='js/project_home_tabs.js', v='ds-1') }}" defer></script>{% endif %}
 </div>
 {% endblock %}

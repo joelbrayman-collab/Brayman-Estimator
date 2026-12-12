@@ -70,3 +70,21 @@ body[data-ds="1"] .ds-tab[aria-selected="true"], body[data-ds="1"] .ds-tab.is-ac
 @media (prefers-reduced-motion: reduce) {
     body[data-ds="1"] * { transition: none !important; animation-duration: 0.01ms !important; }
 }
+
+/* Project Home function tabs (Design Standard V1). Enhancement only: the tab bar is hidden until the script runs. */
+body[data-ds="1"] .ds-hubtabs { display: flex; gap: 0; overflow-x: auto; border-bottom: 1px solid var(--line); margin: 0 0 var(--section-gap); scrollbar-width: none; }
+body[data-ds="1"] .ds-hubtabs[hidden] { display: none; }
+body[data-ds="1"] .ds-hubtabs [role=tab] { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 0 14px; min-height: 40px; font: inherit; font-size: 14px; font-weight: 500; color: var(--muted); white-space: nowrap; cursor: pointer; border-radius: 0; }
+body[data-ds="1"] .ds-hubtabs [role=tab]:hover { color: var(--ink); }
+body[data-ds="1"] .ds-hubtabs [role=tab][aria-selected=true] { color: var(--gold-ink); border-bottom-color: var(--gold); font-weight: 600; }
+body[data-ds="1"] .ds-hubtabs [role=tab]:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+body[data-ds="1"] .hub-tabs-on .project-sections { display: none !important; }
+body[data-ds="1"] .hub-tabs-on .project-sections-grid { display: block; }
+body[data-ds="1"] .hub-tabs-on .project-sections-grid > .ts-details { border: 0; background: none; box-shadow: none; margin: 0; }
+body[data-ds="1"] .hub-tabs-on .project-sections-grid > .ts-details[data-hub-tab-of]:not([data-hub-tab-of=overview]) > summary { display: none; }
+body[data-ds="1"] .hub-tabs-on .project-sections-grid > .ts-details[data-hub-tab-of]:not([data-hub-tab-of=overview]) > .ts-details-body { padding: 0 0 var(--inset); overflow-x: visible; }
+body[data-ds="1"] .hub-tabs-on .project-sections-grid > .ts-details[hidden] { display: none; }
+@media (min-width: 900px) { body[data-ds="1"] .project-task-screen .hub-tabs-on .project-sections { display: none; } }
+@media print { body[data-ds="1"] .ds-hubtabs { display: none; } }
+@media (max-width: 480px) { body[data-ds="1"] .ds-hubtabs [role=tab] { min-height: 44px; } }
+body[data-ds="1"] .project-task-screen.hub-tabs-on [hidden] { display: none !important; }

@@ -98,5 +98,6 @@
   }
   if (!previous || !sameOrigin(previous)) return; /* the Home screen with no history: nothing to go back to */
   btn.href = previous;
+  var dv = document.getElementById("ds-crumb-divider"); if (dv) dv.hidden = false;
   btn.hidden = false; /* btn.hidden = false: shown whenever there is somewhere to go */
 })();

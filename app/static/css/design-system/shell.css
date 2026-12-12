@@ -107,3 +107,6 @@ body[data-ds="1"] .ds-back::after { content: ""; position: absolute; inset: -12p
     body[data-ds="1"] .header-actions > * { flex: none; }
     body[data-ds="1"] .header-left { flex: none; }
 }
+body[data-ds="1"] .ds-crumb-divider[hidden] { display: none; }
+body[data-ds="1"] .ds-crumbrow:not(:has(.ds-back:not([hidden]))):not(:has(.breadcrumbs)) { display: none; }
+body[data-ds="1"] .hc-top { padding: 8px var(--inset); gap: 0; }

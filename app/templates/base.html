@@ -30,6 +30,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/icons.css', v='ds-1') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/shell.css', v='ds-1') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/components.css', v='ds-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/home.css', v='ds-1') }}">
     {% endif %}
     {% block extra_css %}{% endblock %}
     <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -128,8 +129,8 @@
             {% set _bc = namespace(parent=url_for('main.dashboard')) %}
             {% if breadcrumb_items %}{% for crumb in breadcrumb_items %}{% if crumb.url and not loop.last %}{% set _bc.parent = crumb.url %}{% endif %}{% endfor %}{% endif %}
             <div class="ds-crumbrow">
-                <a class="ds-back" href="{{ _bc.parent }}" id="header-back-btn" data-global-back data-back-parent="{{ _bc.parent }}" aria-label="Back to the previous screen" title="Back"><i class="bi bi-arrow-left" aria-hidden="true"></i><span class="ds-back-label">Back</span></a>
-                <span class="ds-crumb-divider" aria-hidden="true"></span>
+                <a class="ds-back" href="{{ _bc.parent }}" id="header-back-btn" data-global-back data-back-parent="{{ _bc.parent }}" hidden aria-label="Back to the previous screen" title="Back"><i class="bi bi-arrow-left" aria-hidden="true"></i><span class="ds-back-label">Back</span></a>
+                <span class="ds-crumb-divider" id="ds-crumb-divider" aria-hidden="true" hidden></span>
             {% endif %}
             {% block breadcrumbs %}
                 {% include "partials/breadcrumbs.html" %}

@@ -1,0 +1,28 @@
+/* Design Standard V1: Company Home (final approved design, mandatory). Warm ivory welcome area, daily briefing,
+   Get to Work shortcuts, priorities and coming days. Real application data only: markup and data are unchanged. */
+body[data-ds="1"] { --ivory: #FAF6EC; --ivory-line: #E9DFC8; }
+body[data-ds="1"] .hc-top { background: var(--ivory); border: 1px solid var(--ivory-line); border-radius: var(--radius-md); padding: 14px var(--inset); margin-bottom: var(--section-gap); }
+body[data-ds="1"] .hc-hello .home-greeting { font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -0.035em; }
+body[data-ds="1"] .hc-date { font-size: 14px; color: var(--muted); }
+body[data-ds="1"] .hc-hello .hc-calendar { background: #fff; border: 1px solid var(--border); border-radius: var(--radius-sm); min-height: var(--control-height); color: var(--text); font-weight: 600; font-size: 14px; text-decoration: none; padding: 0 12px; }
+body[data-ds="1"] .hc-hello .hc-calendar:hover { background: var(--row-hover); }
+
+/* Daily briefing: two flat panels with a thin gold rule */
+body[data-ds="1"] .home-briefing.hc-briefing { gap: var(--section-gap); margin: 0 0 var(--section-gap); }
+body[data-ds="1"] .home-briefing.hc-briefing > div { background: #fff; border: 1px solid var(--border); border-top: 2px solid var(--gold); border-radius: var(--radius-md); padding: 10px var(--inset); box-shadow: none; }
+body[data-ds="1"] .home-briefing h2 { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px; }
+body[data-ds="1"] .home-briefing h3 { font-size: 13px; font-weight: 600; margin: 8px 0 2px; }
+body[data-ds="1"] .home-briefing-count { background: var(--surface-muted); color: var(--text); border-radius: 999px; font-size: 12px; font-weight: 600; padding: 0 8px; }
+
+/* Get to Work shortcuts: ivory band, graphite text, gold actions (the navy block is retired) */
+body[data-ds="1"] .hc-wizards { background: var(--ivory); color: var(--text); border: 1px solid var(--ivory-line); border-radius: var(--radius-md); padding: 12px var(--inset); }
+body[data-ds="1"] .hc-label { color: var(--gold-ink); font-size: 12px; font-weight: 600; letter-spacing: .08em; }
+body[data-ds="1"] .hc-wiz p, body[data-ds="1"] .hc-wiz span, body[data-ds="1"] .hc-help { color: var(--muted); font-size: 13px; }
+body[data-ds="1"] .hc-start { background: var(--gold); color: var(--action-ink); border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; min-height: var(--control-height); }
+body[data-ds="1"] .hc-start:hover, body[data-ds="1"] .hc-start:focus-visible { background: var(--gold-hover); }
+body[data-ds="1"] .hc-wizards a.hc-manual, body[data-ds="1"] .hc-wizards a.home-start.hc-manual { color: var(--gold-ink); }
+body[data-ds="1"] .hc-wizards a.hc-manual:hover { color: var(--text); }
+
+/* Priorities (attention) and unfinished work */
+body[data-ds="1"] .hc-resume { border-radius: var(--radius-md); border-color: var(--border); }
+body[data-ds="1"] .home-counts-details { border-radius: var(--radius-md); }

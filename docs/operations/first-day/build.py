@@ -104,7 +104,7 @@ td.ok{color:var(--ok);font-weight:700}td.no{color:#9b1c1c;font-weight:700}
 
 JS = """
 (function(){
- var KEY='calibraytai-bens-first-day-v2',S={};
+ var KEY='calibraytai-bens-first-day-v3',S={};
  try{S=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){S={}}
  function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
  var steps=[].slice.call(document.querySelectorAll('article.step'));
@@ -177,7 +177,7 @@ def build(shots: Path, label: str, commit: str, out: Path, final: bool) -> None:
 <p class='meta'>Platform address: <span class='mono'>{ADDRESS}</span> · Checked on the live platform release {commit[:7]} · {label}. If this guide and the screen ever disagree, the screen is right. Tell Joel.</p></div>"""
     side = f"""<aside><img class='logo' src='{logo_dark_bc}' alt='Brayman Construction'><img class='logo' src='{logo_dark_cal}' alt='CalibraytAI'><p class='sub'>Ben's First Day</p>
 <div class='bar'><i id='fill'></i></div><div class='count' id='count'></div>{''.join(nav)}<div class='btns'><button id='print'>Print or save as PDF</button><button id='reset'>Start again</button></div></aside>"""
-    html = f"<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Ben's First Day · CalibraytAI</title><style>{CSS}</style></head><body>{side}<main>{cover}{''.join(body)}{status}<div class='foot'>Brayman Construction · CalibraytAI · Ben's First Day v2 · {label}</div></main><script>{JS}</script></body></html>"
+    html = f"<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Ben's First Day · CalibraytAI</title><style>{CSS}</style></head><body>{side}<main>{cover}{''.join(body)}{status}<div class='foot'>Brayman Construction · CalibraytAI · Ben's First Day v3 · {label}</div></main><script>{JS}</script></body></html>"
     out.mkdir(parents=True, exist_ok=True)
     (out / "bens-first-day.html").write_text(html, encoding="utf-8")
     from playwright.sync_api import sync_playwright
@@ -186,7 +186,7 @@ def build(shots: Path, label: str, commit: str, out: Path, final: bool) -> None:
         pg = b.new_page(); pg.set_content(html); pg.wait_for_timeout(500)
         pg.pdf(path=str(out / "bens-first-day.pdf"), format="Letter", print_background=True, margin={"top": "12mm", "bottom": "14mm", "left": "12mm", "right": "12mm"},
                display_header_footer=True, header_template="<span></span>",
-               footer_template=f"<div style='font-size:8px;width:100%;text-align:center;color:#777'>Brayman Construction · CalibraytAI · Ben's First Day v2 · page <span class='pageNumber'></span> of <span class='totalPages'></span></div>")
+               footer_template=f"<div style='font-size:8px;width:100%;text-align:center;color:#777'>Brayman Construction · CalibraytAI · Ben's First Day v3 · page <span class='pageNumber'></span> of <span class='totalPages'></span></div>")
         b.close()
 
 if __name__ == "__main__":

@@ -18,7 +18,7 @@ PARTS = [
           f"Type exactly: <b class='mono'>{ADDRESS}/login</b> and press <b>Return</b>.",
           "If a short blueprint movie plays first, click <b>Skip</b> in the top right.",
           "You should see a page that says <b>Office sign in</b>."],
-   "tip": "Careful with the spelling: it is <b>calibryatai</b> (c-a-l-i-b-r-y-a-t-a-i). The website <b>calibraytai.com</b> is only a brochure. You cannot sign in there."},
+   "tip": "The product is called <b>CalibraytAI</b>, but its web address is spelled a little differently: <b>calibryatai</b>. That is the real address, so type it just as it is shown above. After you sign in, bookmark it (step 1-3) and you will never type it again. The website <b>calibraytai.com</b> is only a brochure. You cannot sign in there."},
   {"id": "1-2", "title": "Turn on your account and sign in the first time", "shot": "01-sign-in",
    "do": ["Open your email. Look for an email from <b>CalibraytAI</b> with a link to choose your password. If it is not in your Inbox, look in <b>Junk</b>.",
           "Click the link in that email. It only works once.",

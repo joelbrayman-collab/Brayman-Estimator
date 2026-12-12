@@ -86,7 +86,7 @@ body[data-ds="1"] .ds-back::after { content: ""; position: absolute; inset: -12p
     body[data-ds="1"] .step-bar-actions > * { max-width: 100%; white-space: normal; }
     body[data-ds="1"] .data-table { display: block; overflow-x: auto; max-width: 100%; }
 }
-@media (pointer: coarse), (max-width: 767px) {
+@media (pointer: coarse), (any-pointer: coarse), (max-width: 1024px) {
     body[data-ds="1"] :where(summary, .button, .button-link, .button-secondary, .button-quiet, .button-primary, button, select, a.home-calendar, .step-bar a, .breadcrumbs-list a, [role="tab"], .ds-tab) { min-height: 44px; }
     body[data-ds="1"] :where(summary, .button-link, .button-secondary, .step-bar a, [role="tab"]) { display: inline-flex; align-items: center; }
     body[data-ds="1"] summary { display: flex; }
@@ -94,7 +94,7 @@ body[data-ds="1"] .ds-back::after { content: ""; position: absolute; inset: -12p
     body[data-ds="1"] .step-bar { max-width: 100%; overflow-x: hidden; }
 }
 /* 44px floor: a deliberate accessibility minimum that beats page-specific compact rules */
-@media (pointer: coarse), (max-width: 767px) {
+@media (pointer: coarse), (any-pointer: coarse), (max-width: 1024px) {
     body[data-ds="1"] :where(.step-bar a, .step-bar-next, .step-bar-actions .button-secondary, .home-start, .home-calendar, .hc-calendar, .home-list a, .page-heading a.button-link, .page-heading button) { min-height: 44px !important; }
     body[data-ds="1"] .step-bar { overflow-x: clip; }
     body[data-ds="1"] .step-bar-actions { margin-left: 0; }
@@ -113,8 +113,34 @@ body[data-ds="1"] .hc-top { padding: 8px var(--inset); gap: 0; }
 
 /* Inline text links: a 44px touch area without moving the text. The padding is the extra hit area and the equal negative
    margin cancels it in the layout. Touch and narrow screens only; desktop is unchanged. */
-@media (pointer: coarse), (max-width: 720px) {
+@media (pointer: coarse), (any-pointer: coarse), (max-width: 1024px) {
     body[data-ds="1"] .shell-workspace :where(a:not([class]), a.hub-back, .muted-copy a, .ts-state a, .ts-details-body p a, td a:not([class])) {
         display: inline-block; padding: 13px 4px; margin: -13px -4px; min-height: 0;
     }
+}
+
+/* Touch devices of every width (iPhone, iPad): shell controls and the Back link reach 44px; checkboxes and radios 24px with their label as the target. */
+@media (pointer: coarse), (any-pointer: coarse), (max-width: 1024px) {
+    body[data-ds="1"] :where(.sidebar-link, .header-icon-btn, .header-company, .header-user-btn, .header-plan-btn) { min-height: 44px !important; min-width: 44px; }
+    body[data-ds="1"] .ds-back { height: 44px; }
+    body[data-ds="1"] .ds-back::after { inset: 0 -10px; }
+    body[data-ds="1"] .ds-crumb-divider { height: 24px; }
+    body[data-ds="1"] input[type="checkbox"], body[data-ds="1"] input[type="radio"] { width: 24px; height: 24px; }
+}
+
+/* Form controls and buttons: the same 44px floor on touch devices of every width. Desktop pointers keep the 36px control. */
+@media (pointer: coarse), (any-pointer: coarse), (max-width: 1024px) {
+    body[data-ds="1"] :where(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]), select, textarea, button, .button, .button-link, .button-secondary, .button-quiet, .button-primary, a.button) { min-height: 44px !important; }
+    body[data-ds="1"] :where(.button, .button-link, .button-secondary, .button-quiet, .button-primary, a.button) { display: inline-flex; align-items: center; justify-content: center; }
+}
+
+/* Touch floor for module-specific controls (workflow map, schedule calendar, decision tools). */
+@media (pointer: coarse), (any-pointer: coarse), (max-width: 1024px) {
+    body[data-ds="1"] :where(.wf-go, .wf-lane-stage, .wf-process-item, .cal-week-date, .cal-week-add, .cal-nav-step, .cal-today, .cal-view-month, .cal-view-week, .cal-view-day, .cal-new-appt, .cal-text-notices, .cal-connect, .boa-step-btn, summary) { min-height: 44px !important; min-width: 44px; display: inline-flex; align-items: center; }
+    body[data-ds="1"] .shell-workspace :where(td, li, .register-row) > a:not([class]):only-child { display: flex; align-items: center; min-height: 44px; padding-top: 0; padding-bottom: 0; margin: 0; }
+    body[data-ds="1"] summary { display: flex !important; }
+}
+@media (pointer: coarse), (any-pointer: coarse), (max-width: 1024px) {
+    body[data-ds="1"] .cal-workspace .cal-nav-step, body[data-ds="1"] .cal-nav-step { min-width: 44px !important; min-height: 44px !important; }
+    body[data-ds="1"] .shell-workspace :where(a:not([class]), a.hub-back) { min-width: 44px; text-align: center; }
 }

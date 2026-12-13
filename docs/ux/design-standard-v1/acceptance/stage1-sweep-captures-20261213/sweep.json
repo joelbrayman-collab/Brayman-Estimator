@@ -1,0 +1,2126 @@
+{
+ "desktop_accounting": {
+  "status": "Accounting | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "A.button-primary 151x36",
+   "A.button 211x42",
+   "A.button 242x42",
+   "A 179x20",
+   "A 91x20",
+   "A 83x20",
+   "A 149x20",
+   "A 72x17",
+   "A 130x17",
+   "A 55x17",
+   "A 173x17",
+   "A 211x37",
+   "A 218x37"
+  ],
+  "http": 200
+ },
+ "desktop_accounting_invoices": {
+  "status": "Invoices | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "A.button 112x42"
+  ],
+  "http": 200
+ },
+ "desktop_accounting_receipts": {
+  "status": "Receipts Inbox | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "A.button 268x42",
+   "A.button 78x42",
+   "A.button 157x42",
+   "A.button 113x42",
+   "A.button 197x42",
+   "A.button 99x42",
+   "A.button 125x42",
+   "SELECT 1116x36",
+   "A 330x17"
+  ],
+  "http": 200
+ },
+ "desktop_admin": {
+  "status": "Admin | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20"
+  ],
+  "http": 200
+ },
+ "desktop_assemblies": {
+  "status": "Reusable work | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "A.button-primary 154x36",
+   "SUMMARY 1114x32"
+  ],
+  "http": 200
+ },
+ "desktop_clients": {
+  "status": "Clients | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "SUMMARY 1114x32",
+   "A.ch-btn 119x36",
+   "A 108x18",
+   "A 127x18",
+   "A 109x18"
+  ],
+  "http": 200
+ },
+ "desktop_clients_new": {
+  "status": "New Client | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "INPUT 466x36",
+   "INPUT 466x36",
+   "INPUT 466x36",
+   "INPUT 466x36",
+   "INPUT 680x36",
+   "INPUT 227x36",
+   "INPUT 303x36",
+   "SELECT 242x36",
+   "INPUT 151x36",
+   "SELECT 182x36",
+   "BUTTON 108x40",
+   "A 46x20"
+  ],
+  "http": 200
+ },
+ "desktop_company-attention": {
+  "status": "403 Forbidden",
+  "overflowX": 0,
+  "small": [],
+  "http": 403
+ },
+ "desktop_cost-library": {
+  "status": "What we pay | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "A.button-primary 121x36",
+   "SUMMARY 1114x32",
+   "A 667x37",
+   "A.is-current 18x31",
+   "A 51x31",
+   "A 59x31",
+   "A 78x31",
+   "A 89x31",
+   "A 75x31",
+   "A 41x31"
+  ],
+  "http": 200
+ },
+ "desktop_costs-and-pricing": {
+  "status": "Costs & pricing | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "SUMMARY 1114x32"
+  ],
+  "http": 200
+ },
+ "desktop_decision-tools": {
+  "status": "Employment vs Entrepreneurship Decision Tool \u2014 CalibraytAI",
+  "overflowX": 0,
+  "small": [
+   "BUTTON.boa-step-btn 67x38",
+   "BUTTON.boa-step-btn 87x38",
+   "BUTTON.boa-step-btn 74x38",
+   "BUTTON.boa-step-btn 65x38",
+   "BUTTON.boa-step-btn 77x38"
+  ],
+  "http": 200
+ },
+ "desktop_deliveries": {
+  "status": "Deliveries | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "A.button 143x38",
+   "A.button 94x38"
+  ],
+  "http": 200
+ },
+ "desktop_documents": {
+  "status": "Documents \u00b7 Company library | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "A.button-quiet 89x19",
+   "A.button-primary 155x36",
+   "BUTTON.finder-row 277x32"
+  ],
+  "http": 200
+ },
+ "desktop_equipment": {
+  "status": "Equipment | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "A.button-primary 127x36",
+   "A 105x17",
+   "A 168x17"
+  ],
+  "http": 200
+ },
+ "desktop_estimating_start": {
+  "status": "Price This Job | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "SELECT 335x36",
+   "SELECT 335x36"
+  ],
+  "http": 200
+ },
+ "desktop_getting-started": {
+  "status": "Getting started | CalibraytAI",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "A.button 215x40",
+   "A.button 92x42",
+   "A.button 92x42",
+   "BUTTON.button-secondary 106x42",
+   "A.button 92x42",
+   "A.button 92x42",
+   "BUTTON.button-secondary 106x42",
+   "A.button 92x42",
+   "BUTTON.button-secondary 106x42",
+   "A.button 92x42",
+   "BUTTON.button-secondary 106x42",
+   "A.button 92x42",
+   "BUTTON.button-secondary 106x42",
+   "A.button 92x42",
+   "BUTTON.button-secondary 106x42",
+   "A.button 92x42",
+   "BUTTON.button-secondary 106x42",
+   "A.button 92x42",
+   "A.button 92x42",
+   "A.button 92x42",
+   "A.button 92x42",
+   "BUTTON.button-secondary 106x42",
+   "A.button 92x42",
+   "BUTTON.button-secondary 106x42",
+   "A.button 92x42",
+   "BUTTON.button-secondary 106x42",
+   "A.button 92x42",
+   "BUTTON.button-secondary 106x42"
+  ],
+  "http": 200
+ },
+ "desktop_historical-estimates": {
+  "status": "Past jobs \u2014 Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "SUMMARY 1066x32",
+   "BUTTON 216x40"
+  ],
+  "http": 200
+ },
+ "desktop_labour-engine": {
+  "status": "Labour rates | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "A.button-link 68x40",
+   "A.button-link 81x40",
+   "A.button-link 62x40",
+   "A.button-link 68x40",
+   "A.button-link 68x40",
+   "A.button-link 81x40"
+  ],
+  "http": 200
+ },
+ "desktop_material-catalogue": {
+  "status": "Material Catalogue | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "INPUT 534x36",
+   "SELECT 534x36",
+   "SELECT 534x36",
+   "SELECT 534x36",
+   "BUTTON 66x40",
+   "A 35x20"
+  ],
+  "http": 200
+ },
+ "desktop_more": {
+  "status": "More | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "A 115x20"
+  ],
+  "http": 200
+ },
+ "desktop_operations_attention": {
+  "status": "What needs my attention? | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20"
+  ],
+  "http": 200
+ },
+ "desktop_operations_deliveries": {
+  "status": "Deliveries from the site | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20"
+  ],
+  "http": 200
+ },
+ "desktop_operations_extra-work": {
+  "status": "Extra work from the field | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "A.button 91x42"
+  ],
+  "http": 200
+ },
+ "desktop_operations_job-updates": {
+  "status": "Job updates | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20"
+  ],
+  "http": 200
+ },
+ "desktop_operations_material-requests": {
+  "status": "Material requests | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "A.button 91x42"
+  ],
+  "http": 200
+ },
+ "desktop_operations_reminders": {
+  "status": "End-of-day reminders | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 516x36",
+   "INPUT 516x36",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "BUTTON.button 229x42",
+   "INPUT 13x13",
+   "BUTTON.button 140x42"
+  ],
+  "http": 200
+ },
+ "desktop_pricing-engine": {
+  "status": "How we price | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "A.button-primary 142x36",
+   "SUMMARY 1114x32",
+   "A 49x17",
+   "INPUT 534x36",
+   "INPUT 534x36",
+   "BUTTON 251x40"
+  ],
+  "http": 200
+ },
+ "desktop_project-controls_change-orders": {
+  "status": "Change Orders | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "SUMMARY 101x30",
+   "A.button 160x38",
+   "INPUT 235x36",
+   "SELECT 156x36",
+   "SELECT 156x36",
+   "INPUT 156x36",
+   "INPUT 156x36",
+   "BUTTON 115x40",
+   "A 35x20",
+   "A.button-link 161x40"
+  ],
+  "http": 200
+ },
+ "desktop_projects_new": {
+  "status": "Set Up This Project | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "SELECT 582x36",
+   "INPUT 351x36",
+   "SELECT 351x36",
+   "INPUT 351x36",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "SUMMARY 190x28",
+   "INPUT 13x13",
+   "INPUT 205x36",
+   "INPUT 205x36",
+   "INPUT 205x36",
+   "INPUT 205x36",
+   "INPUT 205x36",
+   "SUMMARY 219x28",
+   "INPUT 1082x36",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "INPUT 13x13",
+   "SUMMARY 1080x36",
+   "SELECT 253x36",
+   "SELECT 253x36",
+   "SELECT 253x36",
+   "SELECT 253x36",
+   "SELECT 253x36",
+   "SELECT 253x36",
+   "SELECT 253x36",
+   "SELECT 253x36",
+   "SELECT 253x36",
+   "SELECT 253x36",
+   "INPUT 13x13",
+   "BUTTON.ts-primary 162x40",
+   "A 46x20"
+  ],
+  "http": 200
+ },
+ "desktop_proposal-templates": {
+  "status": "Proposal Templates | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "A.button 127x38",
+   "A.button-link 58x40",
+   "BUTTON 105x40"
+  ],
+  "http": 200
+ },
+ "desktop_purchasing": {
+  "status": "Purchasing | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20"
+  ],
+  "http": 200
+ },
+ "desktop_schedule": {
+  "status": "My Calendar | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "A.cal-nav-step 36x36",
+   "SUMMARY.cal-nav-step 36x36",
+   "INPUT 159x36",
+   "BUTTON.button 51x40",
+   "A.cal-nav-step 36x36",
+   "A.cal-today 65x36",
+   "A.cal-view-month 67x36",
+   "A.cal-view-week 62x36",
+   "A.cal-view-day 50x36",
+   "BUTTON 66x30",
+   "BUTTON 75x30",
+   "A.button 93x36",
+   "SUMMARY 36x36",
+   "A.cal-new-appt 179x36",
+   "SUMMARY 224x34",
+   "A 91x17",
+   "SELECT 220x34",
+   "SUMMARY 196x34",
+   "INPUT 310x36",
+   "INPUT 310x36",
+   "BUTTON.button 310x40",
+   "A.cal-text-notices 75x21",
+   "A.cal-connect 209x21",
+   "SUMMARY 81x34",
+   "INPUT 270x36",
+   "INPUT 270x36",
+   "BUTTON.button 270x40",
+   "A.cal-month-edge 1098x41",
+   "A.cal-month-edge 1098x41",
+   "A 126x17"
+  ],
+  "http": 200
+ },
+ "desktop_settings": {
+  "status": "Brand profile | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "SUMMARY 1114x32",
+   "INPUT 534x36",
+   "INPUT 534x36",
+   "INPUT 534x36",
+   "INPUT 534x36",
+   "INPUT 534x36",
+   "INPUT 534x36",
+   "INPUT 534x36",
+   "INPUT 1082x36",
+   "BUTTON 156x40"
+  ],
+  "http": 200
+ },
+ "desktop_settings_brand-profile": {
+  "status": "Brand profile | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "SUMMARY 1114x32",
+   "INPUT 534x36",
+   "INPUT 534x36",
+   "INPUT 534x36",
+   "INPUT 534x36",
+   "INPUT 534x36",
+   "INPUT 534x36",
+   "INPUT 534x36",
+   "INPUT 1082x36",
+   "BUTTON 156x40"
+  ],
+  "http": 200
+ },
+ "desktop_settings_crews": {
+  "status": "Crews | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "A.button-primary 89x36"
+  ],
+  "http": 200
+ },
+ "desktop_settings_hours-policy": {
+  "status": "403 Forbidden",
+  "overflowX": 0,
+  "small": [],
+  "http": 403
+ },
+ "desktop_settings_people": {
+  "status": "403 Forbidden",
+  "overflowX": 0,
+  "small": [],
+  "http": 403
+ },
+ "desktop_subcontractors": {
+  "status": "Subcontractors | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "A.button-secondary 99x36",
+   "INPUT 188x40"
+  ],
+  "http": 200
+ },
+ "desktop_time": {
+  "status": "Time review | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "SUMMARY 101x30",
+   "A.button 109x36",
+   "A.button 253x38",
+   "A.button 124x38",
+   "INPUT 261x36",
+   "INPUT 174x36",
+   "SELECT 174x36",
+   "SELECT 174x36",
+   "SELECT 174x36",
+   "BUTTON 66x40"
+  ],
+  "http": 200
+ },
+ "desktop_time-and-money": {
+  "status": "Time & Money | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20"
+  ],
+  "http": 200
+ },
+ "desktop_time_banked-hours": {
+  "status": "Banked hours | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "A.button 116x42"
+  ],
+  "http": 200
+ },
+ "desktop_time_company": {
+  "status": "Shop / Company Work | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "A.button 116x42",
+   "BUTTON 230x40"
+  ],
+  "http": 200
+ },
+ "desktop_work-structure": {
+  "status": "Work types | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "INPUT 517x36",
+   "INPUT 517x36",
+   "BUTTON 131x40",
+   "SELECT 517x36",
+   "INPUT 517x36",
+   "BUTTON 118x40",
+   "SELECT 517x36",
+   "INPUT 517x36",
+   "SELECT 517x36",
+   "BUTTON 113x40"
+  ],
+  "http": 200
+ },
+ "desktop_workflow": {
+  "status": "Workflow Guide | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "BUTTON.sidebar-collapse-btn 34x34",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.sidebar-link 193x40",
+   "A.header-ds-company 215x36",
+   "INPUT 387x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "A.header-icon-btn 36x36",
+   "BUTTON.header-icon-btn 36x36",
+   "A.ds-back 51x20",
+   "SUMMARY 102x32",
+   "SELECT 472x36",
+   "A.wf-process-item 95x36",
+   "A.wf-process-item 83x36",
+   "A.wf-process-item 87x36",
+   "A.wf-process-item 74x36",
+   "A.wf-process-item 88x36",
+   "A.wf-process-item 92x36",
+   "A.wf-go 160x32",
+   "A.wf-go 127x32",
+   "A.wf-go 82x32",
+   "A.wf-go 116x32",
+   "A.wf-go 174x32",
+   "A.wf-go 124x32",
+   "A.wf-go 103x32",
+   "A.wf-go 130x32",
+   "A.wf-go 126x32",
+   "A.wf-lane-stage 110x15",
+   "A.wf-lane-stage 110x15",
+   "A.wf-lane-stage 110x15",
+   "A.wf-lane-stage 110x15",
+   "A.wf-lane-stage 111x15",
+   "A.wf-lane-stage 111x15",
+   "A.wf-lane-stage 111x15",
+   "A.wf-lane-stage 111x15",
+   "A 172x29",
+   "A 142x29",
+   "A 163x29",
+   "A 195x29",
+   "A 169x29",
+   "A 203x29",
+   "A 203x29",
+   "A 124x29",
+   "A 168x29",
+   "A 200x29",
+   "A 142x29"
+  ],
+  "http": 200
+ },
+ "desktop_account_password": {
+  "status": "Change password \u2014 Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [],
+  "http": 200
+ },
+ "ipad_accounting": {
+  "status": "Accounting | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "ipad_accounting_invoices": {
+  "status": "Invoices | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_accounting_receipts": {
+  "status": "Receipts Inbox | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_admin": {
+  "status": "Admin | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_assemblies": {
+  "status": "Reusable work | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_clients": {
+  "status": "Clients | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36",
+   "A.ch-btn 119x36"
+  ],
+  "http": 200
+ },
+ "ipad_clients_new": {
+  "status": "New Client | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_company-attention": {
+  "status": "403 Forbidden",
+  "overflowX": 0,
+  "small": [],
+  "http": 403
+ },
+ "ipad_cost-library": {
+  "status": "What we pay | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_costs-and-pricing": {
+  "status": "Costs & pricing | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_decision-tools": {
+  "status": "Employment vs Entrepreneurship Decision Tool \u2014 CalibraytAI",
+  "overflowX": 0,
+  "small": [
+   "BUTTON.boa-step-btn 67x38",
+   "BUTTON.boa-step-btn 87x38",
+   "BUTTON.boa-step-btn 74x38",
+   "BUTTON.boa-step-btn 65x38",
+   "BUTTON.boa-step-btn 77x38"
+  ],
+  "http": 200
+ },
+ "ipad_deliveries": {
+  "status": "Deliveries | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_documents": {
+  "status": "Documents \u00b7 Company library | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_equipment": {
+  "status": "Equipment | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_estimating_start": {
+  "status": "Price This Job | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_getting-started": {
+  "status": "Getting started | CalibraytAI",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_historical-estimates": {
+  "status": "Past jobs \u2014 Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_labour-engine": {
+  "status": "Labour rates | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_material-catalogue": {
+  "status": "Material Catalogue | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_more": {
+  "status": "More | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_operations_attention": {
+  "status": "What needs my attention? | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_operations_deliveries": {
+  "status": "Deliveries from the site | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_operations_extra-work": {
+  "status": "Extra work from the field | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_operations_job-updates": {
+  "status": "Job updates | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_operations_material-requests": {
+  "status": "Material requests | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_operations_reminders": {
+  "status": "End-of-day reminders | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24"
+  ],
+  "http": 200
+ },
+ "ipad_pricing-engine": {
+  "status": "How we price | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_project-controls_change-orders": {
+  "status": "Change Orders | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_projects_new": {
+  "status": "Set Up This Project | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24"
+  ],
+  "http": 200
+ },
+ "ipad_proposal-templates": {
+  "status": "Proposal Templates | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_purchasing": {
+  "status": "Purchasing | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_schedule": {
+  "status": "My Calendar | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_settings": {
+  "status": "Brand profile | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_settings_brand-profile": {
+  "status": "Brand profile | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_settings_crews": {
+  "status": "Crews | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_settings_hours-policy": {
+  "status": "403 Forbidden",
+  "overflowX": 0,
+  "small": [],
+  "http": 403
+ },
+ "ipad_settings_people": {
+  "status": "403 Forbidden",
+  "overflowX": 0,
+  "small": [],
+  "http": 403
+ },
+ "ipad_subcontractors": {
+  "status": "Subcontractors | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_time": {
+  "status": "Time review | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_time-and-money": {
+  "status": "Time & Money | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_time_banked-hours": {
+  "status": "Banked hours | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_time_company": {
+  "status": "Shop / Company Work | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_work-structure": {
+  "status": "Work types | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_workflow": {
+  "status": "Workflow Guide | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "A.header-ds-company 56x36"
+  ],
+  "http": 200
+ },
+ "ipad_account_password": {
+  "status": "Change password \u2014 Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [],
+  "http": 200
+ },
+ "iphone_accounting": {
+  "status": "Accounting | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_accounting_invoices": {
+  "status": "Invoices | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_accounting_receipts": {
+  "status": "Receipts Inbox | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_admin": {
+  "status": "Admin | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_assemblies": {
+  "status": "Reusable work | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_clients": {
+  "status": "Clients | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_clients_new": {
+  "status": "New Client | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_company-attention": {
+  "status": "403 Forbidden",
+  "overflowX": 0,
+  "small": [],
+  "http": 403
+ },
+ "iphone_cost-library": {
+  "status": "What we pay | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_costs-and-pricing": {
+  "status": "Costs & pricing | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_decision-tools": {
+  "status": "Employment vs Entrepreneurship Decision Tool \u2014 CalibraytAI",
+  "overflowX": 0,
+  "small": [
+   "BUTTON.boa-step-btn 67x38",
+   "BUTTON.boa-step-btn 87x38",
+   "BUTTON.boa-step-btn 74x38",
+   "BUTTON.boa-step-btn 65x38",
+   "BUTTON.boa-step-btn 77x38"
+  ],
+  "http": 200
+ },
+ "iphone_deliveries": {
+  "status": "Deliveries | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_documents": {
+  "status": "Documents \u00b7 Company library | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_equipment": {
+  "status": "Equipment | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_estimating_start": {
+  "status": "Price This Job | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_getting-started": {
+  "status": "Getting started | CalibraytAI",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_historical-estimates": {
+  "status": "Past jobs \u2014 Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_labour-engine": {
+  "status": "Labour rates | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_material-catalogue": {
+  "status": "Material Catalogue | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_more": {
+  "status": "More | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_operations_attention": {
+  "status": "What needs my attention? | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_operations_deliveries": {
+  "status": "Deliveries from the site | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_operations_extra-work": {
+  "status": "Extra work from the field | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_operations_job-updates": {
+  "status": "Job updates | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_operations_material-requests": {
+  "status": "Material requests | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_operations_reminders": {
+  "status": "End-of-day reminders | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24"
+  ],
+  "http": 200
+ },
+ "iphone_pricing-engine": {
+  "status": "How we price | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_project-controls_change-orders": {
+  "status": "Change Orders | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_projects_new": {
+  "status": "Set Up This Project | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 24x24",
+   "INPUT 21x24"
+  ],
+  "http": 200
+ },
+ "iphone_proposal-templates": {
+  "status": "Proposal Templates | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_purchasing": {
+  "status": "Purchasing | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_schedule": {
+  "status": "My Calendar | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40",
+   "INPUT 36x44",
+   "INPUT.contextual-help-question 26x44"
+  ],
+  "http": 200
+ },
+ "iphone_settings": {
+  "status": "Brand profile | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_settings_brand-profile": {
+  "status": "Brand profile | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_settings_crews": {
+  "status": "Crews | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_settings_hours-policy": {
+  "status": "403 Forbidden",
+  "overflowX": 0,
+  "small": [],
+  "http": 403
+ },
+ "iphone_settings_people": {
+  "status": "403 Forbidden",
+  "overflowX": 0,
+  "small": [],
+  "http": 403
+ },
+ "iphone_subcontractors": {
+  "status": "Subcontractors | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_time": {
+  "status": "Time review | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_time-and-money": {
+  "status": "Time & Money | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_time_banked-hours": {
+  "status": "Banked hours | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_time_company": {
+  "status": "Shop / Company Work | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_work-structure": {
+  "status": "Work types | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_workflow": {
+  "status": "Workflow Guide | Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [
+   "A.sidebar-brand-link 80x40"
+  ],
+  "http": 200
+ },
+ "iphone_account_password": {
+  "status": "Change password \u2014 Brayman Construction Platform",
+  "overflowX": 0,
+  "small": [],
+  "http": 200
+ }
+}

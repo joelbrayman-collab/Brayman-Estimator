@@ -39,4 +39,10 @@ From `reference_six.json`: `data-ds=1`, `shell-header-ds` present, `overflowX=0`
 1. **Proposal workspace** — align page intro + metadata strip + viewer chrome with Figma; hide duplicate legacy blocks when tabs on.
 2. **Header utility controls** — raise sub-44px header icons to DS control height where desktop allows.
 3. **Cost Control** — cc-subtabs metric strip vs Figma CostControl reference.
-4. Continue Stage 1 sweep + mobile viewports via `capture_modules.py` / extended reference script.
+4. ~~Continue Stage 1 sweep + mobile viewports~~ — **done 13 Dec:** `capture_modules.py /tmp/stage1 --sweep` (45 office paths × desktop/ipad/iphone). Self-contained galleries:
+   - `stage1-sweep-report-desktop-20261213.html` (~45 landscape pages)
+   - `stage1-sweep-report-ipad-20261213.html`
+   - `stage1-sweep-report-iphone-20261213.html`
+   - PNGs + `sweep.json` in `stage1-sweep-captures-20261213/`
+   - **403 (expected permission gates):** `company-attention`, `settings/hours-policy`, `settings/people` on synthetic office user.
+   - All other desktop routes: **HTTP 200**, **overflowX 0** in probe.

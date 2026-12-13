@@ -145,3 +145,10 @@ body[data-ds="1"] :where(.status, .badge, .pill) { font-size: 12px; line-height:
 body[data-ds="1"] :where(table.data-table, .register-card table, .ts-details-body table) thead th { background: var(--surface-muted); color: var(--muted); font-size: 12px; font-weight: 600; text-transform: none; letter-spacing: 0; }
 body[data-ds="1"] :where(table.data-table, .register-card table, .ts-details-body table) :where(td, th) { padding-top: 8px; padding-bottom: 8px; font-size: 14px; line-height: 20px; }
 body[data-ds="1"] :where(table.data-table, .register-card table) tbody tr:hover { background: var(--row-hover); }
+
+/* Project Home: the closed "More about this job" section under the Overview pair (WP-3F). Both are built by
+   project_home_tabs.js from the existing next step and Overview blocks; nothing is removed from the page. */
+body[data-ds="1"] .ph-more { margin: var(--section-gap) 0 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+body[data-ds="1"] .ph-more > summary { cursor: pointer; padding: 8px var(--inset); font-weight: 600; font-size: 13px; color: var(--muted); }
+body[data-ds="1"] .ph-more-body { padding: 0 var(--inset) var(--inset); }
+@media (pointer: coarse), (any-pointer: coarse), (max-width: 1024px) { body[data-ds="1"] .ph-more > summary { min-height: 44px; display: flex; align-items: center; } }

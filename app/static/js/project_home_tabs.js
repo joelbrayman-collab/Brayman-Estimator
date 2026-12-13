@@ -15,6 +15,28 @@
   };
   var tabs = Array.prototype.slice.call(bar.querySelectorAll("[role=tab]"));
   var known = tabs.map(function (t) { return t.getAttribute("data-hub-tab"); });
+  // Figma Overview is the Outstanding Actions / Upcoming Commitments pair only. The existing performance bars, the next-step
+  // banner (the header already carries the workflow bar and its Next button), the job facts and the money line are kept (same markup, same data-* hooks) in one closed section under the pair.
+  (function tidyOverview() {
+    var anchor = screen.querySelector(":scope > .project-glance") || screen.querySelector(":scope > .project-needs");
+    var more = document.createElement("details");
+    more.className = "ph-more";
+    var sum = document.createElement("summary");
+    sum.textContent = "More about this job";
+    more.appendChild(sum);
+    var body = document.createElement("div");
+    body.className = "ph-more-body";
+    more.appendChild(body);
+    var moved = 0;
+    [":scope > .project-health", ":scope > .ts-next", ":scope > .project-overview-grid"].forEach(function (q) {
+      var el = screen.querySelector(q);
+      if (el) { body.appendChild(el); moved++; }
+    });
+    var money = screen.querySelector(".project-glance [data-glance-money]");
+    if (money) { body.appendChild(money); moved++; }
+    if (moved && anchor && anchor.parentNode === screen) screen.insertBefore(more, anchor.nextSibling);
+    else if (moved) screen.insertBefore(more, grid);
+  })();
   var overviewBlocks = [];
   var started = false;
   Array.prototype.forEach.call(screen.children, function (el) {

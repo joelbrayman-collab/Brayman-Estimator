@@ -144,3 +144,8 @@ body[data-ds="1"] .hc-top { padding: 8px var(--inset); gap: 0; }
     body[data-ds="1"] .cal-workspace .cal-nav-step, body[data-ds="1"] .cal-nav-step { min-width: 44px !important; min-height: 44px !important; }
     body[data-ds="1"] .shell-workspace :where(a:not([class]), a.hub-back) { min-width: 44px; text-align: center; }
 }
+
+/* Touch floor, remaining module links (verification residuals): Cost Library category tabs and the Schedule scope switch. */
+@media (pointer: coarse), (any-pointer: coarse), (max-width: 1024px) {
+    body[data-ds="1"] :where(.cost-category-view, .cal-scope) > a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px !important; min-width: 44px; }
+}

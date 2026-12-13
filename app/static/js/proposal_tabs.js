@@ -6,6 +6,8 @@
   "use strict";
   var bar = document.querySelector("[data-prop-tabs]");
   if (!bar) return;
+  bar.hidden = false;
+  document.body.classList.add("prop-tabs-on");
   var tabs = Array.prototype.slice.call(bar.querySelectorAll("[role=tab]"));
   var blocks = Array.prototype.slice.call(document.querySelectorAll("[data-prop-tab]"));
   var KEY = "prop-tab:" + window.location.pathname;

@@ -209,7 +209,16 @@ body[data-ds="1"] .prop-contents > section { margin-left: var(--inset); margin-r
 @media (pointer: coarse), (any-pointer: coarse), (max-width: 1024px) { body[data-ds="1"] .prop-contents > summary { min-height: 44px; display: flex; align-items: center; } body[data-ds="1"] .prop-viewer-actions a { min-height: 44px; display: inline-flex; align-items: center; } }
 @media print { .prop-viewer { display: none; } }
 body[data-ds="1"] .prop-viewer-actions .button-link { background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: none; font-weight: 500; }
-body[data-ds="1"] section.form-panel:has(+ .prop-tabs) .form-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--inset); margin-bottom: 8px; }
+body[data-ds="1"] .prop-intro { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+body[data-ds="1"] .prop-intro .page-title { margin: 0; font-size: 24px; line-height: 30px; font-weight: 700; }
+body[data-ds="1"] .prop-intro-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+body[data-ds="1"] .prop-ident-panel { margin-bottom: var(--section-gap); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+body[data-ds="1"] .prop-ident-panel:has(+ .prop-tabs) .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--inset); }
+body[data-ds="1"].prop-tabs-on .prop-contents { display: none; }
+body[data-ds="1"].prop-tabs-on .prop-ident-panel .form-actions { margin-top: 8px; }
+body[data-ds="1"].prop-tabs-on .prop-ident-panel { margin-bottom: 8px; }
+body[data-ds="1"] section.form-panel:has(+ .prop-tabs) .form-grid,
+body[data-ds="1"] .prop-ident-panel:has(+ .prop-tabs) .form-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--inset); margin-bottom: 8px; }
 body[data-ds="1"] section.form-panel:has(+ .prop-tabs) .form-grid p { margin: 0; }
 @media (max-width: 1024px) { body[data-ds="1"] section.form-panel:has(+ .prop-tabs) .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 

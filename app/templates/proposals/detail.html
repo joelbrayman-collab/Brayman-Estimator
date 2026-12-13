@@ -5,6 +5,8 @@
 {% block page_title %}Proposal{% endblock %}
 
 {% block content %}
+{% set _ds = config.get('DESIGN_SYSTEM_V1', True) and request.args.get('ds') != '0' %}
+{% if not _ds %}
 <div class="page-heading">
     <div>
         <h1>{{ proposal.title }}</h1>
@@ -25,8 +27,9 @@
         <a class="button-link" href="{{ url_for('proposals.list_proposals') }}">Back to list</a>
     </div>
 </div>
+{% endif %}
 
-<section class="form-panel" style="margin-bottom: 24px;">
+<section class="form-panel {% if _ds %}prop-ident-panel{% endif %}"{% if not _ds %} style="margin-bottom: 24px;"{% endif %}>
     <div class="form-grid">
         <div>
             <p class="eyebrow">Proposal #</p>
@@ -72,8 +75,19 @@
     {% endif %}
 </section>
 
-{% set _ds = config.get('DESIGN_SYSTEM_V1', True) and request.args.get('ds') != '0' %}
 {% if _ds %}
+<header class="prop-intro ds-page-header">
+    <div>
+        <h1 class="page-title">{{ proposal.title }}</h1>
+        <p class="muted-copy">Proposal {{ proposal.proposal_number }} · <span class="status">{{ proposal.status }}</span></p>
+        {% if proposal_immutable %}<p class="muted-copy"><strong>Accepted — locked.</strong></p>{% endif %}
+    </div>
+    <div class="prop-intro-actions">
+        <a class="button button-primary" href="{{ url_for('proposals.preview_proposal', id=proposal.id) }}">Preview</a>
+        <a class="button button-secondary" href="{{ url_for('proposals.download_proposal_pdf', id=proposal.id) }}">Download PDF</a>
+        {% if not proposal_immutable %}<a class="button button-secondary" href="{{ url_for('proposals.edit_proposal', id=proposal.id) }}">Edit Proposal</a>{% endif %}
+    </div>
+</header>
 {# Design Standard V1: Proposal workspace tabs (Figma Proposal Workspace): Proposal (document viewer), Approvals, Revision History.
    Progressive enhancement (proposal_tabs.js): every section, form and data-* hook stays; without the script the page is the existing page.
    The viewer shows the existing proposal preview (the governed document render, never altered); no Activity tab: no activity feed exists. #}

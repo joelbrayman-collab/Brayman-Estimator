@@ -119,8 +119,8 @@ Shell inherits DS when authenticated. Composition is separate from shell.
 ## Verification protocol
 
 - **Functional (Cursor):** `.venv-verify/bin/python -m pytest` focused suites after each slice; full suite before milestone close.
-- **Visual (Cursor/Devin):** Side-by-side Figma vs app at 1366×768 and 1440×900 when `.calibrayt-suspend-browser-automation` is removed; Playwright bundled Chromium only (`tools/design_system/_browser.py`).
-- **Independent:** Devin confirms Practice SHA + platform-wide spot checks (not six pages only). Only then set `verification: IV` on affected routes/screens.
+- **Visual regression (Cursor development):** `python3 tools/design_system/capture_reference_six.py .cursor-verify-ds-captures` — six reference workspaces + shell metrics; compare RMS vs Figma PNGs (`docs/ux/design-standard-v1/acceptance/visual-regression-cursor.md`). **Does not set IV.**
+- **Independent (Devin):** Practice SHA + platform-wide visual and functional compliance. Only then set `verification: IV`.
 
 ## Next implementation sequence (Directive 002)
 

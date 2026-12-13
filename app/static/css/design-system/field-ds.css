@@ -1,0 +1,24 @@
+/* Design Standard V1 — Field Crew (Stage 2): token alignment without changing field workflows. */
+body.field-body[data-ds="1"] {
+    --gold: #C49A42;
+    --gold-hover: #D0AA58;
+    --gold-ink: #78561C;
+    --text: #35383C;
+    --muted: #555B62;
+    --line: #E1DFD9;
+    --focus: #78561C;
+    --cream: #F5F5F3;
+    font-family: "Inter", "IBM Plex Sans", system-ui, sans-serif;
+}
+body.field-body[data-ds="1"] .field-logout-btn,
+body.field-body[data-ds="1"] .field-card a,
+body.field-body[data-ds="1"] .field-primary-btn { min-height: 44px; }
+body.field-body[data-ds="1"] .field-primary-btn,
+body.field-body[data-ds="1"] button[type="submit"].field-primary-btn {
+    background: var(--gold);
+    color: #2B2D30;
+    border-color: var(--gold);
+    font-weight: 600;
+}
+body.field-body[data-ds="1"] .field-primary-btn:hover { background: var(--gold-hover); }
+body.field-body[data-ds="1"] .field-card { border-color: var(--line); border-radius: 8px; }

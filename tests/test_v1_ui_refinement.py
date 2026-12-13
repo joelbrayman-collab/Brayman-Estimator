@@ -52,7 +52,7 @@ def test_clients_register_is_a_card_with_labelled_cells(client, app):
     db.session.add(Client(name="UI Synthetic Client", email="ui@example.invalid", phone="613-555-0100"))
     db.session.commit()
     page = client.get("/clients/").get_data(as_text=True)
-    assert '<div class="register-card">' in page and "1 client" in page
+    assert 'class="register-card' in page and "1 client" in page
     assert 'data-label="Email"' in page and 'href="mailto:ui@example.invalid"' in page
     assert 'href="tel:613-555-0100"' in page
 

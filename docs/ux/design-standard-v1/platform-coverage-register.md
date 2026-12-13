@@ -45,11 +45,11 @@ Each row in `route-inventory.json` includes: `blueprint`, `path`, `file`, `modul
 | Shell + nav | All authenticated office pages | **IMP** | **OS** |
 | `main` | Company Home `/` | **IMP** | **OS** |
 | `projects` | Projects register, Project Home | Register **IMP**; detail **IMP** (Figma page intro, 5-step workflow bar, metadata strip, 60/40 Outstanding Actions / Upcoming Commitments, function tabs) | **OS** (Chromium capture resumed) |
-| `estimates`, `guided_estimating` | Estimator list + version workspace | **OS** | **OS** |
-| `proposals`, `proposal_*` | Proposal workspace | **OS** | **OS** |
-| `costs_and_pricing`, `project_controls`, `approved_costs` | Cost Control | **OS** | **OS** |
-| `schedule`, `calendar_feed` | Schedule | **OS** | **OS** |
-| `clients` | Clients register | **OS** | **OS** |
+| `estimates`, `guided_estimating` | Estimator list + version workspace | List **IMP**; version workspace **IMP** | **OS** |
+| `proposals`, `proposal_*` | Proposal workspace | List **IMP**; detail **IMP** | **OS** |
+| `costs_and_pricing`, `project_controls`, `approved_costs` | Cost Control | **IMP** (Costs tab) | **OS** |
+| `schedule`, `calendar_feed` | Schedule | Shell **IMP**; calendar chrome **IMP** (`registers.css`) | **OS** |
+| `clients` | Clients register | **IMP** | **OS** |
 | `documents`, `construction_drawings`, `site_plans`, `deck_takeoff` | Documents / drawings | **OS** | **OS** |
 | `field`, `field_operations`, `time_entry`, `punch_list` | Field Crew (Stage 2 / mobile shells) | **OS** | **OS** |
 | `supplier_*` | Supplier Hub | **OS** | **OS** |
@@ -67,10 +67,10 @@ Each row in `route-inventory.json` includes: `blueprint`, `path`, `file`, `modul
 | DS header | **IMP** | **OS** | `header_ds.html`; Cal in search region |
 | Breadcrumb row + universal Back | **IMP** | **OS** | `ds-crumbrow` + `back_button.js` |
 | Tokens, components, icons | **IMP** | **OS** | `app/static/css/design-system/*` |
-| Login / sign-out | **OS** | **OS** | |
-| Field Crew shell | **OS** | **OS** | Stage 2 sequence |
-| Supplier Hub shell | **OS** | **OS** | |
-| Training Centre | **OS** | **OS** | |
+| Login / sign-out | **IMP** (`auth-ds.css`) | **OS** | Office login card; `?ds=0` rollback |
+| Field Crew shell | **IMP** (token skin `field-ds.css`) | **OS** | Stage 2 workflows unchanged |
+| Supplier Hub shell | **IMP** (token skin `supplier-hub-ds.css`) | **OS** | |
+| Training Centre | **IMP** (token skin `training-ds.css`) | **OS** | |
 
 ## Six Figma reference workspaces
 
@@ -79,9 +79,12 @@ Each row in `route-inventory.json` includes: `blueprint`, `path`, `file`, `modul
 | Company Home | `/` | **IMP** | **OS** | `dashboard.html` + `home.css` |
 | Projects register | `/projects/` | **IMP** | **OS** | Four tabs, table register |
 | Project Home | `/projects/<id>` | **IMP** | **OS** | `project_home_tabs.js`; 60/40 overview via `components.css`; no `hub-back` when DS on |
-| Estimator workspace | `/estimates/.../versions/<id>` | **OS** | **OS** | Tabs wired; table composition not faithful |
-| Proposal workspace | `/proposals/<id>` | **IMP** | **OS** | Tabs + viewer; RMS gap ~61 vs Figma (Cursor capture) |
-| Cost Control | project Costs | **IMP** | **OS** | Costs tab + cc-tabs; sub-views limited (**EX** where no data) |
+| Estimator workspace | `/estimates/.../versions/<id>` | **IMP** | **OS** | Tabs + dominant line-item table (`est-tabs-on`) |
+| Proposal workspace | `/proposals/<id>` | **IMP** | **OS** | Tabs + consolidated viewer chrome |
+| Cost Control | project Costs | **IMP** | **OS** | Costs tab + cc-tabs; seeded actuals in capture |
+| Estimates register | `/estimates/` | **IMP** | **OS** | `registers.css` sticky grid |
+| Proposals register | `/proposals/` | **IMP** | **OS** | `ds-register-scroll` table |
+| Clients register | `/clients/` | **IMP** | **OS** | `ds-page-header` + scroll card |
 
 ## Stage 1 office sweep (`capture_modules.py --sweep`)
 
@@ -91,10 +94,10 @@ Shell inherits DS when authenticated. Composition is separate from shell.
 |------|-------------|---------------------|--------------|
 | `/` | IMP | IMP | OS |
 | `/projects/` | IMP | IMP | OS |
-| `/schedule` | IMP | OS | OS |
-| `/clients/` | IMP | OS | OS |
-| `/estimates/` | IMP | OS | OS |
-| `/proposals` | IMP | OS | OS |
+| `/schedule` | IMP | IMP (chrome) | OS |
+| `/clients/` | IMP | IMP | OS |
+| `/estimates/` | IMP | IMP | OS |
+| `/proposals` | IMP | IMP | OS |
 | `/purchasing` | IMP | OS | OS |
 | `/time-and-money` | IMP | OS | OS |
 | `/more`, `/admin` | IMP | OS | OS |
@@ -105,7 +108,7 @@ Shell inherits DS when authenticated. Composition is separate from shell.
 | `/documents`, project documents | IMP | OS | OS |
 | `/settings/*`, brand, people, crews | IMP | OS | OS |
 | `/getting-started`, `/help` | IMP | OS | OS |
-| `/login` | — | OS | OS |
+| `/login` | — | IMP | OS |
 
 ## Approved exceptions (EX)
 
@@ -120,6 +123,7 @@ Shell inherits DS when authenticated. Composition is separate from shell.
 
 - **Functional (Cursor):** `.venv-verify/bin/python -m pytest` focused suites after each slice; full suite before milestone close.
 - **Visual regression (Cursor development):** `python3 tools/design_system/capture_reference_six.py .cursor-verify-ds-captures` — six reference workspaces + shell metrics; compare RMS vs Figma PNGs (`docs/ux/design-standard-v1/acceptance/visual-regression-cursor.md`). **Does not set IV.**
+- **Stage 1 sweep gallery:** `python3 tools/design_system/capture_modules.py /tmp/stage1 --sweep` then `python3 tools/design_system/build_stage1_sweep_report.py --capture-dir /tmp/stage1 --out docs/ux/design-standard-v1/acceptance/stage1-sweep-report-20261213.html`. Add `--device ipad` / `iphone` reports for mobile shells.
 - **Independent (Devin):** Practice SHA + platform-wide visual and functional compliance. Only then set `verification: IV`.
 
 ## Next implementation sequence (Directive 002)
@@ -128,5 +132,6 @@ Shell inherits DS when authenticated. Composition is separate from shell.
 2. Company Home — **IMP**; verification **OS**.
 3. Projects List — **IMP**; verification **OS**.
 4. Project Home — **IMP** (composition slice); verification **OS**; Estimator → Proposal → Cost Control next.
-5. Remaining Stage 1 sweep paths → Field Crew, Supplier Hub, Training, login.
-6. Stage 2 and dedicated mobile interfaces per roadmap.
+5. Stage 1 sweep paths (admin, settings, purchasing, …) — shell **IMP**; composition **OS** → progressive `build_stage1_sweep_report.py` captures.
+6. Field Crew / Supplier Hub / Training token skins landed; deepen page composition per module.
+7. Mobile viewports (`capture_modules.py` ipad/iphone) + dedicated field layouts.

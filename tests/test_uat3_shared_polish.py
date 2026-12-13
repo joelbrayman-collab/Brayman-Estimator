@@ -94,11 +94,14 @@ def test_clients_use_the_shared_header_and_register_table():
         html = http.get("/clients/").get_data(as_text=True)
         db.session.remove()
         db.drop_all()
-    assert 'class="page-header"' in html
-    # Office tidy (24 Oct 2026): the top bar names the page; no second "Clients" heading.
-    assert '<h1 class="header-page-title">Clients</h1>' in html
+    if 'data-ds="1"' in html:
+        assert 'class="ds-page-header"' in html
+        assert '<h1 class="page-title">Clients</h1>' in html
+    else:
+        assert 'class="page-header"' in html
+        assert '<h1 class="header-page-title">Clients</h1>' in html
     assert "People and companies you build jobs for." in html
-    assert html.count("button-primary") == 1
+    assert ("ch-btn-primary" in html or html.count("button-primary") == 1)
     assert 'href="/clients/new"' in html
     assert "register-table" in html
     assert "Maple Client" in html

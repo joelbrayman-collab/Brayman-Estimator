@@ -1,4 +1,5 @@
 {# Where you are in this job, and the one thing to do next (Joel, 16 Nov 2026). Read only; app/services/project_steps.py. #}
+{% set _ds_step = config.get('DESIGN_SYSTEM_V1', True) and request.args.get('ds') != '0' %}
 <nav class="step-bar" aria-label="Steps for {{ step_bar.project_name }}" data-step-bar>
   <ol class="step-bar-list">
     {% for step in step_bar.steps %}
@@ -7,11 +8,11 @@
     </li>
     {% endfor %}
   </ol>
-  {% if project_actions and project_actions.documents_url %}
+  {% if not _ds_step and project_actions and project_actions.documents_url %}
   <div class="step-bar-actions" data-project-action-bar>
     <a class="button-secondary" href="{{ project_actions.documents_url }}" data-project-documents-button>Project Documents</a>
     {% if project_actions.spreadsheet_url %}<a class="button-secondary" href="{{ project_actions.spreadsheet_url }}" data-update-estimate-spreadsheet>Update Estimate with Excel Calcs</a>{% endif %}
   </div>
   {% endif %}
-  {% if step_bar.next %}<a class="step-bar-next" href="{{ step_bar.next.url }}" data-step-next="{{ step_bar.next.key }}">{{ step_bar.next.label }} &rarr;</a>{% endif %}
+  {% if not _ds_step and step_bar.next %}<a class="step-bar-next" href="{{ step_bar.next.url }}" data-step-next="{{ step_bar.next.key }}">{{ step_bar.next.label }} &rarr;</a>{% endif %}
 </nav>

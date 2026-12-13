@@ -20,7 +20,7 @@ body[data-ds="1"] .shell-sidebar button:focus-visible,
 body[data-ds="1"] .shell-sidebar summary:focus-visible { outline-color: var(--focus-on-dark); }
 
 /* Sidebar */
-body[data-ds="1"] .shell-sidebar { background: var(--sidebar); color: #F3F4F6; border-right: 1px solid var(--sidebar-border); }
+body[data-ds="1"] .shell-sidebar { background: var(--sidebar); color: #F3F4F6; border-right: 1px solid var(--sidebar-border); font-family: var(--ds-font); font-size: 14px; line-height: 20px; }
 body[data-ds="1"] .sidebar-brand { min-height: 64px; padding: 0 12px; border-bottom: 1px solid var(--sidebar-border); }
 body[data-ds="1"] .sidebar-company { color: #fff; font-size: 11px; line-height: 16px; padding: 12px 16px 0; letter-spacing: 0.1em; font-weight: 600; }
 body[data-ds="1"] .sidebar-nav { padding: 12px 8px; }

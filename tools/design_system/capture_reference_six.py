@@ -14,9 +14,9 @@ Writes:
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 import threading
-from datetime import date
 from pathlib import Path
 
 from werkzeug.serving import make_server
@@ -29,18 +29,6 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from app import create_app, db  # noqa: E402
-from app.models import Client, Project  # noqa: E402
-from app.services import create_estimate  # noqa: E402
-from app.services.access_domains import ACCESS_DOMAIN_PROJECT_PERFORMANCE, grant_access_domain  # noqa: E402
-from app.services.estimate_builder import add_manual_line, create_section, update_version_pricing  # noqa: E402
-from app.services.organizations import DEFAULT_ORGANIZATION_ID, ensure_default_organization  # noqa: E402
-from app.services.proposals import create_proposal, create_proposal_template  # noqa: E402
-from tests.auth_fixtures import (  # noqa: E402
-    DEFAULT_OFFICE_EMAIL,
-    DEFAULT_OFFICE_PASSWORD,
-    ensure_office_user,
-)
-from tests.proposal_issue_support import make_issuable  # noqa: E402
 
 FIGMA_REF = ROOT / "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots"
 VIEWPORTS = ((1366, 768), (1440, 900))
@@ -105,6 +93,11 @@ def main() -> int:
         }
     )
     with app.app_context():
+        from app.services.access_domains import ACCESS_DOMAIN_PROJECT_PERFORMANCE, grant_access_domain  # noqa: E402
+        from app.services.organizations import DEFAULT_ORGANIZATION_ID, ensure_default_organization  # noqa: E402
+        from tests.auth_fixtures import DEFAULT_OFFICE_EMAIL, DEFAULT_OFFICE_PASSWORD, ensure_office_user  # noqa: E402
+        from synthetic_ds_seed import seed_reference_six_capture  # noqa: E402
+
         db.create_all()
         ensure_default_organization()
         ensure_office_user()
@@ -113,73 +106,11 @@ def main() -> int:
         user = User.query.filter_by(email=DEFAULT_OFFICE_EMAIL).one()
         mid = UserMembership.query.filter_by(user_id=user.id, organization_id=DEFAULT_ORGANIZATION_ID).one().id
         grant_access_domain(membership_id=mid, domain_key=ACCESS_DOMAIN_PROJECT_PERFORMANCE)
-        c = Client(
-            name="Synthetic Client",
-            organization_id=DEFAULT_ORGANIZATION_ID,
-            email="s@example.invalid",
-            phone="613-555-0100",
-            address="1 Synthetic Road",
-        )
-        db.session.add(c)
-        db.session.flush()
-        p = Project(
-            name="Synthetic Oak Street",
-            client_id=c.id,
-            organization_id=DEFAULT_ORGANIZATION_ID,
-            status="Estimating",
-        )
-        db.session.add(p)
-        db.session.commit()
-        pid = p.id
-        est = create_estimate(
-            project_id=pid,
-            estimate_number="EST-2026-0001",
-            title="Synthetic Estimate",
-            organization_id=DEFAULT_ORGANIZATION_ID,
-        )
-        ver = est.current_version
-        sec = create_section(ver, name="General")
-        for d, q, u, uc in (
-            ("Mobilization", 1, "ls", 1000),
-            ("Framing labour", 40, "hr", 62.5),
-            ("Lumber package", 1, "ls", 4200),
-        ):
-            add_manual_line(
-                sec,
-                line_type="Custom",
-                description=d,
-                quantity=q,
-                unit=u,
-                unit_cost=uc,
-                markup_percent=0,
-            )
-        update_version_pricing(ver, overhead_percent=10, profit_percent=10, tax_percent=5)
-        tpl = create_proposal_template(
-            organization_id=DEFAULT_ORGANIZATION_ID,
-            name="Synthetic Template",
-            company_name="Brayman Construction",
-            company_address="1 Synthetic Road",
-            company_phone="613-555-0100",
-            company_email="s@example.invalid",
-            company_website="https://example.invalid",
-            logo_path="branding/brayman-construction-logo.png",
-            primary_color="#35383C",
-            accent_color="#C49A42",
-            is_default=True,
-            is_active=True,
-        )
-        make_issuable(ver)
-        prop = create_proposal(
-            estimate=est,
-            version=ver,
-            template=tpl,
-            title="Synthetic Proposal",
-            status="Draft",
-            proposal_number=None,
-            valid_until=date(2026, 12, 31),
-            organization_id=DEFAULT_ORGANIZATION_ID,
-        )
-        eid, vid, prid = est.id, ver.id, prop.id
+        ids = seed_reference_six_capture()
+        pid = ids["project_id"]
+        eid, vid, prid = ids["estimate_id"], ids["version_id"], ids["proposal_id"]
+
+    from tests.auth_fixtures import DEFAULT_OFFICE_EMAIL, DEFAULT_OFFICE_PASSWORD  # noqa: E402
 
     srv = make_server("127.0.0.1", 5101, app, threaded=True)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -241,6 +172,31 @@ def main() -> int:
 
     json_path = out / "reference_six.json"
     json_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    accept_dir = ROOT / "docs/ux/design-standard-v1/acceptance/captures-cursor-20261213"
+    accept_dir.mkdir(parents=True, exist_ok=True)
+    for vp_key in report.get("viewports", {}):
+        for name in FIGMA_MAP:
+            src = out / f"{name}_{vp_key}.png"
+            if src.is_file():
+                (accept_dir / src.name).write_bytes(src.read_bytes())
+    (accept_dir / "reference_six.json").write_text(json_path.read_text(encoding="utf-8"), encoding="utf-8")
+    report_html = ROOT / "docs/ux/design-standard-v1/acceptance/visual-comparison-report-20261213.html"
+    builder = Path(__file__).resolve().parent / "build_visual_comparison_report.py"
+    subprocess.run(
+        [
+            sys.executable,
+            str(builder),
+            "--capture-dir",
+            str(accept_dir),
+            "--out",
+            str(report_html),
+            "--viewport",
+            "1440x900",
+            "--metrics",
+            str(accept_dir / "reference_six.json"),
+        ],
+        check=True,
+    )
     print(json.dumps(report.get("compare", {}), indent=2))
     return 0
 

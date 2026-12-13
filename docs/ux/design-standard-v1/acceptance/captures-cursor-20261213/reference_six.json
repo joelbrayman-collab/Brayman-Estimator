@@ -298,64 +298,64 @@
       "company_home": {
         "reference": "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots/1_company_home_1366x768.png",
         "capture": "company_home_1366x768.png",
-        "rms_rgb": 41.680137311275814
+        "rms_rgb": 44.611540088261776
       },
       "projects_register": {
         "reference": "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots/2_projects_register_1366x768.png",
         "capture": "projects_register_1366x768.png",
-        "rms_rgb": 29.891865303151505
+        "rms_rgb": 31.939178031343864
       },
       "project_home": {
         "reference": "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots/3_project_home_1366x768.png",
         "capture": "project_home_1366x768.png",
-        "rms_rgb": 46.50918696355856
+        "rms_rgb": 44.39010342939797
       },
       "estimator": {
         "reference": "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots/4_estimator_1366x768.png",
         "capture": "estimator_1366x768.png",
-        "rms_rgb": 40.626532883476514
+        "rms_rgb": 39.20783537223027
       },
       "proposal_workspace": {
         "reference": "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots/5_proposals_1366x768.png",
         "capture": "proposal_workspace_1366x768.png",
-        "rms_rgb": 67.69425795762476
+        "rms_rgb": 67.31949178484126
       },
       "cost_control": {
         "reference": "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots/6_cost_control_1366x768.png",
         "capture": "cost_control_1366x768.png",
-        "rms_rgb": 46.05158230797796
+        "rms_rgb": 43.93929392328533
       }
     },
     "1440x900": {
       "company_home": {
         "reference": "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots/1_company_home_1440x900.png",
         "capture": "company_home_1440x900.png",
-        "rms_rgb": 39.86999038735342
+        "rms_rgb": 43.67645547206047
       },
       "projects_register": {
         "reference": "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots/2_projects_register_1440x900.png",
         "capture": "projects_register_1440x900.png",
-        "rms_rgb": 27.110442823427
+        "rms_rgb": 28.941570656902456
       },
       "project_home": {
         "reference": "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots/3_project_home_1440x900.png",
         "capture": "project_home_1440x900.png",
-        "rms_rgb": 41.92138819344898
+        "rms_rgb": 40.07847956097827
       },
       "estimator": {
         "reference": "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots/4_estimator_1440x900.png",
         "capture": "estimator_1440x900.png",
-        "rms_rgb": 37.63448181456226
+        "rms_rgb": 38.23812825799528
       },
       "proposal_workspace": {
         "reference": "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots/5_proposals_1440x900.png",
         "capture": "proposal_workspace_1440x900.png",
-        "rms_rgb": 63.83892809830645
+        "rms_rgb": 63.51273061241879
       },
       "cost_control": {
         "reference": "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots/6_cost_control_1440x900.png",
         "capture": "cost_control_1440x900.png",
-        "rms_rgb": 42.56131609908721
+        "rms_rgb": 41.28897619269764
       }
     }
   }

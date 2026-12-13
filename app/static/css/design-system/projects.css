@@ -110,6 +110,8 @@ body[data-ds="1"] .step-bar-detail { display: none; font-size: 12px; line-height
 @media (min-width: 1024px) { body[data-ds="1"] .step-bar-detail { display: block; } }
 body[data-ds="1"] .step-bar-actions { width: 100%; padding: 6px 12px; border-top: 1px solid var(--line); justify-content: flex-start; flex-wrap: wrap; }
 body[data-ds="1"] .step-bar-next { margin: 6px 12px 8px; align-self: flex-start; }
+body[data-ds="1"] .ph-intro + .ph-meta { margin-top: 0; }
+body[data-ds="1"] .ph-meta + .ds-hubtabs { margin-top: 4px; }
 @media (max-width: 899px) {
   body[data-ds="1"] .ph-intro { grid-template-columns: 1fr; }
   body[data-ds="1"] .ph-intro-aside { text-align: left; max-width: none; }

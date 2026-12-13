@@ -1,6 +1,6 @@
 /* Design Standard V1: Company Home, matched to the approved Figma Company Home. Scoped; existing data only. */
 body[data-ds="1"] .ch-welcome { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 28rem); background: rgba(251, 245, 232, .7); border: 1px solid var(--warning-line); border-radius: var(--radius-md); overflow: hidden; margin: 0 0 var(--section-gap); padding: 0; gap: 0; }
-body[data-ds="1"] .ch-welcome-main { border-left: 3px solid var(--gold); padding: 10px var(--inset); }
+body[data-ds="1"] .ch-welcome-main { border-left: 3px solid var(--gold); padding: 12px var(--inset); display: flex; flex-direction: column; justify-content: center; min-height: 7.5rem; }
 body[data-ds="1"] .ch-date { display: block; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--gold-ink); }
 body[data-ds="1"] .ch-welcome .home-greeting { margin: 2px 0 0; font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -0.035em; }
 body[data-ds="1"] .ch-brief { margin: 4px 0 0; max-width: 48rem; color: var(--muted); font-size: 14px; line-height: 20px; }

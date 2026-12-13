@@ -106,6 +106,63 @@
       if (n) { ev.preventDefault(); show(n.getAttribute("data-hub-tab"), true); }
     });
   });
+  // Cost Control (Figma CostControl): inside the Costs tab the existing Money section is shown as sub-tabs: Cost Overview
+  // (estimated versus actual), Baseline (a link to the project baseline) and Actual Costs (record an actual direct cost).
+  // Built only for a person who already sees the Costs tab; nothing is computed or removed.
+  (function costControl() {
+    var money = grid.querySelector(":scope > #ts-money");
+    if (!money || known.indexOf("costs") === -1) return;
+    var body = money.querySelector(":scope > .ts-details-body");
+    if (!body) return;
+    var panels = Array.prototype.filter.call(body.children, function (c) { return c.matches("section.form-panel"); });
+    if (!panels.length) return;
+    var bl = screen.querySelector("[data-baseline-link]");
+    var sub = document.createElement("div");
+    sub.className = "ds-hubtabs cc-tabs";
+    sub.setAttribute("role", "tablist");
+    sub.setAttribute("aria-label", "Cost control functions");
+    var defs = [["overview", "Cost Overview"]];
+    if (bl) defs.push(["baseline", "Baseline"]);
+    if (panels.length > 1) defs.push(["actuals", "Actual Costs"]);
+    panels.forEach(function (p, i) { p.setAttribute("data-cc-panel", i === 0 ? "overview" : "actuals"); });
+    if (bl) {
+      var bp = document.createElement("section");
+      bp.className = "form-panel cc-baseline";
+      bp.setAttribute("data-cc-panel", "baseline");
+      var h = document.createElement("h3"); h.textContent = "Approved baseline"; bp.appendChild(h);
+      var a = document.createElement("a"); a.className = "button"; a.href = bl.getAttribute("href"); a.textContent = bl.textContent.trim();
+      bp.appendChild(a);
+      body.appendChild(bp);
+    }
+    function showCc(name, focus) {
+      Array.prototype.forEach.call(sub.querySelectorAll("[role=tab]"), function (t) {
+        var on = t.getAttribute("data-cc") === name;
+        t.setAttribute("aria-selected", on ? "true" : "false"); t.tabIndex = on ? 0 : -1;
+        if (on && focus) t.focus();
+      });
+      Array.prototype.forEach.call(body.querySelectorAll("[data-cc-panel]"), function (p) { p.hidden = p.getAttribute("data-cc-panel") !== name; });
+    }
+    defs.forEach(function (d, i) {
+      var t = document.createElement("button");
+      t.type = "button"; t.setAttribute("role", "tab"); t.setAttribute("data-cc", d[0]); t.textContent = d[1];
+      t.addEventListener("click", function () { showCc(d[0], false); });
+      t.addEventListener("keydown", function (ev) {
+        var all = Array.prototype.slice.call(sub.querySelectorAll("[role=tab]")), n = null;
+        if (ev.key === "ArrowRight") n = all[(i + 1) % all.length];
+        else if (ev.key === "ArrowLeft") n = all[(i - 1 + all.length) % all.length];
+        if (n) { ev.preventDefault(); showCc(n.getAttribute("data-cc"), true); }
+      });
+      sub.appendChild(t);
+    });
+    body.insertBefore(sub, body.firstChild);
+    showCc("overview", false);
+    // A deep link to a part of the Money section (for example #hub-monitor) must find its panel visible.
+    window.addEventListener("hashchange", function () {
+      var el = document.getElementById((window.location.hash || "").slice(1)), p = el && el.closest("[data-cc-panel]");
+      if (p) showCc(p.getAttribute("data-cc-panel"), false);
+    });
+    window.addEventListener("beforeprint", function () { Array.prototype.forEach.call(body.querySelectorAll("[data-cc-panel]"), function (p) { p.hidden = false; }); });
+  })();
   bar.hidden = false;
   if (!fromHash(true)) show("overview", false);
   window.addEventListener("hashchange", function () { fromHash(true); });

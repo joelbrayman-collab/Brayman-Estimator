@@ -198,3 +198,11 @@ body[data-ds="1"] .prop-viewer-actions .button-link { background: var(--surface)
 body[data-ds="1"] section.form-panel:has(+ .prop-tabs) .form-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--inset); margin-bottom: 8px; }
 body[data-ds="1"] section.form-panel:has(+ .prop-tabs) .form-grid p { margin: 0; }
 @media (max-width: 1024px) { body[data-ds="1"] section.form-panel:has(+ .prop-tabs) .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Cost Control (Figma CostControl): sub-tabs and a metric strip over the existing Money section. Built by project_home_tabs.js. */
+body[data-ds="1"] .cc-tabs { margin-top: 0; }
+body[data-ds="1"] #ts-money .form-panel { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: none; }
+body[data-ds="1"] #ts-money .form-panel .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-muted); margin: var(--inset) 0; }
+body[data-ds="1"] #ts-money .form-panel .form-grid > div { padding: 8px var(--inset); border-left: 1px solid var(--line); border-top: 1px solid var(--line); margin: -1px 0 0 -1px; }
+body[data-ds="1"] #ts-money .form-panel .form-grid p { margin: 0; }
+body[data-ds="1"] #ts-money .form-panel .form-grid .eyebrow { margin-bottom: 2px; }

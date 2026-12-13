@@ -29,6 +29,9 @@ OFFICE_PEOPLE = (
     ("olivia", "Olivia Office (training)", "olivia@training.calibraytai.invalid", "OFFICE"),
     ("kevin", "Kevin Field (training crew)", "kevin@training.calibraytai.invalid", "FIELD"),
     ("liam", "Liam Field (training crew)", "liam@training.calibraytai.invalid", "FIELD"),
+    # Cost Control practice person (13 Dec 2026): an office member who holds the existing PROJECT_PERFORMANCE grant, so
+    # she sees project costs (the Costs tab) and Olivia, without the grant, does not. Synthetic; no new permission rule.
+    ("cora", "Cora Costs (training)", "cora@training.calibraytai.invalid", "OFFICE"),
 )
 SUPPLIER = "BMR Winchester (training)"
 SUPPLIER_LOCATION = "Winchester store (training)"
@@ -147,6 +150,10 @@ def build(app, passwords: Dict[str, str] | None = None, administrator: tuple | N
         appoint_system_administrator(ORG, membership.id, users["ben"])
         out[ADMIN_KEY] = {"name": admin_name, "email": admin_email, "password": password if created else None,
                           "role": "ADMIN"}
+    from app.models import UserMembership as _UM
+    from app.services.access_domains import ACCESS_DOMAIN_PROJECT_PERFORMANCE, grant_access_domain
+    grant_access_domain(membership_id=_UM.query.filter_by(user_id=users["cora"].id, organization_id=ORG).one().id,
+                        domain_key=ACCESS_DOMAIN_PROJECT_PERFORMANCE)
     for key, _name, _email, role in OFFICE_PEOPLE:
         if role == "FIELD":
             membership = UserMembership.query.filter_by(user_id=users[key].id, organization_id=ORG).one()

@@ -247,7 +247,7 @@ for (const [width, height] of [[1366, 670], [1440, 800]]) {
       assert.equal(monthWeeks[monthWeeks.length - 1], spec.weeks.final, "the busy final week is the month's final row");
       for (const start of monthWeeks) {
         const row = await pg.locator(`.home-week[data-week-start="${start}"]`).first().boundingBox();
-        assert.ok(row.y >= box.y - 1, `${start} starts in the box`);
+        assert.ok(row.y >= box.y - 1, `${start} starts in the box ${JSON.stringify({ rowY: row.y, boxY: box.y, boxH: box.height })}`);
         assert.ok(row.y + row.height <= box.y + box.height + 1, `${start} ends at ${row.y + row.height}, box ends ${box.y + box.height}`);
         assert.ok(row.y + row.height <= height, `${start} ends at ${row.y + row.height} > ${height}`);
         assert.ok(row.height >= 64, `${start} row ${row.height}px`);

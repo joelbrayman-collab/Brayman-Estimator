@@ -1,0 +1,113 @@
+TAP version 13
+# Subtest: Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept
+not ok 1 - Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept
+  ---
+  duration_ms: 20650.534916
+  type: 'test'
+  location: '/home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_wizards.mjs:68:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /start something/i. Input:
+    
+    'Get to Work\n' +
+      '\n' +
+      'Guided workflows\n' +
+      '\n' +
+      'Set Up a Project\n' +
+      'Start with the essentials\n' +
+      'Price a Job\n' +
+      'Build a detailed estimate\n' +
+      'Review an Estimate\n' +
+      'Check and prepare to quote'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Get to Work
+    
+    Guided workflows
+    
+    Set Up a Project
+    Start with the essentials
+    Price a Job
+    Build a detailed estimate
+    Review an Estimate
+    Check and prepare to quote
+  operator: 'match'
+  stack: |-
+    file:///home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_wizards.mjs:129:10
+    async TestContext.<anonymous> (file:///home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_wizards.mjs:70:11)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: Start a New Project: required answers, autosave, Create once on Details, plans, review, Project Created
+ok 2 - Start a New Project: required answers, autosave, Create once on Details, plans, review, Project Created # SKIP after "Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept" failed
+  ---
+  duration_ms: 0.554194
+  type: 'test'
+  ...
+# Subtest: Start a New Project on a phone: compact, no sideways scroll, the steps across the top
+ok 3 - Start a New Project on a phone: compact, no sideways scroll, the steps across the top # SKIP after "Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept" failed
+  ---
+  duration_ms: 0.091998
+  type: 'test'
+  ...
+# Subtest: Guided Estimating on a costed project: approve costing and price it from the wizard (15.0 % margin)
+ok 4 - Guided Estimating on a costed project: approve costing and price it from the wizard (15.0 % margin) # SKIP after "Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept" failed
+  ---
+  duration_ms: 0.108797
+  type: 'test'
+  ...
+# Subtest: Manage a Project on the accepted project: real schedule counts and the actual status of features not on
+ok 5 - Manage a Project on the accepted project: real schedule counts and the actual status of features not on # SKIP after "Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept" failed
+  ---
+  duration_ms: 0.067741
+  type: 'test'
+  ...
+# Subtest: Project Lead: set in Manage a Project, shown on the Hub and the Calendar; a Field-only lead gains nothing
+ok 6 - Project Lead: set in Manage a Project, shown on the Hub and the Calendar; a Field-only lead gains nothing # SKIP after "Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept" failed
+  ---
+  duration_ms: 0.087853
+  type: 'test'
+  ...
+# Subtest: Supplier Pro Desk: Quick Quote, choose it, price, issue, the customer's answer, the order package
+ok 7 - Supplier Pro Desk: Quick Quote, choose it, price, issue, the customer's answer, the order package # SKIP after "Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept" failed
+  ---
+  duration_ms: 0.04152
+  type: 'test'
+  ...
+# Subtest: Supplier Pro Desk: availability only from the price file; pickup or delivery arranged in the store's system
+ok 8 - Supplier Pro Desk: availability only from the price file; pickup or delivery arranged in the store's system # SKIP after "Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept" failed
+  ---
+  duration_ms: 0.10625
+  type: 'test'
+  ...
+# Subtest: Kevin (Field only) is kept out of every wizard page
+ok 9 - Kevin (Field only) is kept out of every wizard page # SKIP after "Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept" failed
+  ---
+  duration_ms: 0.218075
+  type: 'test'
+  ...
+# Subtest: Another company and a rival store see none of the wizards
+ok 10 - Another company and a rival store see none of the wizards # SKIP after "Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept" failed
+  ---
+  duration_ms: 0.124694
+  type: 'test'
+  ...
+# Subtest: No server error anywhere in the walk
+ok 11 - No server error anywhere in the walk # SKIP after "Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept" failed
+  ---
+  duration_ms: 0.041691
+  type: 'test'
+  ...
+# WIZARDS SERVER_ERRORS=0
+1..11
+# tests 11
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 10
+# todo 0
+# duration_ms 21108.247234

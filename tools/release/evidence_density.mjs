@@ -165,7 +165,7 @@ async function measure(pg, label, task, { mustFit = true, reason = "" } = {}) {
 const DOC_TASK = ["[data-documents-upload]", "[data-documents-list] tbody tr:first-child"];
 // The laptop screens: [label, url, active-task selectors]. Each is measured at 1280 x 800 (the gate) and 1280 x 720.
 const screens = () => [
-  ["Home", "/", ["[data-needs-attention] .na-head", "[data-wizard-home] [data-guided-task]"]],
+  ["Home", "/", ["[data-needs-attention] .ch-panel-head", "[data-wizard-home] [data-guided-task]"]],
   ["Attention", "/operations/attention", ["[data-attention-page] .na-title", "[data-attention-page] [data-attention-list] li:nth-child(-n+5), [data-attention-empty], [data-attention-empty-mine]"]],
   ["Projects", "/projects", [".projects-toolbar .home-start", "[data-project-search-input]", ".projects-row:nth-of-type(-n+6)"]],
   ["Project page", `/projects/${W.project}`, ["[data-next-step-action]"]],

@@ -19,7 +19,13 @@
     var bandHeight = band ? band.offsetHeight : 0;
     var anchor = box.querySelector('.home-week[data-month-anchor="' + box.getAttribute("data-open-month") + '"]');
     // The box is positioned, so offsets are inside it; open with the month's heading at the top.
-    if (anchor) box.scrollTop = anchor.offsetTop - bandHeight;
+    // The weeks change height when the box is fitted again (after the fonts and the header settle), which moves the
+    // month: re-open on it until the person has scrolled the box themselves (13 Dec 2026 release gate).
+    var moved = false;
+    function open() { if (anchor && !moved) box.scrollTop = anchor.offsetTop - (band ? band.offsetHeight : bandHeight); }
+    ["wheel", "touchstart", "pointerdown", "keydown"].forEach(function (n) { box.addEventListener(n, function () { moved = true; }, { passive: true }); });
+    box._reopen = open;
+    open();
     // The weekday header leaves room for the scrollbar, so the day columns line up.
     var head = box.parentNode.querySelector(".home-dow");
     if (head) head.style.paddingRight = (box.offsetWidth - box.clientWidth) + "px";
@@ -56,7 +62,10 @@
     // fonts, the header's buttons and the toolbar wrapping), which left the box's bottom below the screen. Measure
     // again once the page has fully loaded.
     window.addEventListener("load", function () {
-      for (var j = 0; j < boxes.length; j++) fit(boxes[j]);
+      for (var j = 0; j < boxes.length; j++) { fit(boxes[j]); if (boxes[j]._reopen) boxes[j]._reopen(); }
+    });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () {
+      for (var k = 0; k < boxes.length; k++) { fit(boxes[k]); if (boxes[k]._reopen) boxes[k]._reopen(); }
     });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run);

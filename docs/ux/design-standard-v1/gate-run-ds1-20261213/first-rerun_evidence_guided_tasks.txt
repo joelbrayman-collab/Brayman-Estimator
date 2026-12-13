@@ -1,0 +1,104 @@
+TAP version 13
+# Subtest: Home: Start something offers Set Up This Project, Price This Job and Review This Estimate
+not ok 1 - Home: Start something offers Set Up This Project, Price This Job and Review This Estimate
+  ---
+  duration_ms: 15556.959222
+  type: 'test'
+  location: '/home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_guided_tasks.mjs:108:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /Start something/i. Input:
+    
+    'Get to Work\n' +
+      '\n' +
+      'Guided workflows\n' +
+      '\n' +
+      'Set Up a Project\n' +
+      'Start with the essentials\n' +
+      'Price a Job\n' +
+      'Build a detailed estimate\n' +
+      'Review an Estimate\n' +
+      'Check and prepare to quote'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Get to Work
+    
+    Guided workflows
+    
+    Set Up a Project
+    Start with the essentials
+    Price a Job
+    Build a detailed estimate
+    Review an Estimate
+    Check and prepare to quote
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_guided_tasks.mjs:112:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# SCREEN Set Up This Project: 2 links, 1 buttons visible
+# Subtest: Set Up This Project: one screen, settings closed, creates the job with its Brayman Project \#
+ok 2 - Set Up This Project: one screen, settings closed, creates the job with its Brayman Project \#
+  ---
+  duration_ms: 8767.376828
+  type: 'test'
+  ...
+# SCREEN Price This Job: 12 links, 0 buttons visible
+# Subtest: Price This Job: the work list and ONE next item; priced, it points to Review This Estimate
+ok 3 - Price This Job: the work list and ONE next item; priced, it points to Review This Estimate
+  ---
+  duration_ms: 11116.048256
+  type: 'test'
+  ...
+# SCREEN Review This Estimate: 13 links, 8 buttons visible
+# Subtest: Review This Estimate: ONE Approve names the total; approving locks it and builds the proposal
+ok 4 - Review This Estimate: ONE Approve names the total; approving locks it and builds the proposal
+  ---
+  duration_ms: 10704.548771
+  type: 'test'
+  ...
+# Subtest: The retired wizard starts open the Guided Tasks
+ok 5 - The retired wizard starts open the Guided Tasks
+  ---
+  duration_ms: 8445.429168
+  type: 'test'
+  ...
+# Subtest: Project manager at 390 px: the three Guided Tasks, one primary each, no sideways scrolling
+ok 6 - Project manager at 390 px: the three Guided Tasks, one primary each, no sideways scrolling
+  ---
+  duration_ms: 8865.950564
+  type: 'test'
+  ...
+# SCREEN Field Today (phone): 7 links, 4 buttons visible
+# Subtest: Field Today at 390 px: today's work first, one visible primary, the rest closed
+ok 7 - Field Today at 390 px: today's work first, one visible primary, the rest closed
+  ---
+  duration_ms: 7963.828292
+  type: 'test'
+  ...
+# Subtest: Field crew are sent back to Field from every office Guided Task
+ok 8 - Field crew are sent back to Field from every office Guided Task
+  ---
+  duration_ms: 8501.229803
+  type: 'test'
+  ...
+# Subtest: No server errors in the walk
+ok 9 - No server errors in the walk
+  ---
+  duration_ms: 0.520043
+  type: 'test'
+  ...
+# GUIDED_TASKS SERVER_ERRORS=0
+1..9
+# tests 9
+# suites 0
+# pass 8
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 80245.264211

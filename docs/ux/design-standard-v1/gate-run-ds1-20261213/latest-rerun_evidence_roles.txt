@@ -1,0 +1,276 @@
+TAP version 13
+# Subtest: owner sees the owner-only actions; an ordinary office user is not offered them and is refused (403)
+ok 1 - owner sees the owner-only actions; an ordinary office user is not offered them and is refused (403)
+  ---
+  duration_ms: 29782.890011
+  type: 'test'
+  ...
+# Subtest: access domain and System Administrator: granted and removed by the operator commands, the office follows at once
+ok 2 - access domain and System Administrator: granted and removed by the operator commands, the office follows at once
+  ---
+  duration_ms: 14044.402784
+  type: 'test'
+  ...
+# Subtest: crew management: create a crew, add a person with dates, close the dates, retire the crew
+ok 3 - crew management: create a crew, add a person with dates, close the dates, retire the crew
+  ---
+  duration_ms: 1801.07244
+  type: 'test'
+  ...
+# Subtest: organization settings: the owner saves the brand profile
+ok 4 - organization settings: the owner saves the brand profile
+  ---
+  duration_ms: 358.636221
+  type: 'test'
+  ...
+# Subtest: account settings: a person changes their own password; the old one stops working
+ok 5 - account settings: a person changes their own password; the old one stops working
+  ---
+  duration_ms: 17912.426991
+  type: 'test'
+  ...
+# Subtest: a deactivated account is signed out on its next page and cannot sign in again
+ok 6 - a deactivated account is signed out on its next page and cannot sign in again
+  ---
+  duration_ms: 23383.641329
+  type: 'test'
+  ...
+# Subtest: People & Access on a 390 px phone: the owner adds a person (set-password email), deactivates and reactivates them; others are refused
+ok 7 - People & Access on a 390 px phone: the owner adds a person (set-password email), deactivates and reactivates them; others are refused
+  ---
+  duration_ms: 36503.563182
+  type: 'test'
+  ...
+# Subtest: 30 minutes without activity signs the office and a supplier out (office clock moved forward 31 minutes)
+ok 8 - 30 minutes without activity signs the office and a supplier out (office clock moved forward 31 minutes)
+  ---
+  duration_ms: 9673.7248
+  type: 'test'
+  ...
+# Subtest: password recovery end to end with the captured email; the link works once; an unknown address looks the same
+ok 9 - password recovery end to end with the captured email; the link works once; an unknown address looks the same
+  ---
+  duration_ms: 11094.990078
+  type: 'test'
+  ...
+# Subtest: signing out of Field empties the Field offline cache on the phone
+ok 10 - signing out of Field empties the Field offline cache on the phone
+  ---
+  duration_ms: 8501.419798
+  type: 'test'
+  ...
+# Subtest: signed out, every role's pages go to that role's sign-in; the API answers 401
+ok 11 - signed out, every role's pages go to that role's sign-in; the API answers 401
+  ---
+  duration_ms: 7905.742447
+  type: 'test'
+  ...
+# Subtest: proposal link: the customer reads it and downloads the PDF; nothing internal on either
+ok 12 - proposal link: the customer reads it and downloads the PDF; nothing internal on either
+  ---
+  duration_ms: 590.218735
+  type: 'test'
+  ...
+# Subtest: proposal link: accept needs the tick and the name; accepted once; a second accept is refused
+not ok 13 - proposal link: accept needs the tick and the name; accepted once; a second accept is refused
+  ---
+  duration_ms: 1186.268941
+  type: 'test'
+  location: '/home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_roles.mjs:490:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /Accepted by Pat Synthetic Owner/. Input:
+    
+    'Back\n' +
+      'Deck (synthetic) — Proposal\n' +
+      '\n' +
+      'Copied from estimate version v1 — Initial Estimate\n' +
+      '\n' +
+      'Accepted — locked. This proposal cannot be edited. Preview and PDF remain available.\n' +
+      '\n' +
+      'Preview\n' +
+      'Download PDF\n' +
+      'Print\n' +
+      'Back to list\n' +
+      '\n' +
+      'Proposal #\n' +
+      '\n' +
+      'PROP-2026-0001\n' +
+      '\n' +
+      'Status\n' +
+      '\n' +
+      'Accepted\n' +
+      '\n' +
+      'Template\n' +
+      '\n' +
+      'Synthetic template\n' +
+      '\n' +
+      'Created\n' +
+      '\n' +
+      '2026-12-13\n' +
+      '\n' +
+      'Valid until\n' +
+      '\n' +
+      '—\n' +
+      '\n' +
+      'Issued\n' +
+      '\n' +
+      '2026-12-13\n' +
+      '\n' +
+      'Proposal\n' +
+      'Approvals\n' +
+      'Revision History\n' +
+      'Proposal document\n' +
+      'Open full page\n' +
+      'Download PDF\n' +
+      'Proposal contents: client, project, source estimate and line items'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Back
+    Deck (synthetic) — Proposal
+    
+    Copied from estimate version v1 — Initial Estimate
+    
+    Accepted — locked. This proposal cannot be edited. Preview and PDF remain available.
+    
+    Preview
+    Download PDF
+    Print
+    Back to list
+    
+    Proposal #
+    
+    PROP-2026-0001
+    
+    Status
+    
+    Accepted
+    
+    Template
+    
+    Synthetic template
+    
+    Created
+    
+    2026-12-13
+    
+    Valid until
+    
+    —
+    
+    Issued
+    
+    2026-12-13
+    
+    Proposal
+    Approvals
+    Revision History
+    Proposal document
+    Open full page
+    Download PDF
+    Proposal contents: client, project, source estimate and line items
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_roles.mjs:519:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: proposal links: replaced, expired and tampered links are refused and show nothing of the proposal
+ok 14 - proposal links: replaced, expired and tampered links are refused and show nothing of the proposal
+  ---
+  duration_ms: 283.098172
+  type: 'test'
+  ...
+# Subtest: contract signing ceremony on the phone: review, consent, sign; the used link cannot sign again
+ok 15 - contract signing ceremony on the phone: review, consent, sign; the used link cannot sign again
+  ---
+  duration_ms: 1455.947151
+  type: 'test'
+  ...
+# Subtest: change order signing on the phone; its internal direct cost is never shown
+ok 16 - change order signing on the phone; its internal direct cost is never shown
+  ---
+  duration_ms: 1036.15754
+  type: 'test'
+  ...
+# Subtest: change order declined on the phone; the link then refuses to sign
+ok 17 - change order declined on the phone; the link then refuses to sign
+  ---
+  duration_ms: 1134.835828
+  type: 'test'
+  ...
+# Subtest: signing links: expired and tampered links are refused
+ok 18 - signing links: expired and tampered links are refused
+  ---
+  duration_ms: 655.733733
+  type: 'test'
+  ...
+# Subtest: PRO Desk quotation link on the phone: view, PDF, accept; another customer's quotation is not visible
+ok 19 - PRO Desk quotation link on the phone: view, PDF, accept; another customer's quotation is not visible
+  ---
+  duration_ms: 1891.027372
+  type: 'test'
+  ...
+# Subtest: PRO Desk quotation link: decline; replaced and tampered links are refused
+ok 20 - PRO Desk quotation link: decline; replaced and tampered links are refused
+  ---
+  duration_ms: 386.359894
+  type: 'test'
+  ...
+# Subtest: organization A and organization B never see each other's projects, clients, estimates or proposals
+ok 21 - organization A and organization B never see each other's projects, clients, estimates or proposals
+  ---
+  duration_ms: 8730.671585
+  type: 'test'
+  ...
+# Subtest: field user (crew, marked field-only): Kevin reaches Field only, sees no costs and cannot move scheduled work
+ok 22 - field user (crew, marked field-only): Kevin reaches Field only, sees no costs and cannot move scheduled work
+  ---
+  duration_ms: 12258.026002
+  type: 'test'
+  ...
+# Subtest: supplier and contractor: each is kept to its own side
+ok 23 - supplier and contractor: each is kept to its own side
+  ---
+  duration_ms: 953.006051
+  type: 'test'
+  ...
+# Subtest: supplier A and supplier B: neither opens the other's PRO Desk, quotations or prices
+ok 24 - supplier A and supplier B: neither opens the other's PRO Desk, quotations or prices
+  ---
+  duration_ms: 1072.714246
+  type: 'test'
+  ...
+# Subtest: a customer link holder reaches only their own document
+ok 25 - a customer link holder reaches only their own document
+  ---
+  duration_ms: 393.728821
+  type: 'test'
+  ...
+# Subtest: no page in the walk answered with a server error
+ok 26 - no page in the walk answered with a server error
+  ---
+  duration_ms: 1.654148
+  type: 'test'
+  ...
+# Subtest: crew access: Ben invites two workers as Field only; each activates on a phone; only the assigned one sees the job; schedule change shows; deactivation is immediate
+ok 27 - crew access: Ben invites two workers as Field only; each activates on a phone; only the assigned one sees the job; schedule change shows; deactivation is immediate
+  ---
+  duration_ms: 20720.976696
+  type: 'test'
+  ...
+# RECORDED Instance Owner is refused /company-attention until the COMPANY_MANAGEMENT access domain is granted (by operator command).
+# RECORDED Crews (/settings/crews) and Brand Profile (/settings/brand-profile) are open to every signed-in office member, not only the owner.
+# ROLES_SCREENS=14 SERVER_ERRORS=0
+1..27
+# tests 27
+# suites 0
+# pass 26
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 214253.396326

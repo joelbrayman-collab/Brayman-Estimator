@@ -1,0 +1,90 @@
+TAP version 13
+# Subtest: Home: one Attention list first, one band of guided starts above the fold, nothing repeated
+not ok 1 - Home: one Attention list first, one band of guided starts above the fold, nothing repeated
+  ---
+  duration_ms: 16059.701011
+  type: 'test'
+  location: '/home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_project_creation.mjs:63:3'
+  failureType: 'testCodeFailure'
+  error: 'Today / Tomorrow comes first (y=314)'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file:///home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_project_creation.mjs:125:10
+    async TestContext.<anonymous> (file:///home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_project_creation.mjs:65:11)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: Start a New Project: a dialog with the five steps across the top; Project first
+ok 2 - Start a New Project: a dialog with the five steps across the top; Project first # SKIP after "Home: one Attention list first, one band of guided starts above the fold, nothing repeated" failed
+  ---
+  duration_ms: 1.174351
+  type: 'test'
+  ...
+# Subtest: New customer Linda (no email or phone): Save & Continue goes straight on with Linda, never Marc
+ok 3 - New customer Linda (no email or phone): Save & Continue goes straight on with Linda, never Marc # SKIP after "Home: one Attention list first, one band of guided starts above the fold, nothing repeated" failed
+  ---
+  duration_ms: 0.153239
+  type: 'test'
+  ...
+# Subtest: Back keeps Linda; forward keeps Linda
+ok 4 - Back keeps Linda; forward keeps Linda # SKIP after "Home: one Attention list first, one band of guided starts above the fold, nothing repeated" failed
+  ---
+  duration_ms: 0.190767
+  type: 'test'
+  ...
+# Subtest: Save & Exit (×) keeps everything; Resume from Home keeps Linda; Escape is the same safe close
+ok 5 - Save & Exit (×) keeps everything; Resume from Home keeps Linda; Escape is the same safe close # SKIP after "Home: one Attention list first, one band of guided starts above the fold, nothing repeated" failed
+  ---
+  duration_ms: 0.122232
+  type: 'test'
+  ...
+# Subtest: Details: Same as customer address fills the job site; your role is required; Create Project & Continue creates it once
+ok 6 - Details: Same as customer address fills the job site; your role is required; Create Project & Continue creates it once # SKIP after "Home: one Attention list first, one band of guided starts above the fold, nothing repeated" failed
+  ---
+  duration_ms: 0.159556
+  type: 'test'
+  ...
+# Subtest: Plans are optional; Review shows every section with Edit; Finish shows Project Created
+ok 7 - Plans are optional; Review shows every section with Edit; Finish shows Project Created # SKIP after "Home: one Attention list first, one band of guided starts above the fold, nothing repeated" failed
+  ---
+  duration_ms: 0.142275
+  type: 'test'
+  ...
+# Subtest: Home lists Linda's missing information once; Complete information returns to Home and clears it
+ok 8 - Home lists Linda's missing information once; Complete information returns to Home and clears it # SKIP after "Home: one Attention list first, one band of guided starts above the fold, nothing repeated" failed
+  ---
+  duration_ms: 0.238992
+  type: 'test'
+  ...
+# Subtest: Step 4 on a desktop: a real plan PDF, Save & Continue says Uploading at once, sends once, Step 5, one plan
+ok 9 - Step 4 on a desktop: a real plan PDF, Save & Continue says Uploading at once, sends once, Step 5, one plan # SKIP after "Home: one Attention list first, one band of guided starts above the fold, nothing repeated" failed
+  ---
+  duration_ms: 0.252936
+  type: 'test'
+  ...
+# Subtest: Step 4 on a phone: a real plan PDF goes up once and Step 5 follows; a file that is not a PDF stays on Step 4
+ok 10 - Step 4 on a phone: a real plan PDF goes up once and Step 5 follows; a file that is not a PDF stays on Step 4 # SKIP after "Home: one Attention list first, one band of guided starts above the fold, nothing repeated" failed
+  ---
+  duration_ms: 0.209278
+  type: 'test'
+  ...
+# Subtest: On a phone: every task page fits, buttons are full width, the customer form stacks
+ok 11 - On a phone: every task page fits, buttons are full width, the customer form stacks # SKIP after "Home: one Attention list first, one band of guided starts above the fold, nothing repeated" failed
+  ---
+  duration_ms: 0.093486
+  type: 'test'
+  ...
+# PROJECT_CREATION SERVER_ERRORS=0
+1..11
+# tests 11
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 10
+# todo 0
+# duration_ms 16465.763465

@@ -454,6 +454,7 @@ step("11 estimate: lines, scope delivery, costing approved, company pricing appl
   assert.match(await pg.locator("main").innerText(), /SUBTOTAL\s*\$7880\.00/i);
   await shot(pg, "11-estimate", "lines");
   // Costing review asks who supplies and who builds each line first (Scope Delivery Review).
+  await pg.getByRole("tab", { name: /Pricing/ }).click(); // Design Standard V1: the costing review is on the Pricing & Markup tab
   await submit(pg, pg.getByRole("link", { name: "Open Scope Delivery Review" }));
   for (let i = 0; i < LINES.length; i++) {
     await Promise.all([pg.waitForNavigation(), pg.locator("select[name=material_procurement]").nth(i).selectOption("CONTRACTOR_PURCHASED")]);

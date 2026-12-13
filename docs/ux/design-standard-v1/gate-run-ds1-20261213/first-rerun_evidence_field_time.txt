@@ -1,0 +1,73 @@
+TAP version 13
+# Subtest: 1 Kevin, on his iPhone, records hours against the job and its work
+ok 1 - 1 Kevin, on his iPhone, records hours against the job and its work
+  ---
+  duration_ms: 15596.589345
+  type: 'test'
+  ...
+# Subtest: 2 Ben, on the desktop, returns one entry with a reason and approves the change-order hours
+not ok 2 - 2 Ben, on the desktop, returns one entry with a reason and approves the change-order hours
+  ---
+  duration_ms: 24154.846331
+  type: 'test'
+  location: '/home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_field_time.mjs:64:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.waitForNavigation: Timeout 15000ms exceeded.
+    =========================== logs ===========================
+    waiting for navigation until "load"
+    ============================================================
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    submit (/home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_field_time.mjs:84:25)
+    timeReview (/home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_field_time.mjs:141:9)
+    async file:///home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_field_time.mjs:190:3
+    async TestContext.<anonymous> (/home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_field_time.mjs:66:11)
+  ...
+# Subtest: 3 Kevin sees why, fixes the returned entry and sends it again
+ok 3 - 3 Kevin sees why, fixes the returned entry and sends it again # SKIP after "2 Ben, on the desktop, returns one entry with a reason and approves the change-order hours" failed
+  ---
+  duration_ms: 0.877157
+  type: 'test'
+  ...
+# Subtest: 4 Ben approves the corrected entry; its whole history is kept
+ok 4 - 4 Ben approves the corrected entry; its whole history is kept # SKIP after "2 Ben, on the desktop, returns one entry with a reason and approves the change-order hours" failed
+  ---
+  duration_ms: 0.21126
+  type: 'test'
+  ...
+# Subtest: 5 Shop time goes on Shop / Company Work, never a customer's job
+ok 5 - 5 Shop time goes on Shop / Company Work, never a customer's job # SKIP after "2 Ben, on the desktop, returns one entry with a reason and approves the change-order hours" failed
+  ---
+  duration_ms: 0.113608
+  type: 'test'
+  ...
+# Subtest: 6 The job shows estimated against actual labour hours and cost, by kind of work
+ok 6 - 6 The job shows estimated against actual labour hours and cost, by kind of work # SKIP after "2 Ben, on the desktop, returns one entry with a reason and approves the change-order hours" failed
+  ---
+  duration_ms: 0.156862
+  type: 'test'
+  ...
+# Subtest: 7 Kevin never reaches office pages, rates or costs
+ok 7 - 7 Kevin never reaches office pages, rates or costs # SKIP after "2 Ben, on the desktop, returns one entry with a reason and approves the change-order hours" failed
+  ---
+  duration_ms: 0.292384
+  type: 'test'
+  ...
+# Subtest: 8 Ben puts the approved hours in a QuickBooks file once and checks QuickBooks matches
+ok 8 - 8 Ben puts the approved hours in a QuickBooks file once and checks QuickBooks matches # SKIP after "2 Ben, on the desktop, returns one entry with a reason and approves the change-order hours" failed
+  ---
+  duration_ms: 0.09368
+  type: 'test'
+  ...
+# FIELD_TIME_SCREENS=4 SERVER_ERRORS=0 PAGE_ERRORS=0
+1..8
+# tests 8
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 6
+# todo 0
+# duration_ms 40062.253242

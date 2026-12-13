@@ -1,0 +1,3477 @@
+TAP version 13
+# Subtest: signed out: no Cal and the endpoint sends visitors to sign-in
+ok 1 - signed out: no Cal and the endpoint sends visitors to sign-in
+  ---
+  duration_ms: 2672.576917
+  type: 'test'
+  ...
+# Subtest: desktop: header shows Cal, closed, and no disabled Search button
+ok 2 - desktop: header shows Cal, closed, and no disabled Search button
+  ---
+  duration_ms: 7977.924167
+  type: 'test'
+  ...
+# Subtest: desktop: opens on click with the query box focused; Esc closes and returns focus
+ok 3 - desktop: opens on click with the query box focused; Esc closes and returns focus
+  ---
+  duration_ms: 7899.693667
+  type: 'test'
+  ...
+# Subtest: desktop: the "Upcoming deliveries" example answers with the delivery schedule
+ok 4 - desktop: the "Upcoming deliveries" example answers with the delivery schedule
+  ---
+  duration_ms: 7861.046459
+  type: 'test'
+  ...
+# Subtest: desktop: a tool result opens the page; nothing found is said plainly
+ok 5 - desktop: a tool result opens the page; nothing found is said plainly
+  ---
+  duration_ms: 7979.341
+  type: 'test'
+  ...
+# Subtest: desktop: existing Help is still on the page
+ok 6 - desktop: existing Help is still on the page
+  ---
+  duration_ms: 7777.628584
+  type: 'test'
+  ...
+# Subtest: phone: header shows Cal, closed, and no disabled Search button
+ok 7 - phone: header shows Cal, closed, and no disabled Search button
+  ---
+  duration_ms: 7781.30775
+  type: 'test'
+  ...
+# Subtest: phone: opens on click with the query box focused; Esc closes and returns focus
+ok 8 - phone: opens on click with the query box focused; Esc closes and returns focus
+  ---
+  duration_ms: 7885.040083
+  type: 'test'
+  ...
+# Subtest: phone: the "Upcoming deliveries" example answers with the delivery schedule
+ok 9 - phone: the "Upcoming deliveries" example answers with the delivery schedule
+  ---
+  duration_ms: 7907.850375
+  type: 'test'
+  ...
+# Subtest: phone: a tool result opens the page; nothing found is said plainly
+ok 10 - phone: a tool result opens the page; nothing found is said plainly
+  ---
+  duration_ms: 7995.098
+  type: 'test'
+  ...
+# Subtest: phone: existing Help is still on the page
+ok 11 - phone: existing Help is still on the page
+  ---
+  duration_ms: 7763.791458
+  type: 'test'
+  ...
+# Subtest: desktop: the sidebar says Calendar and it opens on My Calendar with the switch
+ok 12 - desktop: the sidebar says Calendar and it opens on My Calendar with the switch
+  ---
+  duration_ms: 11331.196958
+  type: 'test'
+  ...
+# Subtest: desktop: an empty day scrolls through all 24 hours, opens at 7 AM, and every half hour starts an appointment
+ok 13 - desktop: an empty day scrolls through all 24 hours, opens at 7 AM, and every half hour starts an appointment
+  ---
+  duration_ms: 7987.529625
+  type: 'test'
+  ...
+# Subtest: desktop: My Calendar holds my appointments, my personal one and my crew's work, not others'
+ok 14 - desktop: My Calendar holds my appointments, my personal one and my crew's work, not others'
+  ---
+  duration_ms: 7880.384709
+  type: 'test'
+  ...
+# Subtest: desktop: Company Calendar holds all company work and company appointments, no personal ones
+ok 15 - desktop: Company Calendar holds all company work and company appointments, no personal ones
+  ---
+  duration_ms: 7847.187958
+  type: 'test'
+  ...
+# Subtest: phone: the sidebar says Calendar and it opens on My Calendar with the switch
+ok 16 - phone: the sidebar says Calendar and it opens on My Calendar with the switch
+  ---
+  duration_ms: 7960.695958
+  type: 'test'
+  ...
+# Subtest: phone: an empty day scrolls through all 24 hours, opens at 7 AM, and every half hour starts an appointment
+ok 17 - phone: an empty day scrolls through all 24 hours, opens at 7 AM, and every half hour starts an appointment
+  ---
+  duration_ms: 7956.774667
+  type: 'test'
+  ...
+# Subtest: phone: My Calendar holds my appointments, my personal one and my crew's work, not others'
+ok 18 - phone: My Calendar holds my appointments, my personal one and my crew's work, not others'
+  ---
+  duration_ms: 7872.06275
+  type: 'test'
+  ...
+# Subtest: phone: Company Calendar holds all company work and company appointments, no personal ones
+ok 19 - phone: Company Calendar holds all company work and company appointments, no personal ones
+  ---
+  duration_ms: 7864.122833
+  type: 'test'
+  ...
+# Subtest: desktop: the month view scrolls across months with a sticky month heading
+ok 20 - desktop: the month view scrolls across months with a sticky month heading
+  ---
+  duration_ms: 7993.659667
+  type: 'test'
+  ...
+# Subtest: phone: the month view scrolls across months with a sticky month heading
+ok 21 - phone: the month view scrolls across months with a sticky month heading
+  ---
+  duration_ms: 7974.408667
+  type: 'test'
+  ...
+# Subtest: desktop: Print opens From / To on the week shown and prints that range, day by day
+ok 22 - desktop: Print opens From / To on the week shown and prints that range, day by day
+  ---
+  duration_ms: 8195.689917
+  type: 'test'
+  ...
+# Subtest: phone: Print opens From / To on the week shown and prints that range, day by day
+ok 23 - phone: Print opens From / To on the week shown and prints that range, day by day
+  ---
+  duration_ms: 8189.972542
+  type: 'test'
+  ...
+# Subtest: desktop 1440x800: the whole month shows, heading to last week row; New Appointment and Print top right
+ok 24 - desktop 1440x800: the whole month shows, heading to last week row; New Appointment and Print top right
+  ---
+  duration_ms: 7916.640541
+  type: 'test'
+  ...
+# Subtest: desktop 1366x670: the whole month shows, heading to last week row; New Appointment and Print top right
+ok 25 - desktop 1366x670: the whole month shows, heading to last week row; New Appointment and Print top right
+  ---
+  duration_ms: 7921.357667
+  type: 'test'
+  ...
+# Subtest: desktop 1366x670: a 5-row month with a busy first, middle and final week fits, readable
+not ok 26 - desktop 1366x670: a 5-row month with a busy first, middle and final week fits, readable
+  ---
+  duration_ms: 7927.590375
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_calendar.mjs:232:5'
+  failureType: 'testCodeFailure'
+  error: '2027-03-01 starts in the box'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_calendar.mjs:250:16)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: desktop 1366x670: a 6-row month with a busy first, middle and final week fits, readable
+not ok 27 - desktop 1366x670: a 6-row month with a busy first, middle and final week fits, readable
+  ---
+  duration_ms: 7992.952666
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_calendar.mjs:232:5'
+  failureType: 'testCodeFailure'
+  error: '2027-07-26 starts in the box'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_calendar.mjs:250:16)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: desktop 1440x800: a 5-row month with a busy first, middle and final week fits, readable
+ok 28 - desktop 1440x800: a 5-row month with a busy first, middle and final week fits, readable
+  ---
+  duration_ms: 8061.883292
+  type: 'test'
+  ...
+# Subtest: desktop 1440x800: a 6-row month with a busy first, middle and final week fits, readable
+not ok 29 - desktop 1440x800: a 6-row month with a busy first, middle and final week fits, readable
+  ---
+  duration_ms: 8002.267584
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_calendar.mjs:232:5'
+  failureType: 'testCodeFailure'
+  error: '2027-07-26 starts in the box'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_calendar.mjs:250:16)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: desktop: a busy day shows two entries and +N more, which opens the day with everything
+ok 30 - desktop: a busy day shows two entries and +N more, which opens the day with everything
+  ---
+  duration_ms: 8010.173916
+  type: 'test'
+  ...
+# Subtest: desktop: Mon–Fri hides the weekend in Month and Week, marks weekend work, and is remembered
+ok 31 - desktop: Mon–Fri hides the weekend in Month and Week, marks weekend work, and is remembered
+  ---
+  duration_ms: 8346.757084
+  type: 'test'
+  ...
+# Subtest: phone: Mon–Fri on the week list hides the weekend and names what it holds
+ok 32 - phone: Mon–Fri on the week list hides the weekend and names what it holds
+  ---
+  duration_ms: 8095.882666
+  type: 'test'
+  ...
+# Subtest: desktop: overlapping appointments sit side by side on the company week
+ok 33 - desktop: overlapping appointments sit side by side on the company week
+  ---
+  duration_ms: 7915.983042
+  type: 'test'
+  ...
+# Subtest: desktop: add, reschedule and cancel an appointment, with its history
+ok 34 - desktop: add, reschedule and cancel an appointment, with its history
+  ---
+  duration_ms: 8508.264167
+  type: 'test'
+  ...
+# Subtest: personal appointments: only the owner sees them; others get not found
+ok 35 - personal appointments: only the owner sees them; others get not found
+  ---
+  duration_ms: 15724.733208
+  type: 'test'
+  ...
+# Subtest: calendar feed: shown once, fetched without signing in, stops when replaced
+ok 36 - calendar feed: shown once, fetched without signing in, stops when replaced
+  ---
+  duration_ms: 8049.284333
+  type: 'test'
+  ...
+# Subtest: contract 1: Send for E-Signature on the contract, with the client already filled in (1600)
+ok 37 - contract 1: Send for E-Signature on the contract, with the client already filled in (1600)
+  ---
+  duration_ms: 11247.712875
+  type: 'test'
+  ...
+# Subtest: contract 2: the client's CaliSIGN email says Review and Sign Document, and no account is needed
+ok 38 - contract 2: the client's CaliSIGN email says Review and Sign Document, and no account is needed
+  ---
+  duration_ms: 579.300459
+  type: 'test'
+  ...
+# Subtest: contract 3: the ceremony shows the frozen contract beside the signing panel on a wide screen (1600)
+ok 39 - contract 3: the ceremony shows the frozen contract beside the signing panel on a wide screen (1600)
+  ---
+  duration_ms: 1807.785625
+  type: 'test'
+  ...
+# Subtest: contract 4: consent, adopt the typed signature, Sign & Accept once (1280×800)
+ok 40 - contract 4: consent, adopt the typed signature, Sign & Accept once (1280×800)
+  ---
+  duration_ms: 428.998416
+  type: 'test'
+  ...
+# Subtest: contract 5: Document Signed Successfully — signed, not yet executed (1280×800)
+ok 41 - contract 5: Document Signed Successfully — signed, not yet executed (1280×800)
+  ---
+  duration_ms: 13.090875
+  type: 'test'
+  ...
+# Subtest: contract 6: the office sees Awaiting Your Signature and countersigns (1600)
+ok 42 - contract 6: the office sees Awaiting Your Signature and countersigns (1600)
+  ---
+  duration_ms: 170.787125
+  type: 'test'
+  ...
+# Subtest: contract 7: Executed — Download Executed Copy is a real PDF; the client's link offers it too
+ok 43 - contract 7: Executed — Download Executed Copy is a real PDF; the client's link offers it too
+  ---
+  duration_ms: 54.402375
+  type: 'test'
+  ...
+# Subtest: change order 1: Send for E-Signature on the approved change order (1280×800)
+ok 44 - change order 1: Send for E-Signature on the approved change order (1280×800)
+  ---
+  duration_ms: 8000.230333
+  type: 'test'
+  ...
+# Subtest: change order 2: the phone ceremony at 390 px — one column, no sideways scrolling
+ok 45 - change order 2: the phone ceremony at 390 px — one column, no sideways scrolling
+  ---
+  duration_ms: 428.364875
+  type: 'test'
+  ...
+# Subtest: change order 3: the office countersigns the change order and downloads the executed copy (1280×800)
+ok 46 - change order 3: the office countersigns the change order and downloads the executed copy (1280×800)
+  ---
+  duration_ms: 172.871416
+  type: 'test'
+  ...
+# Subtest: an used link is refused plainly: already signed, nothing changes
+ok 47 - an used link is refused plainly: already signed, nothing changes
+  ---
+  duration_ms: 1.611458
+  type: 'test'
+  ...
+# Subtest: supplier PO 1: the office adopts its signature and selects Sign & Send for E-Signature (1600)
+ok 48 - supplier PO 1: the office adopts its signature and selects Sign & Send for E-Signature (1600)
+  ---
+  duration_ms: 386.462417
+  type: 'test'
+  ...
+# Subtest: supplier PO 2: the store's CaliSIGN email points to the Supplier Hub
+ok 49 - supplier PO 2: the store's CaliSIGN email points to the Supplier Hub
+  ---
+  duration_ms: 1213.063459
+  type: 'test'
+  ...
+# Subtest: supplier PO 3: the store signs and confirms the order in the Hub (1280×800)
+ok 50 - supplier PO 3: the store signs and confirms the order in the Hub (1280×800)
+  ---
+  duration_ms: 210.734291
+  type: 'test'
+  ...
+# Subtest: supplier PO 4: the office sees the purchase order executed, both signatures, signed copy (1600)
+ok 51 - supplier PO 4: the office sees the purchase order executed, both signatures, signed copy (1600)
+  ---
+  duration_ms: 66.134333
+  type: 'test'
+  ...
+# Subtest: delivery change 1: the office signs a delivery change and sends it to the store (1600)
+ok 52 - delivery change 1: the office signs a delivery change and sends it to the store (1600)
+  ---
+  duration_ms: 230.486917
+  type: 'test'
+  ...
+# Subtest: delivery change 2: the store sees Awaiting Your Signature, signs and accepts (1280×800)
+ok 53 - delivery change 2: the store sees Awaiting Your Signature, signs and accepts (1280×800)
+  ---
+  duration_ms: 207.063209
+  type: 'test'
+  ...
+# Subtest: delivery change 3: the office sees the change agreed and its signed PDF (1600)
+ok 54 - delivery change 3: the office sees the change agreed and its signed PDF (1600)
+  ---
+  duration_ms: 99.081833
+  type: 'test'
+  ...
+# Subtest: no server errors and no page script errors during the walk
+ok 55 - no server errors and no page script errors during the walk
+  ---
+  duration_ms: 0.096875
+  type: 'test'
+  ...
+# CALISIGN_SCREENS=22 SERVER_ERRORS=0 PAGE_ERRORS=0
+# Subtest: desktop (1600px): Project → Customer → Details → Plans → Review → Finish → Open Project
+ok 56 - desktop (1600px): Project → Customer → Details → Plans → Review → Finish → Open Project
+  ---
+  duration_ms: 14923.436083
+  type: 'test'
+  ...
+# Subtest: laptop-1280 (1280px): Project → Customer → Details → Plans → Review → Finish → Open Project
+ok 57 - laptop-1280 (1280px): Project → Customer → Details → Plans → Review → Finish → Open Project
+  ---
+  duration_ms: 11448.702791
+  type: 'test'
+  ...
+# Subtest: narrow (390px): Project → Customer → Details → Plans → Review → Finish → Open Project
+ok 58 - narrow (390px): Project → Customer → Details → Plans → Review → Finish → Open Project
+  ---
+  duration_ms: 11484.120209
+  type: 'test'
+  ...
+# Subtest: no server error anywhere
+ok 59 - no server error anywhere
+  ---
+  duration_ms: 0.431833
+  type: 'test'
+  ...
+# SCROLL desktop 1 Project: dialog 980x697px in a 1000px window (no scrolling)
+# SCROLL desktop 2 Customer: dialog 980x668px in a 1000px window (no scrolling)
+# SCROLL desktop 3 Details: dialog 980x741px in a 1000px window (no scrolling)
+# SCROLL desktop 4 Plans: dialog 980x521px in a 1000px window (no scrolling)
+# SCROLL desktop 5 Review: dialog 980x779px in a 1000px window (no scrolling)
+# SCROLL laptop-1280 1 Project: dialog 980x697px in a 800px window (no scrolling)
+# SCROLL laptop-1280 2 Customer: dialog 980x668px in a 800px window (no scrolling)
+# SCROLL laptop-1280 3 Details: dialog 980x741px in a 800px window (no scrolling)
+# SCROLL laptop-1280 4 Plans: dialog 980x521px in a 800px window (no scrolling)
+# SCROLL laptop-1280 5 Review: dialog 980x779px in a 800px window (no scrolling)
+# SCROLL narrow 1 Project: dialog 390x1087px in a 844px window (scrolls 243px)
+# SCROLL narrow 2 Customer: dialog 390x1549px in a 844px window (scrolls 705px)
+# SCROLL narrow 3 Details: dialog 390x2014px in a 844px window (scrolls 1170px)
+# SCROLL narrow 4 Plans: dialog 390x958px in a 844px window (scrolls 114px)
+# SCROLL narrow 5 Review: dialog 390x1597px in a 844px window (scrolls 753px)
+# COMPACT_NEW_PROJECT SERVER_ERRORS=0
+# Subtest: 1280 x 800: every primary screen shows its active task in the first viewport
+not ok 60 - 1280 x 800: every primary screen shows its active task in the first viewport
+  ---
+  duration_ms: 20770.943667
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_density.mjs:188:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Home: the active task's parts are on the screen
+    + actual - expected
+    
+    + [
+    +   '[data-needs-attention] .na-head'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: '[data-needs-attention] .na-head'
+  operator: 'deepStrictEqual'
+  stack: |-
+    measure (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_density.mjs:157:12)
+    async TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_density.mjs:192:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: 1280 x 720 (for the record): the same screens
+not ok 61 - 1280 x 720 (for the record): the same screens
+  ---
+  duration_ms: 7847.52625
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_density.mjs:198:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Home @720: the active task's parts are on the screen
+    + actual - expected
+    
+    + [
+    +   '[data-needs-attention] .na-head'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: '[data-needs-attention] .na-head'
+  operator: 'deepStrictEqual'
+  stack: |-
+    measure (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_density.mjs:157:12)
+    async TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_density.mjs:202:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: Set Up This Project, a customer we have: no new-customer fields, the whole task on one screen
+ok 62 - Set Up This Project, a customer we have: no new-customer fields, the whole task on one screen
+  ---
+  duration_ms: 7843.91425
+  type: 'test'
+  ...
+# Subtest: Set Up This Project, a new customer: only what creates one; the customer list takes no space
+ok 63 - Set Up This Project, a new customer: only what creates one; the customer list takes no space
+  ---
+  duration_ms: 7911.718042
+  type: 'test'
+  ...
+# Subtest: Set Up This Project, optional settings: closed until asked for; opened, they sit beside each other
+ok 64 - Set Up This Project, optional settings: closed until asked for; opened, they sit beside each other
+  ---
+  duration_ms: 7924.407417
+  type: 'test'
+  ...
+# Subtest: Set Up This Project, refused: the screen comes back with what was typed and opens the part to fix
+ok 65 - Set Up This Project, refused: the screen comes back with what was typed and opens the part to fix
+  ---
+  duration_ms: 8089.958667
+  type: 'test'
+  ...
+# Subtest: Phone 390 x 844: Field Today shows today's work and its primary action at once; no sideways scrolling
+ok 66 - Phone 390 x 844: Field Today shows today's work and its primary action at once; no sideways scrolling
+  ---
+  duration_ms: 7766.780084
+  type: 'test'
+  ...
+# Subtest: Phone 390 x 844: the office screens stay one column with no sideways scrolling
+ok 67 - Phone 390 x 844: the office screens stay one column with no sideways scrolling
+  ---
+  duration_ms: 8313.647583
+  type: 'test'
+  ...
+# Subtest: No server errors in the walk
+ok 68 - No server errors in the walk
+  ---
+  duration_ms: 0.210833
+  type: 'test'
+  ...
+# DENSITY Home vp=1280x800 doc=839 scroll=39 task=304 fits=NO fields=1 blocks=8 missing=[data-needs-attention] .na-head
+# DENSITY Home @720 vp=1280x720 doc=839 scroll=119 task=304 fits=NO fields=1 blocks=8 missing=[data-needs-attention] .na-head
+# DENSITY Set Up (customer we have) vp=1280x800 doc=800 scroll=0 task=711 fits=YES fields=33 blocks=9
+# DENSITY Set Up (customer we have) @720 vp=1280x720 doc=780 scroll=60 task=711 fits=YES fields=33 blocks=9
+# DENSITY Set Up (new customer) vp=1280x800 doc=806 scroll=6 task=737 fits=YES fields=34 blocks=9
+# DENSITY Set Up (settings opened) vp=1280x800 doc=1130 scroll=330 task=781 fits=YES fields=33 blocks=9 reason="optional settings opened on purpose; the page scrolls to them"
+# DENSITY Set Up (refused: no customer name) vp=1280x800 doc=852 scroll=52 task=783 fits=YES fields=34 blocks=9
+# DENSITY Set Up (refused: reason needed) vp=1280x800 doc=1176 scroll=376 task=1009 fits=NO fields=33 blocks=9 reason="the refused setting is open below the task; the page scrolls to it"
+# DENSITY Field Today (phone) vp=390x844 doc=1662 scroll=818 task=818 fits=YES fields=2 blocks=5
+# DENSITY Home (phone) vp=390x844 doc=1569 scroll=725 task=632 fits=YES fields=1 blocks=8 reason="phones may scroll"
+# DENSITY Set Up (phone) vp=390x844 doc=2010 scroll=1166 task=1861 fits=NO fields=33 blocks=9 reason="phones may scroll"
+# DENSITY Project page (phone) vp=390x844 doc=1294 scroll=450 task=1121 fits=NO fields=2 blocks=11 reason="phones may scroll"
+# DENSITY Price This Job (phone) vp=390x844 doc=1438 scroll=594 task=639 fits=YES fields=0 blocks=6 reason="phones may scroll"
+# DENSITY Review This Estimate (phone) vp=390x844 doc=3084 scroll=2240 task=739 fits=YES fields=13 blocks=19 reason="phones may scroll"
+# DENSITY Documents library (phone) vp=390x844 doc=844 scroll=0 task=738 fits=YES fields=0 blocks=1 reason="phones may scroll"
+# DENSITY SERVER_ERRORS=0
+# Subtest: office: upload a WSIB clearance, confirm its expiry, see it in attention, renew it
+ok 69 - office: upload a WSIB clearance, confirm its expiry, see it in attention, renew it
+  ---
+  duration_ms: 11895.130625
+  type: 'test'
+  ...
+# Subtest: phone: the library and a document page do not scroll sideways
+ok 70 - phone: the library and a document page do not scroll sideways
+  ---
+  duration_ms: 7890.958791
+  type: 'test'
+  ...
+# Subtest: field-only crew: office Documents pages send them to Field; their job's documents open
+ok 71 - field-only crew: office Documents pages send them to Field; their job's documents open
+  ---
+  duration_ms: 7988.464125
+  type: 'test'
+  ...
+# Subtest: no server errors
+ok 72 - no server errors
+  ---
+  duration_ms: 0.427542
+  type: 'test'
+  ...
+# DOCUMENTS SERVER_ERRORS=0
+# Subtest: valid set 0: version 1.1 gives exactly the original results
+ok 73 - valid set 0: version 1.1 gives exactly the original results
+  ---
+  duration_ms: 451.527083
+  type: 'test'
+  ...
+# Subtest: valid set 1: version 1.1 gives exactly the original results
+ok 74 - valid set 1: version 1.1 gives exactly the original results
+  ---
+  duration_ms: 220.543167
+  type: 'test'
+  ...
+# Subtest: valid set 2: version 1.1 gives exactly the original results
+ok 75 - valid set 2: version 1.1 gives exactly the original results
+  ---
+  duration_ms: 198.300667
+  type: 'test'
+  ...
+# Subtest: valid set 3: version 1.1 gives exactly the original results
+ok 76 - valid set 3: version 1.1 gives exactly the original results
+  ---
+  duration_ms: 183.793458
+  type: 'test'
+  ...
+# Subtest: valid set 4: version 1.1 gives exactly the original results
+ok 77 - valid set 4: version 1.1 gives exactly the original results
+  ---
+  duration_ms: 199.676084
+  type: 'test'
+  ...
+# Subtest: wage="" is refused with a message
+ok 78 - wage="" is refused with a message
+  ---
+  duration_ms: 223.069958
+  type: 'test'
+  ...
+# Subtest: site="-5" is refused with a message
+ok 79 - site="-5" is refused with a message
+  ---
+  duration_ms: 211.110875
+  type: 'test'
+  ...
+# Subtest: rate="" is refused with a message
+ok 80 - rate="" is refused with a message
+  ---
+  duration_ms: 205.83175
+  type: 'test'
+  ...
+# Subtest: weeks="-1" is refused with a message
+ok 81 - weeks="-1" is refused with a message
+  ---
+  duration_ms: 200.821083
+  type: 'test'
+  ...
+# Subtest: a text annual cost is refused
+ok 82 - a text annual cost is refused
+  ---
+  duration_ms: 106.844042
+  type: 'test'
+  ...
+# Subtest: a typed letter in a number box is refused
+ok 83 - a typed letter in a number box is refused
+  ---
+  duration_ms: 106.023167
+  type: 'test'
+  ...
+# Subtest: the original file is unchanged and still reads bad entries as zero
+ok 84 - the original file is unchanged and still reads bad entries as zero
+  ---
+  duration_ms: 97.888834
+  type: 'test'
+  ...
+# Subtest: Kevin chooses the crew, signs in and registers straight into the Field Crew training
+ok 85 - Kevin chooses the crew, signs in and registers straight into the Field Crew training
+  ---
+  duration_ms: 12940.36575
+  type: 'test'
+  ...
+# Subtest: ticked steps turn green and are saved; Save and exit, then Continue where I left off; picture full size
+ok 86 - ticked steps turn green and are saved; Save and exit, then Continue where I left off; picture full size
+  ---
+  duration_ms: 955.497458
+  type: 'test'
+  ...
+# Subtest: the Tutor answers from the Field Crew step, opens and closes from the header, kept across pages
+ok 87 - the Tutor answers from the Field Crew step, opens and closes from the header, kept across pages
+  ---
+  duration_ms: 738.584416
+  type: 'test'
+  ...
+# Subtest: every Field Crew lesson fits the iPhone, shows no money, and every picture loads
+ok 88 - every Field Crew lesson fits the iPhone, shows no money, and every picture loads
+  ---
+  duration_ms: 1255.595375
+  type: 'test'
+  ...
+# Subtest: a Field acceptance test fails, then a retest passes; both attempts are kept, apart from the lessons
+ok 89 - a Field acceptance test fails, then a retest passes; both attempts are kept, apart from the lessons
+  ---
+  duration_ms: 792.692334
+  type: 'test'
+  ...
+# Subtest: the Workflow Map's Field section carries the Field Crew lessons, in training and on Field's Guide
+ok 90 - the Workflow Map's Field section carries the Field Crew lessons, in training and on Field's Guide
+  ---
+  duration_ms: 171.599
+  type: 'test'
+  ...
+# Subtest: Field itself fits the iPhone and shows no money
+ok 91 - Field itself fits the iPhone and shows no money
+  ---
+  duration_ms: 467.416125
+  type: 'test'
+  ...
+# Subtest: Ben's administrator dashboard shows Kevin's Field Crew progress with the blocked test flagged
+ok 92 - Ben's administrator dashboard shows Kevin's Field Crew progress with the blocked test flagged
+  ---
+  duration_ms: 15576.722625
+  type: 'test'
+  ...
+# FIELD_CREW_SERVER_ERRORS=0 PAGE_ERRORS=0
+# Subtest: 1 Kevin, on his iPhone, records hours against the job and its work
+ok 93 - 1 Kevin, on his iPhone, records hours against the job and its work
+  ---
+  duration_ms: 11665.458709
+  type: 'test'
+  ...
+# Subtest: 2 Ben, on the desktop, returns one entry with a reason and approves the change-order hours
+not ok 94 - 2 Ben, on the desktop, returns one entry with a reason and approves the change-order hours
+  ---
+  duration_ms: 23116.380958
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_field_time.mjs:64:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.waitForNavigation: Timeout 15000ms exceeded.
+    =========================== logs ===========================
+    waiting for navigation until "load"
+    ============================================================
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    submit (/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_field_time.mjs:84:25)
+    timeReview (/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_field_time.mjs:141:9)
+    async file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_field_time.mjs:190:3
+    async TestContext.<anonymous> (/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_field_time.mjs:66:11)
+  ...
+# Subtest: 3 Kevin sees why, fixes the returned entry and sends it again
+ok 95 - 3 Kevin sees why, fixes the returned entry and sends it again # SKIP after "2 Ben, on the desktop, returns one entry with a reason and approves the change-order hours" failed
+  ---
+  duration_ms: 1.687917
+  type: 'test'
+  ...
+# Subtest: 4 Ben approves the corrected entry; its whole history is kept
+ok 96 - 4 Ben approves the corrected entry; its whole history is kept # SKIP after "2 Ben, on the desktop, returns one entry with a reason and approves the change-order hours" failed
+  ---
+  duration_ms: 0.2815
+  type: 'test'
+  ...
+# Subtest: 5 Shop time goes on Shop / Company Work, never a customer's job
+ok 97 - 5 Shop time goes on Shop / Company Work, never a customer's job # SKIP after "2 Ben, on the desktop, returns one entry with a reason and approves the change-order hours" failed
+  ---
+  duration_ms: 0.27
+  type: 'test'
+  ...
+# Subtest: 6 The job shows estimated against actual labour hours and cost, by kind of work
+ok 98 - 6 The job shows estimated against actual labour hours and cost, by kind of work # SKIP after "2 Ben, on the desktop, returns one entry with a reason and approves the change-order hours" failed
+  ---
+  duration_ms: 0.18025
+  type: 'test'
+  ...
+# Subtest: 7 Kevin never reaches office pages, rates or costs
+ok 99 - 7 Kevin never reaches office pages, rates or costs # SKIP after "2 Ben, on the desktop, returns one entry with a reason and approves the change-order hours" failed
+  ---
+  duration_ms: 0.182167
+  type: 'test'
+  ...
+# Subtest: 8 Ben puts the approved hours in a QuickBooks file once and checks QuickBooks matches
+ok 100 - 8 Ben puts the approved hours in a QuickBooks file once and checks QuickBooks matches # SKIP after "2 Ben, on the desktop, returns one entry with a reason and approves the change-order hours" failed
+  ---
+  duration_ms: 0.135792
+  type: 'test'
+  ...
+# FIELD_TIME_SCREENS=4 SERVER_ERRORS=0 PAGE_ERRORS=0
+# RECORDED finance step done before Ben did anything: true (the migrations seed the company's approved pricing policy)
+# Subtest: 01 sign in: Ben signs in for the first time; the empty office and the checklist (1 of 16)
+ok 101 - 01 sign in: Ben signs in for the first time; the empty office and the checklist (1 of 16)
+  ---
+  duration_ms: 11568.617417
+  type: 'test'
+  ...
+# Subtest: 02 company: brand profile with logo, colours, address and phone
+ok 102 - 02 company: brand profile with logo, colours, address and phone
+  ---
+  duration_ms: 1399.016125
+  type: 'test'
+  ...
+# Subtest: 03 finance: a gross-margin pricing policy with 13 % Ontario HST, approved and used for the company
+not ok 103 - 03 finance: a gross-margin pricing policy with 13 % Ontario HST, approved and used for the company
+  ---
+  duration_ms: 684.113708
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:80:3'
+  failureType: 'hookFailed'
+  error: |-
+    no page JavaScript error
+    + actual - expected
+    
+    + [
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    1: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    2: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    3: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    4: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    5: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    6: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    7: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    8: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    9: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    10: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    11: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    12: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    13: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    14: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    15: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    16: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    17: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:73:10)
+    TestHook.runInAsyncScope (node:async_hooks:226:14)
+    TestHook.run (node:internal/test_runner/test:1402:25)
+    TestHook.run (node:internal/test_runner/test:1757:18)
+    Test.runHook (node:internal/test_runner/test:1289:20)
+    node:internal/test_runner/test:1347:27
+    node:internal/util:581:20
+    Test.run (node:internal/test_runner/test:1427:13)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: 05 people: two crew added as Field only; each gets a set-password email
+not ok 104 - 05 people: two crew added as Field only; each gets a set-password email
+  ---
+  duration_ms: 9515.631084
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:80:3'
+  failureType: 'hookFailed'
+  error: |-
+    no page JavaScript error
+    + actual - expected
+    
+    + [
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    1: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    2: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    3: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    4: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    5: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    6: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    7: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    8: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    9: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    10: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    11: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    12: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    13: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    14: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    15: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    16: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    17: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:73:10)
+    TestHook.runInAsyncScope (node:async_hooks:226:14)
+    TestHook.run (node:internal/test_runner/test:1402:25)
+    TestHook.run (node:internal/test_runner/test:1757:18)
+    Test.runHook (node:internal/test_runner/test:1289:20)
+    node:internal/test_runner/test:1347:27
+    node:internal/util:581:20
+    Test.run (node:internal/test_runner/test:1427:13)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: 06 phones: Kevin opens the email link on his phone, sets his password and sees Field Today
+not ok 105 - 06 phones: Kevin opens the email link on his phone, sets his password and sees Field Today
+  ---
+  duration_ms: 8733.603667
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:80:3'
+  failureType: 'hookFailed'
+  error: |-
+    no page JavaScript error
+    + actual - expected
+    
+    + [
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    1: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    2: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    3: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    4: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    5: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    6: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    7: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    8: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    9: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    10: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    11: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    12: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    13: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    14: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    15: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    16: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    17: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:73:10)
+    TestHook.runInAsyncScope (node:async_hooks:226:14)
+    TestHook.run (node:internal/test_runner/test:1402:25)
+    TestHook.run (node:internal/test_runner/test:1757:18)
+    Test.runHook (node:internal/test_runner/test:1289:20)
+    node:internal/test_runner/test:1347:27
+    node:internal/util:581:20
+    Test.run (node:internal/test_runner/test:1427:13)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: 07 calendars: a company appointment and a personal appointment
+not ok 106 - 07 calendars: a company appointment and a personal appointment
+  ---
+  duration_ms: 1166.070458
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:80:3'
+  failureType: 'hookFailed'
+  error: |-
+    no page JavaScript error
+    + actual - expected
+    
+    + [
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    1: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    2: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    3: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    4: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    5: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    6: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    7: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    8: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    9: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    10: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    11: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    12: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    13: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    14: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    15: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    16: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    17: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:73:10)
+    TestHook.runInAsyncScope (node:async_hooks:226:14)
+    TestHook.run (node:internal/test_runner/test:1402:25)
+    TestHook.run (node:internal/test_runner/test:1757:18)
+    Test.runHook (node:internal/test_runner/test:1289:20)
+    node:internal/test_runner/test:1347:27
+    node:internal/util:581:20
+    Test.run (node:internal/test_runner/test:1427:13)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: 08 subscribe: Ben turns on his calendar feed; the .ics has both appointments
+not ok 107 - 08 subscribe: Ben turns on his calendar feed; the .ics has both appointments
+  ---
+  duration_ms: 484.302625
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:80:3'
+  failureType: 'hookFailed'
+  error: |-
+    no page JavaScript error
+    + actual - expected
+    
+    + [
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    1: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    2: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    3: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    4: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    5: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    6: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    7: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    8: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    9: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    10: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    11: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    12: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    13: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    14: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    15: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    16: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    17: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:73:10)
+    TestHook.runInAsyncScope (node:async_hooks:226:14)
+    TestHook.run (node:internal/test_runner/test:1402:25)
+    TestHook.run (node:internal/test_runner/test:1757:18)
+    Test.runHook (node:internal/test_runner/test:1289:20)
+    node:internal/test_runner/test:1347:27
+    node:internal/util:581:20
+    Test.run (node:internal/test_runner/test:1427:13)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: 09 suppliers: Ben adds his supplier, already on the platform with its own store sign-in
+not ok 108 - 09 suppliers: Ben adds his supplier, already on the platform with its own store sign-in
+  ---
+  duration_ms: 566.266667
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:80:3'
+  failureType: 'hookFailed'
+  error: |-
+    no page JavaScript error
+    + actual - expected
+    
+    + [
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    1: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    2: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    3: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    4: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    5: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    6: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    7: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    8: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    9: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    10: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    11: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    12: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    13: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    14: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    15: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    16: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    17: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:73:10)
+    TestHook.runInAsyncScope (node:async_hooks:226:14)
+    TestHook.run (node:internal/test_runner/test:1402:25)
+    TestHook.run (node:internal/test_runner/test:1757:18)
+    Test.runHook (node:internal/test_runner/test:1289:20)
+    node:internal/test_runner/test:1347:27
+    node:internal/util:581:20
+    Test.run (node:internal/test_runner/test:1427:13)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: 10 customers: a client, then a project with the job address
+not ok 109 - 10 customers: a client, then a project with the job address
+  ---
+  duration_ms: 15773.414834
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:80:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.waitForNavigation: Timeout 15000ms exceeded.
+    =========================== logs ===========================
+    waiting for navigation until "load"
+    ============================================================
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    submit (/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:104:25)
+    /Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:426:9
+    async TestContext.<anonymous> (/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:82:11)
+  ...
+# Subtest: 11 estimate: lines, scope delivery, costing approved, company pricing applied
+not ok 110 - 11 estimate: lines, scope delivery, costing approved, company pricing applied # SKIP after "10 customers: a client, then a project with the job address" failed
+  ---
+  duration_ms: 0.65425
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:80:3'
+  failureType: 'hookFailed'
+  error: |-
+    no page JavaScript error
+    + actual - expected
+    
+    + [
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    1: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    2: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    3: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    4: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    5: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    6: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    7: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    8: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    9: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    10: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    11: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    12: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    13: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    14: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    15: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    16: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    17: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:73:10)
+    TestHook.runInAsyncScope (node:async_hooks:226:14)
+    TestHook.run (node:internal/test_runner/test:1402:25)
+    TestHook.run (node:internal/test_runner/test:1757:18)
+    Test.runHook (node:internal/test_runner/test:1289:20)
+    node:internal/test_runner/test:1347:27
+    node:internal/util:581:20
+    Test.run (node:internal/test_runner/test:1427:13)
+    runNextTicks (node:internal/process/task_queues:65:5)
+    listOnTimeout (node:internal/timers:644:9)
+  ...
+# Subtest: 12 proposal: a template, sign off, send to the client; the client accepts on a phone
+not ok 111 - 12 proposal: a template, sign off, send to the client; the client accepts on a phone # SKIP after "10 customers: a client, then a project with the job address" failed
+  ---
+  duration_ms: 0.307333
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:80:3'
+  failureType: 'hookFailed'
+  error: |-
+    no page JavaScript error
+    + actual - expected
+    
+    + [
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    1: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    2: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    3: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    4: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    5: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    6: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    7: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    8: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    9: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    10: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    11: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    12: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    13: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    14: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    15: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    16: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    17: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:73:10)
+    TestHook.runInAsyncScope (node:async_hooks:226:14)
+    TestHook.run (node:internal/test_runner/test:1402:25)
+    TestHook.run (node:internal/test_runner/test:1757:18)
+    Test.runHook (node:internal/test_runner/test:1289:20)
+    node:internal/test_runner/test:1347:27
+    node:internal/util:581:20
+    Test.run (node:internal/test_runner/test:1427:13)
+    runNextTicks (node:internal/process/task_queues:65:5)
+    listOnTimeout (node:internal/timers:644:9)
+  ...
+# Subtest: 04 accounting: a deposit invoice from the accepted proposal; Customers and Invoices files for QuickBooks
+not ok 112 - 04 accounting: a deposit invoice from the accepted proposal; Customers and Invoices files for QuickBooks # SKIP after "10 customers: a client, then a project with the job address" failed
+  ---
+  duration_ms: 0.236667
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:80:3'
+  failureType: 'hookFailed'
+  error: |-
+    no page JavaScript error
+    + actual - expected
+    
+    + [
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    1: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    2: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    3: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    4: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    5: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    6: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    7: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    8: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    9: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    10: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    11: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    12: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    13: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    14: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    15: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    16: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    17: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:73:10)
+    TestHook.runInAsyncScope (node:async_hooks:226:14)
+    TestHook.run (node:internal/test_runner/test:1402:25)
+    TestHook.run (node:internal/test_runner/test:1757:18)
+    Test.runHook (node:internal/test_runner/test:1289:20)
+    node:internal/test_runner/test:1347:27
+    node:internal/util:581:20
+    Test.run (node:internal/test_runner/test:1427:13)
+    runNextTicks (node:internal/process/task_queues:65:5)
+    listOnTimeout (node:internal/timers:644:9)
+  ...
+# Subtest: 13 purchase order: concrete request to the supplier, the store quotes in the Supplier Hub, Ben orders, the store confirms
+not ok 113 - 13 purchase order: concrete request to the supplier, the store quotes in the Supplier Hub, Ben orders, the store confirms # SKIP after "10 customers: a client, then a project with the job address" failed
+  ---
+  duration_ms: 0.214958
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:80:3'
+  failureType: 'hookFailed'
+  error: |-
+    no page JavaScript error
+    + actual - expected
+    
+    + [
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    1: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    2: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    3: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    4: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    5: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    6: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    7: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    8: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    9: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    10: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    11: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    12: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    13: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    14: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    15: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    16: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    17: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:73:10)
+    TestHook.runInAsyncScope (node:async_hooks:226:14)
+    TestHook.run (node:internal/test_runner/test:1402:25)
+    TestHook.run (node:internal/test_runner/test:1757:18)
+    Test.runHook (node:internal/test_runner/test:1289:20)
+    node:internal/test_runner/test:1347:27
+    node:internal/util:581:20
+    Test.run (node:internal/test_runner/test:1427:13)
+    runNextTicks (node:internal/process/task_queues:65:5)
+    listOnTimeout (node:internal/timers:644:9)
+  ...
+# Subtest: 14 crew schedule: a work item, dates on the calendar, a crew with Kevin; Kevin sees it on Field and no costs
+not ok 114 - 14 crew schedule: a work item, dates on the calendar, a crew with Kevin; Kevin sees it on Field and no costs # SKIP after "10 customers: a client, then a project with the job address" failed
+  ---
+  duration_ms: 0.208125
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:80:3'
+  failureType: 'hookFailed'
+  error: |-
+    no page JavaScript error
+    + actual - expected
+    
+    + [
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    1: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    2: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    3: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    4: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    5: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    6: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    7: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    8: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    9: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    10: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    11: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    12: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    13: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    14: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    15: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    16: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    17: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:73:10)
+    TestHook.runInAsyncScope (node:async_hooks:226:14)
+    TestHook.run (node:internal/test_runner/test:1402:25)
+    TestHook.run (node:internal/test_runner/test:1757:18)
+    Test.runHook (node:internal/test_runner/test:1289:20)
+    node:internal/test_runner/test:1347:27
+    node:internal/util:581:20
+    Test.run (node:internal/test_runner/test:1427:13)
+    runNextTicks (node:internal/process/task_queues:65:5)
+    listOnTimeout (node:internal/timers:644:9)
+  ...
+# Subtest: 15 hours policy: Ben enters the company's own work-week rules (no preset values); Kevin sees the policy on Field
+not ok 115 - 15 hours policy: Ben enters the company's own work-week rules (no preset values); Kevin sees the policy on Field # SKIP after "10 customers: a client, then a project with the job address" failed
+  ---
+  duration_ms: 0.210875
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:80:3'
+  failureType: 'hookFailed'
+  error: |-
+    no page JavaScript error
+    + actual - expected
+    
+    + [
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    1: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    2: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    3: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    4: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    5: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    6: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    7: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    8: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    9: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    10: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    11: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    12: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    13: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    14: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    15: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    16: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    17: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:73:10)
+    TestHook.runInAsyncScope (node:async_hooks:226:14)
+    TestHook.run (node:internal/test_runner/test:1402:25)
+    TestHook.run (node:internal/test_runner/test:1757:18)
+    Test.runHook (node:internal/test_runner/test:1289:20)
+    node:internal/test_runner/test:1347:27
+    node:internal/util:581:20
+    Test.run (node:internal/test_runner/test:1427:13)
+    runNextTicks (node:internal/process/task_queues:65:5)
+    listOnTimeout (node:internal/timers:644:9)
+  ...
+# Subtest: 16 working day: Home in the morning, Kevin's Field day, then Ben marks the day done: 16 of 16
+not ok 116 - 16 working day: Home in the morning, Kevin's Field day, then Ben marks the day done: 16 of 16 # SKIP after "10 customers: a client, then a project with the job address" failed
+  ---
+  duration_ms: 0.205417
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:80:3'
+  failureType: 'hookFailed'
+  error: |-
+    no page JavaScript error
+    + actual - expected
+    
+    + [
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function',
+    +   'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    1: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    2: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    3: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    4: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    5: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    6: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    7: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    8: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    9: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    10: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    11: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    12: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    13: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    14: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    15: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    16: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+    17: 'http://127.0.0.1:57480/pricing-engine/policies/new: TypeError: (f.method || "get").toLowerCase is not a function'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_first_day.mjs:73:10)
+    TestHook.runInAsyncScope (node:async_hooks:226:14)
+    TestHook.run (node:internal/test_runner/test:1402:25)
+    TestHook.run (node:internal/test_runner/test:1757:18)
+    Test.runHook (node:internal/test_runner/test:1289:20)
+    node:internal/test_runner/test:1347:27
+    node:internal/util:581:20
+    Test.run (node:internal/test_runner/test:1427:13)
+    runNextTicks (node:internal/process/task_queues:65:5)
+    listOnTimeout (node:internal/timers:644:9)
+  ...
+# FIRST_DAY_SCREENS=23 SERVER_ERRORS=0 PAGE_ERRORS=18
+# SCREEN 01-sign-in-desktop.png
+# SCREEN 01-sign-in-home-desktop.png
+# SCREEN 01-sign-in-checklist-desktop.png
+# SCREEN 02-company-form-desktop.png
+# SCREEN 02-company-saved-desktop.png
+# SCREEN 03-finance-form-desktop.png
+# SCREEN 03-finance-policy-desktop.png
+# SCREEN 05-people-add-desktop.png
+# SCREEN 05-people-person-desktop.png
+# SCREEN 05-people-list-desktop.png
+# SCREEN 05-people-list-phone.png
+# SCREEN 06-phones-set-password-phone.png
+# SCREEN 06-phones-password-set-phone.png
+# SCREEN 06-phones-field-today-phone.png
+# SCREEN 06-phones-activated-desktop.png
+# SCREEN 07-calendars-company-form-desktop.png
+# SCREEN 07-calendars-day-desktop.png
+# SCREEN 07-calendars-day-phone.png
+# SCREEN 08-subscribe-address-desktop.png
+# SCREEN 09-suppliers-add-desktop.png
+# SCREEN 09-suppliers-added-desktop.png
+# SCREEN 10-customers-client-desktop.png
+# SCREEN 10-customers-project-desktop.png
+# Subtest: Home has Start New Estimate; it offers a new project, an existing project and the calculators
+ok 117 - Home has Start New Estimate; it offers a new project, an existing project and the calculators
+  ---
+  duration_ms: 11611.306875
+  type: 'test'
+  ...
+# Subtest: New Project asks what is being built and the contractor role, then asks what work we are doing (nothing listed)
+ok 118 - New Project asks what is being built and the contractor role, then asks what work we are doing (nothing listed)
+  ---
+  duration_ms: 294.665458
+  type: 'test'
+  ...
+# Subtest: Work: choose five work items; each is Internal until changed; the workflow lists exactly that work
+ok 119 - Work: choose five work items; each is Internal until changed; the workflow lists exactly that work
+  ---
+  duration_ms: 827.0635
+  type: 'test'
+  ...
+# Subtest: Internal work: Footings presents its calculator; the footing result goes to this work
+ok 120 - Internal work: Footings presents its calculator; the footing result goes to this work
+  ---
+  duration_ms: 554.83175
+  type: 'test'
+  ...
+# Subtest: Internal stage: the estimate review, then labour hours and Complete & Next (confirmed costs only)
+ok 121 - Internal stage: the estimate review, then labour hours and Complete & Next (confirmed costs only)
+  ---
+  duration_ms: 924.194291
+  type: 'test'
+  ...
+# Subtest: Subcontracted stage: Excavation waits for its quote while other stages go on (out of sequence)
+ok 122 - Subcontracted stage: Excavation waits for its quote while other stages go on (out of sequence)
+  ---
+  duration_ms: 432.326
+  type: 'test'
+  ...
+# Subtest: Subcontracted stage: record two quotes, select one, Use this cost on the line, then Complete & Next
+ok 123 - Subcontracted stage: record two quotes, select one, Use this cost on the line, then Complete & Next
+  ---
+  duration_ms: 964.177417
+  type: 'test'
+  ...
+# Subtest: Missing cost: HVAC cannot be completed without a cost, an approved allowance or a no-cost decision
+ok 124 - Missing cost: HVAC cannot be completed without a cost, an approved allowance or a no-cost decision
+  ---
+  duration_ms: 252.725916
+  type: 'test'
+  ...
+# Subtest: Save & Exit goes to the project page; Resume estimating comes back to the same stage
+ok 125 - Save & Exit goes to the project page; Resume estimating comes back to the same stage
+  ---
+  duration_ms: 566.860208
+  type: 'test'
+  ...
+# Subtest: The internal cost estimate is marked INTERNAL — NOT FOR CUSTOMER DISTRIBUTION and shows what is missing
+ok 126 - The internal cost estimate is marked INTERNAL — NOT FOR CUSTOMER DISTRIBUTION and shows what is missing
+  ---
+  duration_ms: 106.574
+  type: 'test'
+  ...
+# Subtest: Review Pricing & Prepare Proposal waits while any stage's cost is missing
+ok 127 - Review Pricing & Prepare Proposal waits while any stage's cost is missing
+  ---
+  duration_ms: 162.184666
+  type: 'test'
+  ...
+# Subtest: Independent calculator: Use Result Only keeps the result and saves nothing
+ok 128 - Independent calculator: Use Result Only keeps the result and saves nothing
+  ---
+  duration_ms: 125.281042
+  type: 'test'
+  ...
+# Subtest: Independent calculator: Create New Project, then Cancel returns to the calculator with the same result
+ok 129 - Independent calculator: Create New Project, then Cancel returns to the calculator with the same result
+  ---
+  duration_ms: 196.079
+  type: 'test'
+  ...
+# Subtest: Independent calculator: Create New Project carries the result into the new Garage project
+ok 130 - Independent calculator: Create New Project carries the result into the new Garage project
+  ---
+  duration_ms: 604.709625
+  type: 'test'
+  ...
+# Subtest: iPhone: the work, the workflow and a work item fit the screen with large choices
+ok 131 - iPhone: the work, the workflow and a work item fit the screen with large choices
+  ---
+  duration_ms: 8018.905333
+  type: 'test'
+  ...
+# Subtest: iPhone Useful Calculators: the office sees the three choices after a result
+ok 132 - iPhone Useful Calculators: the office sees the three choices after a result
+  ---
+  duration_ms: 209.219542
+  type: 'test'
+  ...
+# Subtest: Kevin (Field only) calculates on his phone but gets no project choices and no office pages
+ok 133 - Kevin (Field only) calculates on his phone but gets no project choices and no office pages
+  ---
+  duration_ms: 7944.130334
+  type: 'test'
+  ...
+# Subtest: Another company sees none of the project, its stages or its costs
+ok 134 - Another company sees none of the project, its stages or its costs
+  ---
+  duration_ms: 7863.395833
+  type: 'test'
+  ...
+# Subtest: No server error anywhere in the walk
+ok 135 - No server error anywhere in the walk
+  ---
+  duration_ms: 0.1055
+  type: 'test'
+  ...
+# GUIDED_ESTIMATING SERVER_ERRORS=0
+# Subtest: Home: Start something offers Set Up This Project, Price This Job and Review This Estimate
+not ok 136 - Home: Start something offers Set Up This Project, Price This Job and Review This Estimate
+  ---
+  duration_ms: 11531.878541
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_guided_tasks.mjs:108:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /Start something/i. Input:
+    
+    'Get to Work\n' +
+      '\n' +
+      'Guided workflows\n' +
+      '\n' +
+      'Set Up a Project\n' +
+      'Start with the essentials\n' +
+      'Price a Job\n' +
+      'Build a detailed estimate\n' +
+      'Review an Estimate\n' +
+      'Check and prepare to quote'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Get to Work
+    
+    Guided workflows
+    
+    Set Up a Project
+    Start with the essentials
+    Price a Job
+    Build a detailed estimate
+    Review an Estimate
+    Check and prepare to quote
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_guided_tasks.mjs:112:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# SCREEN Set Up This Project: 2 links, 1 buttons visible
+# Subtest: Set Up This Project: one screen, settings closed, creates the job with its Brayman Project \#
+ok 137 - Set Up This Project: one screen, settings closed, creates the job with its Brayman Project \#
+  ---
+  duration_ms: 8191.916042
+  type: 'test'
+  ...
+# SCREEN Price This Job: 12 links, 0 buttons visible
+# Subtest: Price This Job: the work list and ONE next item; priced, it points to Review This Estimate
+ok 138 - Price This Job: the work list and ONE next item; priced, it points to Review This Estimate
+  ---
+  duration_ms: 9037.440791
+  type: 'test'
+  ...
+# SCREEN Review This Estimate: 13 links, 8 buttons visible
+# Subtest: Review This Estimate: ONE Approve names the total; approving locks it and builds the proposal
+ok 139 - Review This Estimate: ONE Approve names the total; approving locks it and builds the proposal
+  ---
+  duration_ms: 9061.927375
+  type: 'test'
+  ...
+# Subtest: The retired wizard starts open the Guided Tasks
+ok 140 - The retired wizard starts open the Guided Tasks
+  ---
+  duration_ms: 7966.82175
+  type: 'test'
+  ...
+# Subtest: Project manager at 390 px: the three Guided Tasks, one primary each, no sideways scrolling
+ok 141 - Project manager at 390 px: the three Guided Tasks, one primary each, no sideways scrolling
+  ---
+  duration_ms: 8154.831541
+  type: 'test'
+  ...
+# SCREEN Field Today (phone): 7 links, 4 buttons visible
+# Subtest: Field Today at 390 px: today's work first, one visible primary, the rest closed
+ok 142 - Field Today at 390 px: today's work first, one visible primary, the rest closed
+  ---
+  duration_ms: 7768.996375
+  type: 'test'
+  ...
+# Subtest: Field crew are sent back to Field from every office Guided Task
+ok 143 - Field crew are sent back to Field from every office Guided Task
+  ---
+  duration_ms: 7930.2685
+  type: 'test'
+  ...
+# Subtest: No server errors in the walk
+ok 144 - No server errors in the walk
+  ---
+  duration_ms: 0.229792
+  type: 'test'
+  ...
+# GUIDED_TASKS SERVER_ERRORS=0
+# Subtest: Joel: his Production password signs him in to both sites; the old Training Centre one is refused
+ok 145 - Joel: his Production password signs him in to both sites; the old Training Centre one is refused
+  ---
+  duration_ms: 7230.525458
+  type: 'test'
+  ...
+# Subtest: Joel keeps the Training administrator's rights there
+ok 146 - Joel keeps the Training administrator's rights there
+  ---
+  duration_ms: 102.400333
+  type: 'test'
+  ...
+# Subtest: Adding Kevin once on the Training Centre: Production's one-time link with Text it, emailed by Production
+ok 147 - Adding Kevin once on the Training Centre: Production's one-time link with Text it, emailed by Production
+  ---
+  duration_ms: 683.871333
+  type: 'test'
+  ...
+# Subtest: Kevin sets his one password with the link; the page points him to the Training Centre
+ok 148 - Kevin sets his one password with the link; the page points him to the Training Centre
+  ---
+  duration_ms: 1128.906292
+  type: 'test'
+  ...
+# Subtest: Kevin on the Training Centre: Contractor pathway, Workflow Map, practice project, Field; no admin areas
+ok 149 - Kevin on the Training Centre: Contractor pathway, Workflow Map, practice project, Field; no admin areas
+  ---
+  duration_ms: 922.563958
+  type: 'test'
+  ...
+# Subtest: Production refuses Kevin politely (identity only) and points to the Training Centre
+ok 150 - Production refuses Kevin politely (identity only) and points to the Training Centre
+  ---
+  duration_ms: 636.069875
+  type: 'test'
+  ...
+# Subtest: Forgot password started on the Training Centre: Production emails it; new password works, old one stops
+ok 151 - Forgot password started on the Training Centre: Production emails it; new password works, old one stops
+  ---
+  duration_ms: 2550.042875
+  type: 'test'
+  ...
+# Subtest: Change password on the Training Centre: the new one works, the old one stops
+ok 152 - Change password on the Training Centre: the new one works, the old one stops
+  ---
+  duration_ms: 2388.46475
+  type: 'test'
+  ...
+# Subtest: Joel changes his password on Production: it works on both sites at once
+ok 153 - Joel changes his password on Production: it works on both sites at once
+  ---
+  duration_ms: 2590.499458
+  type: 'test'
+  ...
+# Subtest: A practice persona still signs in locally on the Training Centre
+ok 154 - A practice persona still signs in locally on the Training Centre
+  ---
+  duration_ms: 643.967125
+  type: 'test'
+  ...
+# Subtest: 1: the office freezes the working summary as REV1 and sends it for internal approval (1280×800)
+ok 155 - 1: the office freezes the working summary as REV1 and sends it for internal approval (1280×800)
+  ---
+  duration_ms: 12386.747792
+  type: 'test'
+  ...
+# Subtest: 2: the approver's email is the normal CaliSIGN invitation with the one-time link
+ok 156 - 2: the approver's email is the normal CaliSIGN invitation with the one-time link
+  ---
+  duration_ms: 0.386167
+  type: 'test'
+  ...
+# Subtest: 3: signed out on a laptop, the approver sees the exact frozen REV1 and the consent (1280×800)
+ok 157 - 3: signed out on a laptop, the approver sees the exact frozen REV1 and the consent (1280×800)
+  ---
+  duration_ms: 327.6305
+  type: 'test'
+  ...
+# Subtest: 4: the link opens nothing else: office pages, Documents and employee pages ask for a sign-in
+ok 158 - 4: the link opens nothing else: office pages, Documents and employee pages ask for a sign-in
+  ---
+  duration_ms: 195.61225
+  type: 'test'
+  ...
+# Subtest: 5: consent and sign once; approver only, so the approval is complete (1280×800)
+ok 159 - 5: consent and sign once; approver only, so the approval is complete (1280×800)
+  ---
+  duration_ms: 180.738209
+  type: 'test'
+  ...
+# Subtest: 6: the office sees REV1 approved and its signed copy in the project's Documents (1280×800)
+ok 160 - 6: the office sees REV1 approved and its signed copy in the project's Documents (1280×800)
+  ---
+  duration_ms: 152.415709
+  type: 'test'
+  ...
+# Subtest: 7: a change becomes REV2, sent and signed on a 390 px phone; REV1 stays approved
+ok 161 - 7: a change becomes REV2, sent and signed on a 390 px phone; REV1 stays approved
+  ---
+  duration_ms: 1861.239417
+  type: 'test'
+  ...
+# Subtest: 8: the office freezes the exact customer estimate and sends it to Ben from the proposal page (1280×800)
+not ok 162 - 8: the office freezes the exact customer estimate and sends it to Ben from the proposal page (1280×800)
+  ---
+  duration_ms: 30267.895291
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_internal_approval.mjs:222:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.waitForNavigation: Timeout 30000ms exceeded.
+    =========================== logs ===========================
+    waiting for navigation until "load"
+    ============================================================
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_internal_approval.mjs:226:25)
+  ...
+# Subtest: 9: signed out on a laptop, Ben reviews the exact frozen estimate PDF; the link opens nothing else (1280×800)
+not ok 163 - 9: signed out on a laptop, Ben reviews the exact frozen estimate PDF; the link opens nothing else (1280×800)
+  ---
+  duration_ms: 2.728125
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_internal_approval.mjs:242:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    1 invitation email(s) to ben.walk@example.invalid
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    invitation (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_internal_approval.mjs:91:10)
+    TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_internal_approval.mjs:243:16)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    runNextTicks (node:internal/process/task_queues:65:5)
+    listOnTimeout (node:internal/timers:644:9)
+    process.processTimers (node:internal/timers:618:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: 10: Ben signs on a 390 px phone
+not ok 164 - 10: Ben signs on a 390 px phone
+  ---
+  duration_ms: 88.900375
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_internal_approval.mjs:266:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'startsWith')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    go (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_internal_approval.mjs:87:58)
+    TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_internal_approval.mjs:271:9)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: 11: authorized for customer issue on the proposal (and its send form), estimate and pricing pages; filed in Documents
+not ok 165 - 11: authorized for customer issue on the proposal (and its send form), estimate and pricing pages; filed in Documents
+  ---
+  duration_ms: 64.255167
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_internal_approval.mjs:281:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'not_frozen'
+    - 'authorized'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'authorized'
+  actual: 'not_frozen'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_internal_approval.mjs:284:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: 12: sent to the client with a 14-day link, the client's PDF is exactly the bytes Ben approved
+not ok 166 - 12: sent to the client with a 14-day link, the client's PDF is exactly the bytes Ben approved
+  ---
+  duration_ms: 30075.182416
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_internal_approval.mjs:300:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.fill: Timeout 30000ms exceeded.
+    Call log:
+    [2m  - waiting for locator('[data-proposal-send]').locator('[name=valid_days]')[22m
+    [2m    - locator resolved to <input min="1" max="90" value="30" type="number" name="valid_days"/>[22m
+    [2m    - fill("14")[22m
+    [2m  - attempting fill action[22m
+    [2m    2 × waiting for element to be visible, enabled and editable[22m
+    [2m      - element is not visible[22m
+    [2m    - retrying fill action[22m
+    [2m    - waiting 20ms[22m
+    [2m    2 × waiting for element to be visible, enabled and editable[22m
+    [2m      - element is not visible[22m
+    [2m    - retrying fill action[22m
+    [2m      - waiting 100ms[22m
+    [2m    59 × waiting for element to be visible, enabled and editable[22m
+    [2m       - element is not visible[22m
+    [2m     - retrying fill action[22m
+    [2m       - waiting 500ms[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_internal_approval.mjs:304:43)
+  ...
+# Subtest: no server errors and no page script errors during the walk
+ok 167 - no server errors and no page script errors during the walk
+  ---
+  duration_ms: 1.1895
+  type: 'test'
+  ...
+# INTERNAL_APPROVAL_SCREENS=6 SERVER_ERRORS=0 PAGE_ERRORS=0
+# Subtest: Home: WHAT NEEDS MY ATTENTION? first and compact, the wizards' Start buttons still above the fold
+not ok 168 - Home: WHAT NEEDS MY ATTENTION? first and compact, the wizards' Start buttons still above the fold
+  ---
+  duration_ms: 12660.679834
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_magnificent_seven.mjs:92:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /WHAT NEEDS MY ATTENTION\?/. Input:
+    
+    'Your Priorities\n' +
+      '\n' +
+      'Decisions and actions that need attention\n' +
+      '\n' +
+      '3 open\n' +
+      '1\n' +
+      'No time entered\n' +
+      'Kevin Field (synthetic crew) · Harbour Lane Pool Deck (synthetic) (BC-2026-014) · Scheduled, no time\n' +
+      'DUE\n' +
+      'Overdue\n' +
+      'Check time\n' +
+      '2\n' +
+      'No time entered\n' +
+      'Kevin Field (synthetic crew) · Harbour Lane Pool Deck (synthetic) (BC-2026-014) · Scheduled, no time\n' +
+      'DUE\n' +
+      'Today\n' +
+      'Check time\n' +
+      '3\n' +
+      'Morgan Ellis (synthetic) — Customer information incomplete\n' +
+      'Harbour Lane Pool Deck (synthetic) (BC-2026-014), Kemptville Garage (synthetic) (BC-2026-015) · Missing: Phone, Address\n' +
+      'DUE\n' +
+      '—\n' +
+      'Complete information'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Your Priorities
+    
+    Decisions and actions that need attention
+    
+    3 open
+    1
+    No time entered
+    Kevin Field (synthetic crew) · Harbour Lane Pool Deck (synthetic) (BC-2026-014) · Scheduled, no time
+    DUE
+    Overdue
+    Check time
+    2
+    No time entered
+    Kevin Field (synthetic crew) · Harbour Lane Pool Deck (synthetic) (BC-2026-014) · Scheduled, no time
+    DUE
+    Today
+    Check time
+    3
+    Morgan Ellis (synthetic) — Customer information incomplete
+    Harbour Lane Pool Deck (synthetic) (BC-2026-014), Kemptville Garage (synthetic) (BC-2026-015) · Missing: Phone, Address
+    DUE
+    —
+    Complete information
+  operator: 'match'
+  stack: |-
+    file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_magnificent_seven.mjs:189:10
+    async TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_magnificent_seven.mjs:94:11)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: Field Today on the iPhone: the seven quick actions, large and above the fold
+ok 169 - Field Today on the iPhone: the seven quick actions, large and above the fold # SKIP after "Home: WHAT NEEDS MY ATTENTION? first and compact, the wizards' Start buttons still above the fold" failed
+  ---
+  duration_ms: 0.337916
+  type: 'test'
+  ...
+# Subtest: Add Receipt on the iPhone: the upload is interrupted twice, back online during a retry, recovers, one receipt
+ok 170 - Add Receipt on the iPhone: the upload is interrupted twice, back online during a retry, recovers, one receipt # SKIP after "Home: WHAT NEEDS MY ATTENTION? first and compact, the wizards' Start buttons still above the fold" failed
+  ---
+  duration_ms: 0.043125
+  type: 'test'
+  ...
+# Subtest: Suzanne's Receipts Inbox: review, approve, confirmed by QuickBooks with the image, reconciliation
+ok 171 - Suzanne's Receipts Inbox: review, approve, confirmed by QuickBooks with the image, reconciliation # SKIP after "Home: WHAT NEEDS MY ATTENTION? first and compact, the wizards' Start buttons still above the fold" failed
+  ---
+  duration_ms: 0.039125
+  type: 'test'
+  ...
+# Subtest: Need Materials from the phone appears on Ben's list; one click opens it; approved and sent; it leaves the list
+ok 172 - Need Materials from the phone appears on Ben's list; one click opens it; approved and sent; it leaves the list # SKIP after "Home: WHAT NEEDS MY ATTENTION? first and compact, the wizards' Start buttons still above the fold" failed
+  ---
+  duration_ms: 0.051834
+  type: 'test'
+  ...
+# Subtest: The supplier prices it in the Supplier Hub; Ben records, approves and orders; Kevin sees Ordered
+ok 173 - The supplier prices it in the Supplier Hub; Ben records, approves and orders; Kevin sees Ordered # SKIP after "Home: WHAT NEEDS MY ATTENTION? first and compact, the wizards' Start buttons still above the fold" failed
+  ---
+  duration_ms: 0.027042
+  type: 'test'
+  ...
+# Subtest: Extra Work with a photo → Ben asks, Kevin answers → the existing change order → customer approval
+ok 174 - Extra Work with a photo → Ben asks, Kevin answers → the existing change order → customer approval # SKIP after "Home: WHAT NEEDS MY ATTENTION? first and compact, the wizards' Start buttons still above the fold" failed
+  ---
+  duration_ms: 0.023375
+  type: 'test'
+  ...
+# Subtest: Confirm Delivery: Short with a photo → exception → resolved → the rest Received → Delivered
+ok 175 - Confirm Delivery: Short with a photo → exception → resolved → the rest Received → Delivered # SKIP after "Home: WHAT NEEDS MY ATTENTION? first and compact, the wizards' Start buttons still above the fold" failed
+  ---
+  duration_ms: 0.028458
+  type: 'test'
+  ...
+# Subtest: Job Update prefilled from records → saved to the project → the problem on Ben's list → handled
+ok 176 - Job Update prefilled from records → saved to the project → the problem on Ben's list → handled # SKIP after "Home: WHAT NEEDS MY ATTENTION? first and compact, the wizards' Start buttons still above the fold" failed
+  ---
+  duration_ms: 0.055583
+  type: 'test'
+  ...
+# Subtest: End-of-day reminders: made once, shown on Field Today with Texts not switched on, never twice
+ok 177 - End-of-day reminders: made once, shown on Field Today with Texts not switched on, never twice # SKIP after "Home: WHAT NEEDS MY ATTENTION? first and compact, the wizards' Start buttons still above the fold" failed
+  ---
+  duration_ms: 0.042916
+  type: 'test'
+  ...
+# Subtest: Projects into QuickBooks: Suzanne checks all projects, confirms the existing job once, nothing duplicated
+ok 178 - Projects into QuickBooks: Suzanne checks all projects, confirms the existing job once, nothing duplicated # SKIP after "Home: WHAT NEEDS MY ATTENTION? first and compact, the wizards' Start buttons still above the fold" failed
+  ---
+  duration_ms: 0.039042
+  type: 'test'
+  ...
+# Subtest: My Week: Previous week, This week (Coming week on Sunday) and Next week move a week at a time
+ok 179 - My Week: Previous week, This week (Coming week on Sunday) and Next week move a week at a time # SKIP after "Home: WHAT NEEDS MY ATTENTION? first and compact, the wizards' Start buttons still above the fold" failed
+  ---
+  duration_ms: 0.021459
+  type: 'test'
+  ...
+# Subtest: Kevin is kept out of the office and accounting; Liam out of Kevin's receipt; another company sees nothing
+ok 180 - Kevin is kept out of the office and accounting; Liam out of Kevin's receipt; another company sees nothing # SKIP after "Home: WHAT NEEDS MY ATTENTION? first and compact, the wizards' Start buttons still above the fold" failed
+  ---
+  duration_ms: 0.015625
+  type: 'test'
+  ...
+# Subtest: Every new page on the iPhone without sideways scrolling; no page error, no server error
+ok 181 - Every new page on the iPhone without sideways scrolling; no page error, no server error # SKIP after "Home: WHAT NEEDS MY ATTENTION? first and compact, the wizards' Start buttons still above the fold" failed
+  ---
+  duration_ms: 0.013792
+  type: 'test'
+  ...
+# MAGNIFICENT_SEVEN SERVER_ERRORS=0
+# PRO_DESK_AUTOMATED_CHECK_SECONDS_DESKTOP=3.0 (machine run time, not human quotation time) TOTAL=11288.16
+# Subtest: desktop: Quick Quote walk-in, customer to order-ready package and its timing record
+ok 182 - desktop: Quick Quote walk-in, customer to order-ready package and its timing record
+  ---
+  duration_ms: 5419.398375
+  type: 'test'
+  ...
+# PRO_DESK_AUTOMATED_CHECK_SECONDS_PHONE=2.3 (machine run time, not human quotation time)
+# Subtest: phone: the same Quick Quote on a 390 px phone, no sideways scrolling
+ok 183 - phone: the same Quick Quote on a 390 px phone, no sideways scrolling
+  ---
+  duration_ms: 2309.126125
+  type: 'test'
+  ...
+# Subtest: another supplier and the contractor office cannot open the quotation
+ok 184 - another supplier and the contractor office cannot open the quotation
+  ---
+  duration_ms: 9201.020083
+  type: 'test'
+  ...
+# Subtest: the detailed building form stays available and records a change from the store standard
+ok 185 - the detailed building form stays available and records a change from the store standard
+  ---
+  duration_ms: 1294.874375
+  type: 'test'
+  ...
+# Subtest: Home: one Attention list first, one band of guided starts above the fold, nothing repeated
+not ok 186 - Home: one Attention list first, one band of guided starts above the fold, nothing repeated
+  ---
+  duration_ms: 11208.033792
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_project_creation.mjs:63:3'
+  failureType: 'testCodeFailure'
+  error: 'Today / Tomorrow comes first (y=314)'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_project_creation.mjs:125:10
+    async TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_project_creation.mjs:65:11)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: Start a New Project: a dialog with the five steps across the top; Project first
+ok 187 - Start a New Project: a dialog with the five steps across the top; Project first # SKIP after "Home: one Attention list first, one band of guided starts above the fold, nothing repeated" failed
+  ---
+  duration_ms: 0.279083
+  type: 'test'
+  ...
+# Subtest: New customer Linda (no email or phone): Save & Continue goes straight on with Linda, never Marc
+ok 188 - New customer Linda (no email or phone): Save & Continue goes straight on with Linda, never Marc # SKIP after "Home: one Attention list first, one band of guided starts above the fold, nothing repeated" failed
+  ---
+  duration_ms: 0.045208
+  type: 'test'
+  ...
+# Subtest: Back keeps Linda; forward keeps Linda
+ok 189 - Back keeps Linda; forward keeps Linda # SKIP after "Home: one Attention list first, one band of guided starts above the fold, nothing repeated" failed
+  ---
+  duration_ms: 0.0325
+  type: 'test'
+  ...
+# Subtest: Save & Exit (×) keeps everything; Resume from Home keeps Linda; Escape is the same safe close
+ok 190 - Save & Exit (×) keeps everything; Resume from Home keeps Linda; Escape is the same safe close # SKIP after "Home: one Attention list first, one band of guided starts above the fold, nothing repeated" failed
+  ---
+  duration_ms: 0.032708
+  type: 'test'
+  ...
+# Subtest: Details: Same as customer address fills the job site; your role is required; Create Project & Continue creates it once
+ok 191 - Details: Same as customer address fills the job site; your role is required; Create Project & Continue creates it once # SKIP after "Home: one Attention list first, one band of guided starts above the fold, nothing repeated" failed
+  ---
+  duration_ms: 0.028833
+  type: 'test'
+  ...
+# Subtest: Plans are optional; Review shows every section with Edit; Finish shows Project Created
+ok 192 - Plans are optional; Review shows every section with Edit; Finish shows Project Created # SKIP after "Home: one Attention list first, one band of guided starts above the fold, nothing repeated" failed
+  ---
+  duration_ms: 0.025625
+  type: 'test'
+  ...
+# Subtest: Home lists Linda's missing information once; Complete information returns to Home and clears it
+ok 193 - Home lists Linda's missing information once; Complete information returns to Home and clears it # SKIP after "Home: one Attention list first, one band of guided starts above the fold, nothing repeated" failed
+  ---
+  duration_ms: 0.034
+  type: 'test'
+  ...
+# Subtest: Step 4 on a desktop: a real plan PDF, Save & Continue says Uploading at once, sends once, Step 5, one plan
+ok 194 - Step 4 on a desktop: a real plan PDF, Save & Continue says Uploading at once, sends once, Step 5, one plan # SKIP after "Home: one Attention list first, one band of guided starts above the fold, nothing repeated" failed
+  ---
+  duration_ms: 0.049167
+  type: 'test'
+  ...
+# Subtest: Step 4 on a phone: a real plan PDF goes up once and Step 5 follows; a file that is not a PDF stays on Step 4
+ok 195 - Step 4 on a phone: a real plan PDF goes up once and Step 5 follows; a file that is not a PDF stays on Step 4 # SKIP after "Home: one Attention list first, one band of guided starts above the fold, nothing repeated" failed
+  ---
+  duration_ms: 0.044958
+  type: 'test'
+  ...
+# Subtest: On a phone: every task page fits, buttons are full width, the customer form stacks
+ok 196 - On a phone: every task page fits, buttons are full width, the customer form stacks # SKIP after "Home: one Attention list first, one band of guided starts above the fold, nothing repeated" failed
+  ---
+  duration_ms: 0.026334
+  type: 'test'
+  ...
+# PROJECT_CREATION SERVER_ERRORS=0
+# Subtest: owner sees the owner-only actions; an ordinary office user is not offered them and is refused (403)
+ok 197 - owner sees the owner-only actions; an ordinary office user is not offered them and is refused (403)
+  ---
+  duration_ms: 26062.3715
+  type: 'test'
+  ...
+# Subtest: access domain and System Administrator: granted and removed by the operator commands, the office follows at once
+ok 198 - access domain and System Administrator: granted and removed by the operator commands, the office follows at once
+  ---
+  duration_ms: 5658.269542
+  type: 'test'
+  ...
+# Subtest: crew management: create a crew, add a person with dates, close the dates, retire the crew
+ok 199 - crew management: create a crew, add a person with dates, close the dates, retire the crew
+  ---
+  duration_ms: 687.8145
+  type: 'test'
+  ...
+# Subtest: organization settings: the owner saves the brand profile
+ok 200 - organization settings: the owner saves the brand profile
+  ---
+  duration_ms: 145.784625
+  type: 'test'
+  ...
+# Subtest: account settings: a person changes their own password; the old one stops working
+ok 201 - account settings: a person changes their own password; the old one stops working
+  ---
+  duration_ms: 17054.643041
+  type: 'test'
+  ...
+# Subtest: a deactivated account is signed out on its next page and cannot sign in again
+ok 202 - a deactivated account is signed out on its next page and cannot sign in again
+  ---
+  duration_ms: 17793.622542
+  type: 'test'
+  ...
+# Subtest: People & Access on a 390 px phone: the owner adds a person (set-password email), deactivates and reactivates them; others are refused
+ok 203 - People & Access on a 390 px phone: the owner adds a person (set-password email), deactivates and reactivates them; others are refused
+  ---
+  duration_ms: 33271.12975
+  type: 'test'
+  ...
+# Subtest: 30 minutes without activity signs the office and a supplier out (office clock moved forward 31 minutes)
+ok 204 - 30 minutes without activity signs the office and a supplier out (office clock moved forward 31 minutes)
+  ---
+  duration_ms: 8667.843917
+  type: 'test'
+  ...
+# Subtest: password recovery end to end with the captured email; the link works once; an unknown address looks the same
+ok 205 - password recovery end to end with the captured email; the link works once; an unknown address looks the same
+  ---
+  duration_ms: 8939.167167
+  type: 'test'
+  ...
+# Subtest: signing out of Field empties the Field offline cache on the phone
+ok 206 - signing out of Field empties the Field offline cache on the phone
+  ---
+  duration_ms: 7950.173792
+  type: 'test'
+  ...
+# Subtest: signed out, every role's pages go to that role's sign-in; the API answers 401
+ok 207 - signed out, every role's pages go to that role's sign-in; the API answers 401
+  ---
+  duration_ms: 7841.575834
+  type: 'test'
+  ...
+# Subtest: proposal link: the customer reads it and downloads the PDF; nothing internal on either
+ok 208 - proposal link: the customer reads it and downloads the PDF; nothing internal on either
+  ---
+  duration_ms: 373.566458
+  type: 'test'
+  ...
+# Subtest: proposal link: accept needs the tick and the name; accepted once; a second accept is refused
+not ok 209 - proposal link: accept needs the tick and the name; accepted once; a second accept is refused
+  ---
+  duration_ms: 2314.440375
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_roles.mjs:490:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /Accepted by Pat Synthetic Owner/. Input:
+    
+    'Back\n' +
+      'Deck (synthetic) — Proposal\n' +
+      '\n' +
+      'Copied from estimate version v1 — Initial Estimate\n' +
+      '\n' +
+      'Accepted — locked. This proposal cannot be edited. Preview and PDF remain available.\n' +
+      '\n' +
+      'Preview\n' +
+      'Download PDF\n' +
+      'Print\n' +
+      'Back to list\n' +
+      '\n' +
+      'Proposal #\n' +
+      '\n' +
+      'PROP-2026-0001\n' +
+      '\n' +
+      'Status\n' +
+      '\n' +
+      'Accepted\n' +
+      '\n' +
+      'Template\n' +
+      '\n' +
+      'Synthetic template\n' +
+      '\n' +
+      'Created\n' +
+      '\n' +
+      '2026-12-13\n' +
+      '\n' +
+      'Valid until\n' +
+      '\n' +
+      '—\n' +
+      '\n' +
+      'Issued\n' +
+      '\n' +
+      '2026-12-13\n' +
+      '\n' +
+      'Proposal\n' +
+      'Approvals\n' +
+      'Revision History\n' +
+      'Proposal document\n' +
+      'Open full page\n' +
+      'Download PDF\n' +
+      'Proposal contents: client, project, source estimate and line items'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Back
+    Deck (synthetic) — Proposal
+    
+    Copied from estimate version v1 — Initial Estimate
+    
+    Accepted — locked. This proposal cannot be edited. Preview and PDF remain available.
+    
+    Preview
+    Download PDF
+    Print
+    Back to list
+    
+    Proposal #
+    
+    PROP-2026-0001
+    
+    Status
+    
+    Accepted
+    
+    Template
+    
+    Synthetic template
+    
+    Created
+    
+    2026-12-13
+    
+    Valid until
+    
+    —
+    
+    Issued
+    
+    2026-12-13
+    
+    Proposal
+    Approvals
+    Revision History
+    Proposal document
+    Open full page
+    Download PDF
+    Proposal contents: client, project, source estimate and line items
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_roles.mjs:519:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: proposal links: replaced, expired and tampered links are refused and show nothing of the proposal
+ok 210 - proposal links: replaced, expired and tampered links are refused and show nothing of the proposal
+  ---
+  duration_ms: 170.646583
+  type: 'test'
+  ...
+# Subtest: contract signing ceremony on the phone: review, consent, sign; the used link cannot sign again
+ok 211 - contract signing ceremony on the phone: review, consent, sign; the used link cannot sign again
+  ---
+  duration_ms: 832.134708
+  type: 'test'
+  ...
+# Subtest: change order signing on the phone; its internal direct cost is never shown
+ok 212 - change order signing on the phone; its internal direct cost is never shown
+  ---
+  duration_ms: 659.885667
+  type: 'test'
+  ...
+# Subtest: change order declined on the phone; the link then refuses to sign
+ok 213 - change order declined on the phone; the link then refuses to sign
+  ---
+  duration_ms: 615.041125
+  type: 'test'
+  ...
+# Subtest: signing links: expired and tampered links are refused
+ok 214 - signing links: expired and tampered links are refused
+  ---
+  duration_ms: 246.819125
+  type: 'test'
+  ...
+# Subtest: PRO Desk quotation link on the phone: view, PDF, accept; another customer's quotation is not visible
+ok 215 - PRO Desk quotation link on the phone: view, PDF, accept; another customer's quotation is not visible
+  ---
+  duration_ms: 974.557833
+  type: 'test'
+  ...
+# Subtest: PRO Desk quotation link: decline; replaced and tampered links are refused
+ok 216 - PRO Desk quotation link: decline; replaced and tampered links are refused
+  ---
+  duration_ms: 250.117167
+  type: 'test'
+  ...
+# Subtest: organization A and organization B never see each other's projects, clients, estimates or proposals
+ok 217 - organization A and organization B never see each other's projects, clients, estimates or proposals
+  ---
+  duration_ms: 8007.864125
+  type: 'test'
+  ...
+# Subtest: field user (crew, marked field-only): Kevin reaches Field only, sees no costs and cannot move scheduled work
+ok 218 - field user (crew, marked field-only): Kevin reaches Field only, sees no costs and cannot move scheduled work
+  ---
+  duration_ms: 9240.024125
+  type: 'test'
+  ...
+# Subtest: supplier and contractor: each is kept to its own side
+ok 219 - supplier and contractor: each is kept to its own side
+  ---
+  duration_ms: 660.357667
+  type: 'test'
+  ...
+# Subtest: supplier A and supplier B: neither opens the other's PRO Desk, quotations or prices
+ok 220 - supplier A and supplier B: neither opens the other's PRO Desk, quotations or prices
+  ---
+  duration_ms: 661.053541
+  type: 'test'
+  ...
+# Subtest: a customer link holder reaches only their own document
+ok 221 - a customer link holder reaches only their own document
+  ---
+  duration_ms: 178.5645
+  type: 'test'
+  ...
+# Subtest: no page in the walk answered with a server error
+ok 222 - no page in the walk answered with a server error
+  ---
+  duration_ms: 0.432458
+  type: 'test'
+  ...
+# Subtest: crew access: Ben invites two workers as Field only; each activates on a phone; only the assigned one sees the job; schedule change shows; deactivation is immediate
+ok 223 - crew access: Ben invites two workers as Field only; each activates on a phone; only the assigned one sees the job; schedule change shows; deactivation is immediate
+  ---
+  duration_ms: 17880.642625
+  type: 'test'
+  ...
+# RECORDED Instance Owner is refused /company-attention until the COMPANY_MANAGEMENT access domain is granted (by operator command).
+# RECORDED Crews (/settings/crews) and Brand Profile (/settings/brand-profile) are open to every signed-in office member, not only the owner.
+# ROLES_SCREENS=14 SERVER_ERRORS=0
+# Subtest: Guided: Project Creation hands over to What work are we doing? with nothing listed and no N/A
+ok 224 - Guided: Project Creation hands over to What work are we doing? with nothing listed and no N/A
+  ---
+  duration_ms: 13306.182958
+  type: 'test'
+  ...
+# Subtest: Guided: choose Siding and Windows; Windows to Subcontracted; the wizard estimates exactly that work
+ok 225 - Guided: choose Siding and Windows; Windows to Subcontracted; the wizard estimates exactly that work
+  ---
+  duration_ms: 654.40375
+  type: 'test'
+  ...
+# Subtest: Cross-entry: the Work page and the estimate page show the same work the wizard chose
+ok 226 - Cross-entry: the Work page and the estimate page show the same work the wizard chose
+  ---
+  duration_ms: 153.50175
+  type: 'test'
+  ...
+# Subtest: Cross-entry: work added from the estimate page appears in the wizard; empty work is removed after confirming
+ok 227 - Cross-entry: work added from the estimate page appears in the wizard; empty work is removed after confirming
+  ---
+  duration_ms: 719.509125
+  type: 'test'
+  ...
+# Subtest: Guided: Siding (internal) gets its quantity and labour; Windows (subcontracted) gets a selected quote
+ok 228 - Guided: Siding (internal) gets its quantity and labour; Windows (subcontracted) gets a selected quote
+  ---
+  duration_ms: 1596.463625
+  type: 'test'
+  ...
+# Subtest: Guided: work holding estimate data cannot be removed (nothing is lost)
+ok 229 - Guided: work holding estimate data cannot be removed (nothing is lost)
+  ---
+  duration_ms: 80.787208
+  type: 'test'
+  ...
+# Subtest: Guided: the internal cost, the wizard's pricing and the proposal carry only the selected work
+ok 230 - Guided: the internal cost, the wizard's pricing and the proposal carry only the selected work
+  ---
+  duration_ms: 847.157125
+  type: 'test'
+  ...
+# Subtest: Manual: project, estimate, Add work (Flooring) from the estimate, cost it, price it and propose it — no wizard
+not ok 231 - Manual: project, estimate, Add work (Flooring) from the estimate, cost it, price it and propose it — no wizard
+  ---
+  duration_ms: 2074.193833
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_selected_work.mjs:65:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /Flooring/. Input:
+    
+    '← Return to the wizard — Guided Estimating: Customer proposal\n' +
+      'Proposal created.\n' +
+      'Back\n' +
+      'Okafor flooring estimate (synthetic) — Proposal\n' +
+      '\n' +
+      'Copied from estimate version v1 — Initial Estimate\n' +
+      '\n' +
+      'Preview\n' +
+      'Download PDF\n' +
+      'Print\n' +
+      'Edit Proposal\n' +
+      'Back to list\n' +
+      '\n' +
+      'Proposal #\n' +
+      '\n' +
+      'PROP-2026-0002\n' +
+      '\n' +
+      'Status\n' +
+      '\n' +
+      'Draft\n' +
+      '\n' +
+      'Template\n' +
+      '\n' +
+      'Synthetic standard\n' +
+      '\n' +
+      'Created\n' +
+      '\n' +
+      '2026-12-13\n' +
+      '\n' +
+      'Valid until\n' +
+      '\n' +
+      '—\n' +
+      '\n' +
+      'Issued\n' +
+      '\n' +
+      '—\n' +
+      '\n' +
+      'Update status \n' +
+      'Draft\n' +
+      'Ready\n' +
+      'Rejected\n' +
+      'Expired\n' +
+      'Cancelled\n' +
+      'Superseded\n' +
+      'Save Status\n' +
+      'Proposal\n' +
+      'Approvals\n' +
+      'Revision History\n' +
+      'Proposal document\n' +
+      'Open full page\n' +
+      'Download PDF\n' +
+      'Proposal contents: client, project, source estimate and line items'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ← Return to the wizard — Guided Estimating: Customer proposal
+    Proposal created.
+    Back
+    Okafor flooring estimate (synthetic) — Proposal
+    
+    Copied from estimate version v1 — Initial Estimate
+    
+    Preview
+    Download PDF
+    Print
+    Edit Proposal
+    Back to list
+    
+    Proposal #
+    
+    PROP-2026-0002
+    
+    Status
+    
+    Draft
+    
+    Template
+    
+    Synthetic standard
+    
+    Created
+    
+    2026-12-13
+    
+    Valid until
+    
+    —
+    
+    Issued
+    
+    —
+    
+    Update status 
+    Draft
+    Ready
+    Rejected
+    Expired
+    Cancelled
+    Superseded
+    Save Status
+    Proposal
+    Approvals
+    Revision History
+    Proposal document
+    Open full page
+    Download PDF
+    Proposal contents: client, project, source estimate and line items
+  operator: 'match'
+  stack: |-
+    file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_selected_work.mjs:350:10
+    async TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_selected_work.mjs:67:11)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: iPhone: the Work page, the wizard's work step and the estimate panel fit the screen with large choices
+ok 232 - iPhone: the Work page, the wizard's work step and the estimate panel fit the screen with large choices # SKIP after "Manual: project, estimate, Add work (Flooring) from the estimate, cost it, price it and propose it — no wizard" failed
+  ---
+  duration_ms: 0.38975
+  type: 'test'
+  ...
+# Subtest: No server error anywhere in the walk
+ok 233 - No server error anywhere in the walk # SKIP after "Manual: project, estimate, Add work (Flooring) from the estimate, cost it, price it and propose it — no wizard" failed
+  ---
+  duration_ms: 0.132167
+  type: 'test'
+  ...
+# SELECTED_WORK SERVER_ERRORS=0
+# Subtest: iPhone, signed out: Site Plans has its own sign-in, Home Screen metadata, manifest and icons
+ok 234 - iPhone, signed out: Site Plans has its own sign-in, Home Screen metadata, manifest and icons
+  ---
+  duration_ms: 2996.440792
+  type: 'test'
+  ...
+# Subtest: iPhone, Field-only crew: signs in from the Home Screen start page and sees only the job he is booked on
+ok 235 - iPhone, Field-only crew: signs in from the Home Screen start page and sees only the job he is booked on
+  ---
+  duration_ms: 514.041416
+  type: 'test'
+  ...
+# Subtest: iPhone, crew: the job's plans and a plan, every page with its sheet number, zoomable
+ok 236 - iPhone, crew: the job's plans and a plan, every page with its sheet number, zoomable
+  ---
+  duration_ms: 999.983041
+  type: 'test'
+  ...
+# Subtest: iPhone, crew: Save for offline, the plans open with no signal, and sign out removes them
+ok 237 - iPhone, crew: Save for offline, the plans open with no signal, and sign out removes them
+  ---
+  duration_ms: 715.609917
+  type: 'test'
+  ...
+# Subtest: iPhone, crew: another job's and another company's plans never open; office pages send him to Field
+ok 238 - iPhone, crew: another job's and another company's plans never open; office pages send him to Field
+  ---
+  duration_ms: 623.166292
+  type: 'test'
+  ...
+# Subtest: Desktop, owner: one plan button (View project plan) on project pages, and the Site Plans viewer
+ok 239 - Desktop, owner: one plan button (View project plan) on project pages, and the Site Plans viewer
+  ---
+  duration_ms: 8819.020417
+  type: 'test'
+  ...
+# Subtest: iPhone 390, owner: project pages fit without sideways scrolling and carry no duplicate Plans button
+ok 240 - iPhone 390, owner: project pages fit without sideways scrolling and carry no duplicate Plans button
+  ---
+  duration_ms: 7930.157041
+  type: 'test'
+  ...
+# SITE_PLANS SERVER_ERRORS=0
+# Subtest: 1 Kevin opens Field on his iPhone for the first time: one question, his number filled in; he says Yes
+ok 241 - 1 Kevin opens Field on his iPhone for the first time: one question, his number filled in; he says Yes
+  ---
+  duration_ms: 11558.734917
+  type: 'test'
+  ...
+# Subtest: 2 Kevin's Texts page shows his own setting: on, agreed at Field setup
+ok 242 - 2 Kevin's Texts page shows his own setting: on, agreed at Field setup
+  ---
+  duration_ms: 60.688875
+  type: 'test'
+  ...
+# Subtest: 2b Liam answers Not now: Field opens normally and the question does not come back
+ok 243 - 2b Liam answers Not now: Field opens normally and the question does not come back
+  ---
+  duration_ms: 7900.59525
+  type: 'test'
+  ...
+# Subtest: 3 Ben moves Kevin's work two days later on the desktop
+ok 244 - 3 Ben moves Kevin's work two days later on the desktop
+  ---
+  duration_ms: 8035.2345
+  type: 'test'
+  ...
+# Subtest: 4 Ben opens Text notices from the calendar, sends the waiting notice and sees it Sent
+ok 245 - 4 Ben opens Text notices from the calendar, sends the waiting notice and sees it Sent
+  ---
+  duration_ms: 187.280417
+  type: 'test'
+  ...
+# Subtest: 5 Kevin's consent and its history show on his People & Access page
+ok 246 - 5 Kevin's consent and its history show on his People & Access page
+  ---
+  duration_ms: 85.743375
+  type: 'test'
+  ...
+# Subtest: 6 Text notices also fits a phone; Kevin sees the new day on This week, then stops texts
+ok 247 - 6 Text notices also fits a phone; Kevin sees the new day on This week, then stops texts
+  ---
+  duration_ms: 7945.595041
+  type: 'test'
+  ...
+# SMS_NOTICES_SCREENS=9 SERVER_ERRORS=0 PAGE_ERRORS=0
+# Subtest: step 1: the office sends the material request to BMR from the deck takeoff
+ok 248 - step 1: the office sends the material request to BMR from the deck takeoff
+  ---
+  duration_ms: 11803.486875
+  type: 'test'
+  ...
+# Subtest: step 2: Darcy signs in and the request is waiting (desktop and phone)
+ok 249 - step 2: Darcy signs in and the request is waiting (desktop and phone)
+  ---
+  duration_ms: 1572.041875
+  type: 'test'
+  ...
+# Subtest: step 3: Darcy returns the quotation on screen, on the phone
+ok 250 - step 3: Darcy returns the quotation on screen, on the phone
+  ---
+  duration_ms: 279.90325
+  type: 'test'
+  ...
+# Subtest: step 4: the office reviews the returned quote, records it and approves the costs
+ok 251 - step 4: the office reviews the returned quote, records it and approves the costs
+  ---
+  duration_ms: 3840.283208
+  type: 'test'
+  ...
+# Subtest: step 5: the office places the purchase order
+ok 252 - step 5: the office places the purchase order
+  ---
+  duration_ms: 350.9645
+  type: 'test'
+  ...
+# Subtest: step 6: Darcy confirms the order on the desktop; the office sees it agreed
+ok 253 - step 6: Darcy confirms the order on the desktop; the office sees it agreed
+  ---
+  duration_ms: 309.432084
+  type: 'test'
+  ...
+# Subtest: step 7: the delivery is scheduled on both sides
+ok 254 - step 7: the delivery is scheduled on both sides
+  ---
+  duration_ms: 171.685167
+  type: 'test'
+  ...
+# Subtest: step 8: either side asks to move the delivery, and the other answers
+ok 255 - step 8: either side asks to move the delivery, and the other answers
+  ---
+  duration_ms: 937.732792
+  type: 'test'
+  ...
+# Subtest: step 9: completion — Darcy marks the confirmed order delivered on his phone
+ok 256 - step 9: completion — Darcy marks the confirmed order delivered on his phone
+  ---
+  duration_ms: 323.791042
+  type: 'test'
+  ...
+# Subtest: step 10: the office cancels a confirmed order with a reason; the supplier sees it cancelled
+ok 257 - step 10: the office cancels a confirmed order with a reason; the supplier sees it cancelled
+  ---
+  duration_ms: 1653.795541
+  type: 'test'
+  ...
+# Subtest: Darcy's dashboard, reporting periods and needs attention show the recorded figures
+ok 258 - Darcy's dashboard, reporting periods and needs attention show the recorded figures
+  ---
+  duration_ms: 397.561625
+  type: 'test'
+  ...
+# Subtest: Darcy's material demand adds up the requests sent to BMR (desktop and phone)
+ok 259 - Darcy's material demand adds up the requests sent to BMR (desktop and phone)
+  ---
+  duration_ms: 157.37775
+  type: 'test'
+  ...
+# Subtest: isolation: a second supplier sees only its own requests, and Darcy only BMR's
+ok 260 - isolation: a second supplier sees only its own requests, and Darcy only BMR's
+  ---
+  duration_ms: 31.338917
+  type: 'test'
+  ...
+# Subtest: Darcy never sees the contractor's internal costs, customer or project, and no page failed
+ok 261 - Darcy never sees the contractor's internal costs, customer or project, and no page failed
+  ---
+  duration_ms: 8.830167
+  type: 'test'
+  ...
+# SUPPLIER_HUB_SCREENS=31 SERVER_ERRORS=0
+# Subtest: 1 Ben enters the company's own hours policy from Getting started; the form starts empty
+ok 262 - 1 Ben enters the company's own hours policy from Getting started; the form starts empty
+  ---
+  duration_ms: 12061.102875
+  type: 'test'
+  ...
+# Subtest: 2 Ben sets up Shop / Company Work and links Kevin, the job and shop work to QuickBooks Time
+ok 263 - 2 Ben sets up Shop / Company Work and links Kevin, the job and shop work to QuickBooks Time
+  ---
+  duration_ms: 571.255167
+  type: 'test'
+  ...
+# Subtest: 3 Kevin, on his iPhone, sends job time and shop time once
+ok 264 - 3 Kevin, on his iPhone, sends job time and shop time once
+  ---
+  duration_ms: 8091.993
+  type: 'test'
+  ...
+# Subtest: 4 Ben links Kevin, approves both on the desktop and sees them In QuickBooks Time
+ok 265 - 4 Ben links Kevin, approves both on the desktop and sees them In QuickBooks Time
+  ---
+  duration_ms: 522.954833
+  type: 'test'
+  ...
+# Subtest: 5 Kevin sees his banked balance on the phone: hours only, no money, no sideways scrolling
+ok 266 - 5 Kevin sees his banked balance on the phone: hours only, no money, no sideways scrolling
+  ---
+  duration_ms: 134.414583
+  type: 'test'
+  ...
+# Subtest: 6 Ben corrects the job hours: the same QuickBooks Time timesheet is updated and the balance follows
+ok 267 - 6 Ben corrects the job hours: the same QuickBooks Time timesheet is updated and the balance follows
+  ---
+  duration_ms: 341.504333
+  type: 'test'
+  ...
+# Subtest: 7 Ben records time off; the ledger and Kevin's phone show the new balance
+ok 268 - 7 Ben records time off; the ledger and Kevin's phone show the new balance
+  ---
+  duration_ms: 342.493584
+  type: 'test'
+  ...
+# Subtest: 8 Kevin never reaches the payroll pages; Shop / Company Work is never shown as a customer job
+ok 269 - 8 Kevin never reaches the payroll pages; Shop / Company Work is never shown as a customer job
+  ---
+  duration_ms: 365.233
+  type: 'test'
+  ...
+# TIME_PAYROLL_SCREENS=16 SERVER_ERRORS=0 PAGE_ERRORS=0
+# Subtest: desktop: roofing gives the hand-worked figures
+ok 270 - desktop: roofing gives the hand-worked figures
+  ---
+  duration_ms: 10349.379875
+  type: 'test'
+  ...
+# Subtest: desktop: siding gives the hand-worked figures
+ok 271 - desktop: siding gives the hand-worked figures
+  ---
+  duration_ms: 7921.00325
+  type: 'test'
+  ...
+# Subtest: desktop: drywall gives the hand-worked figures
+ok 272 - desktop: drywall gives the hand-worked figures
+  ---
+  duration_ms: 7904.1665
+  type: 'test'
+  ...
+# Subtest: desktop: flooring gives the hand-worked figures
+ok 273 - desktop: flooring gives the hand-worked figures
+  ---
+  duration_ms: 7904.09225
+  type: 'test'
+  ...
+# Subtest: desktop: footing gives the hand-worked figures
+ok 274 - desktop: footing gives the hand-worked figures
+  ---
+  duration_ms: 7906.340166
+  type: 'test'
+  ...
+# Subtest: desktop: metric footing and the unit labels switch
+ok 275 - desktop: metric footing and the unit labels switch
+  ---
+  duration_ms: 7902.584375
+  type: 'test'
+  ...
+# Subtest: desktop: bad flooring entry shows a message, not a result
+ok 276 - desktop: bad flooring entry shows a message, not a result
+  ---
+  duration_ms: 7898.897291
+  type: 'test'
+  ...
+# Subtest: desktop: bad drywall entry shows a message, not a result
+ok 277 - desktop: bad drywall entry shows a message, not a result
+  ---
+  duration_ms: 7907.912625
+  type: 'test'
+  ...
+# Subtest: desktop: bad roofing entry shows a message, not a result
+ok 278 - desktop: bad roofing entry shows a message, not a result
+  ---
+  duration_ms: 7898.355083
+  type: 'test'
+  ...
+# Subtest: desktop: bad footing entry shows a message, not a result
+ok 279 - desktop: bad footing entry shows a message, not a result
+  ---
+  duration_ms: 7898.09175
+  type: 'test'
+  ...
+# Subtest: phone: roofing gives the hand-worked figures
+ok 280 - phone: roofing gives the hand-worked figures
+  ---
+  duration_ms: 7905.78425
+  type: 'test'
+  ...
+# Subtest: phone: siding gives the hand-worked figures
+ok 281 - phone: siding gives the hand-worked figures
+  ---
+  duration_ms: 7922.454958
+  type: 'test'
+  ...
+# Subtest: phone: drywall gives the hand-worked figures
+ok 282 - phone: drywall gives the hand-worked figures
+  ---
+  duration_ms: 7920.101792
+  type: 'test'
+  ...
+# Subtest: phone: flooring gives the hand-worked figures
+ok 283 - phone: flooring gives the hand-worked figures
+  ---
+  duration_ms: 7886.320542
+  type: 'test'
+  ...
+# Subtest: phone: footing gives the hand-worked figures
+ok 284 - phone: footing gives the hand-worked figures
+  ---
+  duration_ms: 7905.48025
+  type: 'test'
+  ...
+# Subtest: phone: metric footing and the unit labels switch
+ok 285 - phone: metric footing and the unit labels switch
+  ---
+  duration_ms: 7891.240791
+  type: 'test'
+  ...
+# Subtest: phone: bad flooring entry shows a message, not a result
+ok 286 - phone: bad flooring entry shows a message, not a result
+  ---
+  duration_ms: 7902.356875
+  type: 'test'
+  ...
+# Subtest: phone: bad drywall entry shows a message, not a result
+ok 287 - phone: bad drywall entry shows a message, not a result
+  ---
+  duration_ms: 7914.250584
+  type: 'test'
+  ...
+# Subtest: phone: bad roofing entry shows a message, not a result
+ok 288 - phone: bad roofing entry shows a message, not a result
+  ---
+  duration_ms: 7886.584916
+  type: 'test'
+  ...
+# Subtest: phone: bad footing entry shows a message, not a result
+ok 289 - phone: bad footing entry shows a message, not a result
+  ---
+  duration_ms: 7895.239917
+  type: 'test'
+  ...
+# Subtest: contractor owner registers and sees the contractor modules
+ok 290 - contractor owner registers and sees the contractor modules
+  ---
+  duration_ms: 12970.708125
+  type: 'test'
+  ...
+# Subtest: tick each step: it turns green and is saved; screenshot enlargement; Save and exit then Continue
+ok 291 - tick each step: it turns green and is saved; screenshot enlargement; Save and exit then Continue
+  ---
+  duration_ms: 323.471
+  type: 'test'
+  ...
+# Subtest: Training Tutor: follows the step, quick help, troubleshooting, the header drawer's state kept on every page
+ok 292 - Training Tutor: follows the step, quick help, troubleshooting, the header drawer's state kept on every page
+  ---
+  duration_ms: 1126.95925
+  type: 'test'
+  ...
+# Subtest: a lesson completes only when its exercise is ticked; notes are kept
+ok 293 - a lesson completes only when its exercise is ticked; notes are kept
+  ---
+  duration_ms: 4750.675
+  type: 'test'
+  ...
+# Subtest: training home: Completed, In Progress and Next; Review again keeps the lesson Completed (desktop)
+ok 294 - training home: Completed, In Progress and Next; Review again keeps the lesson Completed (desktop)
+  ---
+  duration_ms: 237.678792
+  type: 'test'
+  ...
+# Subtest: training home: Completed, In Progress and Next on the phone (390 px), no sideways scrolling
+ok 295 - training home: Completed, In Progress and Next on the phone (390 px), no sideways scrolling
+  ---
+  duration_ms: 7798.981125
+  type: 'test'
+  ...
+# Subtest: acceptance tests: separate from lessons; Fail, then a retest Pass keeps the first result
+ok 296 - acceptance tests: separate from lessons; Fail, then a retest Pass keeps the first result
+  ---
+  duration_ms: 454.032042
+  type: 'test'
+  ...
+# Subtest: field worker on an iPhone: Field lessons only, no sideways scrolling
+ok 297 - field worker on an iPhone: Field lessons only, no sideways scrolling
+  ---
+  duration_ms: 9046.527125
+  type: 'test'
+  ...
+# Subtest: supplier signs in from the Training Centre and registers for supplier training
+ok 298 - supplier signs in from the Training Centre and registers for supplier training
+  ---
+  duration_ms: 1603.773875
+  type: 'test'
+  ...
+# Subtest: administrator dashboard: Ben sees his company and BMR's trainees; others are refused
+ok 299 - administrator dashboard: Ben sees his company and BMR's trainees; others are refused
+  ---
+  duration_ms: 256.032917
+  type: 'test'
+  ...
+# Subtest: one office trainee: Contractor, then Field (Change my role), then back; both records kept and on the dashboard
+ok 300 - one office trainee: Contractor, then Field (Change my role), then back; both records kept and on the dashboard
+  ---
+  duration_ms: 20430.705917
+  type: 'test'
+  ...
+# Subtest: Change training pathway in the header: Office -> Field -> Office on desktop and the phone (390 px)
+ok 301 - Change training pathway in the header: Office -> Field -> Office on desktop and the phone (390 px)
+  ---
+  duration_ms: 8023.85825
+  type: 'test'
+  ...
+# Subtest: the training site says so on every workspace and links to the Centre
+ok 302 - the training site says so on every workspace and links to the Centre
+  ---
+  duration_ms: 420.993791
+  type: 'test'
+  ...
+# TRAINING_SERVER_ERRORS=0 PAGE_ERRORS=0
+# Subtest: signed out (desktop): the sign-in method is stated, a wrong password is refused, Forgot password is honest
+ok 303 - signed out (desktop): the sign-in method is stated, a wrong password is refused, Forgot password is honest
+  ---
+  duration_ms: 13108.453041
+  type: 'test'
+  ...
+# Subtest: administrator (desktop): both Workflow Maps without registering; stages, links, lessons and tests
+ok 304 - administrator (desktop): both Workflow Maps without registering; stages, links, lessons and tests
+  ---
+  duration_ms: 12303.257959
+  type: 'test'
+  ...
+# Subtest: signed out (iPhone): the sign-in method is stated, a wrong password is refused, Forgot password is honest
+ok 305 - signed out (iPhone): the sign-in method is stated, a wrong password is refused, Forgot password is honest
+  ---
+  duration_ms: 7978.169875
+  type: 'test'
+  ...
+# Subtest: administrator (iPhone): both Workflow Maps without registering; stages, links, lessons and tests
+ok 306 - administrator (iPhone): both Workflow Maps without registering; stages, links, lessons and tests
+  ---
+  duration_ms: 32122.564208
+  type: 'test'
+  ...
+# Subtest: administrator gives a supplier person a one-time link; it works once on this site
+ok 307 - administrator gives a supplier person a one-time link; it works once on this site
+  ---
+  duration_ms: 9085.084416
+  type: 'test'
+  ...
+# Subtest: the supplier map from the Supplier Hub and the contractor map from the office, with permissions
+ok 308 - the supplier map from the Supplier Hub and the contractor map from the office, with permissions
+  ---
+  duration_ms: 8535.109667
+  type: 'test'
+  ...
+# TRAINING_SIGNIN_SERVER_ERRORS=0 PAGE_ERRORS=0
+# Subtest: iPhone, signed out: public calculators, a sign-in, its own Home Screen metadata, no service worker
+ok 309 - iPhone, signed out: public calculators, a sign-in, its own Home Screen metadata, no service worker
+  ---
+  duration_ms: 11874.201083
+  type: 'test'
+  ...
+# Subtest: iPhone, Field-only crew: sign in from a calculator and come straight back to it
+ok 310 - iPhone, Field-only crew: sign in from a calculator and come straight back to it
+  ---
+  duration_ms: 803.036875
+  type: 'test'
+  ...
+# Subtest: iPhone, Field-only crew: every crew calculator opens and works; office ones are named, never linked
+ok 311 - iPhone, Field-only crew: every crew calculator opens and works; office ones are named, never linked
+  ---
+  duration_ms: 1101.490584
+  type: 'test'
+  ...
+# Subtest: iPhone, Field-only crew: reopening from the Home Screen start page keeps the session; Field is untouched
+ok 312 - iPhone, Field-only crew: reopening from the Home Screen start page keeps the session; Field is untouched
+  ---
+  duration_ms: 57.029292
+  type: 'test'
+  ...
+# Subtest: Desktop, owner: every calculator and the job calculators open in the right place
+ok 313 - Desktop, owner: every calculator and the job calculators open in the right place
+  ---
+  duration_ms: 1940.357125
+  type: 'test'
+  ...
+# Subtest: iPhone: sign out returns to the public dashboard
+ok 314 - iPhone: sign out returns to the public dashboard
+  ---
+  duration_ms: 104.489458
+  type: 'test'
+  ...
+# USEFUL_CALCULATORS SERVER_ERRORS=0
+# Subtest: Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept
+not ok 315 - Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept
+  ---
+  duration_ms: 14444.300458
+  type: 'test'
+  location: '/Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_wizards.mjs:68:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /start something/i. Input:
+    
+    'Get to Work\n' +
+      '\n' +
+      'Guided workflows\n' +
+      '\n' +
+      'Set Up a Project\n' +
+      'Start with the essentials\n' +
+      'Price a Job\n' +
+      'Build a detailed estimate\n' +
+      'Review an Estimate\n' +
+      'Check and prepare to quote'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Get to Work
+    
+    Guided workflows
+    
+    Set Up a Project
+    Start with the essentials
+    Price a Job
+    Build a detailed estimate
+    Review an Estimate
+    Check and prepare to quote
+  operator: 'match'
+  stack: |-
+    file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_wizards.mjs:129:10
+    async TestContext.<anonymous> (file:///Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tools/release/evidence_wizards.mjs:70:11)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: Start a New Project: required answers, autosave, Create once on Details, plans, review, Project Created
+ok 316 - Start a New Project: required answers, autosave, Create once on Details, plans, review, Project Created # SKIP after "Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept" failed
+  ---
+  duration_ms: 0.279042
+  type: 'test'
+  ...
+# Subtest: Start a New Project on a phone: compact, no sideways scroll, the steps across the top
+ok 317 - Start a New Project on a phone: compact, no sideways scroll, the steps across the top # SKIP after "Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept" failed
+  ---
+  duration_ms: 0.048791
+  type: 'test'
+  ...
+# Subtest: Guided Estimating on a costed project: approve costing and price it from the wizard (15.0 % margin)
+ok 318 - Guided Estimating on a costed project: approve costing and price it from the wizard (15.0 % margin) # SKIP after "Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept" failed
+  ---
+  duration_ms: 0.032291
+  type: 'test'
+  ...
+# Subtest: Manage a Project on the accepted project: real schedule counts and the actual status of features not on
+ok 319 - Manage a Project on the accepted project: real schedule counts and the actual status of features not on # SKIP after "Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept" failed
+  ---
+  duration_ms: 0.037041
+  type: 'test'
+  ...
+# Subtest: Project Lead: set in Manage a Project, shown on the Hub and the Calendar; a Field-only lead gains nothing
+ok 320 - Project Lead: set in Manage a Project, shown on the Hub and the Calendar; a Field-only lead gains nothing # SKIP after "Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept" failed
+  ---
+  duration_ms: 0.027458
+  type: 'test'
+  ...
+# Subtest: Supplier Pro Desk: Quick Quote, choose it, price, issue, the customer's answer, the order package
+ok 321 - Supplier Pro Desk: Quick Quote, choose it, price, issue, the customer's answer, the order package # SKIP after "Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept" failed
+  ---
+  duration_ms: 0.032917
+  type: 'test'
+  ...
+# Subtest: Supplier Pro Desk: availability only from the price file; pickup or delivery arranged in the store's system
+ok 322 - Supplier Pro Desk: availability only from the price file; pickup or delivery arranged in the store's system # SKIP after "Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept" failed
+  ---
+  duration_ms: 0.027666
+  type: 'test'
+  ...
+# Subtest: Kevin (Field only) is kept out of every wizard page
+ok 323 - Kevin (Field only) is kept out of every wizard page # SKIP after "Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept" failed
+  ---
+  duration_ms: 0.045667
+  type: 'test'
+  ...
+# Subtest: Another company and a rival store see none of the wizards
+ok 324 - Another company and a rival store see none of the wizards # SKIP after "Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept" failed
+  ---
+  duration_ms: 0.039584
+  type: 'test'
+  ...
+# Subtest: No server error anywhere in the walk
+ok 325 - No server error anywhere in the walk # SKIP after "Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept" failed
+  ---
+  duration_ms: 0.026916
+  type: 'test'
+  ...
+# WIZARDS SERVER_ERRORS=0
+# Subtest: contractor owner: Workflow Guide in the menu, stage cards, Back / Next, arrow keys, links
+ok 326 - contractor owner: Workflow Guide in the menu, stage cards, Back / Next, arrow keys, links
+  ---
+  duration_ms: 16863.084541
+  type: 'test'
+  ...
+# Subtest: contractor owner on an iPhone: readable, no sideways scrolling, a tap opens the stage
+ok 327 - contractor owner on an iPhone: readable, no sideways scrolling, a tap opens the stage
+  ---
+  duration_ms: 7834.815416
+  type: 'test'
+  ...
+# Subtest: office staff: no owner pages, the reason instead
+ok 328 - office staff: no owner pages, the reason instead
+  ---
+  duration_ms: 8271.882791
+  type: 'test'
+  ...
+# Subtest: Cal answers where am I and what comes next from the project page
+ok 329 - Cal answers where am I and what comes next from the project page
+  ---
+  duration_ms: 234.919916
+  type: 'test'
+  ...
+# Subtest: field crew on an iPhone: the Field workflow from Field, Field pages only
+ok 330 - field crew on an iPhone: the Field workflow from Field, Field pages only
+  ---
+  duration_ms: 8073.820917
+  type: 'test'
+  ...
+# Subtest: supplier owner: the Supplier Workflow Map from the Supplier Hub, three journeys, own store only
+ok 331 - supplier owner: the Supplier Workflow Map from the Supplier Hub, three journeys, own store only
+  ---
+  duration_ms: 1262.862792
+  type: 'test'
+  ...
+# Subtest: PRO Desk staff on an iPhone: the supplier map without sideways scrolling
+ok 332 - PRO Desk staff on an iPhone: the supplier map without sideways scrolling
+  ---
+  duration_ms: 1030.605084
+  type: 'test'
+  ...
+# Subtest: Training Centre: the map lists each stage's lessons; map -> lesson -> tick -> back keeps the tick
+ok 333 - Training Centre: the map lists each stage's lessons; map -> lesson -> tick -> back keeps the tick
+  ---
+  duration_ms: 2555.556084
+  type: 'test'
+  ...
+# Subtest: compact header: back control in the dark header; the diagram's top within 40 % of a 1366 x 670 window
+ok 334 - compact header: back control in the dark header; the diagram's top within 40 % of a 1366 x 670 window
+  ---
+  duration_ms: 341.584709
+  type: 'test'
+  ...
+# Subtest: Supplier map: journey selector (click, keyboard, deep links), Back / Next across journeys, Owner review menu
+ok 335 - Supplier map: journey selector (click, keyboard, deep links), Back / Next across journeys, Owner review menu
+  ---
+  duration_ms: 823.090583
+  type: 'test'
+  ...
+# Subtest: Supplier map on the phone (390 x 844): selector fits, no sideways scrolling, Back / Next bar covers nothing
+ok 336 - Supplier map on the phone (390 x 844): selector fits, no sideways scrolling, Back / Next bar covers nothing
+  ---
+  duration_ms: 316.650833
+  type: 'test'
+  ...
+# Subtest: Training Centre on an iPhone: a field trainee gets the Field workflow with Field lessons
+ok 337 - Training Centre on an iPhone: a field trainee gets the Field workflow with Field lessons
+  ---
+  duration_ms: 638.703792
+  type: 'test'
+  ...
+# WORKFLOW_MAP_SERVER_ERRORS=0 PAGE_ERRORS=0
+1..337
+# tests 337
+# suites 0
+# pass 265
+# fail 24
+# cancelled 0
+# skipped 48
+# todo 0
+# duration_ms 2212044.960084

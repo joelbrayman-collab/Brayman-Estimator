@@ -1,0 +1,73 @@
+  [status] STARTED Sun 13 Dec 2026 11:11:18 EST label=ds1 run=ds1-20261213-111118 log=/Users/joelbrayman/CalibraytAI-Office/release-work/runs/ds1-20261213-111118/gate/gate.log
+== 1. GitHub main, the candidate branch and the live instance, each checked separately
+  [status] BASELINE github_main=5b8907bd754dd05cadb75ff2987d8e57ecd6fc12 live=5b8907bd754dd05cadb75ff2987d8e57ecd6fc12 feature/design-standard-v1-foundation=49d1b3f4aaec860d05a1a87aee7884cdf5e066e1 to_release=49d1b3f4aaec860d05a1a87aee7884cdf5e066e1
+== 2. Clean clone at the candidate; checks; complete native regression; browser checks in Chrome
+  [status] FAST_FORWARD main 5b8907bd754dd05cadb75ff2987d8e57ecd6fc12 -> 49d1b3f4aaec860d05a1a87aee7884cdf5e066e1 (18 commits); descends from live; no migration or model change
+  [status] HELPERS from 49d1b3f4aaec860d05a1a87aee7884cdf5e066e1: hosted_preflight.py=ea57a7374f2a hosted_postcheck.py=05653deeb6dd signing_readiness.py=5fd93ffffed9 migration_check.py=476cfe726dfc evidence_cal_find_it.mjs=518f68ccbeb1 evidence_calendar.mjs=50ce3e7a85ff evidence_calisign.mjs=bb09c5438ab1 evidence_common.mjs=6ae1562d2008 evidence_compact_new_project.mjs=68994388bb48 evidence_density.mjs=bb76076192f9 evidence_documents.mjs=1c7851ca85ad evidence_employment_v11.mjs=2e4f121deddf evidence_field_crew.mjs=284cfd524613 evidence_field_time.mjs=7ac65b94d197 evidence_first_day.mjs=6ff07cbd113f evidence_guided_estimating.mjs=6df60a652797 evidence_guided_tasks.mjs=fcafb7ea0619 evidence_identity_gate3.mjs=83066f7571a5 evidence_identity.mjs=186baa4dcbc7 evidence_internal_approval.mjs=5799e5721487 evidence_magnificent_seven.mjs=f84df984166c evidence_pro_desk.mjs=191d8fd41cd4 evidence_project_creation.mjs=c6ad7b747d04 evidence_roles.mjs=b3900c878647 evidence_selected_work.mjs=ea81ebe73f12 evidence_site_plans.mjs=4ab4dfed70e9 evidence_sms_notifications.mjs=5a6e99f00790 evidence_supplier_hub.mjs=858c25a58b42 evidence_task_first.mjs=92ecfec941c3 evidence_time_payroll.mjs=6cfe26a080a9 evidence_trade_pages.mjs=9962fe4b7498 evidence_training_signin.mjs=f4baee9edcf2 evidence_training.mjs=edb102d04498 evidence_useful_calculators.mjs=73a440dc3daa evidence_wizards.mjs=e3077ce92f58 evidence_workflow_map.mjs=feec6d6d9375 
+== Check
+  [ok]      Python 3.9.6 (production runs 3.9.6)
+  [ok]      71 Python packages match requirements-lock.txt / requirements-dev.txt
+  [ok]      Python Playwright importable
+  [ok]      Node v26.11.1 (Playwright 1.56 needs 18 or later)
+  [ok]      calculation-engines/concrete-slab-1.0.0 node_modules
+  [ok]      calculation-engines/stair-ontario-residential-v1 node_modules
+  [ok]      Google Chrome (the Node calculator page tests launch channel "chrome")
+  [note]    LibreOffice not installed (optional: no test or production path needs it)
+  [ok]      Family 05 contract master (SHA-256 matches; confidential, never committed)
+  [ok]      Historical estimates folder (21 files; real customer workbooks, office Mac only)
+
+READY. Run: /Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/venv/bin/python -m pytest -q
+Then the browser walk: node --test --test-force-exit tests/e2e/contractor_workflow.mjs
+  /Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tests/test_member_count_mapper_confirmation.py:202: LegacyAPIWarning: The Query.get() method is considered legacy as of the 1.x series of SQLAlchemy and becomes a legacy construct in 2.0. The method is now available as Session.get() (deprecated since: 2.0) (Background on SQLAlchemy 2.0 at: https://sqlalche.me/e/b8d9)
+    confirmed_review = CalculationQuantityReview.query.get(review_id)
+
+tests/test_icf_governed_estimate_path.py::test_our_crew_icf_reaches_an_estimate_line_only_after_confirmation
+  /Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/tests/test_icf_governed_estimate_path.py:210: LegacyAPIWarning: The Query.get() method is considered legacy as of the 1.x series of SQLAlchemy and becomes a legacy construct in 2.0. The method is now available as Session.get() (deprecated since: 2.0) (Background on SQLAlchemy 2.0 at: https://sqlalche.me/e/b8d9)
+    confirmed_review = CalculationQuantityReview.query.get(review_id)
+
+tests/test_project_export.py::test_name_queue_idempotence_never_overwrite_and_mac_roundtrip
+  /Users/joelbrayman/Developer/Brayman-Estimator-ds1-20261213-111118/app/routes/project_export_api.py:44: LegacyAPIWarning: The Query.get() method is considered legacy as of the 1.x series of SQLAlchemy and becomes a legacy construct in 2.0. The method is now available as Session.get() (deprecated since: 2.0) (Background on SQLAlchemy 2.0 at: https://sqlalche.me/e/b8d9)
+    project = Project.query.get(row.project_id)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: /Users/joelbrayman/CalibraytAI-Office/release-work/runs/ds1-20261213-111118/gate/ds1-junit.xml -
+FAMILY_05_MASTER=present (SHA-256 matches the governed file); contract tests ran normally
+4363 passed, 24662 warnings in 561.14s (0:09:21)
+  [status] MAC_FULL=4363 passed, 24662 warnings in 561.14s (0:09:21) exit=0 duration=565s
+  [status] NO_SKIPS; E2E_CONTRACTOR_WALK=passed in Google Chrome; CAL_TESTS=passed
+not ok 26 - desktop 1366x670: a 5-row month with a busy first, middle and final week fits, readable
+not ok 27 - desktop 1366x670: a 6-row month with a busy first, middle and final week fits, readable
+not ok 29 - desktop 1440x800: a 6-row month with a busy first, middle and final week fits, readable
+not ok 60 - 1280 x 800: every primary screen shows its active task in the first viewport
+not ok 61 - 1280 x 720 (for the record): the same screens
+not ok 94 - 2 Ben, on the desktop, returns one entry with a reason and approves the change-order hours
+not ok 103 - 03 finance: a gross-margin pricing policy with 13 % Ontario HST, approved and used for the company
+not ok 104 - 05 people: two crew added as Field only; each gets a set-password email
+not ok 105 - 06 phones: Kevin opens the email link on his phone, sets his password and sees Field Today
+not ok 106 - 07 calendars: a company appointment and a personal appointment
+not ok 107 - 08 subscribe: Ben turns on his calendar feed; the .ics has both appointments
+not ok 108 - 09 suppliers: Ben adds his supplier, already on the platform with its own store sign-in
+not ok 109 - 10 customers: a client, then a project with the job address
+not ok 110 - 11 estimate: lines, scope delivery, costing approved, company pricing applied # SKIP after "10 customers: a client, then a project with the job address" failed
+not ok 111 - 12 proposal: a template, sign off, send to the client; the client accepts on a phone # SKIP after "10 customers: a client, then a project with the job address" failed
+not ok 112 - 04 accounting: a deposit invoice from the accepted proposal; Customers and Invoices files for QuickBooks # SKIP after "10 customers: a client, then a project with the job address" failed
+not ok 113 - 13 purchase order: concrete request to the supplier, the store quotes in the Supplier Hub, Ben orders, the store confirms # SKIP after "10 customers: a client, then a project with the job address" failed
+not ok 114 - 14 crew schedule: a work item, dates on the calendar, a crew with Kevin; Kevin sees it on Field and no costs # SKIP after "10 customers: a client, then a project with the job address" failed
+not ok 115 - 15 hours policy: Ben enters the company's own work-week rules (no preset values); Kevin sees the policy on Field # SKIP after "10 customers: a client, then a project with the job address" failed
+not ok 116 - 16 working day: Home in the morning, Kevin's Field day, then Ben marks the day done: 16 of 16 # SKIP after "10 customers: a client, then a project with the job address" failed
+not ok 136 - Home: Start something offers Set Up This Project, Price This Job and Review This Estimate
+not ok 162 - 8: the office freezes the exact customer estimate and sends it to Ben from the proposal page (1280×800)
+not ok 163 - 9: signed out on a laptop, Ben reviews the exact frozen estimate PDF; the link opens nothing else (1280×800)
+not ok 164 - 10: Ben signs on a 390 px phone
+not ok 165 - 11: authorized for customer issue on the proposal (and its send form), estimate and pricing pages; filed in Documents
+not ok 166 - 12: sent to the client with a 14-day link, the client's PDF is exactly the bytes Ben approved
+not ok 168 - Home: WHAT NEEDS MY ATTENTION? first and compact, the wizards' Start buttons still above the fold
+not ok 186 - Home: one Attention list first, one band of guided starts above the fold, nothing repeated
+not ok 209 - proposal link: accept needs the tick and the name; accepted once; a second accept is refused
+not ok 231 - Manual: project, estimate, Add work (Flooring) from the estimate, cost it, price it and propose it — no wizard
+not ok 315 - Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept
+# tests 337
+# pass 265
+# fail 24
+  [status] STOPPED: browser checks failed (expected 263 passed, 0 failed)
+STOP: browser checks failed (expected 263 passed, 0 failed)

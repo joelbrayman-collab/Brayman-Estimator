@@ -125,8 +125,8 @@ step("Home: GUIDED WIZARDS with the three wizards above the fold, existing tools
   const { pg, errors } = await person("ben", DESK);
   await go(pg, "/");
   const section = pg.locator("[data-wizard-home]");
-  // Task-First UX (31 Oct 2026): the band is named for its outcome, "Start something" (was "Guided Wizards").
-  assert.match(await section.innerText(), /start something/i);
+  // Task-First UX (31 Oct 2026): the band is named for its outcome; Design Standard V1 (13 Dec 2026, Figma Company Home) names it "Get to Work".
+  assert.match(await section.innerText(), /get to work/i);
   // Slice C (1 Nov 2026): the three wizards are retired; the band offers the three Guided Tasks that do their jobs,
   // each above the fold, and the old start links open those tasks. Same checks: one start each, above the fold.
   for (const key of ["set_up", "price", "review"]) {

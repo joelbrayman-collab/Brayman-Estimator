@@ -67,13 +67,14 @@ body[data-ds="1"] .alert { border-radius: var(--radius-sm); }
 /* Universal Back (WP-2F): first item of the breadcrumb row, 20px high, 16px divider, same place on every workspace */
 body[data-ds="1"] .ds-crumbrow { display: flex; align-items: center; gap: 12px; min-height: 20px; margin-bottom: 12px; }
 body[data-ds="1"] .ds-crumbrow .breadcrumbs { margin: 0; min-width: 0; }
+body[data-ds="1"] main:has(.cal-workspace) .ds-crumbrow { margin-bottom: 2px; } /* the month grid is sized to the screen: give it back the room the Back row takes (release gate 13 Dec 2026) */
 body[data-ds="1"] .ds-back { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0; color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: none; flex: none; position: relative; }
 body[data-ds="1"] .ds-back:hover { color: var(--text); }
 body[data-ds="1"] .ds-back .bi { font-size: 16px; }
 body[data-ds="1"] .ds-back[hidden] { display: none; }
 body[data-ds="1"] .ds-crumb-divider { width: 1px; height: 16px; background: var(--border); flex: none; }
 /* 44px touch target without enlarging the 20px visual row */
-body[data-ds="1"] .ds-back::after { content: ""; position: absolute; inset: -12px -10px; }
+body[data-ds="1"] .ds-back::after { content: ""; position: absolute; inset: 0 -10px; }
 
 /* Mobile (iPhone): rebuilt for touch and one-handed use, not a shrunk desktop. 44px targets, no horizontal overflow. */
 @media (pointer: coarse), (max-width: 767px) {

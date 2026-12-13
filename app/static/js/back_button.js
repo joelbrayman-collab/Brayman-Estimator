@@ -62,9 +62,10 @@
 
   /* ---- unsaved-change protection ---- */
   var dirty = false, leaving = false;
-  function formWatched(f) { return f && (f.method || "get").toLowerCase() === "post" && !f.hasAttribute("data-no-dirty"); }
-  document.addEventListener("input", function (e) { if (formWatched(e.target.form)) dirty = true; }, true);
-  document.addEventListener("change", function (e) { if (formWatched(e.target.form)) dirty = true; }, true);
+  function formWatched(f) { return f && String(f.getAttribute("method") || "get").toLowerCase() === "post" && !f.hasAttribute("data-no-dirty"); }
+  /* Only a person's own edits count: a script that fires "change" on load (to sync a field) is not an unsaved change. */
+  document.addEventListener("input", function (e) { if (e.isTrusted && formWatched(e.target.form)) dirty = true; }, true);
+  document.addEventListener("change", function (e) { if (e.isTrusted && formWatched(e.target.form)) dirty = true; }, true);
   document.addEventListener("submit", function () { dirty = false; }, true); /* a successful submit is not "unsaved" */
   window.addEventListener("beforeunload", function (e) {
     if (dirty && !leaving) { e.preventDefault(); e.returnValue = ""; }

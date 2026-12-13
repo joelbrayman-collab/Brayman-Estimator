@@ -1,0 +1,124 @@
+TAP version 13
+# Subtest: 1280 x 800: every primary screen shows its active task in the first viewport
+not ok 1 - 1280 x 800: every primary screen shows its active task in the first viewport
+  ---
+  duration_ms: 27738.7189
+  type: 'test'
+  location: '/home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_density.mjs:188:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Home: the active task's parts are on the screen
+    + actual - expected
+    
+    + [
+    +   '[data-needs-attention] .na-head'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: '[data-needs-attention] .na-head'
+  operator: 'deepStrictEqual'
+  stack: |-
+    measure (file:///home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_density.mjs:157:12)
+    async TestContext.<anonymous> (file:///home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_density.mjs:192:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: 1280 x 720 (for the record): the same screens
+not ok 2 - 1280 x 720 (for the record): the same screens
+  ---
+  duration_ms: 8117.249603
+  type: 'test'
+  location: '/home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_density.mjs:198:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Home @720: the active task's parts are on the screen
+    + actual - expected
+    
+    + [
+    +   '[data-needs-attention] .na-head'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: '[data-needs-attention] .na-head'
+  operator: 'deepStrictEqual'
+  stack: |-
+    measure (file:///home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_density.mjs:157:12)
+    async TestContext.<anonymous> (file:///home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_density.mjs:202:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: Set Up This Project, a customer we have: no new-customer fields, the whole task on one screen
+ok 3 - Set Up This Project, a customer we have: no new-customer fields, the whole task on one screen
+  ---
+  duration_ms: 8104.275721
+  type: 'test'
+  ...
+# Subtest: Set Up This Project, a new customer: only what creates one; the customer list takes no space
+ok 4 - Set Up This Project, a new customer: only what creates one; the customer list takes no space
+  ---
+  duration_ms: 8441.955966
+  type: 'test'
+  ...
+# Subtest: Set Up This Project, optional settings: closed until asked for; opened, they sit beside each other
+ok 5 - Set Up This Project, optional settings: closed until asked for; opened, they sit beside each other
+  ---
+  duration_ms: 8409.213586
+  type: 'test'
+  ...
+# Subtest: Set Up This Project, refused: the screen comes back with what was typed and opens the part to fix
+ok 6 - Set Up This Project, refused: the screen comes back with what was typed and opens the part to fix
+  ---
+  duration_ms: 8909.875809
+  type: 'test'
+  ...
+# Subtest: Phone 390 x 844: Field Today shows today's work and its primary action at once; no sideways scrolling
+ok 7 - Phone 390 x 844: Field Today shows today's work and its primary action at once; no sideways scrolling
+  ---
+  duration_ms: 7825.453156
+  type: 'test'
+  ...
+# Subtest: Phone 390 x 844: the office screens stay one column with no sideways scrolling
+ok 8 - Phone 390 x 844: the office screens stay one column with no sideways scrolling
+  ---
+  duration_ms: 9518.453527
+  type: 'test'
+  ...
+# Subtest: No server errors in the walk
+ok 9 - No server errors in the walk
+  ---
+  duration_ms: 0.89383
+  type: 'test'
+  ...
+# DENSITY Home vp=1280x800 doc=839 scroll=39 task=304 fits=NO fields=1 blocks=8 missing=[data-needs-attention] .na-head
+# DENSITY Home @720 vp=1280x720 doc=839 scroll=119 task=304 fits=NO fields=1 blocks=8 missing=[data-needs-attention] .na-head
+# DENSITY Set Up (customer we have) vp=1280x800 doc=800 scroll=0 task=711 fits=YES fields=33 blocks=9
+# DENSITY Set Up (customer we have) @720 vp=1280x720 doc=780 scroll=60 task=711 fits=YES fields=33 blocks=9
+# DENSITY Set Up (new customer) vp=1280x800 doc=806 scroll=6 task=737 fits=YES fields=34 blocks=9
+# DENSITY Set Up (settings opened) vp=1280x800 doc=1130 scroll=330 task=781 fits=YES fields=33 blocks=9 reason="optional settings opened on purpose; the page scrolls to them"
+# DENSITY Set Up (refused: no customer name) vp=1280x800 doc=852 scroll=52 task=783 fits=YES fields=34 blocks=9
+# DENSITY Set Up (refused: reason needed) vp=1280x800 doc=1176 scroll=376 task=1009 fits=NO fields=33 blocks=9 reason="the refused setting is open below the task; the page scrolls to it"
+# DENSITY Field Today (phone) vp=390x844 doc=1705 scroll=861 task=817 fits=YES fields=2 blocks=5
+# DENSITY Home (phone) vp=390x844 doc=1569 scroll=725 task=632 fits=YES fields=1 blocks=8 reason="phones may scroll"
+# DENSITY Set Up (phone) vp=390x844 doc=2010 scroll=1166 task=1861 fits=NO fields=33 blocks=9 reason="phones may scroll"
+# DENSITY Project page (phone) vp=390x844 doc=1294 scroll=450 task=1121 fits=NO fields=2 blocks=11 reason="phones may scroll"
+# DENSITY Price This Job (phone) vp=390x844 doc=1438 scroll=594 task=639 fits=YES fields=0 blocks=6 reason="phones may scroll"
+# DENSITY Review This Estimate (phone) vp=390x844 doc=3084 scroll=2240 task=739 fits=YES fields=13 blocks=19 reason="phones may scroll"
+# DENSITY Documents library (phone) vp=390x844 doc=844 scroll=0 task=738 fits=YES fields=0 blocks=1 reason="phones may scroll"
+# DENSITY SERVER_ERRORS=0
+1..9
+# tests 9
+# suites 0
+# pass 7
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 87412.152773

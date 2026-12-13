@@ -1,0 +1,175 @@
+TAP version 13
+# Subtest: 1: the office freezes the working summary as REV1 and sends it for internal approval (1280×800)
+ok 1 - 1: the office freezes the working summary as REV1 and sends it for internal approval (1280×800)
+  ---
+  duration_ms: 16035.692924
+  type: 'test'
+  ...
+# Subtest: 2: the approver's email is the normal CaliSIGN invitation with the one-time link
+ok 2 - 2: the approver's email is the normal CaliSIGN invitation with the one-time link
+  ---
+  duration_ms: 0.85696
+  type: 'test'
+  ...
+# Subtest: 3: signed out on a laptop, the approver sees the exact frozen REV1 and the consent (1280×800)
+ok 3 - 3: signed out on a laptop, the approver sees the exact frozen REV1 and the consent (1280×800)
+  ---
+  duration_ms: 428.835906
+  type: 'test'
+  ...
+# Subtest: 4: the link opens nothing else: office pages, Documents and employee pages ask for a sign-in
+ok 4 - 4: the link opens nothing else: office pages, Documents and employee pages ask for a sign-in
+  ---
+  duration_ms: 2001.777451
+  type: 'test'
+  ...
+# Subtest: 5: consent and sign once; approver only, so the approval is complete (1280×800)
+ok 5 - 5: consent and sign once; approver only, so the approval is complete (1280×800)
+  ---
+  duration_ms: 758.093164
+  type: 'test'
+  ...
+# Subtest: 6: the office sees REV1 approved and its signed copy in the project's Documents (1280×800)
+ok 6 - 6: the office sees REV1 approved and its signed copy in the project's Documents (1280×800)
+  ---
+  duration_ms: 465.244743
+  type: 'test'
+  ...
+# Subtest: 7: a change becomes REV2, sent and signed on a 390 px phone; REV1 stays approved
+ok 7 - 7: a change becomes REV2, sent and signed on a 390 px phone; REV1 stays approved
+  ---
+  duration_ms: 3482.014182
+  type: 'test'
+  ...
+# Subtest: 8: the office freezes the exact customer estimate and sends it to Ben from the proposal page (1280×800)
+not ok 8 - 8: the office freezes the exact customer estimate and sends it to Ben from the proposal page (1280×800)
+  ---
+  duration_ms: 30883.335099
+  type: 'test'
+  location: '/home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_internal_approval.mjs:222:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.waitForNavigation: Timeout 30000ms exceeded.
+    =========================== logs ===========================
+    waiting for navigation until "load"
+    ============================================================
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_internal_approval.mjs:226:25)
+  ...
+# Subtest: 9: signed out on a laptop, Ben reviews the exact frozen estimate PDF; the link opens nothing else (1280×800)
+not ok 9 - 9: signed out on a laptop, Ben reviews the exact frozen estimate PDF; the link opens nothing else (1280×800)
+  ---
+  duration_ms: 2.607167
+  type: 'test'
+  location: '/home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_internal_approval.mjs:242:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    1 invitation email(s) to ben.walk@example.invalid
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    invitation (file:///home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_internal_approval.mjs:91:10)
+    TestContext.<anonymous> (file:///home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_internal_approval.mjs:243:16)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    listOnTimeout (node:internal/timers:547:9)
+    process.processTimers (node:internal/timers:521:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 10: Ben signs on a 390 px phone
+not ok 10 - 10: Ben signs on a 390 px phone
+  ---
+  duration_ms: 45.416174
+  type: 'test'
+  location: '/home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_internal_approval.mjs:266:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'startsWith')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    go (file:///home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_internal_approval.mjs:87:58)
+    TestContext.<anonymous> (file:///home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_internal_approval.mjs:271:9)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 11: authorized for customer issue on the proposal (and its send form), estimate and pricing pages; filed in Documents
+not ok 11 - 11: authorized for customer issue on the proposal (and its send form), estimate and pricing pages; filed in Documents
+  ---
+  duration_ms: 393.612101
+  type: 'test'
+  location: '/home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_internal_approval.mjs:281:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'not_frozen'
+    - 'authorized'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'authorized'
+  actual: 'not_frozen'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_internal_approval.mjs:284:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 12: sent to the client with a 14-day link, the client's PDF is exactly the bytes Ben approved
+not ok 12 - 12: sent to the client with a 14-day link, the client's PDF is exactly the bytes Ben approved
+  ---
+  duration_ms: 30205.085953
+  type: 'test'
+  location: '/home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_internal_approval.mjs:300:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    locator.fill: Timeout 30000ms exceeded.
+    Call log:
+    [2m  - waiting for locator('[data-proposal-send]').locator('[name=valid_days]')[22m
+    [2m    - locator resolved to <input min="1" max="90" value="30" type="number" name="valid_days"/>[22m
+    [2m    - fill("14")[22m
+    [2m  - attempting fill action[22m
+    [2m    2 × waiting for element to be visible, enabled and editable[22m
+    [2m      - element is not visible[22m
+    [2m    - retrying fill action[22m
+    [2m    - waiting 20ms[22m
+    [2m    2 × waiting for element to be visible, enabled and editable[22m
+    [2m      - element is not visible[22m
+    [2m    - retrying fill action[22m
+    [2m      - waiting 100ms[22m
+    [2m    60 × waiting for element to be visible, enabled and editable[22m
+    [2m       - element is not visible[22m
+    [2m     - retrying fill action[22m
+    [2m       - waiting 500ms[22m
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    TestContext.<anonymous> (/home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_internal_approval.mjs:304:43)
+  ...
+# Subtest: no server errors and no page script errors during the walk
+ok 13 - no server errors and no page script errors during the walk
+  ---
+  duration_ms: 0.924377
+  type: 'test'
+  ...
+# INTERNAL_APPROVAL_SCREENS=6 SERVER_ERRORS=0 PAGE_ERRORS=0
+1..13
+# tests 13
+# suites 0
+# pass 8
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 85091.125025

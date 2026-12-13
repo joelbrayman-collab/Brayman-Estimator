@@ -1,0 +1,518 @@
+TAP version 13
+# RECORDED finance step done before Ben did anything: true (the migrations seed the company's approved pricing policy)
+# Subtest: 01 sign in: Ben signs in for the first time; the empty office and the checklist (1 of 16)
+ok 1 - 01 sign in: Ben signs in for the first time; the empty office and the checklist (1 of 16)
+  ---
+  duration_ms: 15866.578216
+  type: 'test'
+  ...
+# Subtest: 02 company: brand profile with logo, colours, address and phone
+ok 2 - 02 company: brand profile with logo, colours, address and phone
+  ---
+  duration_ms: 1930.924069
+  type: 'test'
+  ...
+# Subtest: 03 finance: a gross-margin pricing policy with 13 % Ontario HST, approved and used for the company
+ok 3 - 03 finance: a gross-margin pricing policy with 13 % Ontario HST, approved and used for the company
+  ---
+  duration_ms: 1933.50057
+  type: 'test'
+  ...
+# Subtest: 05 people: two crew added as Field only; each gets a set-password email
+ok 4 - 05 people: two crew added as Field only; each gets a set-password email
+  ---
+  duration_ms: 11599.369182
+  type: 'test'
+  ...
+# Subtest: 06 phones: Kevin opens the email link on his phone, sets his password and sees Field Today
+ok 5 - 06 phones: Kevin opens the email link on his phone, sets his password and sees Field Today
+  ---
+  duration_ms: 10700.257364
+  type: 'test'
+  ...
+# Subtest: 07 calendars: a company appointment and a personal appointment
+ok 6 - 07 calendars: a company appointment and a personal appointment
+  ---
+  duration_ms: 2898.193083
+  type: 'test'
+  ...
+# Subtest: 08 subscribe: Ben turns on his calendar feed; the .ics has both appointments
+ok 7 - 08 subscribe: Ben turns on his calendar feed; the .ics has both appointments
+  ---
+  duration_ms: 1132.982332
+  type: 'test'
+  ...
+# Subtest: 09 suppliers: Ben adds his supplier, already on the platform with its own store sign-in
+ok 8 - 09 suppliers: Ben adds his supplier, already on the platform with its own store sign-in
+  ---
+  duration_ms: 1849.684812
+  type: 'test'
+  ...
+# Subtest: 10 customers: a client, then a project with the job address
+ok 9 - 10 customers: a client, then a project with the job address
+  ---
+  duration_ms: 3101.616937
+  type: 'test'
+  ...
+# Subtest: 11 estimate: lines, scope delivery, costing approved, company pricing applied
+not ok 10 - 11 estimate: lines, scope delivery, costing approved, company pricing applied
+  ---
+  duration_ms: 4250.259938
+  type: 'test'
+  location: '/home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_first_day.mjs:80:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /TAX \(13\.00%\)/. Input:
+    
+    'Organization pricing policy applied to this version.\n' +
+      'Back\n' +
+      '\n' +
+      'EST-2026-0001\n' +
+      '\n' +
+      'v1 — Initial Estimate\n' +
+      'Print\n' +
+      'Back to estimate\n' +
+      'Current\n' +
+      'Unlocked\n' +
+      '\n' +
+      'Project\n' +
+      '\n' +
+      'Mill Pond Road deck (synthetic)\n' +
+      '\n' +
+      'Brayman Project # BC-2026-0001\n' +
+      '\n' +
+      'Client\n' +
+      '\n' +
+      'Pat Synthetic Homeowner\n' +
+      '\n' +
+      'Estimate #\n' +
+      '\n' +
+      'EST-2026-0001\n' +
+      '\n' +
+      'Version status\n' +
+      '\n' +
+      'Draft\n' +
+      '\n' +
+      'Sign off estimate\n' +
+      'Create Proposal\n' +
+      'Internal Detailed Cost Breakdown\n' +
+      'Contractor Estimate Package (PDF)\n' +
+      'Edit Estimate\n' +
+      'Create Change Order\n' +
+      'Lock\n' +
+      '\n' +
+      'Costing is approved and pricing is applied. Next step: sign off the estimate. Signing off locks it and builds its proposal.\n' +
+      '\n' +
+      'Estimate\n' +
+      'Pricing & Markup\n' +
+      'Summary\n' +
+      'Version History\n' +
+      'Estimate Totals\n' +
+      '\n' +
+      'Pricing method: Gross Margin Pricing. The older overhead and profit percentages do not set this price.\n' +
+      '\n' +
+      'Entry reference 1\n' +
+      '\n' +
+      'Gross Margin Pricing — not markup. Target gross margin: 0.200000\n' +
+      '\n' +
+      'Direct cost basis\n' +
+      '\n' +
+      '$7880.00\n' +
+      '\n' +
+      'Pre-tax selling price\n' +
+      '\n' +
+      '$9850.00\n' +
+      '\n' +
+      'Tax (13.00%)\n' +
+      '\n' +
+      '$1280.50\n' +
+      '\n' +
+      'Customer total\n' +
+      '\n' +
+      '$11130.50\n' +
+      '\n' +
+      'Costing review\n' +
+      'Use approved supplier costs on this estimate\n' +
+      'Enter labour hours\n' +
+      '\n' +
+      'Approved costing 1 — direct cost $7880.00 · Ben Brayman (synthetic) · 2026-12-13 12:53 EST.\n' +
+      '\n' +
+      'Warnings (do not block approval)\n' +
+      '\n' +
+      'MANUAL_CUSTOM\n' +
+      'NO_SUPPLIER_EVIDENCE\n' +
+      'LABOUR_EVIDENCE_ABSENT\n' +
+      '\n' +
+      'Where the approved figures came from\n' +
+      '\n' +
+      'Pressure-treated deck framing, supplied and installed (synthetic) — MANUAL_CUSTOM — frozen $4200.0000 ls\n' +
+      '\n' +
+      'Composite decking, supplied and installed (synthetic) — MANUAL_CUSTOM — frozen $11.5000 sq ft\n' +
+      '\n' +
+      'LINE\tSOURCE\tUNIT COST\tEXTENDED\tEXCEPTIONS\n' +
+      'Pressure-treated deck framing, supplied and installed (synthetic)\tMANUAL_CUSTOM\t$4200.0000\t$4200.00\tMANUAL_CUSTOM\n' +
+      'Composite decking, supplied and installed (synthetic)\tMANUAL_CUSTOM\t$11.5000\t$3680.00\tMANUAL_CUSTOM\n' +
+      '\n' +
+      'Approving as Ben Brayman (synthetic)\n' +
+      '\n' +
+      'Approve all costing\n' +
+      'Project pricing\n' +
+      'Labour rate\n' +
+      '$\n' +
+      '/ hr\n' +
+      '\n' +
+      'Company default\n' +
+      '\n' +
+      'Target gross margin\n' +
+      '%\n' +
+      '\n' +
+      'Company default\n' +
+      '\n' +
+      'HST\n' +
+      '%\n' +
+      '\n' +
+      'From the pricing policy\n' +
+      '\n' +
+      'Winter job\n' +
+      'Winter time increase\n' +
+      '%\n' +
+      'Propane per crew day\n' +
+      '$\n' +
+      '/ day\n' +
+      'Reason (optional, kept with the estimate)\n' +
+      'Save and recalculate\n' +
+      'Labour\n' +
+      '0 h · $0.00\n' +
+      'Direct cost\n' +
+      '$7,880.00\n' +
+      'Selling price\n' +
+      '$9,850.00\n' +
+      'Gross profit\n' +
+      '$1,970.00\n' +
+      'True gross margin\n' +
+      '20.00%\n' +
+      'Customer total incl. HST\n' +
+      '$11,130.50\n' +
+      '\n' +
+      'These are the applied prices: the customer estimate and proposal show exactly these.\n' +
+      '\n' +
+      'Pricing\n' +
+      '\n' +
+      'Method Gross Margin Pricing — Gross Margin, not markup · Source Organization approved (active)\n' +
+      '\n' +
+      'Direct cost basis\n' +
+      '\n' +
+      '$7880.00\n' +
+      '\n' +
+      'Target gross margin\n' +
+      '\n' +
+      '0.200000\n' +
+      '\n' +
+      'Markup rate\n' +
+      '\n' +
+      '—\n' +
+      '\n' +
+      'Pre-tax selling price\n' +
+      '\n' +
+      '$9850.00\n' +
+      '\n' +
+      'Tax\n' +
+      '\n' +
+      '$1280.50 (13.00%)\n' +
+      '\n' +
+      'Customer total\n' +
+      '\n' +
+      '$11130.50\n' +
+      '\n' +
+      'Pricing posture (record only)\n' +
+      '\n' +
+      'Competitive\n' +
+      '\n' +
+      'Execution risk (record only)\n' +
+      '\n' +
+      'Normal\n' +
+      '\n' +
+      'Contingency\n' +
+      '\n' +
+      'NOT_APPLIED\n' +
+      '\n' +
+      'Open pricing lock\n' +
+      '\n' +
+      'Apply the resolved organization pricing policy to this draft version. Human actor required. Does not convert other estimates.\n' +
+      '\n' +
+      'Approving as Ben Brayman (synthetic)\n' +
+      '\n' +
+      'Optional organization-approved override \n' +
+      'Use resolved org / context policy\n' +
+      'BEN-GM-20 v1 — Gross Margin Pricing\n' +
+      'ORG-001-TRUE-GM-15 v1 — Gross Margin Pricing\n' +
+      'Override reason (required if override selected) \n' +
+      'Apply org pricing policy'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Organization pricing policy applied to this version.
+    Back
+    
+    EST-2026-0001
+    
+    v1 — Initial Estimate
+    Print
+    Back to estimate
+    Current
+    Unlocked
+    
+    Project
+    
+    Mill Pond Road deck (synthetic)
+    
+    Brayman Project # BC-2026-0001
+    
+    Client
+    
+    Pat Synthetic Homeowner
+    
+    Estimate #
+    
+    EST-2026-0001
+    
+    Version status
+    
+    Draft
+    
+    Sign off estimate
+    Create Proposal
+    Internal Detailed Cost Breakdown
+    Contractor Estimate Package (PDF)
+    Edit Estimate
+    Create Change Order
+    Lock
+    
+    Costing is approved and pricing is applied. Next step: sign off the estimate. Signing off locks it and builds its proposal.
+    
+    Estimate
+    Pricing & Markup
+    Summary
+    Version History
+    Estimate Totals
+    
+    Pricing method: Gross Margin Pricing. The older overhead and profit percentages do not set this price.
+    
+    Entry reference 1
+    
+    Gross Margin Pricing — not markup. Target gross margin: 0.200000
+    
+    Direct cost basis
+    
+    $7880.00
+    
+    Pre-tax selling price
+    
+    $9850.00
+    
+    Tax (13.00%)
+    
+    $1280.50
+    
+    Customer total
+    
+    $11130.50
+    
+    Costing review
+    Use approved supplier costs on this estimate
+    Enter labour hours
+    
+    Approved costing 1 — direct cost $7880.00 · Ben Brayman (synthetic) · 2026-12-13 12:53 EST.
+    
+    Warnings (do not block approval)
+    
+    MANUAL_CUSTOM
+    NO_SUPPLIER_EVIDENCE
+    LABOUR_EVIDENCE_ABSENT
+    
+    Where the approved figures came from
+    
+    Pressure-treated deck framing, supplied and installed (synthetic) — MANUAL_CUSTOM — frozen $4200.0000 ls
+    
+    Composite decking, supplied and installed (synthetic) — MANUAL_CUSTOM — frozen $11.5000 sq ft
+    
+    LINE	SOURCE	UNIT COST	EXTENDED	EXCEPTIONS
+    Pressure-treated deck framing, supplied and installed (synthetic)	MANUAL_CUSTOM	$4200.0000	$4200.00	MANUAL_CUSTOM
+    Composite decking, supplied and installed (synthetic)	MANUAL_CUSTOM	$11.5000	$3680.00	MANUAL_CUSTOM
+    
+    Approving as Ben Brayman (synthetic)
+    
+    Approve all costing
+    Project pricing
+    Labour rate
+    $
+    / hr
+    
+    Company default
+    
+    Target gross margin
+    %
+    
+    Company default
+    
+    HST
+    %
+    
+    From the pricing policy
+    
+    Winter job
+    Winter time increase
+    %
+    Propane per crew day
+    $
+    / day
+    Reason (optional, kept with the estimate)
+    Save and recalculate
+    Labour
+    0 h · $0.00
+    Direct cost
+    $7,880.00
+    Selling price
+    $9,850.00
+    Gross profit
+    $1,970.00
+    True gross margin
+    20.00%
+    Customer total incl. HST
+    $11,130.50
+    
+    These are the applied prices: the customer estimate and proposal show exactly these.
+    
+    Pricing
+    
+    Method Gross Margin Pricing — Gross Margin, not markup · Source Organization approved (active)
+    
+    Direct cost basis
+    
+    $7880.00
+    
+    Target gross margin
+    
+    0.200000
+    
+    Markup rate
+    
+    —
+    
+    Pre-tax selling price
+    
+    $9850.00
+    
+    Tax
+    
+    $1280.50 (13.00%)
+    
+    Customer total
+    
+    $11130.50
+    
+    Pricing posture (record only)
+    
+    Competitive
+    
+    Execution risk (record only)
+    
+    Normal
+    
+    Contingency
+    
+    NOT_APPLIED
+    
+    Open pricing lock
+    
+    Apply the resolved organization pricing policy to this draft version. Human actor required. Does not convert other estimates.
+    
+    Approving as Ben Brayman (synthetic)
+    
+    Optional organization-approved override 
+    Use resolved org / context policy
+    BEN-GM-20 v1 — Gross Margin Pricing
+    ORG-001-TRUE-GM-15 v1 — Gross Margin Pricing
+    Override reason (required if override selected) 
+    Apply org pricing policy
+  operator: 'match'
+  stack: |-
+    file:///home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_first_day.mjs:473:10
+    async TestContext.<anonymous> (file:///home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_first_day.mjs:82:11)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 12 proposal: a template, sign off, send to the client; the client accepts on a phone
+ok 11 - 12 proposal: a template, sign off, send to the client; the client accepts on a phone # SKIP after "11 estimate: lines, scope delivery, costing approved, company pricing applied" failed
+  ---
+  duration_ms: 3.740857
+  type: 'test'
+  ...
+# Subtest: 04 accounting: a deposit invoice from the accepted proposal; Customers and Invoices files for QuickBooks
+ok 12 - 04 accounting: a deposit invoice from the accepted proposal; Customers and Invoices files for QuickBooks # SKIP after "11 estimate: lines, scope delivery, costing approved, company pricing applied" failed
+  ---
+  duration_ms: 0.085599
+  type: 'test'
+  ...
+# Subtest: 13 purchase order: concrete request to the supplier, the store quotes in the Supplier Hub, Ben orders, the store confirms
+ok 13 - 13 purchase order: concrete request to the supplier, the store quotes in the Supplier Hub, Ben orders, the store confirms # SKIP after "11 estimate: lines, scope delivery, costing approved, company pricing applied" failed
+  ---
+  duration_ms: 0.035015
+  type: 'test'
+  ...
+# Subtest: 14 crew schedule: a work item, dates on the calendar, a crew with Kevin; Kevin sees it on Field and no costs
+ok 14 - 14 crew schedule: a work item, dates on the calendar, a crew with Kevin; Kevin sees it on Field and no costs # SKIP after "11 estimate: lines, scope delivery, costing approved, company pricing applied" failed
+  ---
+  duration_ms: 0.032592
+  type: 'test'
+  ...
+# Subtest: 15 hours policy: Ben enters the company's own work-week rules (no preset values); Kevin sees the policy on Field
+ok 15 - 15 hours policy: Ben enters the company's own work-week rules (no preset values); Kevin sees the policy on Field # SKIP after "11 estimate: lines, scope delivery, costing approved, company pricing applied" failed
+  ---
+  duration_ms: 0.031522
+  type: 'test'
+  ...
+# Subtest: 16 working day: Home in the morning, Kevin's Field day, then Ben marks the day done: 16 of 16
+ok 16 - 16 working day: Home in the morning, Kevin's Field day, then Ben marks the day done: 16 of 16 # SKIP after "11 estimate: lines, scope delivery, costing approved, company pricing applied" failed
+  ---
+  duration_ms: 0.031564
+  type: 'test'
+  ...
+# FIRST_DAY_SCREENS=26 SERVER_ERRORS=0 PAGE_ERRORS=0
+# SCREEN 01-sign-in-desktop.png
+# SCREEN 01-sign-in-home-desktop.png
+# SCREEN 01-sign-in-checklist-desktop.png
+# SCREEN 02-company-form-desktop.png
+# SCREEN 02-company-saved-desktop.png
+# SCREEN 03-finance-form-desktop.png
+# SCREEN 03-finance-policy-desktop.png
+# SCREEN 05-people-add-desktop.png
+# SCREEN 05-people-person-desktop.png
+# SCREEN 05-people-list-desktop.png
+# SCREEN 05-people-list-phone.png
+# SCREEN 06-phones-set-password-phone.png
+# SCREEN 06-phones-password-set-phone.png
+# SCREEN 06-phones-field-today-phone.png
+# SCREEN 06-phones-activated-desktop.png
+# SCREEN 07-calendars-company-form-desktop.png
+# SCREEN 07-calendars-day-desktop.png
+# SCREEN 07-calendars-day-phone.png
+# SCREEN 08-subscribe-address-desktop.png
+# SCREEN 09-suppliers-add-desktop.png
+# SCREEN 09-suppliers-added-desktop.png
+# SCREEN 10-customers-client-desktop.png
+# SCREEN 10-customers-project-desktop.png
+# SCREEN 10-customers-project-hub-desktop.png
+# SCREEN 11-estimate-lines-desktop.png
+# SCREEN 11-estimate-scope-delivery-desktop.png
+1..16
+# tests 16
+# suites 0
+# pass 9
+# fail 1
+# cancelled 0
+# skipped 6
+# todo 0
+# duration_ms 55730.02196

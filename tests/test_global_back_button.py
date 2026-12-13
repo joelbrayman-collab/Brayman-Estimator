@@ -37,3 +37,24 @@ def test_design_system_is_scoped_and_can_be_switched_off():
     for f in ("tokens", "shell", "components", "icons"):
         css = (ROOT / f"app/static/css/design-system/{f}.css").read_text()
         assert 'body[data-ds="1"]' in css
+
+
+def test_dirty_form_watch_survives_a_field_named_method():
+    # A form with <select name="method"> makes form.method the element, not the string; calling .toLowerCase() on it threw on
+    # /pricing-engine/policies/new in the 13 Dec 2026 release gate. The script must read the attribute.
+    js = (ROOT / "app/static/js/back_button.js").read_text()
+    assert "f.method" not in js
+    assert 'f.getAttribute("method")' in js
+
+
+def test_unsaved_change_guard_ignores_scripted_events():
+    js = (ROOT / "app/static/js/back_button.js").read_text()
+    assert js.count("e.isTrusted && formWatched") == 2
+
+
+def test_back_hit_area_does_not_reach_over_the_line_above():
+    # The Back control's invisible hit area extended 12px upward and covered the "Return to the wizard" note above the
+    # breadcrumb row (13 Dec 2026 release gate: that link could not be clicked).
+    css = (ROOT / "app/static/css/design-system/shell.css").read_text()
+    line = next(l for l in css.splitlines() if ".ds-back::after" in l and "position: absolute" in l)
+    assert "inset: 0 -10px;" in line

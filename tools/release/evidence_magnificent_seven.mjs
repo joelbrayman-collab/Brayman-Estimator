@@ -186,10 +186,11 @@ step("Home: WHAT NEEDS MY ATTENTION? first and compact, the wizards' Start butto
   const { pg, errors } = await person("ben", DESK);
   await go(pg, "/");
   const attention = pg.locator("[data-needs-attention]");
-  assert.match(await attention.innerText(), /WHAT NEEDS MY ATTENTION\?/);
+  assert.match(await attention.innerText(), /Your Priorities/);
   const aBox = await attention.boundingBox();
   const wBox = await pg.locator("[data-wizard-home]").boundingBox();
-  assert.ok(aBox.y < wBox.y, "attention comes before the wizards");
+  // Design Standard V1 (13 Dec 2026, Figma Company Home): the Get to Work band leads, then Your Priorities.
+  assert.ok(wBox.y < aBox.y, "the guided starts band leads, then Your Priorities");
   // Slice C (1 Nov 2026): the band's starts are the three Guided Tasks (the wizards are retired); same check.
   for (const key of ["set_up", "price", "review"]) {
     const box = await pg.locator(`[data-guided-task="${key}"]`).boundingBox();

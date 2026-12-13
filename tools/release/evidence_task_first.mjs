@@ -5,6 +5,9 @@ export const PROJECT_PAGE = /^\/projects\/\d+\/?$/;
 export async function openSections(pg) {
   await pg.evaluate(() => document.querySelectorAll("details[data-ts-section], details[data-more-actions]")
     .forEach((d) => { d.open = true; }));
+  // Design Standard V1 (13 Dec 2026): Project Home groups those sections under tabs. The page's own print handler shows every
+  // tab (and opens the closed sections), so a walk that reads or uses any part of the job gets all of it, as before.
+  await pg.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
 }
 export async function openSectionsIfProjectPage(pg) {
   if (PROJECT_PAGE.test(new URL(pg.url()).pathname)) await openSections(pg);

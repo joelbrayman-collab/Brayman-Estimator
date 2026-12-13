@@ -1,0 +1,77 @@
+TAP version 13
+# Subtest: Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept
+ok 1 - Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept
+  ---
+  duration_ms: 30159.159691
+  type: 'test'
+  ...
+# Subtest: Start a New Project: required answers, autosave, Create once on Details, plans, review, Project Created
+ok 2 - Start a New Project: required answers, autosave, Create once on Details, plans, review, Project Created
+  ---
+  duration_ms: 9170.959653
+  type: 'test'
+  ...
+# Subtest: Start a New Project on a phone: compact, no sideways scroll, the steps across the top
+ok 3 - Start a New Project on a phone: compact, no sideways scroll, the steps across the top
+  ---
+  duration_ms: 5391.663987
+  type: 'test'
+  ...
+# Subtest: Guided Estimating on a costed project: approve costing and price it from the wizard (15.0 % margin)
+ok 4 - Guided Estimating on a costed project: approve costing and price it from the wizard (15.0 % margin)
+  ---
+  duration_ms: 9724.573555
+  type: 'test'
+  ...
+# Subtest: Manage a Project on the accepted project: real schedule counts and the actual status of features not on
+ok 5 - Manage a Project on the accepted project: real schedule counts and the actual status of features not on
+  ---
+  duration_ms: 6271.14671
+  type: 'test'
+  ...
+# Subtest: Project Lead: set in Manage a Project, shown on the Hub and the Calendar; a Field-only lead gains nothing
+ok 6 - Project Lead: set in Manage a Project, shown on the Hub and the Calendar; a Field-only lead gains nothing
+  ---
+  duration_ms: 9869.398302
+  type: 'test'
+  ...
+# Subtest: Supplier Pro Desk: Quick Quote, choose it, price, issue, the customer's answer, the order package
+ok 7 - Supplier Pro Desk: Quick Quote, choose it, price, issue, the customer's answer, the order package
+  ---
+  duration_ms: 27729.630036
+  type: 'test'
+  ...
+# Subtest: Supplier Pro Desk: availability only from the price file; pickup or delivery arranged in the store's system
+ok 8 - Supplier Pro Desk: availability only from the price file; pickup or delivery arranged in the store's system
+  ---
+  duration_ms: 2612.630198
+  type: 'test'
+  ...
+# Subtest: Kevin (Field only) is kept out of every wizard page
+ok 9 - Kevin (Field only) is kept out of every wizard page
+  ---
+  duration_ms: 310.732311
+  type: 'test'
+  ...
+# Subtest: Another company and a rival store see none of the wizards
+ok 10 - Another company and a rival store see none of the wizards
+  ---
+  duration_ms: 9102.281191
+  type: 'test'
+  ...
+# Subtest: No server error anywhere in the walk
+ok 11 - No server error anywhere in the walk
+  ---
+  duration_ms: 0.406345
+  type: 'test'
+  ...
+# WIZARDS SERVER_ERRORS=0
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 110830.374498

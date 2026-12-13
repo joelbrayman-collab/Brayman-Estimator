@@ -1,0 +1,191 @@
+TAP version 13
+# Subtest: Guided: Project Creation hands over to What work are we doing? with nothing listed and no N/A
+ok 1 - Guided: Project Creation hands over to What work are we doing? with nothing listed and no N/A
+  ---
+  duration_ms: 19343.434879
+  type: 'test'
+  ...
+# Subtest: Guided: choose Siding and Windows; Windows to Subcontracted; the wizard estimates exactly that work
+ok 2 - Guided: choose Siding and Windows; Windows to Subcontracted; the wizard estimates exactly that work
+  ---
+  duration_ms: 1619.988425
+  type: 'test'
+  ...
+# Subtest: Cross-entry: the Work page and the estimate page show the same work the wizard chose
+ok 3 - Cross-entry: the Work page and the estimate page show the same work the wizard chose
+  ---
+  duration_ms: 444.129463
+  type: 'test'
+  ...
+# Subtest: Cross-entry: work added from the estimate page appears in the wizard; empty work is removed after confirming
+ok 4 - Cross-entry: work added from the estimate page appears in the wizard; empty work is removed after confirming
+  ---
+  duration_ms: 1668.21329
+  type: 'test'
+  ...
+# Subtest: Guided: Siding (internal) gets its quantity and labour; Windows (subcontracted) gets a selected quote
+ok 5 - Guided: Siding (internal) gets its quantity and labour; Windows (subcontracted) gets a selected quote
+  ---
+  duration_ms: 3890.571685
+  type: 'test'
+  ...
+# Subtest: Guided: work holding estimate data cannot be removed (nothing is lost)
+ok 6 - Guided: work holding estimate data cannot be removed (nothing is lost)
+  ---
+  duration_ms: 229.397546
+  type: 'test'
+  ...
+# Subtest: Guided: the internal cost, the wizard's pricing and the proposal carry only the selected work
+ok 7 - Guided: the internal cost, the wizard's pricing and the proposal carry only the selected work
+  ---
+  duration_ms: 2674.233428
+  type: 'test'
+  ...
+# Subtest: Manual: project, estimate, Add work (Flooring) from the estimate, cost it, price it and propose it — no wizard
+not ok 8 - Manual: project, estimate, Add work (Flooring) from the estimate, cost it, price it and propose it — no wizard
+  ---
+  duration_ms: 5654.364765
+  type: 'test'
+  location: '/home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_selected_work.mjs:65:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /Flooring/. Input:
+    
+    '← Return to the wizard — Guided Estimating: Customer proposal\n' +
+      'Proposal created.\n' +
+      'Back\n' +
+      'Okafor flooring estimate (synthetic) — Proposal\n' +
+      '\n' +
+      'Copied from estimate version v1 — Initial Estimate\n' +
+      '\n' +
+      'Preview\n' +
+      'Download PDF\n' +
+      'Print\n' +
+      'Edit Proposal\n' +
+      'Back to list\n' +
+      '\n' +
+      'Proposal #\n' +
+      '\n' +
+      'PROP-2026-0002\n' +
+      '\n' +
+      'Status\n' +
+      '\n' +
+      'Draft\n' +
+      '\n' +
+      'Template\n' +
+      '\n' +
+      'Synthetic standard\n' +
+      '\n' +
+      'Created\n' +
+      '\n' +
+      '2026-12-13\n' +
+      '\n' +
+      'Valid until\n' +
+      '\n' +
+      '—\n' +
+      '\n' +
+      'Issued\n' +
+      '\n' +
+      '—\n' +
+      '\n' +
+      'Update status \n' +
+      'Draft\n' +
+      'Ready\n' +
+      'Rejected\n' +
+      'Expired\n' +
+      'Cancelled\n' +
+      'Superseded\n' +
+      'Save Status\n' +
+      'Proposal\n' +
+      'Approvals\n' +
+      'Revision History\n' +
+      'Proposal document\n' +
+      'Open full page\n' +
+      'Download PDF\n' +
+      'Proposal contents: client, project, source estimate and line items'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ← Return to the wizard — Guided Estimating: Customer proposal
+    Proposal created.
+    Back
+    Okafor flooring estimate (synthetic) — Proposal
+    
+    Copied from estimate version v1 — Initial Estimate
+    
+    Preview
+    Download PDF
+    Print
+    Edit Proposal
+    Back to list
+    
+    Proposal #
+    
+    PROP-2026-0002
+    
+    Status
+    
+    Draft
+    
+    Template
+    
+    Synthetic standard
+    
+    Created
+    
+    2026-12-13
+    
+    Valid until
+    
+    —
+    
+    Issued
+    
+    —
+    
+    Update status 
+    Draft
+    Ready
+    Rejected
+    Expired
+    Cancelled
+    Superseded
+    Save Status
+    Proposal
+    Approvals
+    Revision History
+    Proposal document
+    Open full page
+    Download PDF
+    Proposal contents: client, project, source estimate and line items
+  operator: 'match'
+  stack: |-
+    file:///home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_selected_work.mjs:350:10
+    async TestContext.<anonymous> (file:///home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_selected_work.mjs:67:11)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: iPhone: the Work page, the wizard's work step and the estimate panel fit the screen with large choices
+ok 9 - iPhone: the Work page, the wizard's work step and the estimate panel fit the screen with large choices # SKIP after "Manual: project, estimate, Add work (Flooring) from the estimate, cost it, price it and propose it — no wizard" failed
+  ---
+  duration_ms: 0.803448
+  type: 'test'
+  ...
+# Subtest: No server error anywhere in the walk
+ok 10 - No server error anywhere in the walk # SKIP after "Manual: project, estimate, Add work (Flooring) from the estimate, cost it, price it and propose it — no wizard" failed
+  ---
+  duration_ms: 0.23197
+  type: 'test'
+  ...
+# SELECTED_WORK SERVER_ERRORS=0
+1..10
+# tests 10
+# suites 0
+# pass 7
+# fail 1
+# cancelled 0
+# skipped 2
+# todo 0
+# duration_ms 35884.886342

@@ -1,0 +1,144 @@
+TAP version 13
+# RECORDED finance step done before Ben did anything: true (the migrations seed the company's approved pricing policy)
+# Subtest: 01 sign in: Ben signs in for the first time; the empty office and the checklist (1 of 16)
+ok 1 - 01 sign in: Ben signs in for the first time; the empty office and the checklist (1 of 16)
+  ---
+  duration_ms: 16544.277461
+  type: 'test'
+  ...
+# Subtest: 02 company: brand profile with logo, colours, address and phone
+ok 2 - 02 company: brand profile with logo, colours, address and phone
+  ---
+  duration_ms: 2613.908256
+  type: 'test'
+  ...
+# Subtest: 03 finance: a gross-margin pricing policy with 13 % Ontario HST, approved and used for the company
+ok 3 - 03 finance: a gross-margin pricing policy with 13 % Ontario HST, approved and used for the company
+  ---
+  duration_ms: 2049.518658
+  type: 'test'
+  ...
+# Subtest: 05 people: two crew added as Field only; each gets a set-password email
+ok 4 - 05 people: two crew added as Field only; each gets a set-password email
+  ---
+  duration_ms: 11516.547552
+  type: 'test'
+  ...
+# Subtest: 06 phones: Kevin opens the email link on his phone, sets his password and sees Field Today
+ok 5 - 06 phones: Kevin opens the email link on his phone, sets his password and sees Field Today
+  ---
+  duration_ms: 10717.07563
+  type: 'test'
+  ...
+# Subtest: 07 calendars: a company appointment and a personal appointment
+ok 6 - 07 calendars: a company appointment and a personal appointment
+  ---
+  duration_ms: 3181.997397
+  type: 'test'
+  ...
+# Subtest: 08 subscribe: Ben turns on his calendar feed; the .ics has both appointments
+ok 7 - 08 subscribe: Ben turns on his calendar feed; the .ics has both appointments
+  ---
+  duration_ms: 1483.086049
+  type: 'test'
+  ...
+# Subtest: 09 suppliers: Ben adds his supplier, already on the platform with its own store sign-in
+ok 8 - 09 suppliers: Ben adds his supplier, already on the platform with its own store sign-in
+  ---
+  duration_ms: 2100.321376
+  type: 'test'
+  ...
+# Subtest: 10 customers: a client, then a project with the job address
+not ok 9 - 10 customers: a client, then a project with the job address
+  ---
+  duration_ms: 17451.638556
+  type: 'test'
+  location: '/home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_first_day.mjs:80:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.waitForNavigation: Timeout 15000ms exceeded.
+    =========================== logs ===========================
+    waiting for navigation until "load"
+    ============================================================
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    submit (/home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_first_day.mjs:104:25)
+    /home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_first_day.mjs:426:9
+    async TestContext.<anonymous> (/home/claude/joelbrayman-collab/brayman-estimator/tools/release/evidence_first_day.mjs:82:11)
+  ...
+# Subtest: 11 estimate: lines, scope delivery, costing approved, company pricing applied
+ok 10 - 11 estimate: lines, scope delivery, costing approved, company pricing applied # SKIP after "10 customers: a client, then a project with the job address" failed
+  ---
+  duration_ms: 0.680258
+  type: 'test'
+  ...
+# Subtest: 12 proposal: a template, sign off, send to the client; the client accepts on a phone
+ok 11 - 12 proposal: a template, sign off, send to the client; the client accepts on a phone # SKIP after "10 customers: a client, then a project with the job address" failed
+  ---
+  duration_ms: 0.057083
+  type: 'test'
+  ...
+# Subtest: 04 accounting: a deposit invoice from the accepted proposal; Customers and Invoices files for QuickBooks
+ok 12 - 04 accounting: a deposit invoice from the accepted proposal; Customers and Invoices files for QuickBooks # SKIP after "10 customers: a client, then a project with the job address" failed
+  ---
+  duration_ms: 0.035667
+  type: 'test'
+  ...
+# Subtest: 13 purchase order: concrete request to the supplier, the store quotes in the Supplier Hub, Ben orders, the store confirms
+ok 13 - 13 purchase order: concrete request to the supplier, the store quotes in the Supplier Hub, Ben orders, the store confirms # SKIP after "10 customers: a client, then a project with the job address" failed
+  ---
+  duration_ms: 0.031935
+  type: 'test'
+  ...
+# Subtest: 14 crew schedule: a work item, dates on the calendar, a crew with Kevin; Kevin sees it on Field and no costs
+ok 14 - 14 crew schedule: a work item, dates on the calendar, a crew with Kevin; Kevin sees it on Field and no costs # SKIP after "10 customers: a client, then a project with the job address" failed
+  ---
+  duration_ms: 0.027046
+  type: 'test'
+  ...
+# Subtest: 15 hours policy: Ben enters the company's own work-week rules (no preset values); Kevin sees the policy on Field
+ok 15 - 15 hours policy: Ben enters the company's own work-week rules (no preset values); Kevin sees the policy on Field # SKIP after "10 customers: a client, then a project with the job address" failed
+  ---
+  duration_ms: 0.027536
+  type: 'test'
+  ...
+# Subtest: 16 working day: Home in the morning, Kevin's Field day, then Ben marks the day done: 16 of 16
+ok 16 - 16 working day: Home in the morning, Kevin's Field day, then Ben marks the day done: 16 of 16 # SKIP after "10 customers: a client, then a project with the job address" failed
+  ---
+  duration_ms: 0.086434
+  type: 'test'
+  ...
+# FIRST_DAY_SCREENS=23 SERVER_ERRORS=0 PAGE_ERRORS=0
+# SCREEN 01-sign-in-desktop.png
+# SCREEN 01-sign-in-home-desktop.png
+# SCREEN 01-sign-in-checklist-desktop.png
+# SCREEN 02-company-form-desktop.png
+# SCREEN 02-company-saved-desktop.png
+# SCREEN 03-finance-form-desktop.png
+# SCREEN 03-finance-policy-desktop.png
+# SCREEN 05-people-add-desktop.png
+# SCREEN 05-people-person-desktop.png
+# SCREEN 05-people-list-desktop.png
+# SCREEN 05-people-list-phone.png
+# SCREEN 06-phones-set-password-phone.png
+# SCREEN 06-phones-password-set-phone.png
+# SCREEN 06-phones-field-today-phone.png
+# SCREEN 06-phones-activated-desktop.png
+# SCREEN 07-calendars-company-form-desktop.png
+# SCREEN 07-calendars-day-desktop.png
+# SCREEN 07-calendars-day-phone.png
+# SCREEN 08-subscribe-address-desktop.png
+# SCREEN 09-suppliers-add-desktop.png
+# SCREEN 09-suppliers-added-desktop.png
+# SCREEN 10-customers-client-desktop.png
+# SCREEN 10-customers-project-desktop.png
+1..16
+# tests 16
+# suites 0
+# pass 8
+# fail 1
+# cancelled 0
+# skipped 7
+# todo 0
+# duration_ms 68030.565058

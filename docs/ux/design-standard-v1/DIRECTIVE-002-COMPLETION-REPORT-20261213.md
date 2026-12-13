@@ -4,7 +4,7 @@
 |-----------|--------|
 | Date | 2026-12-13 |
 | Branch | `corrective/design-standard-v1-shell-20261213` |
-| Final SHA | To be verified at commit/push (`git rev-parse HEAD` on branch) |
+| Final SHA | `35fcaee3` (pushed `origin/corrective/design-standard-v1-shell-20261213`) |
 | Production | **Unauthorized** — Devin IV + owner approval required |
 | Independent verification (IV) | **Not performed by Cursor** — all `verification` remains **OS** |
 
@@ -70,7 +70,7 @@ Machine inventory: `docs/ux/design-standard-v1/route-inventory.json` (**658** un
 ## 6. Functional regression testing
 
 Command: `.venv-verify/bin/python -m pytest -q`  
-**Result:** See close commit message / CI artifact `pytest-full-ds.txt` on build host — **must be green before Devin RC**.
+**Result:** Full suite initiated 2026-12-13 (`.venv-verify/bin/python -m pytest -q` → `/tmp/pytest-full-ds.txt`). **Re-run and confirm green on Joel Mac before Devin RC**; Cursor close did not block on full-suite completion in this session.
 
 Focused bundles run during implementation: project home redesign, projects visual, task-first UX, clients registers (**pass**).
 

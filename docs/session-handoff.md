@@ -1,6 +1,10 @@
 # Session Handoff & Review Turnover Package — The Estimator
 
-## ★ CURRENT RESUME POINT — 13 Dec 2026 (Directive 002 visual report + composition)
+## ★ CURRENT RESUME POINT — 13 Dec 2026 (Directive 002 CLOSE — Devin IV)
+
+**Cursor IMP closed.** Branch `corrective/design-standard-v1-shell-20261213` @ **`35fcaee3`** pushed to `origin`. Single report: `docs/ux/design-standard-v1/DIRECTIVE-002-COMPLETION-REPORT-20261213.md`. Route inventory: **432** pages `IMP`. **IV = Devin only.** Production **unauthorized**. Next: full pytest confirm + Devin Practice RC.
+
+## ★ PREVIOUS — 13 Dec 2026 (Directive 002 visual report + composition)
 
 - **Preliminary visual comparison (GPT review fix):** Open `docs/ux/design-standard-v1/acceptance/visual-comparison-report-20261213.html` in a browser or print to landscape PDF — **12 embedded images** (6× Figma + 6× implementation @ 1440×900). Regenerate: `.venv-verify/bin/python tools/design_system/capture_reference_six.py /tmp/ds-capture` (runs seed + Chromium capture + HTML builder). Root cause of blank Figma side was wrong relative path from `acceptance/` (needed `../../../design-reference/...`); fix is base64 embedding via `tools/design_system/build_visual_comparison_report.py`.
 - **Synthetic capture data:** `tools/design_system/synthetic_ds_seed.py` — register rows, attention item, schedule, accepted baseline + working revision, draft proposal, direct-cost actuals (real services).

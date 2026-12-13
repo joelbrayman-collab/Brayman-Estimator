@@ -148,4 +148,5 @@ body[data-ds="1"] .hc-top { padding: 8px var(--inset); gap: 0; }
 /* Touch floor, remaining module links (verification residuals): Cost Library category tabs and the Schedule scope switch. */
 @media (pointer: coarse), (any-pointer: coarse), (max-width: 1024px) {
     body[data-ds="1"] :where(.cost-category-view, .cal-scope) > a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px !important; min-width: 44px; }
+    body[data-ds="1"] .cal-month-edge { min-height: 44px; display: flex; align-items: center; justify-content: center; }
 }

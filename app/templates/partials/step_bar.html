@@ -14,5 +14,5 @@
     {% if project_actions.spreadsheet_url %}<a class="button-secondary" href="{{ project_actions.spreadsheet_url }}" data-update-estimate-spreadsheet>Update Estimate with Excel Calcs</a>{% endif %}
   </div>
   {% endif %}
-  {% if not _ds_step and step_bar.next %}<a class="step-bar-next" href="{{ step_bar.next.url }}" data-step-next="{{ step_bar.next.key }}">{{ step_bar.next.label }} &rarr;</a>{% endif %}
+  {% if step_bar.next %}<a class="step-bar-next" href="{{ step_bar.next.url }}" data-step-next="{{ step_bar.next.key }}">{{ step_bar.next.label }} &rarr;</a>{% endif %}
 </nav>

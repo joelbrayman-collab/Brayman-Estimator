@@ -10,7 +10,10 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/v1-refinement.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/supplier-hub.css') }}">
-    {% if ds_on %}<link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/supplier-hub-ds.css', v='ds-1') }}">{% endif %}
+    {% if ds_on %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css', v='ds-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/supplier-hub-ds.css', v='ds-2') }}">
+    {% endif %}
     {# CaliSIGN (28 Oct 2026): signing panels and the typed-signature preview. #}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/calisign.css', v='cs-2') }}">
     <script src="{{ url_for('static', filename='js/calisign.js', v='cs-2') }}" defer></script>

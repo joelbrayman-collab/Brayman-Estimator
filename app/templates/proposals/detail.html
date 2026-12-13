@@ -34,18 +34,20 @@
     <div>
         <h1 class="page-title">{% if proposal.client_name %}{{ proposal.client_name }} — {% endif %}{{ proposal.project_name or proposal.title }}</h1>
         <p class="muted-copy"><strong>{{ proposal.proposal_number }}</strong>
-            · Estimate v{{ proposal.estimate_version_number }}{% if proposal.estimate_version_label %} — {{ proposal.estimate_version_label }}{% endif %}
+            · Copied from estimate version v{{ proposal.estimate_version_number }}{% if proposal.estimate_version_label %} — {{ proposal.estimate_version_label }}{% endif %}
             · <span class="projects-status-chip is-{{ 'completed' if proposal_immutable else 'active' }}">{{ proposal.status }}</span></p>
         {% if proposal_immutable %}<p class="muted-copy"><strong>Accepted — locked.</strong></p>{% endif %}
     </div>
     <div class="prop-intro-actions">
         {% if not proposal_immutable %}<a class="button button-primary" href="{{ url_for('proposals.edit_proposal', id=proposal.id) }}">Edit Proposal</a>{% endif %}
+        <a class="button button-secondary" href="{{ url_for('proposals.preview_proposal', id=proposal.id) }}">Preview</a>
         <a class="button button-secondary" href="{{ url_for('proposals.download_proposal_pdf', id=proposal.id) }}">Download PDF</a>
         <a class="button button-secondary desk-print" href="{{ url_for('proposals.download_proposal_pdf', id=proposal.id) }}">{{ contractor_copy.PRINT_LABEL }}</a>
     </div>
 </header>
 <dl class="ph-meta prop-meta" aria-label="Proposal details">
     <div><dt>Status</dt><dd><span class="status">{{ proposal.status }}</span></dd></div>
+    <div><dt>Template</dt><dd>{{ proposal.proposal_template.name }}</dd></div>
     <div><dt>Created</dt><dd>{{ proposal.created_at.strftime("%b %d, %Y") }}</dd></div>
     <div><dt>Revision</dt><dd>{% if customer_issue_revisions %}{{ customer_issue_revisions[-1].revision.label }}{% else %}—{% endif %}</dd></div>
     <div><dt>Valid until</dt><dd>{{ proposal.valid_until.strftime("%b %d, %Y") if proposal.valid_until else "—" }}</dd></div>
@@ -78,6 +80,7 @@
     <button type="button" role="tab" data-prop-tab-btn="proposal" aria-selected="true">Proposal</button>
     <button type="button" role="tab" data-prop-tab-btn="approvals" aria-selected="false">Approvals</button>
     <button type="button" role="tab" data-prop-tab-btn="revisions" aria-selected="false">Revision History</button>
+    <button type="button" role="tab" data-prop-tab-btn="activity" aria-selected="false">Activity</button>
 </div>
 <section class="prop-viewer" data-prop-tab="proposal" data-prop-viewer aria-label="Proposal document">
     <div class="prop-viewer-bar">
@@ -111,6 +114,18 @@
     {% else %}
     <p class="muted-copy">No customer estimate revision has been frozen for this proposal yet.</p>
     {% endif %}
+</section>
+<section class="form-panel prop-activity" data-prop-tab="activity" data-prop-activity>
+    <h2>Activity</h2>
+    <table class="data-table">
+        <thead><tr><th>Event</th><th>Details</th></tr></thead>
+        <tbody>
+            <tr><td>Created</td><td>{{ proposal.created_at|local_time("%B %d, %Y %H:%M") if proposal.created_at else "—" }} · Copied from estimate version v{{ proposal.estimate_version_number }}</td></tr>
+            <tr><td>Current status</td><td>{{ proposal.status }}</td></tr>
+            {% if proposal.sent_at %}<tr><td>Sent</td><td>{{ proposal.sent_at|local_time("%B %d, %Y %H:%M") }}</td></tr>{% endif %}
+            {% if proposal.accepted_at %}<tr><td>Accepted</td><td>{{ proposal.accepted_at|local_time("%B %d, %Y %H:%M") }}</td></tr>{% endif %}
+        </tbody>
+    </table>
 </section>
 {% endif %}
 <details class="prop-contents" data-prop-tab="proposal" data-prop-contents{% if editing_item_id or not _ds %} open{% endif %}>

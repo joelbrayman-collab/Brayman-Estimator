@@ -78,6 +78,7 @@
         <span class="action-divider" aria-hidden="true"></span>
         <a class="button button-secondary" href="{{ url_for('estimates.internal_cost_breakdown', id=estimate.id, version_id=version.id) }}">Internal Detailed Cost Breakdown</a>
         <a class="button button-secondary" href="{{ url_for('estimates.contractor_estimate_package', id=estimate.id, version_id=version.id) }}" data-contractor-package>Contractor Estimate Package (PDF)</a>
+        {% if _ds %}<a class="button button-secondary desk-print" href="{{ url_for('estimates.print_version', id=estimate.id, version_id=version.id) }}">{{ contractor_copy.PRINT_LABEL }}</a>{% endif %}
         <a class="button button-secondary" href="{{ url_for('estimates.edit_estimate', id=estimate.id) }}">Edit Estimate</a>
         <a class="button button-secondary" href="{{ url_for('project_controls.create_from_estimate_version', estimate_id=estimate.id, version_id=version.id) }}">Create Change Order</a>
         {% if estimate.current_version_id != version.id %}

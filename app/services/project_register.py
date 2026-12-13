@@ -23,12 +23,14 @@ LEGACY_VIEWS = frozenset({"current", "closed"})
 
 
 def normalize_register_view(view: str | None) -> str:
-    key = (view or "active").strip().lower()
+    if view is None or not str(view).strip():
+        return "current"
+    key = str(view).strip().lower()
     if key in LEGACY_VIEWS:
         return key
     if key == "completed":
         return "completed"
-    return key if key in REGISTER_TABS else "active"
+    return key if key in REGISTER_TABS else "current"
 
 
 def _is_prospective(project: Project) -> bool:

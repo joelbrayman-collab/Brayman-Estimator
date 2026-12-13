@@ -7,8 +7,11 @@ body.supplier-hub[data-ds="1"] {
     --text: #35383C;
     --muted: #555B62;
     --line: #E1DFD9;
-    font-family: "Inter", "IBM Plex Sans", system-ui, sans-serif;
+    font-family: var(--ds-font, "Inter", "Segoe UI", system-ui, sans-serif);
+    color: var(--text);
+    background: #FFFFFF;
 }
+body.supplier-hub[data-ds="1"] :where(button, input, select, textarea) { font-family: inherit; }
 body.supplier-hub[data-ds="1"] .supplier-header {
     background: var(--sidebar);
     color: #F3F4F6;
@@ -17,12 +20,23 @@ body.supplier-hub[data-ds="1"] .supplier-header {
 body.supplier-hub[data-ds="1"] .supplier-header a,
 body.supplier-hub[data-ds="1"] .supplier-header .supplier-user,
 body.supplier-hub[data-ds="1"] .supplier-nav a { color: inherit; }
-body.supplier-hub[data-ds="1"] .supplier-nav a { min-height: 44px; display: inline-flex; align-items: center; padding: 0 8px; border-radius: 6px; }
+body.supplier-hub[data-ds="1"] :where(.supplier-nav a, .supplier-header .supplier-user, .supplier-brand) {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 8px;
+    border-radius: 5px;
+}
 body.supplier-hub[data-ds="1"] .supplier-header .button-secondary {
     background: transparent;
     border: 1px solid rgba(255, 255, 255, 0.35);
     color: #fff;
     min-height: 44px;
+    border-radius: 5px;
+}
+body.supplier-hub[data-ds="1"] .supplier-main :where(a.button, a.button-secondary, a.button-link, button, summary, input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textarea) {
+    min-height: 44px;
+    border-radius: 5px;
 }
 body.supplier-hub[data-ds="1"] .supplier-main :where(.button-primary, button.button-primary, .button:not(.button-secondary)) {
     background: var(--gold);
@@ -31,6 +45,10 @@ body.supplier-hub[data-ds="1"] .supplier-main :where(.button-primary, button.but
     font-weight: 600;
     min-height: 44px;
 }
-body.supplier-hub[data-ds="1"] :where(table, .data-table) { border-color: var(--line); }
+body.supplier-hub[data-ds="1"] :where(table, .data-table) { border-color: var(--line); font-variant-numeric: tabular-nums; }
 body.supplier-hub[data-ds="1"] :where(table thead th) { background: #F5F5F3; color: var(--muted); font-size: 12px; font-weight: 600; }
-body.supplier-hub[data-ds="1"] :where(.supplier-panel, .panel, section) { border-radius: 8px; }
+body.supplier-hub[data-ds="1"] :where(.supplier-panel, .panel, section) { border-radius: 6px; }
+body.supplier-hub[data-ds="1"] :where(a, button, input, select, textarea, summary):focus-visible {
+    outline: 2px solid #78561C;
+    outline-offset: 2px;
+}

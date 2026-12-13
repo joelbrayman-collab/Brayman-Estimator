@@ -17,12 +17,12 @@
 <a class="projects-sort" href="{{ url_for('projects.list_projects', view=list_view, q=search_query or none, stage=stage_filter if stage_filter != 'all' else none, sort=key, dir=flip) }}">{{ label }}{% if sort_key == key %}<span class="projects-sort-dir" aria-hidden="true">{{ '↑' if sort_dir == 'asc' else '↓' }}</span>{% endif %}</a>
 {%- endmacro %}
 
-<section class="ds-page-header projects-page-header">
+<section class="ds-page-header projects-page-header projects-intro">
     <div class="ds-page-header-text">
         <h1 class="page-title">Projects</h1>
         <p class="page-purpose">{{ tab_counts.all }} project{{ '' if tab_counts.all == 1 else 's' }} you can open</p>
     </div>
-    <a class="ch-btn ch-btn-primary projects-new" href="{{ url_for('projects.create_project') }}"><i class="bi bi-plus-square" aria-hidden="true"></i> <span>New Project</span></a>
+    <a class="home-start projects-new" href="{{ url_for('projects.create_project') }}"><i class="bi bi-plus-square" aria-hidden="true"></i> <span>New Project</span></a>
 </section>
 
 <nav class="ds-tabs projects-tabs" aria-label="Project status">
@@ -75,7 +75,7 @@
         <tbody>
             {% for project in projects %}
             {% set row_url = url_for('projects.view_project', id=project.id) %}
-            <tr class="projects-table-row" data-href="{{ row_url }}" tabindex="0" role="link" aria-label="Open {{ project.client.name }} {{ project.name }}">
+            <tr class="projects-table-row projects-row" data-href="{{ row_url }}" tabindex="0" role="link" aria-label="Open {{ project.client.name }} {{ project.name }}">
                 <td class="projects-col-ref" data-brayman-project-number>{{ project.project_number or '—' }}</td>
                 <th scope="row" class="projects-col-name">{{ project.name }}</th>
                 <td class="projects-col-customer">{{ project.client.name }}</td>

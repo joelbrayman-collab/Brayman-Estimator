@@ -46,7 +46,10 @@
 
     <div class="shell-main">
         {% if ds_on and current_user.is_authenticated %}
-        {% include "partials/header_ds.html" %}
+        <header class="shell-header shell-header-ds" data-ds-header="1" role="banner">
+            <div class="ds-sr-header-title">{% block header_title %}<h1 class="header-page-title">{% block page_title %}Workspace{% endblock %}</h1>{% endblock %}</div>
+            {% include "partials/header_ds.html" %}
+        </header>
         {% else %}
         <header class="shell-header" role="banner">
             <div class="header-left">
@@ -62,7 +65,7 @@
                 </button>
                 {# Back (12 Dec 2026): on every screen, returns to the screen the person just came from; shown by back_button.js once there is one. #}
                 {% if not ds_on %}<a class="header-icon-btn header-back-btn" href="#" id="header-back-btn" data-global-back hidden aria-label="Back to the previous screen" title="Back"><i class="bi bi-arrow-left" aria-hidden="true"></i><span class="header-back-label">Back</span></a>{% endif %}
-                {% block header_title %}<h1 class="header-page-title">{% block page_title %}Workspace{% endblock %}</h1>{% endblock %}
+                {{ self.header_title() }}
             </div>
 
             <div class="header-actions" aria-label="Quick actions">

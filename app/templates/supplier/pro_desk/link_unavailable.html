@@ -7,6 +7,8 @@
     <title>Quotation unavailable</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/supplier-hub.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css', v='ds-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/supplier-hub-ds.css', v='ds-2') }}">
 </head>
-<body class="supplier-hub"><main class="supplier-main"><section class="form-panel"><h1>Quotation unavailable</h1><p>{{ message }}</p></section></main></body>
+<body class="supplier-hub" data-ds="1"><main class="supplier-main"><section class="form-panel"><h1>Quotation unavailable</h1><p>{{ message }}</p></section></main></body>
 </html>

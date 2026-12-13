@@ -121,19 +121,43 @@
     sub.className = "ds-hubtabs cc-tabs";
     sub.setAttribute("role", "tablist");
     sub.setAttribute("aria-label", "Cost control functions");
-    var defs = [["overview", "Cost Overview"]];
-    if (bl) defs.push(["baseline", "Baseline"]);
+    var defs = [
+      ["overview", "Cost Overview"],
+      ["baseline", "Baseline"],
+      ["packages", "Package Controls"],
+      ["commitments", "Commitments"]
+    ];
     if (panels.length > 1) defs.push(["actuals", "Actual Costs"]);
     panels.forEach(function (p, i) { p.setAttribute("data-cc-panel", i === 0 ? "overview" : "actuals"); });
+    var bp = document.createElement("section");
+    bp.className = "form-panel cc-baseline";
+    bp.setAttribute("data-cc-panel", "baseline");
+    var h = document.createElement("h3"); h.textContent = "Approved baseline"; bp.appendChild(h);
     if (bl) {
-      var bp = document.createElement("section");
-      bp.className = "form-panel cc-baseline";
-      bp.setAttribute("data-cc-panel", "baseline");
-      var h = document.createElement("h3"); h.textContent = "Approved baseline"; bp.appendChild(h);
       var a = document.createElement("a"); a.className = "button"; a.href = bl.getAttribute("href"); a.textContent = bl.textContent.trim();
       bp.appendChild(a);
-      body.appendChild(bp);
+    } else {
+      var bmsg = document.createElement("p"); bmsg.className = "muted-copy";
+      bmsg.textContent = "No locked estimate baseline yet. Lock the accepted estimate version to establish the committed cost baseline.";
+      bp.appendChild(bmsg);
     }
+    body.appendChild(bp);
+    var pk = document.createElement("section");
+    pk.className = "form-panel cc-packages";
+    pk.setAttribute("data-cc-panel", "packages");
+    var pkh = document.createElement("h3"); pkh.textContent = "Package Controls"; pk.appendChild(pkh);
+    var pkm = document.createElement("p"); pkm.className = "muted-copy";
+    pkm.textContent = "Trade package budget controls are not yet configured for this project. Cost-class totals are tracked under Cost Overview and Actual Costs.";
+    pk.appendChild(pkm);
+    body.appendChild(pk);
+    var cm = document.createElement("section");
+    cm.className = "form-panel cc-commitments";
+    cm.setAttribute("data-cc-panel", "commitments");
+    var cmh = document.createElement("h3"); cmh.textContent = "Commitments"; cm.appendChild(cmh);
+    var cmm = document.createElement("p"); cmm.className = "muted-copy";
+    cmm.textContent = "No purchase-order or subcontract commitments are recorded for this project. Direct cost actuals are recorded under Actual Costs.";
+    cm.appendChild(cmm);
+    body.appendChild(cm);
     function showCc(name, focus) {
       Array.prototype.forEach.call(sub.querySelectorAll("[role=tab]"), function (t) {
         var on = t.getAttribute("data-cc") === name;

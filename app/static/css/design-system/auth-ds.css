@@ -3,14 +3,38 @@ body.login-page[data-ds="1"] {
     --gold: #C49A42;
     --gold-hover: #D0AA58;
     --text: #35383C;
+    --muted: #555B62;
     --line: #E1DFD9;
-    font-family: "Inter", "IBM Plex Sans", system-ui, sans-serif;
+    font-family: var(--ds-font, "Inter", "Segoe UI", system-ui, sans-serif);
     background: #F5F5F3;
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 100vh;
+    padding: 0;
+}
+body.login-page[data-ds="1"] .tc-site-bar {
+    width: 100%;
+    align-self: stretch;
+    flex: none;
+    box-sizing: border-box;
 }
 body.login-page[data-ds="1"] .login-card {
+    margin: auto 16px;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: 6px;
+    background: #FFFFFF;
     box-shadow: none;
+}
+body.login-page[data-ds="1"] input,
+body.login-page[data-ds="1"] select,
+body.login-page[data-ds="1"] button,
+body.login-page[data-ds="1"] a.button {
+    font-family: inherit;
+    min-height: 44px;
+    border-radius: 5px;
 }
 body.login-page[data-ds="1"] .login-primary,
 body.login-page[data-ds="1"] .button.login-primary {
@@ -21,3 +45,7 @@ body.login-page[data-ds="1"] .button.login-primary {
     min-height: 44px;
 }
 body.login-page[data-ds="1"] .login-primary:hover { background: var(--gold-hover); }
+body.login-page[data-ds="1"] :where(a, button, input, select):focus-visible {
+    outline: 2px solid #78561C;
+    outline-offset: 2px;
+}

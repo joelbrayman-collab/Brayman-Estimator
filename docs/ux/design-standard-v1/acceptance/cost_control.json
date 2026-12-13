@@ -1,0 +1,47 @@
+{
+ "authorized_desktop": {
+  "costs_tab_present": true,
+  "cost_subtabs": [
+   "Cost Overview",
+   "Actual Costs"
+  ],
+  "small_targets": "n/a (mouse)",
+  "overflowX": 0,
+  "baseline_page_http": 403
+ },
+ "authorized_ipad": {
+  "costs_tab_present": true,
+  "cost_subtabs": [
+   "Cost Overview",
+   "Actual Costs"
+  ],
+  "small_targets": [],
+  "overflowX": 0,
+  "baseline_page_http": 403
+ },
+ "authorized_iphone": {
+  "costs_tab_present": true,
+  "cost_subtabs": [
+   "Cost Overview",
+   "Actual Costs"
+  ],
+  "small_targets": [],
+  "overflowX": 0,
+  "baseline_page_http": 403
+ },
+ "unauthorized_desktop": {
+  "costs_tab_present": false,
+  "overflowX": 0,
+  "baseline_page_http": 403
+ },
+ "unauthorized_ipad": {
+  "costs_tab_present": false,
+  "overflowX": 0,
+  "baseline_page_http": 403
+ },
+ "unauthorized_iphone": {
+  "costs_tab_present": false,
+  "overflowX": 0,
+  "baseline_page_http": 403
+ }
+}

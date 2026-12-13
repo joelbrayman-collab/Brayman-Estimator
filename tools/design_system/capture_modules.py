@@ -73,6 +73,15 @@ with sync_playwright() as pw:
             m = pg.evaluate(PROBE); m["http"] = r.status
             res[f"{dev}_{name}"] = m
             pg.screenshot(path=str(out / f"{name}_{dev}.png"), full_page=(dev != "desktop")) if "--sweep" not in sys.argv or dev != "iphone" or True else None
+            sel = {"estimate_version": "[data-est-tabs] [role=tab]", "proposal_detail": "[data-prop-tabs] [role=tab]"}.get(name)
+            if sel and "--sweep" not in sys.argv:
+                for i in range(pg.locator(sel).count()):
+                    t = pg.locator(sel).nth(i)
+                    label = (t.inner_text() or str(i)).strip().split("\n")[0]
+                    t.click(); pg.wait_for_timeout(250)
+                    slug = "".join(ch if ch.isalnum() else "_" for ch in label.lower()).strip("_")
+                    res[f"{dev}_{name}_tab_{slug}"] = pg.evaluate(PROBE) | {"http": r.status}
+                    pg.screenshot(path=str(out / f"{name}_tab_{slug}_{dev}.png"), full_page=(dev != "desktop"))
         ctx.close()
     b.close()
 json.dump(res, open(out / ("sweep.json" if "--sweep" in sys.argv else "modules.json"), "w"), indent=1)

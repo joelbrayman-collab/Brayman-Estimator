@@ -1,9 +1,11 @@
-/* Design Standard V1 — Supplier Hub: graphite header band, interface gold CTAs, 44px touch. */
+/* Design Standard V1 — Supplier Hub: graphite header, gold CTAs, tables, 44px touch. */
 body.supplier-hub[data-ds="1"] {
     --gold: #C49A42;
     --gold-hover: #D0AA58;
+    --action-ink: #2B2D30;
     --sidebar: #45494D;
     --text: #35383C;
+    --muted: #555B62;
     --line: #E1DFD9;
     font-family: "Inter", "IBM Plex Sans", system-ui, sans-serif;
 }
@@ -13,19 +15,22 @@ body.supplier-hub[data-ds="1"] .supplier-header {
     border-bottom: 1px solid #686C70;
 }
 body.supplier-hub[data-ds="1"] .supplier-header a,
-body.supplier-hub[data-ds="1"] .supplier-header .supplier-user { color: inherit; }
+body.supplier-hub[data-ds="1"] .supplier-header .supplier-user,
+body.supplier-hub[data-ds="1"] .supplier-nav a { color: inherit; }
+body.supplier-hub[data-ds="1"] .supplier-nav a { min-height: 44px; display: inline-flex; align-items: center; padding: 0 8px; border-radius: 6px; }
 body.supplier-hub[data-ds="1"] .supplier-header .button-secondary {
     background: transparent;
     border: 1px solid rgba(255, 255, 255, 0.35);
     color: #fff;
     min-height: 44px;
 }
-body.supplier-hub[data-ds="1"] .supplier-main .button:not(.button-secondary),
-body.supplier-hub[data-ds="1"] .supplier-main button.is-primary {
+body.supplier-hub[data-ds="1"] .supplier-main :where(.button-primary, button.button-primary, .button:not(.button-secondary)) {
     background: var(--gold);
-    color: #2B2D30;
+    color: var(--action-ink);
     border-color: var(--gold);
     font-weight: 600;
     min-height: 44px;
 }
-body.supplier-hub[data-ds="1"] :where(table, .supplier-panel) { border-color: var(--line); border-radius: 8px; }
+body.supplier-hub[data-ds="1"] :where(table, .data-table) { border-color: var(--line); }
+body.supplier-hub[data-ds="1"] :where(table thead th) { background: #F5F5F3; color: var(--muted); font-size: 12px; font-weight: 600; }
+body.supplier-hub[data-ds="1"] :where(.supplier-panel, .panel, section) { border-radius: 8px; }

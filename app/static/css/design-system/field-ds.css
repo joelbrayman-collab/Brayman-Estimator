@@ -1,8 +1,9 @@
-/* Design Standard V1 — Field Crew (Stage 2): token alignment without changing field workflows. */
+/* Design Standard V1 — Field Crew (Stage 2): token + control alignment; workflows unchanged. */
 body.field-body[data-ds="1"] {
     --gold: #C49A42;
     --gold-hover: #D0AA58;
     --gold-ink: #78561C;
+    --action-ink: #2B2D30;
     --text: #35383C;
     --muted: #555B62;
     --line: #E1DFD9;
@@ -10,15 +11,41 @@ body.field-body[data-ds="1"] {
     --cream: #F5F5F3;
     font-family: "Inter", "IBM Plex Sans", system-ui, sans-serif;
 }
-body.field-body[data-ds="1"] .field-logout-btn,
-body.field-body[data-ds="1"] .field-card a,
-body.field-body[data-ds="1"] .field-primary-btn { min-height: 44px; }
-body.field-body[data-ds="1"] .field-primary-btn,
-body.field-body[data-ds="1"] button[type="submit"].field-primary-btn {
-    background: var(--gold);
-    color: #2B2D30;
-    border-color: var(--gold);
+body.field-body[data-ds="1"] .field-header { border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+body.field-body[data-ds="1"] :where(.field-logout-btn, .field-password-link, .field-guide-link) {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 10px;
+    border-radius: 6px;
+    font-weight: 500;
+}
+body.field-body[data-ds="1"] .field-btn,
+body.field-body[data-ds="1"] .field-file-btn {
+    min-height: 44px;
+    border-radius: 8px;
     font-weight: 600;
 }
-body.field-body[data-ds="1"] .field-primary-btn:hover { background: var(--gold-hover); }
-body.field-body[data-ds="1"] .field-card { border-color: var(--line); border-radius: 8px; }
+body.field-body[data-ds="1"] .field-btn-primary,
+body.field-body[data-ds="1"] button.field-btn-primary {
+    background: var(--gold);
+    color: var(--action-ink);
+    border-color: var(--gold);
+}
+body.field-body[data-ds="1"] .field-btn-primary:hover { background: var(--gold-hover); }
+body.field-body[data-ds="1"] .field-panel,
+body.field-body[data-ds="1"] .field-card {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+}
+body.field-body[data-ds="1"] .field-panel h2,
+body.field-body[data-ds="1"] .field-panel h3 { font-size: 18px; font-weight: 700; }
+body.field-body[data-ds="1"] input,
+body.field-body[data-ds="1"] select,
+body.field-body[data-ds="1"] textarea {
+    min-height: 44px;
+    border-radius: 8px;
+    border-color: var(--line);
+    font-size: 16px;
+}

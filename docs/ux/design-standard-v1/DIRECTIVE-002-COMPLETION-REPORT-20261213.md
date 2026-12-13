@@ -4,7 +4,7 @@
 |-----------|--------|
 | Date | 2026-12-13 |
 | Branch | `corrective/design-standard-v1-shell-20261213` |
-| Final SHA | `35fcaee3` (pushed `origin/corrective/design-standard-v1-shell-20261213`) |
+| Final SHA | `f8327ab1` (pushed `origin/corrective/design-standard-v1-shell-20261213`) |
 | Production | **Unauthorized** — Devin IV + owner approval required |
 | Independent verification (IV) | **Not performed by Cursor** — all `verification` remains **OS** |
 

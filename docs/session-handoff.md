@@ -1,8 +1,19 @@
 # Session Handoff & Review Turnover Package — The Estimator
 
-## ★ CURRENT RESUME POINT — 13 Dec 2026 (Directive 002 CLOSE — Devin IV)
+## ★ CURRENT RESUME POINT — 13 Dec 2026 (Directive 002 — owner verdict FAIL)
 
-**Cursor IMP closed.** Branch `corrective/design-standard-v1-shell-20261213` @ **`35fcaee3`** pushed to `origin`. Single report: `docs/ux/design-standard-v1/DIRECTIVE-002-COMPLETION-REPORT-20261213.md`. Route inventory: **432** pages `IMP`. **IV = Devin only.** Production **unauthorized**. Next: full pytest confirm + Devin Practice RC.
+**Verdict: FAIL — NOT approved** for corrective branch `corrective/design-standard-v1-shell-20261213` @ **`7af492f457d22176aca36038464914acac432281`** (Joel review, 13 Dec 2026). Do **not** treat Cursor “completion” or route-inventory **IMP** bulk marks as accepted.
+
+| Environment | SHA | Deploy (if stated) | Status |
+|-------------|-----|-------------------|--------|
+| **Practice** | `49d1b3f4aaec` | `dep-dcfbpks0916s73ai6nl0` | **Held** (not on corrective) |
+| **Production** | `5b8907bd754d` | `dep-dcejodd9fdbs73fbvllg` | **Untouched** |
+
+**Next:** Obtain explicit failure criteria / punch list from review; corrective work continues on branch only until re-submitted. Reference artifacts remain under `docs/ux/design-standard-v1/acceptance/` for diffing. **No production deploy.** IV still **not** granted.
+
+## ★ PREVIOUS — 13 Dec 2026 (Directive 002 — Cursor claimed close; superseded by FAIL above)
+
+Branch pushed through `7af492f4`; report `docs/ux/design-standard-v1/DIRECTIVE-002-COMPLETION-REPORT-20261213.md` — **superseded by FAIL verdict** until amended with reviewer findings.
 
 ## ★ PREVIOUS — 13 Dec 2026 (Directive 002 visual report + composition)
 

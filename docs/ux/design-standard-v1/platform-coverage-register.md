@@ -2,7 +2,7 @@
 
 | Attribute | Value |
 |-----------|--------|
-| Status | **Directive 002 close (Cursor IMP)** — IV pending Devin |
+| Status | **Directive 002 — owner verdict FAIL (13 Dec 2026)** on `7af492f4`; corrective branch **not approved** |
 | Updated | 2026-12-13 |
 | Branch | `corrective/design-standard-v1-shell-20261213` |
 | Completion report | `docs/ux/design-standard-v1/DIRECTIVE-002-COMPLETION-REPORT-20261213.md` |
@@ -12,8 +12,8 @@
 
 | Dimension | Platform status |
 |-----------|-----------------|
-| **Implementation (IMP)** | **Closed (Cursor)** — shell, six Figma workspaces, platform-office layer, Stage 2 skins, registers |
-| **Verification (IV)** | **OS** — Devin only; production unauthorized |
+| **Implementation (IMP)** | **Provisional on branch only** — reviewer **FAIL**; bulk inventory IMP marks **not accepted** |
+| **Verification (IV)** | **FAIL / not granted** — Practice held `49d1b3f4`; Production untouched `5b8907bd754d` |
 
 ## Route accounting
 

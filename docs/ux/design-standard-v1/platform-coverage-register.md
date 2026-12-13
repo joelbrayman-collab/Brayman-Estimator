@@ -100,7 +100,7 @@ Shell inherits DS when authenticated. Composition is separate from shell.
 | `/proposals` | IMP | IMP | OS |
 | `/purchasing` | IMP | OS | OS |
 | `/time-and-money` | IMP | OS | OS |
-| `/more`, `/admin` | IMP | OS | OS |
+| `/more`, `/admin` | IMP | IMP (link-hub grid) | OS |
 | `/operations/attention` | IMP | OS | OS |
 | `/cost-library/`, `/assemblies/`, `/pricing-engine/` | IMP | OS | OS |
 | `/calculators/*` | IMP | **EX** | OS |

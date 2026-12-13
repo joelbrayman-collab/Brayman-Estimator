@@ -72,7 +72,7 @@ def test_home_empty_briefing(client):
     assert contractor_copy.HOME_COMING_EMPTY in html
     # One Attention list on Home (Project Creation UX, 27 Oct 2026): the briefing is Today and Coming days only; the
     # company facts its old third column repeated are in WHAT NEEDS MY ATTENTION? for the people who may see them.
-    assert 'aria-label="Today and coming days"' in html
+    assert 'aria-labelledby="company-commitments-title"' in html  # Coming Up (approved Company Home)
     assert contractor_copy.HOME_ATTENTION_OFFICE not in html
     assert html.count("data-needs-attention") == 1 and html.count(contractor_copy.HOME_ATTENTION_HEADING) == 0
     assert "payroll" not in html.lower()

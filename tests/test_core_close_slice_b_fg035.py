@@ -229,15 +229,15 @@ def _reviewer():
 
 
 def test_projects_default_list_returns_active_only(app, client):
-    active = _add_project("Current Visible")
+    active = _add_project("Current Visible", status="Active")
     closed = _add_project("Closed Hidden", operating_state=OPERATING_STATE_CLOSED)
     response = client.get("/projects/")
     html = response.get_data(as_text=True)
     assert response.status_code == 200
     assert "Current Visible" in html
     assert "Closed Hidden" not in html
-    assert "Current" in html
-    assert "Closed" in html
+    assert "Active" in html
+    assert "Completed" in html
     ids = [row.id for row in list_current_operating_projects(DEFAULT_ORGANIZATION_ID)]
     assert active.id in ids
     assert closed.id not in ids
@@ -246,7 +246,7 @@ def test_projects_default_list_returns_active_only(app, client):
 def test_closed_projects_discoverable_through_closed_view(app, client):
     _add_project("Stay Current")
     closed = _add_project("Find Closed", operating_state=OPERATING_STATE_CLOSED)
-    response = client.get("/projects/?view=closed")
+    response = client.get("/projects/?view=completed")
     html = response.get_data(as_text=True)
     assert response.status_code == 200
     assert "Find Closed" in html

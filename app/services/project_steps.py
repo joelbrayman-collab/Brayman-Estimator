@@ -12,6 +12,15 @@ from flask import url_for
 
 STEPS = (("setup", "Set up"), ("plan", "Plan"), ("price", "Price"), ("review", "Review"), ("quote", "Quote"))
 
+# Subtitle under each step on Project Home (Design Standard V1 / Figma handoff).
+_STEP_DETAIL = {
+    "setup": "Project details",
+    "plan": "Scope defined",
+    "price": "Estimate priced",
+    "review": "Approval",
+    "quote": "Customer issue",
+}
+
 # Which step an endpoint belongs to. Anything else on a project page shows the bar with no step highlighted.
 _ENDPOINT_STEP = {
     "guided.workflow": "price", "guided.scope": "price", "guided.stage": "price", "guided.calculation": "price",
@@ -79,8 +88,18 @@ def build(project, endpoint: str) -> dict:
     if first_open is not None and first_open == current:  # already here: Next is the step after this one
         keys = [k for k, _ in STEPS]
         first_open = next((k for k in keys[keys.index(current) + 1:] if not done[k]), None)
-    steps = [{"key": k, "label": label, "done": done[k], "current": k == current, "url": _url(k, project),
-              "number": i + 1} for i, (k, label) in enumerate(STEPS)]
+    steps = [
+        {
+            "key": k,
+            "label": label,
+            "detail": _STEP_DETAIL.get(k, ""),
+            "done": done[k],
+            "current": k == current,
+            "url": _url(k, project),
+            "number": i + 1,
+        }
+        for i, (k, label) in enumerate(STEPS)
+    ]
     nxt = None
     if first_open and endpoint not in _NO_NEXT:
         label = dict(STEPS)[first_open]

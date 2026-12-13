@@ -6,14 +6,13 @@ from app.navigation import ADMIN_SECTIONS, MORE_SECTIONS, NAV_SECTIONS
 
 # "Calendar" since 19 Oct 2026 (Joel); Task-First (31 Oct 2026): Home is "Attention", Clients are "Customers", and
 # Purchasing and Time & Money join the daily destinations.
-PRIMARY_TITLES = ("Attention", "Projects", "Calendar", "Customers", "Purchasing", "Time & Money")
+PRIMARY_TITLES = ("Home", "Projects", "Calendar", "Customers", "Estimator", "Proposals", "Purchasing", "Time & Money")
 REMOVED_FROM_DAILY_NAV = (
     "Purchase Orders",
     "Job Costing",
     "Reports",
     "AI Assistant",
-    "Estimates",
-    "Proposals",
+    "Estimates",  # daily nav uses Design Standard title "Estimator"
     "Schedule",
     "Materials",
     "Labour rates",
@@ -103,6 +102,7 @@ def test_unfinished_items_are_not_navigation_peers():
     assert "decision_tools.employment_vs_entrepreneurship" not in _endpoints()
     calculators = {i["endpoint"] for i in _section(MORE_SECTIONS, "Calculators")["links"]}
     assert "calculators.employment_vs_entrepreneurship" in calculators
-    assert "estimates.list_estimates" not in _endpoints()
-    assert "proposals.list_proposals" not in _endpoints()
+    # Design Standard V1 (Directive 002): Estimator and Proposals are primary sidebar destinations.
+    assert "estimates.list_estimates" in _endpoints()
+    assert "proposals.list_proposals" in _endpoints()
     assert "projects.list_projects" in _endpoints()

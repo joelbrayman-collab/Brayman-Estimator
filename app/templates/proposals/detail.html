@@ -5,6 +5,8 @@
 {% block page_title %}Proposal{% endblock %}
 
 {% block content %}
+{% set _ds = config.get('DESIGN_SYSTEM_V1', True) and request.args.get('ds') != '0' %}
+{% if not _ds %}
 <div class="page-heading">
     <div>
         <h1>{{ proposal.title }}</h1>
@@ -25,55 +27,109 @@
         <a class="button-link" href="{{ url_for('proposals.list_proposals') }}">Back to list</a>
     </div>
 </div>
+{% endif %}
 
+{% if _ds %}
+<header class="prop-intro ds-page-header">
+    <div>
+        <h1 class="page-title">{% if proposal.client_name %}{{ proposal.client_name }} — {% endif %}{{ proposal.project_name or proposal.title }}</h1>
+        <p class="muted-copy"><strong>{{ proposal.proposal_number }}</strong>
+            · Copied from estimate version v{{ proposal.estimate_version_number }}{% if proposal.estimate_version_label %} — {{ proposal.estimate_version_label }}{% endif %}
+            · <span class="projects-status-chip is-{{ 'completed' if proposal_immutable else 'active' }}">{{ proposal.status }}</span></p>
+        {% if proposal_immutable %}<p class="muted-copy"><strong>Accepted — locked.</strong></p>{% endif %}
+    </div>
+    <div class="prop-intro-actions">
+        {% if not proposal_immutable %}<a class="button button-primary" href="{{ url_for('proposals.edit_proposal', id=proposal.id) }}">Edit Proposal</a>{% endif %}
+        <a class="button button-secondary" href="{{ url_for('proposals.preview_proposal', id=proposal.id) }}">Preview</a>
+        <a class="button button-secondary" href="{{ url_for('proposals.download_proposal_pdf', id=proposal.id) }}">Download PDF</a>
+        <a class="button button-secondary desk-print" href="{{ url_for('proposals.download_proposal_pdf', id=proposal.id) }}">{{ contractor_copy.PRINT_LABEL }}</a>
+    </div>
+</header>
+<dl class="ph-meta prop-meta" aria-label="Proposal details">
+    <div><dt>Status</dt><dd><span class="status">{{ proposal.status }}</span></dd></div>
+    <div><dt>Template</dt><dd>{{ proposal.proposal_template.name }}</dd></div>
+    <div><dt>Created</dt><dd>{{ proposal.created_at.strftime("%b %d, %Y") }}</dd></div>
+    <div><dt>Revision</dt><dd>{% if customer_issue_revisions %}{{ customer_issue_revisions[-1].revision.label }}{% else %}—{% endif %}</dd></div>
+    <div><dt>Valid until</dt><dd>{{ proposal.valid_until.strftime("%b %d, %Y") if proposal.valid_until else "—" }}</dd></div>
+    <div><dt>Issued</dt><dd>{{ proposal.issued_at.strftime("%b %d, %Y") if proposal.issued_at else "Not issued" }}</dd></div>
+</dl>
+{% else %}
 <section class="form-panel" style="margin-bottom: 24px;">
     <div class="form-grid">
-        <div>
-            <p class="eyebrow">Proposal #</p>
-            <p>{{ proposal.proposal_number }}</p>
-        </div>
-        <div>
-            <p class="eyebrow">Status</p>
-            <p><span class="status">{{ proposal.status }}</span></p>
-        </div>
-        <div>
-            <p class="eyebrow">Template</p>
-            <p>{{ proposal.proposal_template.name }}</p>
-        </div>
-        <div>
-            <p class="eyebrow">Created</p>
-            <p>{{ proposal.created_at.strftime("%Y-%m-%d") }}</p>
-        </div>
-        <div>
-            <p class="eyebrow">Valid until</p>
-            <p>{{ proposal.valid_until or "—" }}</p>
-        </div>
-        <div>
-            <p class="eyebrow">Issued</p>
-            <p>{{ proposal.issued_at.strftime("%Y-%m-%d") if proposal.issued_at else "—" }}</p>
-        </div>
+        <div><p class="eyebrow">Proposal #</p><p>{{ proposal.proposal_number }}</p></div>
+        <div><p class="eyebrow">Status</p><p><span class="status">{{ proposal.status }}</span></p></div>
+        <div><p class="eyebrow">Template</p><p>{{ proposal.proposal_template.name }}</p></div>
+        <div><p class="eyebrow">Created</p><p>{{ proposal.created_at.strftime("%Y-%m-%d") }}</p></div>
+        <div><p class="eyebrow">Valid until</p><p>{{ proposal.valid_until or "—" }}</p></div>
+        <div><p class="eyebrow">Issued</p><p>{{ proposal.issued_at.strftime("%Y-%m-%d") if proposal.issued_at else "—" }}</p></div>
     </div>
-
     {% if not proposal_immutable %}
     <form method="post" action="{{ url_for('proposals.update_status', id=proposal.id) }}" class="form-actions">
-        <label>
-            Update status
-            <select name="status">
-                {% if proposal.status in ["Issued", "Accepted"] %}
-                <option value="{{ proposal.status }}" selected>{{ proposal.status }}</option>
-                {% endif %}
-                {% for status in ["Draft", "Ready", "Rejected", "Expired", "Cancelled", "Superseded"] %}
-                <option value="{{ status }}" {% if proposal.status == status %}selected{% endif %}>{{ status }}</option>
-                {% endfor %}
-            </select>
-        </label>
+        <label>Update status <select name="status">{% if proposal.status in ["Issued", "Accepted"] %}<option value="{{ proposal.status }}" selected>{{ proposal.status }}</option>{% endif %}{% for status in ["Draft", "Ready", "Rejected", "Expired", "Cancelled", "Superseded"] %}<option value="{{ status }}" {% if proposal.status == status %}selected{% endif %}>{{ status }}</option>{% endfor %}</select></label>
         <button type="submit">Save Status</button>
     </form>
     {% endif %}
 </section>
+{% endif %}
 
+{% if _ds %}
+{# Design Standard V1: Proposal workspace tabs (Figma Proposal Workspace): Proposal (document viewer), Approvals, Revision History.
+   Progressive enhancement (proposal_tabs.js): every section, form and data-* hook stays; without the script the page is the existing page.
+   The viewer shows the existing proposal preview (the governed document render, never altered); no Activity tab: no activity feed exists. #}
+<div class="ds-hubtabs prop-tabs" role="tablist" aria-label="Proposal workspace" data-prop-tabs hidden>
+    <button type="button" role="tab" data-prop-tab-btn="proposal" aria-selected="true">Proposal</button>
+    <button type="button" role="tab" data-prop-tab-btn="approvals" aria-selected="false">Approvals</button>
+    <button type="button" role="tab" data-prop-tab-btn="revisions" aria-selected="false">Revision History</button>
+    <button type="button" role="tab" data-prop-tab-btn="activity" aria-selected="false">Activity</button>
+</div>
+<section class="prop-viewer" data-prop-tab="proposal" data-prop-viewer aria-label="Proposal document">
+    <div class="prop-viewer-bar">
+        <strong>Proposal document</strong>
+        <span class="prop-viewer-actions">
+            <a class="button-link" href="{{ url_for('proposals.preview_proposal', id=proposal.id) }}" target="_blank" rel="noopener">Open full page</a>
+            <a class="button-link" href="{{ url_for('proposals.download_proposal_pdf', id=proposal.id) }}">Download PDF</a>
+        </span>
+    </div>
+    <iframe class="prop-viewer-frame" title="Proposal {{ proposal.proposal_number }} preview" src="{{ url_for('proposals.preview_proposal', id=proposal.id) }}" loading="lazy"></iframe>
+</section>
+{% endif %}
+<div data-prop-tab="approvals">
 {% include "proposals/partials/customer_issue_approval.html" %}
 {% include "proposals/partials/office_client_flow.html" %}
+</div>
+{% if _ds %}
+<section class="form-panel prop-revisions" data-prop-tab="revisions" data-prop-revisions>
+    <h2>Revision History</h2>
+    {% if customer_issue_revisions %}
+    <table class="data-table">
+        <thead><tr><th>REV</th><th>Status</th><th>Frozen</th></tr></thead>
+        <tbody>
+        {% for row in customer_issue_revisions %}
+        <tr><td>{{ row.revision.label }}</td>
+            <td>{{ row.status.label }}{% if row.status.signed_by %} — {{ row.status.signed_by }}{% endif %}</td>
+            <td>{{ row.revision.created_at|local_time("%B %d, %Y %H:%M") }} by {{ row.revision.created_by_name }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="muted-copy">No customer estimate revision has been frozen for this proposal yet.</p>
+    {% endif %}
+</section>
+<section class="form-panel prop-activity" data-prop-tab="activity" data-prop-activity>
+    <h2>Activity</h2>
+    <table class="data-table">
+        <thead><tr><th>Event</th><th>Details</th></tr></thead>
+        <tbody>
+            <tr><td>Created</td><td>{{ proposal.created_at|local_time("%B %d, %Y %H:%M") if proposal.created_at else "—" }} · Copied from estimate version v{{ proposal.estimate_version_number }}</td></tr>
+            <tr><td>Current status</td><td>{{ proposal.status }}</td></tr>
+            {% if proposal.sent_at %}<tr><td>Sent</td><td>{{ proposal.sent_at|local_time("%B %d, %Y %H:%M") }}</td></tr>{% endif %}
+            {% if proposal.accepted_at %}<tr><td>Accepted</td><td>{{ proposal.accepted_at|local_time("%B %d, %Y %H:%M") }}</td></tr>{% endif %}
+        </tbody>
+    </table>
+</section>
+{% endif %}
+<details class="prop-contents" data-prop-tab="proposal" data-prop-contents{% if editing_item_id or not _ds %} open{% endif %}>
+<summary>Proposal contents: client, project, source estimate and line items</summary>
 
 <section class="form-panel" style="margin-bottom: 24px;">
     <h2>Client</h2>
@@ -214,4 +270,6 @@
         <div><p class="eyebrow">Total</p><p><strong>${{ "%.2f"|format(proposal.total) }}</strong></p></div>
     </div>
 </section>
+</details>
+{% if _ds %}<script src="{{ url_for('static', filename='js/proposal_tabs.js') }}" defer></script>{% endif %}
 {% endblock %}

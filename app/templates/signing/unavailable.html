@@ -8,10 +8,12 @@
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/calisign.css', v='cs-2') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/signing.css', v='cs-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css', v='ds-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/standalone-ds.css', v='ds-1') }}">
 </head>
 {# CaliSIGN failure states (28 Oct 2026). Each fails safely: nothing is shown, signed or changed. #}
 {% from "partials/calisign.html" import calisign_identifier %}
-<body class="sign-body" data-sign-page="unavailable" data-sign-code="{{ code }}">
+<body class="sign-body" data-sign-page="unavailable" data-sign-code="{{ code }}" data-ds="1">
     <header class="sign-top"><div class="sign-from"><p class="sign-org">Electronic signature</p></div><div class="sign-brand">{{ calisign_identifier(20) }}</div></header>
     <main class="sign-main">
         <section class="sign-panel sign-unavailable">

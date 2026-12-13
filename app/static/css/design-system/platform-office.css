@@ -1,0 +1,77 @@
+/* Design Standard V1 — platform office composition layer (Directive 002 close).
+   Applies to every authenticated page extending base.html when data-ds=1.
+   Presentation only; no workflow or permission changes. */
+
+/* Task-First blocks */
+body[data-ds="1"] .ts-purpose h2 { margin: 0; font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -0.035em; }
+body[data-ds="1"] .ts-purpose p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+body[data-ds="1"] .ts-purpose.is-title-in-header h2 { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
+body[data-ds="1"] .ts-context { margin-bottom: 8px; }
+body[data-ds="1"] .ts-context-name { font-size: 20px; font-weight: 700; margin: 0 0 4px; }
+body[data-ds="1"] .page-header,
+body[data-ds="1"] .page-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 0 0 var(--section-gap); }
+body[data-ds="1"] .page-header h1,
+body[data-ds="1"] .page-heading h1 { margin: 0; font-size: 24px; line-height: 30px; font-weight: 700; }
+body[data-ds="1"] .page-purpose { margin: 2px 0 0; color: var(--muted); font-size: 14px; max-width: 48rem; }
+
+/* Primary / secondary actions (office-wide) */
+body[data-ds="1"] :where(.button-primary, a.button-primary, button.button-primary, .button.is-primary) {
+    background: var(--gold);
+    color: var(--action-ink);
+    border: 1px solid var(--gold);
+    font-weight: 600;
+    min-height: var(--control-height);
+}
+body[data-ds="1"] :where(.button-primary, a.button-primary, button.button-primary):hover { background: var(--gold-hover); }
+body[data-ds="1"] :where(.button-secondary, a.button-secondary, button.button-secondary, a.button:not(.button-primary):not(.button-quiet):not(.button-link)) {
+    background: #fff;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    font-weight: 500;
+    min-height: var(--control-height);
+}
+body[data-ds="1"] a.button-link,
+body[data-ds="1"] .button-quiet { min-height: var(--control-height); display: inline-flex; align-items: center; }
+
+/* Panels and dashboards */
+body[data-ds="1"] :where(.dash-panels, .dash-panel) { gap: var(--section-gap); }
+body[data-ds="1"] :where(.panel, .dash-panel .panel, article.panel) {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: #fff;
+    box-shadow: none;
+}
+body[data-ds="1"] .panel-header { border-bottom: 1px solid var(--line); padding: 6px 12px; background: var(--surface-muted); min-height: 44px; align-items: center; }
+body[data-ds="1"] .panel-header h2 { font-size: 16px; font-weight: 700; margin: 0; }
+body[data-ds="1"] .empty-state { border: 1px dashed var(--line); border-radius: var(--radius-md); padding: 16px; background: var(--surface-muted); }
+body[data-ds="1"] .empty-state h2, body[data-ds="1"] .empty-state h3 { font-size: 16px; margin: 0 0 4px; }
+
+/* Forms */
+body[data-ds="1"] .form-panel,
+body[data-ds="1"] section.form-panel {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: #fff;
+    padding: 12px var(--inset);
+    margin-bottom: var(--section-gap);
+}
+body[data-ds="1"] .form-grid { gap: var(--inset); }
+body[data-ds="1"] label { font-size: 13px; font-weight: 500; color: var(--muted); }
+body[data-ds="1"] :where(input, select, textarea):not([type=checkbox]):not([type=radio]):not([type=hidden]) {
+    min-height: var(--control-height);
+    border-radius: var(--radius-sm);
+    border-color: var(--line);
+    font-size: 14px;
+}
+
+/* Task details accordions */
+body[data-ds="1"] .ts-details { border: 1px solid var(--line); border-radius: var(--radius-md); background: #fff; margin-bottom: 8px; }
+body[data-ds="1"] .ts-details > summary { min-height: 44px; padding: 6px 12px; font-weight: 600; }
+body[data-ds="1"] .ts-details-body { padding: 0 12px 12px; }
+
+/* Purchasing hub landing */
+body[data-ds="1"] .task-screen[data-link-hub] { max-width: none; }
+
+@media (max-width: 1023px) {
+    body[data-ds="1"] :where(a.button, button, summary, .ds-tab) { min-height: 44px; }
+}

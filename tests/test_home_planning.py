@@ -181,6 +181,8 @@ def test_home_does_not_present_unscheduled_work(client, app):
         project = _project("Home V22 Waiting Job")
         _element(project, "Footings")
     html = client.get("/").get_data(as_text=True)
+    # My Projects (approved Company Home) lists current jobs; unscheduled work must still not appear in the briefing.
+    html = html.split("data-my-projects", 1)[0]
     assert "Home V22 Waiting Job" not in html
     assert "Footings" not in html
     assert contractor_copy.SCHEDULE_UNSCHEDULED not in html

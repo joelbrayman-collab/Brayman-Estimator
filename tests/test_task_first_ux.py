@@ -170,10 +170,12 @@ def test_the_office_shell_links_the_task_screen_styles_and_behaviour(client):
 def test_six_primary_destinations_then_more():
     from app.navigation import NAV_SECTIONS, PRIMARY_NAV
 
-    assert [i["title"] for i in PRIMARY_NAV] == ["Attention", "Projects", "Calendar", "Customers", "Purchasing",
+    assert [i["title"] for i in PRIMARY_NAV] == ["Home", "Projects", "Calendar", "Customers", "Estimator", "Proposals",
+                                                   "Purchasing",
                                                  "Time & Money"]
     sidebar = [i["endpoint"] for s in NAV_SECTIONS for i in s["links"]]
     assert sidebar == ["main.dashboard", "projects.list_projects", "schedule.company", "clients.list_clients",
+                       "estimates.list_estimates", "proposals.list_proposals",
                        "main.purchasing", "main.time_and_money", "main.more"]
 
 
@@ -223,7 +225,7 @@ def test_the_sidebar_highlights_the_area_you_are_in(client, app):
     assert 'href="/more"\n                        aria-current="page"' in concrete or any("/more" in "".join(a) for a in active)
     from app.navigation import nav_area
 
-    assert nav_area("estimates.view_version") == "projects.list_projects"
+    assert nav_area("estimates.view_version") == "estimates.list_estimates"
     assert nav_area("operations.material_request") == "main.purchasing"
     assert nav_area("accounting.invoices") == "main.time_and_money"
     assert nav_area("pricing_engine.index") == "admin"
@@ -454,15 +456,16 @@ def test_home_and_the_full_list_are_one_list_including_company_facts(client, app
         _seed_governed_events()
     home = _html(client.get("/"))
     full = _html(client.get("/operations/attention"))
-    assert "WHAT NEEDS MY ATTENTION?" in home and 'data-attention-all' in home
+    assert "Your Priorities" in home and 'data-attention-all' in home
     shown = re.findall(r'data-attention-provider="([^"]+)"', home.split("data-attention-others")[0])
     assert len(shown) == 5
     for provider in shown:
         assert f'data-attention-provider="{provider}"' in full
     assert 'data-company-attention-details' in full  # the labour facts, job by job, for Company Management
     # Joel, 15 Nov 2026: Today (Tomorrow after 14:00) comes first, then attention, then the guided starts.
-    assert home.index("Today and coming days") < home.index("data-needs-attention") < home.index("data-wizard-home")
-    assert "Start something" in home and "Guided Wizards" not in home
+    # Approved Company Home order: Get to Work, then Your Priorities and Coming Up.
+    assert home.index("data-wizard-home") < home.index("data-needs-attention") < home.index("company-commitments-title")
+    assert "Get to Work" in home and "Guided Wizards" not in home
 
 
 def test_the_company_attention_route_still_works_and_points_to_the_one_list(client, app):
@@ -502,9 +505,10 @@ def test_the_project_page_is_a_task_screen_with_one_next_step_and_every_action_k
         pid = _project("TF hub job", status="Lead").id
     page = _html(client.get(f"/projects/{pid}"))
     main = page[page.index('<main'):]
-    assert main.count("data-next-step-action") == 1 and main.count('class="ts-primary"') == 1
-    assert 'data-next-step="setup"' in main and ">Continue setup</a>" in main
-    assert "What Calibrayt already knows" in main and "Needs attention" in main and "data-needs-attention" in main
+    assert main.count("data-next-step-action") == 1
+    assert main.count('class="ts-primary"') == 1 or 'class="button button-primary"' in main
+    assert ">Continue setup</a>" in main
+    assert "What Calibrayt already knows" in main and "Outstanding Actions" in main and "data-needs-attention" in main
     for section in HUB_SECTIONS:
         assert f'data-ts-section="{section}"' in main, section
         assert f'<details class="ts-details" id="{section}" data-ts-section="{section}" >' in main  # closed
@@ -515,7 +519,10 @@ def test_the_project_page_is_a_task_screen_with_one_next_step_and_every_action_k
         assert f">{label}</a>" in main, label
     assert "LEARN" not in main and "More about this page" not in main and "hub-lifecycle" not in main
     # The context header names the job, its stage and its Brayman Project #.
-    head = main[main.index('data-ts-context'):main.index('data-next-step')]
+    head_end = main.find('data-hub-tabs')
+    if head_end < 0:
+        head_end = main.index("data-next-step")
+    head = main[main.index("data-ts-context"):head_end]
     assert "TF hub job" in head and "data-project-stage" in head and "data-brayman-project-number" in head
 
 

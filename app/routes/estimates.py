@@ -164,6 +164,7 @@ def _builder_context(estimate, version, **extra):
         "editable": not version.is_locked,
         "pricing_snapshot": snapshot,
         "named_method_governs": named_method_governs(snapshot),
+        "version_named_method_governs": named_method_governs,  # presentation: Version History tab totals
         "approved_pricing_policies": approved_policies,
         "costing_review": costing_review_context(version),
         "version_proposals": _version_proposals(version),

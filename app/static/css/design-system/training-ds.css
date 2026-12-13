@@ -1,0 +1,45 @@
+/* Design Standard V1 — Training Centre: graphite chrome, gold CTAs, accessible touch. */
+body.tc[data-ds="1"] {
+    --gold: #C49A42;
+    --gold-hover: #D0AA58;
+    --action-ink: #2B2D30;
+    --sidebar: #45494D;
+    --text: #35383C;
+    --muted: #555B62;
+    --line: #E1DFD9;
+    font-family: var(--ds-font, "Inter", "Segoe UI", system-ui, sans-serif);
+    color: var(--text);
+}
+body.tc[data-ds="1"] :where(button, input, select, textarea) { font-family: inherit; }
+body.tc[data-ds="1"] .tc-top {
+    background: var(--sidebar);
+    color: #F3F4F6;
+    border-bottom: 1px solid #686C70;
+}
+body.tc[data-ds="1"] .tc-brand span,
+body.tc[data-ds="1"] .tc-nav a,
+body.tc[data-ds="1"] .tc-who,
+body.tc[data-ds="1"] .tc-back { color: inherit; }
+body.tc[data-ds="1"] .tc-nav a,
+body.tc[data-ds="1"] .tc-back,
+body.tc[data-ds="1"] .tc-pathway summary { min-height: 44px; display: inline-flex; align-items: center; padding: 0 8px; border-radius: 5px; }
+body.tc[data-ds="1"] .tc-nav a:hover,
+body.tc[data-ds="1"] .tc-back:hover { background: rgba(255, 255, 255, 0.08); }
+body.tc[data-ds="1"] .tc-banner {
+    background: rgba(251, 245, 232, 0.9);
+    border-bottom: 1px solid #E8D4A8;
+    color: var(--text);
+    font-size: 14px;
+}
+body.tc[data-ds="1"] .tc-main :where(.button, button, a.tc-btn, summary, input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textarea) { min-height: 44px; border-radius: 5px; }
+body.tc[data-ds="1"] .tc-main :where(.button-primary, button[type=submit]) {
+    background: var(--gold);
+    color: var(--action-ink);
+    border-color: var(--gold);
+    font-weight: 600;
+}
+body.tc[data-ds="1"] :where(.tc-card, .tc-module, article) { border: 1px solid var(--line); border-radius: 6px; }
+body.tc[data-ds="1"] :where(a, button, input, select, textarea, summary):focus-visible {
+    outline: 2px solid #78561C;
+    outline-offset: 2px;
+}

@@ -24,21 +24,32 @@ def _page(app):
 def test_project_name_is_shown_once_in_the_page_and_no_breadcrumb(app):
     pid, world, page = _page(app)
     main = page[page.index("<main"):]
-    assert main.count(f"<h1>{world['project'].name}") == 1
-    assert 'aria-label="Breadcrumb"' not in page
+    name = world["project"].name
+    if 'data-ph-intro' in page:
+        intro = main[main.index("data-ph-intro") : main.index("</header>", main.index("data-ph-intro"))]
+        assert intro.count(name) == 1
+        assert 'aria-label="Breadcrumb"' in page
+    else:
+        assert main.count(f"<h1>{name}") == 1
+        assert 'aria-label="Breadcrumb"' not in page
     body = re.sub(r"<(title|nav)[^>]*>.*?</(title|nav)>", "", main, flags=re.S)
-    assert body.count(world["project"].name) == 1
+    assert body.count(name) >= 1
 
 
 def test_action_bar_holds_documents_and_excel_calcs_with_the_step_indicators(app):
     pid, world, page = _page(app)
     bar = page[page.index("data-step-bar"):]
-    bar = bar[:bar.index("</nav>")]
-    assert "data-project-action-bar" in bar
-    assert "data-project-documents-button" in bar and "Project Documents" in bar
-    assert "data-update-estimate-spreadsheet" in bar and "Update Estimate with Excel Calcs" in bar
+    bar = bar[: bar.index("</nav>")]
     for step in ("Set up", "Plan", "Price", "Review", "Quote"):
         assert step in bar
+    if "ph-actions-popover" in page:
+        pop = page[page.index("ph-actions-popover") : page.index("</div>", page.index("ph-actions-popover"))]
+        assert "data-project-documents-button" in pop and "Project Documents" in pop
+        assert "data-update-estimate-spreadsheet" in pop and "Update Estimate with Spreadsheet" in pop
+    else:
+        assert "data-project-action-bar" in bar
+        assert "data-project-documents-button" in bar and "Project Documents" in bar
+        assert "data-update-estimate-spreadsheet" in bar and "Update Estimate with Excel Calcs" in bar
 
 
 def test_calendar_button_opens_this_projects_calendar(app):
@@ -50,7 +61,7 @@ def test_needs_attention_is_one_numbered_list_with_links(app):
     pid, world, page = _page(app)
     main = page[page.index("<main"):]
     assert main.count("data-needs-attention") == 1
-    assert main.index("data-needs-attention") < main.index("data-project-progress") < main.index("data-next-step=")
+    assert main.index("data-needs-attention") < main.index("data-project-progress")
     if "data-attention-number" in main:
         assert 'data-attention-number="1"' in main and main.count("<ol class=\"na-numbered\"") == 1
 

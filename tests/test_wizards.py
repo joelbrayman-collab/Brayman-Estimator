@@ -111,16 +111,21 @@ def test_home_asks_what_do_you_need_to_do_and_keeps_every_existing_tool(env):
     # "Start Guided Wizard / Continue manually" fork is gone (one way to do each task). Equivalent coverage: one start
     # each, the same hooks on the task that took over the wizard's job, the same pages reached (/projects/new and
     # /estimating/start were the two "Continue manually" pages), and the old start URL opens the same task.
-    assert "Start something" in home and "What are Wizards?" not in home
-    for label in ("Set Up This Project", "Price This Job", "Review This Estimate"):
+    assert "Get to Work" in home and "What are Wizards?" not in home
+    # Approved Company Home titles (Design Standard V1); the governed task names remain on the task pages themselves.
+    for label in ("Set Up a Project", "Price a Job", "Review an Estimate"):
         assert label in home
     assert home.count("data-guided-task=") == 3 and home.count(">Continue manually</a>") == 0
     assert home.count("data-start-wizard=") == 2
-    assert 'href="/projects/new" data-guided-task="set_up" data-start-wizard="NEW_PROJECT">' in home
-    assert 'href="/estimating/start" data-guided-task="price" data-start-wizard="GUIDED_ESTIMATING" data-home-start-estimate>' in home
+    # Same hooks on the same targets; attribute order changed with the approved Company Home card markup.
+    import re as _re
+    cards = {m.group(1): m.group(0) for m in _re.finditer(r'<a [^>]*data-guided-task="(\w+)"[^>]*>', home)}
+    assert 'href="/projects/new"' in cards["set_up"] and 'data-start-wizard="NEW_PROJECT"' in cards["set_up"]
+    assert 'href="/estimating/start"' in cards["price"] and 'data-start-wizard="GUIDED_ESTIMATING"' in cards["price"]
+    assert "data-home-start-estimate" in cards["price"]
     # Nothing that was on Home before is gone: the New Project form, the estimate form, Company Calendar.
     assert home.count("data-home-start-estimate") == 1 and home.count(' home-start"') == 1
-    assert home.count('class="home-calendar') == 1
+    assert home.count('home-calendar hc-calendar') == 1  # one Company Calendar link (class order changed with the approved card)
     assert "+ Start New Project" not in home and "Start New Estimate" not in home  # the duplicates are gone
     for key, page in (("NEW_PROJECT", "/projects/new"), ("GUIDED_ESTIMATING", "/estimating/start")):
         assert d.http.get(f"/wizards/{key}/start").headers["Location"].endswith(page)
@@ -267,7 +272,7 @@ def test_wizards_stay_inside_the_company_and_field_crew_are_kept_out(env):
     other.post("/projects/new", data={"wizard_run": str(run_id), "name": "Hijack", "client_id": customer_other.id},
                status=404)
     assert Project.query.filter_by(name="Hijack").count() == 0
-    assert "Start something" in other.get("/")
+    assert "Get to Work" in other.get("/")
     assert "Resume Start a New Project" not in other.get("/")
     kevin = _field_only_kevin(application, ben)
     for url in ("/wizards/", f"/wizards/run/{run_id}/step/customer"):

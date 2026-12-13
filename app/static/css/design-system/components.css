@@ -1,0 +1,251 @@
+/* Design Standard V1: shared components. One place, applied through the class names the templates already use.
+   Scoped to body[data-ds="1"]. Low specificity (:where) so a page's own layout rules still decide layout. */
+
+/* Buttons */
+body[data-ds="1"] :where(.button, .button-link, .button-primary, .button-secondary, .button-quiet, .button-destructive, button:not([class])) {
+    border-radius: var(--radius-sm);
+    min-height: var(--control-height);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+    color: var(--action-ink);
+}
+body[data-ds="1"] :where(.button, .button-link, .button-primary):hover { background-color: var(--gold-hover); opacity: 1; }
+body[data-ds="1"] :where(.button-secondary, .button-quiet, .button-destructive) { background: #fff; }
+body[data-ds="1"] :where(.button-secondary, .button-quiet, .button-destructive):hover { background-color: var(--row-hover); }
+body[data-ds="1"] :where(.button-destructive) { color: var(--danger); border-color: var(--danger-line); }
+
+/* Form controls */
+body[data-ds="1"] input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"])),
+body[data-ds="1"] select,
+body[data-ds="1"] textarea {
+    border-radius: var(--radius-sm);
+    border-color: var(--border);
+    padding: 6px 10px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text);
+}
+body[data-ds="1"] input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"])),
+body[data-ds="1"] select { min-height: var(--control-height); }
+body[data-ds="1"] label { font-size: 14px; font-weight: 600; color: var(--text); }
+body[data-ds="1"] :where(.field-hint, .muted-copy) { color: var(--muted); }
+
+/* Panels, cards, empty states: flat, 1px border, 5px radius, no shadow */
+body[data-ds="1"] :where(.panel, .form-panel, .empty-state, .card, .metric-card) {
+    border-color: var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: none;
+    background: #fff;
+}
+body[data-ds="1"] .panel-header h2 { font-size: 16px; line-height: 24px; font-weight: 600; }
+
+/* Page title */
+body[data-ds="1"] :where(.page-heading h1, .page-title) { font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -0.035em; }
+body[data-ds="1"] :where(.page-purpose) { font-size: 14px; line-height: 20px; color: var(--muted); }
+
+/* Tables */
+body[data-ds="1"] .data-table { border-radius: var(--radius-md); box-shadow: none; border-color: var(--border); font-size: 14px; }
+body[data-ds="1"] .data-table th { background: var(--surface-muted); color: var(--muted); font-size: 12px; line-height: 16px; font-weight: 600; padding: 8px 12px; }
+body[data-ds="1"] .data-table td { padding: 8px 12px; font-variant-numeric: tabular-nums; }
+body[data-ds="1"] .data-table tbody tr:hover { background: var(--row-hover); }
+
+/* Status pills and banners (never colour alone: the existing text label stays) */
+body[data-ds="1"] :where(.status, .badge, .pill) { border-radius: 999px; }
+body[data-ds="1"] .alert { border: 1px solid var(--border); background: var(--surface-muted); color: var(--text); padding: 8px 12px; font-size: 14px; }
+body[data-ds="1"] .alert-success { background: var(--ok-soft); border-color: var(--ok-line); color: var(--ok); }
+body[data-ds="1"] .alert-warning { background: var(--warning-soft); border-color: var(--warning-line); color: var(--warning); }
+body[data-ds="1"] :where(.alert-error, .alert-danger) { background: var(--danger-soft); border-color: var(--danger-line); color: var(--danger); }
+
+/* Dialogs and popovers */
+body[data-ds="1"] dialog { border-radius: var(--radius-dialog); border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(20, 20, 20, 0.12); }
+body[data-ds="1"] dialog::backdrop { background: rgba(53, 56, 60, 0.6); }
+
+/* Tabs (shared; partials/ds/tabs.html in WP-2G) */
+body[data-ds="1"] .ds-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+body[data-ds="1"] .ds-tab { min-height: 40px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: none; }
+body[data-ds="1"] .ds-tab:hover { color: var(--text); }
+body[data-ds="1"] .ds-tab[aria-selected="true"], body[data-ds="1"] .ds-tab.is-active { color: var(--gold-ink); font-weight: 600; border-bottom-color: var(--gold); }
+
+@media (prefers-reduced-motion: reduce) {
+    body[data-ds="1"] * { transition: none !important; animation-duration: 0.01ms !important; }
+}
+
+/* Project Home function tabs (Design Standard V1). Enhancement only: the tab bar is hidden until the script runs. */
+body[data-ds="1"] .ds-hubtabs { display: flex; gap: 0; overflow-x: auto; border-bottom: 1px solid var(--line); margin: 0 0 var(--section-gap); scrollbar-width: none; }
+body[data-ds="1"] .ds-hubtabs[hidden] { display: none; }
+body[data-ds="1"] .ds-hubtabs [role=tab] { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 0 14px; min-height: 40px; font: inherit; font-size: 14px; font-weight: 500; color: var(--muted); white-space: nowrap; cursor: pointer; border-radius: 0; }
+body[data-ds="1"] .ds-hubtabs [role=tab]:hover { color: var(--ink); }
+body[data-ds="1"] .ds-hubtabs [role=tab][aria-selected=true] { color: var(--gold-ink); border-bottom-color: var(--gold); font-weight: 600; }
+body[data-ds="1"] .ds-hubtabs [role=tab]:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+body[data-ds="1"] .hub-tabs-on .project-sections { display: none !important; }
+body[data-ds="1"] .hub-tabs-on .project-sections-grid { display: block; }
+body[data-ds="1"] .hub-tabs-on .project-sections-grid > .ts-details { border: 0; background: none; box-shadow: none; margin: 0; }
+body[data-ds="1"] .hub-tabs-on .project-sections-grid > .ts-details[data-hub-tab-of]:not([data-hub-tab-of=overview]) > summary { display: none; }
+body[data-ds="1"] .hub-tabs-on .project-sections-grid > .ts-details[data-hub-tab-of]:not([data-hub-tab-of=overview]) > .ts-details-body { padding: 0 0 var(--inset); overflow-x: visible; }
+body[data-ds="1"] .hub-tabs-on .project-sections-grid > .ts-details[hidden] { display: none; }
+@media (min-width: 900px) { body[data-ds="1"] .project-task-screen .hub-tabs-on .project-sections { display: none; } }
+@media print { body[data-ds="1"] .ds-hubtabs { display: none; } }
+@media (max-width: 480px) { body[data-ds="1"] .ds-hubtabs [role=tab] { min-height: 44px; } }
+body[data-ds="1"] .project-task-screen.hub-tabs-on [hidden] { display: none !important; }
+
+/* ---- Project Home header and Overview (approved Figma ProjectHome). Presentation only; every hook and datum is kept. ---- */
+body[data-ds="1"] .project-task-screen .project-context { background: none; border: 0; box-shadow: none; padding: 0; margin: 0 0 6px; }
+body[data-ds="1"] .project-task-screen .project-context h1 { font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -0.035em; margin: 0; }
+body[data-ds="1"] .project-task-screen .hub-project-numbers { font-size: 14px; line-height: 20px; color: var(--muted); margin: 2px 0 0; }
+body[data-ds="1"] .project-task-screen .hub-operating-identity { font-size: 12px; line-height: 16px; color: var(--muted); margin: 2px 0 0; }
+body[data-ds="1"] .ph-meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 8px 0 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--surface-muted); }
+body[data-ds="1"] .ph-meta > div { padding: 6px var(--inset); min-width: 0; border-left: 1px solid var(--line); }
+body[data-ds="1"] .ph-meta > div:first-child { border-left: 0; }
+body[data-ds="1"] .ph-meta dt { font-size: 12px; line-height: 16px; color: var(--muted); font-weight: 500; }
+body[data-ds="1"] .ph-meta dd { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body[data-ds="1"] .project-task-screen .ds-hubtabs { margin-bottom: 0; }
+
+/* Overview: Outstanding Actions (3fr) beside Upcoming Commitments (2fr); everything else full width beneath. */
+body[data-ds="1"] .project-task-screen.hub-tabs-on[data-hub-active="overview"] { display: grid; grid-auto-flow: row dense; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 24px; align-items: start; }
+body[data-ds="1"] .project-task-screen.hub-tabs-on[data-hub-active="overview"] > * { grid-column: 1 / -1; }
+body[data-ds="1"] .project-task-screen.hub-tabs-on[data-hub-active="overview"] > .ts-attention { grid-column: 1; grid-row: span 1; }
+body[data-ds="1"] .project-task-screen.hub-tabs-on[data-hub-active="overview"] > .project-glance { grid-column: 2; }
+body[data-ds="1"] .project-task-screen .ts-attention,
+body[data-ds="1"] .project-task-screen .project-glance { border: 1px solid var(--line); border-radius: var(--radius, 5px); background: var(--surface); overflow: hidden; margin: var(--section-gap) 0 0; padding: 0; }
+body[data-ds="1"] .project-task-screen .ts-attention > h2,
+body[data-ds="1"] .project-task-screen .glance-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 0 12px; margin: 0; background: var(--surface-muted); border-bottom: 1px solid var(--line); }
+body[data-ds="1"] .project-task-screen .ph-panel-head h2,
+body[data-ds="1"] .project-task-screen .glance-head h2 { font-size: 16px; line-height: 24px; font-weight: 700; margin: 0; letter-spacing: 0; }
+body[data-ds="1"] .project-task-screen .ts-attention > h2 { display: none; }
+body[data-ds="1"] .project-task-screen .ts-attention,
+body[data-ds="1"] .project-task-screen .project-glance { padding: 0; }
+body[data-ds="1"] .project-task-screen .ts-attention > :not(.ph-panel-head),
+body[data-ds="1"] .project-task-screen .project-glance > :not(.glance-head):not(.ph-glance-foot) { margin-left: 0; margin-right: 0; }
+body[data-ds="1"] .project-task-screen .glance-head { margin: 0; }
+body[data-ds="1"] .project-task-screen .glance-head span { font-size: 14px; color: var(--muted); }
+body[data-ds="1"] .project-task-screen .ts-attention .na-count { background: none; color: var(--muted); font-weight: 400; padding: 0; }
+body[data-ds="1"] .project-task-screen .ts-attention .na-count::before { content: "("; }
+body[data-ds="1"] .project-task-screen .ts-attention .na-count::after { content: ")"; }
+body[data-ds="1"] .project-task-screen .ts-attention > :not(h2) { margin-left: 12px; margin-right: 12px; }
+body[data-ds="1"] .project-task-screen .ts-attention > :last-child { margin-bottom: 10px; }
+body[data-ds="1"] .project-task-screen .ts-attention > h2 + * { margin-top: 10px; }
+body[data-ds="1"] .project-task-screen .project-glance > :not(.glance-head) { margin-left: 12px; margin-right: 12px; }
+body[data-ds="1"] .project-task-screen .project-glance > .glance-line:first-of-type { margin-top: 10px; }
+body[data-ds="1"] .project-task-screen .project-glance > :last-child { margin-bottom: 10px; }
+body[data-ds="1"] .project-task-screen .project-glance .glance-week { margin-left: 0; padding-left: 18px; }
+@media (max-width: 899px) {
+  body[data-ds="1"] .project-task-screen.hub-tabs-on[data-hub-active="overview"] { display: block; }
+  body[data-ds="1"] .ph-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body[data-ds="1"] .ph-meta > div:nth-child(3) { border-left: 0; border-top: 1px solid var(--line); }
+  body[data-ds="1"] .ph-meta > div:nth-child(4) { border-top: 1px solid var(--line); }
+}
+
+/* ---- Estimator, Proposal and cost pages (approved Figma): one primary per page header, quiet labels, flat panels. ---- */
+/* In a page header the first action is the primary (gold); the rest are secondary (white, line border), as in Figma. */
+body[data-ds="1"] .page-heading :where(a.button-link, a.button, button.button):not(:first-child):not(.button-primary):not(.button-destructive) { background: #fff; border: 1px solid var(--line); color: var(--ink); }
+body[data-ds="1"] .page-heading :where(a.button-link, a.button, button.button):not(:first-child):not(.button-primary):not(.button-destructive):hover { background: var(--row-hover); }
+body[data-ds="1"] .eyebrow { color: var(--muted); font-weight: 500; text-transform: none; letter-spacing: 0; font-size: 12px; line-height: 16px; }
+body[data-ds="1"] .hub-section-label { color: var(--muted); font-weight: 600; letter-spacing: .02em; font-size: 12px; }
+body[data-ds="1"] :where(.dash-panel, .panel, .form-panel) h2 { font-size: 16px; line-height: 24px; font-weight: 700; margin: 0 0 8px; }
+body[data-ds="1"] :where(.dash-panel, .form-panel, .panel) { padding: 12px var(--inset); }
+body[data-ds="1"] .page-heading { margin-bottom: var(--section-gap); }
+body[data-ds="1"] .page-heading h1 { margin: 0; }
+body[data-ds="1"] :where(.status, .badge, .pill) { font-size: 12px; line-height: 16px; font-weight: 600; padding: 2px 8px; }
+/* Data tables (estimate lines, proposals, costs): sticky muted header, 40px rows, right-aligned money. */
+body[data-ds="1"] :where(table.data-table, .register-card table, .ts-details-body table) thead th { background: var(--surface-muted); color: var(--muted); font-size: 12px; font-weight: 600; text-transform: none; letter-spacing: 0; }
+body[data-ds="1"] :where(table.data-table, .register-card table, .ts-details-body table) :where(td, th) { padding-top: 8px; padding-bottom: 8px; font-size: 14px; line-height: 20px; }
+body[data-ds="1"] .section-panel table.data-table thead th { position: sticky; top: 0; z-index: 1; }
+body[data-ds="1"] .section-panel table.data-table tbody tr { min-height: 38px; }
+body[data-ds="1"] :where(table.data-table, .register-card table) tbody tr:hover { background: var(--row-hover); }
+
+/* Project Home: the closed "More about this job" section under the Overview pair (WP-3F). Both are built by
+   project_home_tabs.js from the existing next step and Overview blocks; nothing is removed from the page. */
+body[data-ds="1"] .ph-more { margin: var(--section-gap) 0 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+body[data-ds="1"] .ph-more > summary { cursor: pointer; padding: 8px var(--inset); font-weight: 600; font-size: 13px; color: var(--muted); }
+body[data-ds="1"] .ph-more-body { padding: 0 var(--inset) var(--inset); }
+@media (pointer: coarse), (any-pointer: coarse), (max-width: 1024px) { body[data-ds="1"] .ph-more > summary { min-height: 44px; display: flex; align-items: center; } }
+
+/* Estimator workspace (Figma Estimator): toolbar over the line items, totals bar, flat section panels. Built by estimate_tabs.js. */
+body[data-ds="1"] .est-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; }
+body[data-ds="1"] .est-toolbar[hidden], body[data-ds="1"].est-tabs-on [data-est-tab][hidden], body[data-ds="1"] .est-totalsbar[hidden] { display: none !important; }
+body[data-ds="1"] .est-search { width: 16rem; max-width: 100%; }
+body[data-ds="1"] .est-count { margin-left: auto; color: var(--muted); font-size: 13px; }
+body[data-ds="1"] .est-totalsbar { position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 0; margin-top: var(--section-gap); background: var(--surface-muted); border: 1px solid var(--line); border-radius: var(--radius); }
+body[data-ds="1"] .est-totalsbar > div { flex: 1 1 140px; display: flex; flex-direction: column; padding: 8px var(--inset); border-left: 1px solid var(--line); }
+body[data-ds="1"] .est-totalsbar > div:first-child { border-left: 0; }
+body[data-ds="1"] .est-totalsbar span { color: var(--muted); font-size: 12px; }
+body[data-ds="1"] .est-totalsbar strong { font-variant-numeric: tabular-nums; font-size: 15px; }
+body[data-ds="1"] .est-totalsbar .is-grand strong { color: var(--ink); }
+body[data-ds="1"] .est-tabs { margin-top: var(--section-gap); }
+/* Estimator header panel: one compact identification strip above the tabs (Figma Estimator page intro). */
+body[data-ds="1"] .est-tabs { margin-top: 0; }
+body[data-ds="1"] .est-ident-panel { margin-bottom: var(--section-gap); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: none; }
+body[data-ds="1"] .est-ident-panel .estimate-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+body[data-ds="1"] .est-ident-panel .estimate-actions .button.is-primary,
+body[data-ds="1"] .est-ident-panel .estimate-actions button.is-primary { order: -1; }
+body[data-ds="1"] .est-ident-panel .estimate-next-step { margin: 8px 0 0; padding: 6px var(--inset); border-left: 3px solid var(--gold); background: var(--surface-muted); border-radius: var(--radius-sm); font-size: 14px; }
+body[data-ds="1"] section.form-panel:has(+ .est-tabs) .form-grid,
+body[data-ds="1"] .est-ident-panel:has(+ .est-tabs) .form-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--inset); margin-bottom: 8px; }
+body[data-ds="1"].est-tabs-on .est-ident-panel .estimate-actions,
+body[data-ds="1"].est-tabs-on .est-ident-panel .estimate-next-step { display: none; }
+body[data-ds="1"].est-tabs-on .est-ident-panel { margin-bottom: 4px; padding-bottom: 4px; }
+body[data-ds="1"].est-tabs-on .section-panel table.line-items,
+body[data-ds="1"].est-tabs-on .section-panel .line-items-wrap { width: 100%; max-width: 100%; overflow-x: auto; }
+body[data-ds="1"] .section-panel,
+body[data-ds="1"] .est-ident-panel,
+body[data-ds="1"] .pricing-summary { max-width: 100%; min-width: 0; overflow-x: auto; box-sizing: border-box; }
+body[data-ds="1"] .section-panel table.line-items { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; }
+body[data-ds="1"] .section-panel table.line-items thead th { background: var(--surface-muted); color: var(--muted); font-size: 12px; font-weight: 600; border-bottom: 1px solid var(--line); }
+body[data-ds="1"] .section-panel table.line-items tbody tr { height: 38px; border-bottom: 1px solid var(--line); }
+body[data-ds="1"] .section-panel table.line-items tbody tr:hover { background: var(--row-hover); }
+body[data-ds="1"].est-tabs-on [data-est-tab="estimate"] .section-panel:first-of-type { margin-top: 0; }
+body[data-ds="1"] section.form-panel:has(+ .est-tabs) .form-grid p { margin: 0; }
+body[data-ds="1"] section.form-panel:has(+ .est-tabs) .form-actions:first-child { margin-bottom: 8px !important; }
+/* The Next step stays on Overview as one compact row (title and its action), not a banner. */
+body[data-ds="1"] .project-task-screen .ts-next { display: flex; align-items: center; justify-content: space-between; gap: var(--inset); padding: 6px var(--inset); margin: 0 0 var(--section-gap); border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: var(--radius); background: var(--surface); }
+body[data-ds="1"] .project-task-screen .ts-next .ts-next-why { display: none; }
+body[data-ds="1"] .project-task-screen .ts-next p { margin: 0; }
+/* Estimator: one primary action per area; row and section controls are secondary (Figma button hierarchy). */
+body[data-ds="1"] .est-toolbar .est-section { width: auto; min-width: 12rem; flex: 0 1 auto; }
+body[data-ds="1"] .est-toolbar .est-search { flex: 0 1 16rem; }
+body[data-ds="1"] .section-panel .page-heading button, body[data-ds="1"] .section-panel .data-table td button, body[data-ds="1"] .section-panel .data-table td .button-link {
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: none; font-weight: 500;
+}
+body[data-ds="1"] .section-panel .page-heading button:hover, body[data-ds="1"] .section-panel .data-table td button:hover { background: var(--row-hover); }
+
+/* Proposal workspace (Figma Proposal Workspace): tabs, document viewer, compact header strip. Built by proposal_tabs.js. */
+body[data-ds="1"] .prop-tabs { margin-top: var(--section-gap); }
+body[data-ds="1"].prop-tabs-on [data-prop-tab][hidden] { display: none !important; }
+body[data-ds="1"] .prop-viewer { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius-sm, 5px); background: var(--surface-muted); margin-bottom: var(--section-gap); overflow: hidden; }
+body[data-ds="1"] .prop-viewer-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--inset); min-height: 38px; padding: 6px var(--inset); background: var(--surface-muted); border-bottom: 1px solid var(--line); font-size: 13px; }
+body[data-ds="1"] .prop-viewer-actions { display: flex; gap: var(--inset); }
+body[data-ds="1"] .prop-viewer-frame { width: 100%; height: min(78vh, 900px); min-height: 420px; border: 0; background: #FFFFFF; }
+body[data-ds="1"] .prop-contents { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin-bottom: var(--section-gap); }
+body[data-ds="1"] .prop-contents > summary { cursor: pointer; padding: 8px var(--inset); font-weight: 600; font-size: 13px; color: var(--muted); }
+body[data-ds="1"] .prop-contents > section { margin-left: var(--inset); margin-right: var(--inset); }
+@media (pointer: coarse), (any-pointer: coarse), (max-width: 1024px) { body[data-ds="1"] .prop-contents > summary { min-height: 44px; display: flex; align-items: center; } body[data-ds="1"] .prop-viewer-actions a { min-height: 44px; display: inline-flex; align-items: center; } }
+@media print { .prop-viewer { display: none; } }
+body[data-ds="1"] .prop-viewer-actions .button-link { background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: none; font-weight: 500; }
+body[data-ds="1"] .prop-intro { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+body[data-ds="1"] .prop-intro .page-title { margin: 0; font-size: 24px; line-height: 30px; font-weight: 700; }
+body[data-ds="1"] .prop-intro-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+body[data-ds="1"] .prop-meta.ph-meta { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: var(--section-gap); }
+body[data-ds="1"] .prop-meta.ph-meta + .prop-tabs { margin-top: 0; }
+body[data-ds="1"] .prop-ident-panel { margin-bottom: var(--section-gap); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+body[data-ds="1"] .prop-ident-panel:has(+ .prop-tabs) .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--inset); }
+body[data-ds="1"].prop-tabs-on .prop-contents { display: none; }
+body[data-ds="1"].prop-tabs-on .prop-ident-panel .form-actions { margin-top: 8px; }
+body[data-ds="1"].prop-tabs-on .prop-ident-panel { margin-bottom: 8px; }
+body[data-ds="1"].prop-tabs-on .prop-intro-actions { display: none; }
+body[data-ds="1"].prop-tabs-on section.form-panel:has(+ .prop-tabs) { display: none; }
+body[data-ds="1"] section.form-panel:has(+ .prop-tabs) .form-grid,
+body[data-ds="1"] .prop-ident-panel:has(+ .prop-tabs) .form-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--inset); margin-bottom: 8px; }
+body[data-ds="1"] section.form-panel:has(+ .prop-tabs) .form-grid p { margin: 0; }
+@media (max-width: 1024px) { body[data-ds="1"] section.form-panel:has(+ .prop-tabs) .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Cost Control (Figma CostControl): sub-tabs and a metric strip over the existing Money section. Built by project_home_tabs.js. */
+body[data-ds="1"] .cc-tabs { margin-top: 0; }
+body[data-ds="1"] #ts-money .form-panel { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: none; }
+body[data-ds="1"] #ts-money .form-panel .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-muted); margin: var(--inset) 0; }
+body[data-ds="1"] #ts-money .form-panel .form-grid > div { padding: 8px var(--inset); border-left: 1px solid var(--line); border-top: 1px solid var(--line); margin: -1px 0 0 -1px; }
+body[data-ds="1"] #ts-money .form-panel .form-grid p { margin: 0; }
+body[data-ds="1"] #ts-money .form-panel .form-grid .eyebrow { margin-bottom: 2px; }
+body[data-ds="1"] #ts-money .cc-tabs { margin: 0 0 var(--section-gap); }
+body[data-ds="1"] #ts-money [data-cc-panel][hidden] { display: none !important; }
+body[data-ds="1"] #ts-money .cc-baseline { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px var(--inset); margin-bottom: var(--section-gap); }

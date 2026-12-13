@@ -5,8 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>This link is not available</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/walkthrough.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css', v='ds-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/standalone-ds.css', v='ds-1') }}">
 </head>
-<body class="walk-body" data-walkthrough-page="unavailable" data-walkthrough-code="{{ code }}">
+<body class="walk-body" data-walkthrough-page="unavailable" data-walkthrough-code="{{ code }}" data-ds="1">
     <main class="walk-main">
         <section class="walk-panel">
             <h1 class="walk-title">This link is not available.</h1>

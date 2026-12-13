@@ -79,6 +79,8 @@ const officeToday = () => {
 // Task-First UX (31 Oct 2026): the Project page keeps each part of the job in a closed section; open them, as a person
 // opens the section they need, before reading or using what is inside.
 async function openProjectSections(page) {
+  // Design Standard V1: the print event reveals every Project Home tab, as printing does.
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
   if (!/^\/projects\/\d+\/?$/.test(new URL(page.url()).pathname)) return;
   await page.evaluate(() => document.querySelectorAll("details[data-ts-section], details[data-more-actions]")
     .forEach((d) => { d.open = true; }));
@@ -87,6 +89,10 @@ async function openProjectSections(page) {
 // One person's browser: a context with page-error capture and the small helpers every step uses.
 async function person(browser, base, viewport, pageErrors, label) {
   const ctx = await browser.newContext({ viewport });
+
+  // Design Standard V1: the workspace pages show one tab at a time; the print event reveals every tab, as printing does, so
+  // these functional walks see every form. Tab behaviour itself is verified by tools/design_system/verify_*_tabs.py.
+  await ctx.addInitScript(() => document.addEventListener("DOMContentLoaded", () => setTimeout(() => window.dispatchEvent(new Event("beforeprint")), 0)));
   const page = await ctx.newPage();
   page.on("pageerror", (e) => pageErrors.push(`${label}: ${e.message}`));
   page.on("response", (r) => { if (r.status() >= 500) pageErrors.push(`${label}: ${r.status()} ${r.url()}`); });
@@ -351,7 +357,9 @@ test("one synthetic job from estimate to a closed project, office, customer, sup
     await ben.go(`/schedule?project_id=${projectId}&view=week`);
     assert.match(await ben.main(), /Foundation/);
     await ben.go("/");
-    assert.match(await page.locator(".home-briefing").innerText(), new RegExp(`${JOB.replace(/[()]/g, "\\$&")} — Foundation`));
+    // Design Standard V1 Company Home: the work and its project are two lines of one Coming Up row (presentation only).
+    const briefing = await page.locator(".home-briefing").innerText();
+    assert.ok(briefing.includes("Foundation") && briefing.includes(JOB), "Foundation for the job is on the Coming Up list");
 
     // ---------------------------------------------------------------- 5. Supplier Hub: concrete request → PO → agreed delivery
     await ben.go("/suppliers");
@@ -590,7 +598,7 @@ test("one synthetic job from estimate to a closed project, office, customer, sup
     await page.fill("[name=unit]", "ls");
     await page.fill("[name=unit_price]", "600");
     await ben.submit(page.getByRole("button", { name: "Add Item" }));
-    assert.match(await ben.main(), /GRAND TOTAL\s+\$678\.00/);
+    assert.match(await ben.main(), /GRAND TOTAL\s+\$678\.00/i);
     await page.locator('form[action$="/status"] select[name=status]').selectOption("Approved");
     await ben.submit(page.locator('form[action$="/status"] button[type=submit]'));
     const coSend = page.locator('form[action$="/send-for-signature"]');

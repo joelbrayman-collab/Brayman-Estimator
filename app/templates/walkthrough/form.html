@@ -9,9 +9,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/walkthrough.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css', v='ds-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/standalone-ds.css', v='ds-1') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 </head>
-<body class="walk-body" data-walkthrough-page="{% if responded %}received{% else %}form{% endif %}">
+<body class="walk-body" data-walkthrough-page="{% if responded %}received{% else %}form{% endif %}" data-ds="1">
     <main class="walk-main" id="main-content">
         <div class="walk-brand">
             <img

@@ -6,9 +6,11 @@
     <title>{% block title %}Site Plans{% endblock %}</title>
     {% include "site_plans/_home_screen.html" %}
     <link rel="stylesheet" href="{{ url_for('static', filename='site-plans/site-plans.css', v='1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css', v='ds-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/standalone-ds.css', v='ds-1') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 </head>
-<body class="sp-body" data-site-plans data-sp-copy="live" data-sp-screen="{% block sp_page %}{% endblock %}">
+<body class="sp-body" data-site-plans data-sp-copy="live" data-sp-screen="{% block sp_page %}{% endblock %}" data-ds="1">
     <header class="sp-bar" role="banner">
         {% block sp_back %}{% endblock %}
         <a class="sp-brand" href="{{ url_for('site_plans.index') }}" aria-label="Site Plans: all projects">

@@ -6,56 +6,94 @@
 
 {% block content %}
 {% from "partials/contextual_help.html" import contextual_help with context %}
-{% if list_view == "closed" %}
-{{ contextual_help(help_content.office_topic("projects_closed")) }}
-{% else %}
-{{ contextual_help(help_content.office_topic("projects_current")) }}
-{% endif %}
+{% set _help = "projects_closed" if list_view in ("closed", "completed") else "projects_current" %}
+{{ contextual_help(help_content.office_topic(_help)) }}
 
-{# Office tidy (Joel, 24 Oct 2026): the top bar names the page; Current | Closed and + Start New Project share one row. #}
-<div class="projects-toolbar projects-intro">
-    <nav class="projects-view" aria-label="{{ contractor_copy.PROJECT_LIST_CURRENT }} or {{ contractor_copy.PROJECT_LIST_CLOSED }}">
-        <a class="{% if list_view == 'current' %}is-current{% endif %}" href="{{ url_for('projects.list_projects', view='current') }}">
-            {{ contractor_copy.PROJECT_LIST_CURRENT }}
-            <span class="projects-view-count">{{ current_count }}</span>
-        </a>
-        <a class="{% if list_view == 'closed' %}is-current{% endif %}" href="{{ url_for('projects.list_projects', view='closed') }}">
-            {{ contractor_copy.PROJECT_LIST_CLOSED }}
-            <span class="projects-view-count">{{ closed_count }}</span>
-        </a>
-    </nav>
-    <a class="home-start" href="{{ url_for('projects.create_project') }}">{{ contractor_copy.HOME_START_PROJECT }}</a>
+{% macro _register_url(view) -%}
+{{ url_for('projects.list_projects', view=view, q=search_query or none, stage=stage_filter if stage_filter != 'all' else none, sort=sort_key, dir=sort_dir) }}
+{%- endmacro %}
+{% macro _sort_link(label, key) -%}
+{% set flip = 'desc' if sort_key == key and sort_dir == 'asc' else 'asc' %}
+<a class="projects-sort" href="{{ url_for('projects.list_projects', view=list_view, q=search_query or none, stage=stage_filter if stage_filter != 'all' else none, sort=key, dir=flip) }}">{{ label }}{% if sort_key == key %}<span class="projects-sort-dir" aria-hidden="true">{{ '↑' if sort_dir == 'asc' else '↓' }}</span>{% endif %}</a>
+{%- endmacro %}
+
+<section class="ds-page-header projects-page-header projects-intro">
+    <div class="ds-page-header-text">
+        <h1 class="page-title">Projects</h1>
+        <p class="page-purpose">{{ tab_counts.all }} project{{ '' if tab_counts.all == 1 else 's' }} you can open</p>
+    </div>
+    <a class="home-start projects-new" href="{{ url_for('projects.create_project') }}"><i class="bi bi-plus-square" aria-hidden="true"></i> <span>New Project</span></a>
+</section>
+
+<nav class="ds-tabs projects-tabs" aria-label="Project status">
+    <a class="ds-tab{% if list_view in ('active', 'current') %} is-active{% endif %}" href="{{ _register_url('active') }}"{% if list_view in ('active', 'current') %} aria-current="page"{% endif %}>Active <span class="projects-tab-count">{{ tab_counts.active }}</span></a>
+    <a class="ds-tab{% if list_view == 'prospective' %} is-active{% endif %}" href="{{ _register_url('prospective') }}"{% if list_view == 'prospective' %} aria-current="page"{% endif %}>Prospective <span class="projects-tab-count">{{ tab_counts.prospective }}</span></a>
+    <a class="ds-tab{% if list_view in ('completed', 'closed') %} is-active{% endif %}" href="{{ _register_url('completed') }}"{% if list_view in ('completed', 'closed') %} aria-current="page"{% endif %}>Completed <span class="projects-tab-count">{{ tab_counts.completed }}</span></a>
+    <a class="ds-tab{% if list_view == 'all' %} is-active{% endif %}" href="{{ _register_url('all') }}"{% if list_view == 'all' %} aria-current="page"{% endif %}>All Projects <span class="projects-tab-count">{{ tab_counts.all }}</span></a>
+</nav>
+
+<div class="projects-filters">
+    <form class="projects-search" method="get" action="{{ url_for('projects.list_projects') }}" role="search" data-project-search>
+        <input type="hidden" name="view" value="{{ list_view }}">
+        {% if stage_filter and stage_filter != 'all' %}<input type="hidden" name="stage" value="{{ stage_filter }}">{% endif %}
+        {% if sort_key %}<input type="hidden" name="sort" value="{{ sort_key }}">{% endif %}
+        {% if sort_dir %}<input type="hidden" name="dir" value="{{ sort_dir }}">{% endif %}
+        <label class="sr-only" for="project-search">Search projects</label>
+        <i class="bi bi-search projects-search-icon" aria-hidden="true"></i>
+        <input id="project-search" type="search" name="q" value="{{ search_query or '' }}" placeholder="Search projects…" data-project-search-input>
+        <button type="submit" class="button-quiet">Find</button>
+        {% if search_query %}<a class="button-quiet" href="{{ url_for('projects.list_projects', view=list_view) }}">Clear</a>{% endif %}
+    </form>
+    <form class="projects-stage-filter" method="get" action="{{ url_for('projects.list_projects') }}">
+        <input type="hidden" name="view" value="{{ list_view }}">
+        {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
+        <label class="sr-only" for="project-stage-filter">Filter by project stage</label>
+        <select id="project-stage-filter" name="stage" onchange="this.form.submit()">
+            <option value="all"{% if stage_filter == 'all' %} selected{% endif %}>All project stages</option>
+            {% for st in stage_options %}
+            <option value="{{ st }}"{% if stage_filter == st %} selected{% endif %}>{{ st }}</option>
+            {% endfor %}
+        </select>
+    </form>
+    <p class="projects-result-count" aria-live="polite">{{ projects|length }} {{ 'project' if projects|length == 1 else 'projects' }}</p>
 </div>
-<form class="projects-search" method="get" action="{{ url_for('projects.list_projects') }}" role="search" data-project-search>
-    <input type="hidden" name="view" value="{{ list_view }}">
-    <label class="visually-hidden" for="project-search">Find a project</label>
-    <input id="project-search" type="search" name="q" value="{{ search_query or '' }}" placeholder="Brayman #, client #, name, client or address" data-project-search-input>
-    <button type="submit" class="button-quiet">Find</button>
-    {% if search_query %}<a class="button-quiet" href="{{ url_for('projects.list_projects', view=list_view) }}">Clear</a>{% endif %}
-</form>
-<style>.projects-search{display:flex;gap:8px;align-items:center;margin:0 0 12px}.projects-search input[type=search]{flex:1;min-height:44px;padding:8px 12px;border:1px solid var(--border,#d9dde3);border-radius:10px;max-width:520px}.projects-row-number{font-weight:700;margin-right:6px;font-variant-numeric:tabular-nums}.projects-row-clientno{color:var(--muted,#6b7280);font-size:.88rem}</style>
 
 {% if projects %}
-<div class="projects-workspace{% if list_view == 'closed' %} is-closed-view{% endif %}">
-    <div class="projects-head">
-        <span>Project</span>
-        <span>Project stage</span>
-    </div>
-    {% for project in projects %}
-    <a class="projects-row" href="{{ url_for('projects.view_project', id=project.id) }}">
-        <span class="projects-row-identity">
-            <span class="projects-row-name">{% if project.project_number %}<span class="projects-row-number" data-brayman-project-number>{{ project.project_number }}</span>— {% endif %}{{ project.name }}</span>
-            <span class="projects-row-client">{{ project.client.name }}</span>
-            {% if project.address %}
-            <span class="projects-row-location">{{ project.address }}</span>
-            {% endif %}
-            {% if project.client_project_number %}
-            <span class="projects-row-clientno" data-client-project-number>Client Project # {{ project.client_project_number }}</span>
-            {% endif %}
-        </span>
-        <span class="projects-row-stage">{{ project.status or "—" }}</span>
-    </a>
-    {% endfor %}
+<div class="projects-register" role="region" aria-label="Authorized projects" tabindex="0">
+    <table class="projects-table">
+        <caption class="sr-only">Projects you are authorized to access</caption>
+        <thead>
+            <tr>
+                <th scope="col">{{ _sort_link('Reference', 'reference') }}</th>
+                <th scope="col">{{ _sort_link('Project', 'name') }}</th>
+                <th scope="col">{{ _sort_link('Customer', 'customer') }}</th>
+                <th scope="col">Project stage</th>
+                <th scope="col">{{ _sort_link('Status', 'status') }}</th>
+                <th scope="col">Next action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for project in projects %}
+            {% set row_url = url_for('projects.view_project', id=project.id) %}
+            <tr class="projects-table-row projects-row" data-href="{{ row_url }}" tabindex="0" role="link" aria-label="Open {{ project.client.name }} {{ project.name }}">
+                <td class="projects-col-ref" data-brayman-project-number>{{ project.project_number or '—' }}</td>
+                <th scope="row" class="projects-col-name">{{ project.name }}</th>
+                <td class="projects-col-customer">{{ project.client.name }}</td>
+                <td class="projects-col-stage"><span class="projects-row-stage">{{ project.status or '—' }}</span></td>
+                <td class="projects-col-status">
+                    {% if list_view in ('completed', 'closed') or project.operating_state == 'CLOSED' %}{# operating_state CLOSED #}
+                    <span class="projects-status-chip is-completed">Completed</span>
+                    {% elif project.status in ['Lead', 'Estimating', 'Proposal Sent'] %}
+                    <span class="projects-status-chip is-prospective">Prospective</span>
+                    {% else %}
+                    <span class="projects-status-chip is-active">Active</span>
+                    {% endif %}
+                </td>
+                <td class="projects-col-next">{{ next_steps.get(project.id) or '—' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
 </div>
 {% elif search_query %}
 <div class="register-card projects-empty" data-no-search-results>
@@ -67,4 +105,14 @@
     <p class="muted-copy">{{ empty_help }}</p>
 </div>
 {% endif %}
+
+<script>
+document.querySelectorAll('.projects-table-row[data-href]').forEach((row) => {
+  const open = () => { window.location.href = row.dataset.href; };
+  row.addEventListener('click', (e) => { if (e.target.closest('a')) return; open(); });
+  row.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+  });
+});
+</script>
 {% endblock %}

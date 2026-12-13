@@ -43,16 +43,16 @@ def test_home_shows_counts_and_the_calendar_in_the_top_band(client):
     # greeting row at the top, before Attention and the guided starts.
     page = client.get("/").get_data(as_text=True)
     assert page.count('class="home-briefing-count') >= 2
-    assert page.index("data-home-top") < page.index('class="home-calendar') < page.index("data-start-wizard")
-    if "data-needs-attention" in page:
-        assert page.index('class="home-calendar') < page.index("data-needs-attention") < page.index("data-start-wizard")
+    assert page.index("data-home-top") < page.index("home-calendar") < page.index("data-start-wizard")
+    if "data-needs-attention" in page:  # approved Company Home order: calendar, Get to Work, Your Priorities
+        assert page.index("home-calendar") < page.index("data-start-wizard") < page.index("data-needs-attention")
 
 
 def test_clients_register_is_a_card_with_labelled_cells(client, app):
     db.session.add(Client(name="UI Synthetic Client", email="ui@example.invalid", phone="613-555-0100"))
     db.session.commit()
     page = client.get("/clients/").get_data(as_text=True)
-    assert '<div class="register-card">' in page and "1 client" in page
+    assert 'class="register-card' in page and "1 client" in page
     assert 'data-label="Email"' in page and 'href="mailto:ui@example.invalid"' in page
     assert 'href="tel:613-555-0100"' in page
 

@@ -7,8 +7,10 @@
     <title>Quotation {{ q.number }} | {{ frozen.supplier.name }}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/supplier-hub.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css', v='ds-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/supplier-hub-ds.css', v='ds-2') }}">
 </head>
-<body class="supplier-hub" data-customer-quote="{{ q.number }}">
+<body class="supplier-hub" data-customer-quote="{{ q.number }}" data-ds="1">
 <main class="supplier-main">
     <div class="page-heading"><div><p class="eyebrow">{{ frozen.supplier.name }}{% if frozen.supplier.location %} · {{ frozen.supplier.location }}{% endif %}</p><h1>Material quotation {{ q.number }}</h1>
     <p class="muted-copy">For {{ frozen.customer.name }} · {{ frozen.description }} · valid until {{ frozen.valid_until }}</p></div></div>

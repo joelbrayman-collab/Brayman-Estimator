@@ -6,10 +6,14 @@
     <title>{% block title %}Brayman Construction Platform{% endblock %}</title>
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='branding/brayman-construction-logo.png') }}">
     {% include "partials/home_screen.html" %}
+    {# Design Standard V1 (12 Dec 2026): diagnostic switch (not a rollback mechanism; see docs/ux/design-standard-v1/ROLLBACK.md). ?ds=0 or DESIGN_SYSTEM_V1=False shows the previous shell and the CDN icon font for comparison. #}
+    {% set ds_on = config.get('DESIGN_SYSTEM_V1', True) and request.args.get('ds') != '0' %}
+    {% if not ds_on %}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    {% endif %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/v1-refinement.css') }}">
     {# Task-First UX (31 Oct 2026): the Task Screen standard and the shared attention list. #}
@@ -21,16 +25,32 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/calisign.css', v='cs-2') }}">
     <script src="{{ url_for('static', filename='js/calisign.js', v='cs-2') }}" defer></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/working.css', v='wk-1') }}">
+    {% if ds_on %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css', v='ds-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/icons.css', v='ds-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/shell.css', v='ds-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/components.css', v='ds-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/home.css', v='ds-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/projects.css', v='ds-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/registers.css', v='ds-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/platform-office.css', v='ds-1') }}">
+    {% endif %}
     {% block extra_css %}{% endblock %}
     <meta name="csrf-token" content="{{ csrf_token() }}">
 </head>
-<body class="app-shell" data-sidebar-collapsed="false">
+<body class="app-shell" data-sidebar-collapsed="false"{% if ds_on %} data-ds="1"{% endif %}>
     {% include "training/_site_bar.html" %}
     <div class="shell-overlay" id="shell-overlay" hidden></div>
 
     {% include "partials/sidebar.html" %}
 
     <div class="shell-main">
+        {% if ds_on and current_user.is_authenticated %}
+        <header class="shell-header shell-header-ds" data-ds-header="1" role="banner">
+            <div class="ds-sr-header-title">{% block header_title %}<h1 class="header-page-title">{% block page_title %}Workspace{% endblock %}</h1>{% endblock %}</div>
+            {% include "partials/header_ds.html" %}
+        </header>
+        {% else %}
         <header class="shell-header" role="banner">
             <div class="header-left">
                 <button
@@ -44,8 +64,8 @@
                     <i class="bi bi-list" aria-hidden="true"></i>
                 </button>
                 {# Back (12 Dec 2026): on every screen, returns to the screen the person just came from; shown by back_button.js once there is one. #}
-                <a class="header-icon-btn header-back-btn" href="#" id="header-back-btn" data-global-back hidden aria-label="Back to the previous screen" title="Back"><i class="bi bi-arrow-left" aria-hidden="true"></i><span class="header-back-label">Back</span></a>
-                {% block header_title %}<h1 class="header-page-title">{% block page_title %}Workspace{% endblock %}</h1>{% endblock %}
+                {% if not ds_on %}<a class="header-icon-btn header-back-btn" href="#" id="header-back-btn" data-global-back hidden aria-label="Back to the previous screen" title="Back"><i class="bi bi-arrow-left" aria-hidden="true"></i><span class="header-back-label">Back</span></a>{% endif %}
+                {{ self.header_title() }}
             </div>
 
             <div class="header-actions" aria-label="Quick actions">
@@ -95,6 +115,7 @@
                 {% endif %}
             </div>
         </header>
+        {% endif %}
 
         <main class="shell-workspace" id="main-content">
             {% set back_to_wizard = wizard_return() if wizard_return is defined else None %}
@@ -113,16 +134,25 @@
 
             {% if step_bar %}{% include "partials/step_bar.html" %}{% endif %}
 
+            {% if ds_on %}
+            {# Design Standard V1: Back is the first item of the breadcrumb row on every workspace. Its fallback is the logical parent. #}
+            {% set _bc = namespace(parent=url_for('main.dashboard')) %}
+            {% if breadcrumb_items %}{% for crumb in breadcrumb_items %}{% if crumb.url and not loop.last %}{% set _bc.parent = crumb.url %}{% endif %}{% endfor %}{% endif %}
+            <div class="ds-crumbrow">
+                <a class="ds-back" href="{{ _bc.parent }}" id="header-back-btn" data-global-back data-back-parent="{{ _bc.parent }}" hidden aria-label="Back to the previous screen" title="Back"><i class="bi bi-arrow-left" aria-hidden="true"></i><span class="ds-back-label">Back</span></a>
+                <span class="ds-crumb-divider" id="ds-crumb-divider" aria-hidden="true" hidden></span>
+            {% endif %}
             {% block breadcrumbs %}
                 {% include "partials/breadcrumbs.html" %}
             {% endblock %}
+            {% if ds_on %}</div>{% endif %}
 
             {% block content %}{% endblock %}
         </main>
     </div>
 
     <script src="{{ url_for('static', filename='js/shell.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='js/back_button.js', v='bk-1') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/back_button.js', v='bk-2') }}" defer></script>
     <script src="{{ url_for('static', filename='js/working.js', v='wk-1') }}" defer></script>
     <script src="{{ url_for('static', filename='js/task_screen.js', v='tf-1') }}" defer></script>
     <script src="{{ url_for('static', filename='js/contextual_help.js', v='d5-voice') }}" defer></script>

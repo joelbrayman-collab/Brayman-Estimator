@@ -318,7 +318,9 @@ step("Save & Exit goes to the project page; Resume estimating comes back to the 
   const here = pathOf(pg);
   await press(pg, "button[data-nav-save-exit]");
   assert.equal(pathOf(pg), `/projects/${W.project}`);
-  await submit(pg, pg.locator("a[data-hub-guided-resume]"));
+  // Project Home groups its sections under tabs; Resume estimating sits in Scope & Estimate, so open that tab first.
+  await pg.locator("[data-hub-tab='estimate']").first().click().catch(async () => { await pg.evaluate(() => window.dispatchEvent(new Event("beforeprint"))); });
+  await submit(pg, pg.locator("a[data-hub-guided-resume]").first());
   assert.equal(pathOf(pg), here);
   assert.deepEqual(errors, []);
 });

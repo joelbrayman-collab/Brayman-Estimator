@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Something went wrong | Brayman Construction Platform</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css', v='ds-1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/standalone-ds.css', v='ds-1') }}">
 </head>
-<body>
+<body data-ds="1">
 <main style="max-width: 640px; margin: 48px auto; padding: 0 16px;">
     <h1>Something went wrong</h1>
     <p>The page could not finish. Nothing on this page was saved. Work you saved earlier is kept.</p>

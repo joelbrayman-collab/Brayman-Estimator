@@ -8,14 +8,16 @@
 {% from "partials/contextual_help.html" import contextual_help with context %}
 {{ contextual_help(help_content.office_topic("estimating")) }}
 
-<div class="page-heading">
-    <div></div>
-
-    <a class="button" href="{{ url_for('estimates.create_estimate_route') }}">New Estimate</a>
-</div>
+<section class="ds-page-header">
+    <div class="ds-page-header-text">
+        <h1 class="page-title">Estimates</h1>
+        <p class="page-purpose">{% if estimates %}{{ estimates|length }} estimate{{ '' if estimates|length == 1 else 's' }}{% else %}No estimates yet{% endif %}</p>
+    </div>
+    <a class="ch-btn ch-btn-primary" href="{{ url_for('estimates.create_estimate_route') }}"><i class="bi bi-plus-square" aria-hidden="true"></i> <span>New Estimate</span></a>
+</section>
 
 {% if estimates %}
-<div class="estimate-index">
+<div class="estimate-index ds-register-scroll">
     <div class="estimate-index-head">
         <span>Estimate number</span>
         <span>Title</span>

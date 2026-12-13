@@ -1,5 +1,24 @@
 # Session Handoff & Review Turnover Package — The Estimator
 
+## ★ CURRENT RESUME POINT — 13 Dec 2026 (Directive 002 CLOSE — Devin IV)
+
+**Cursor IMP closed.** Branch `corrective/design-standard-v1-shell-20261213` @ **`35fcaee3`** pushed to `origin`. Single report: `docs/ux/design-standard-v1/DIRECTIVE-002-COMPLETION-REPORT-20261213.md`. Route inventory: **432** pages `IMP`. **IV = Devin only.** Production **unauthorized**. Next: full pytest confirm + Devin Practice RC.
+
+## ★ PREVIOUS — 13 Dec 2026 (Directive 002 visual report + composition)
+
+- **Preliminary visual comparison (GPT review fix):** Open `docs/ux/design-standard-v1/acceptance/visual-comparison-report-20261213.html` in a browser or print to landscape PDF — **12 embedded images** (6× Figma + 6× implementation @ 1440×900). Regenerate: `.venv-verify/bin/python tools/design_system/capture_reference_six.py /tmp/ds-capture` (runs seed + Chromium capture + HTML builder). Root cause of blank Figma side was wrong relative path from `acceptance/` (needed `../../../design-reference/...`); fix is base64 embedding via `tools/design_system/build_visual_comparison_report.py`.
+- **Synthetic capture data:** `tools/design_system/synthetic_ds_seed.py` — register rows, attention item, schedule, accepted baseline + working revision, draft proposal, direct-cost actuals (real services).
+- **Stage 1 registers (13 Dec continued):** Estimates, proposals, clients lists use `ds-page-header` + `registers.css`; login `auth-ds.css`; Field / Supplier Hub / Training token skins (`field-ds.css`, `supplier-hub-ds.css`, `training-ds.css`). Stage 1 sweep gallery: `capture_modules.py --sweep` + `build_stage1_sweep_report.py`.
+- **Next:** Run Stage 1 sweep captures into `acceptance/`; deepen admin/settings/purchasing composition; mobile ipad/iphone reports; no **IV** until Devin; production unauthorized.
+
+## ★ PREVIOUS — 13 Dec 2026 (browser automation + Directive 002 shell)
+
+- **Browser automation:** Chromium-only via `tools/design_system/_browser.py`. **13 Dec resumption:** bundled-Chromium smoke OK (`tools/design_system/smoke_chromium.py`); `.calibrayt-suspend-browser-automation` **removed** — run progressive DS captures; do not use system Chrome or personal profile. See `docs/ux/design-standard-v1/browser-automation.md`.
+- **13 Dec Chrome crash loop (resolved):** Another Cursor session was running `PMC-Cursor-Oversight/discovery-search` `pytest`, which repeatedly launched `/Applications/Google Chrome.app` headless via `support_chrome_eval.py`; macOS logged ~one crash/45 s. Orphan `hermetic_playwright.mjs` node from `audit-calibrayt` was also stopped. Design-system captures must use `tools/design_system/_browser.py` (Playwright Chromium, isolated profile).
+- **Directive 002 (platform-wide):** DS V1 applies to the **entire** platform; six Figma pages are the language standard. Coverage register: `docs/ux/design-standard-v1/platform-coverage-register.md` (**IMP** vs **IV**: nothing is **IV** until independent visual + functional verification). Route inventory: `docs/ux/design-standard-v1/route-inventory.json` (`python3 tools/design_system/build_route_inventory.py` — 658 unique entries incl. plan_intelligence + project_controls; reconciles prior **621** `app/routes` count). Branch `corrective/design-standard-v1-shell-20261213`. Shell + Company Home + Projects register + Project Home hub tabs **IMP** (verification **OS**; browser suspended). Next slice: Estimator workspace composition. PR #21 preserved; Practice SHA — To be verified with Devin.
+
+---
+
 ## ★ CURRENT RESUME POINT — 28 Oct 2026 (read this first)
 
 This block is the one authoritative "where are we" for CalibraytAI. Everything below it in this file, and the older

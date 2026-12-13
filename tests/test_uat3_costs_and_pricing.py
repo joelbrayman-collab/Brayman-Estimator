@@ -51,7 +51,12 @@ def test_costs_and_pricing_entry_names_the_three_inputs(client):
     response = client.get("/costs-and-pricing/")
     assert response.status_code == 200
     html = _html(response)
-    assert ">Costs &amp; pricing</h1>" in html or ">Costs & pricing</h1>" in html
+    assert (
+        ">Costs &amp; pricing</h2>" in html
+        or ">Costs & pricing</h2>" in html
+        or ">Costs &amp; pricing</h1>" in html
+        or ">Costs & pricing</h1>" in html
+    )
     assert "These are the costs and rates CalibraytAI uses to build your estimates." in html
     assert 'href="/cost-library/"' in html
     assert 'href="/assemblies/"' in html
@@ -75,7 +80,7 @@ def test_costs_and_pricing_entry_names_the_three_inputs(client):
         "Materials catalogue",
     ]
     assert any(item["title"] == "How we price" and item["endpoint"] == "pricing_engine.index" for item in ADMIN_ITEMS)
-    assert NAV_SECTIONS[0]["links"][0]["title"] == "Attention"
+    assert NAV_SECTIONS[0]["links"][0]["title"] == "Home"
 
 
 def test_what_we_pay_uses_cost_items_and_hides_list_actions(client):
@@ -181,7 +186,7 @@ def test_what_we_pay_categories_wrap_inside_the_page(client):
 
     projects = _html(client.get("/projects/"))
     assert "cost-category-view" not in projects
-    assert 'class="projects-view"' in projects
+    assert 'projects-tabs"' in projects
 
 
 def test_reusable_work_row_opens_the_assembly(client):
@@ -223,7 +228,7 @@ def test_how_we_price_shows_company_meaning_not_policy_codes(client):
     db.session.commit()
     html = _html(client.get("/pricing-engine/"))
     view = html.split('id="main-content"', 1)[1]
-    assert ">How we price</h1>" in html
+    assert ">How we price</h2>" in html or ">How we price</h1>" in html
     assert "How this company turns cost into the customer price." in html
     assert "Gross Margin Pricing" in view
     assert "15%" in view

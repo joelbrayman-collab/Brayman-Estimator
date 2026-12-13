@@ -97,7 +97,7 @@ def test_home_start_something_offers_the_three_guided_tasks_and_no_wizard_fork(e
     for key, name in (("set_up", "Set Up This Project"), ("price", "Price This Job"),
                       ("review", "Review This Estimate")):
         assert f'data-guided-task="{key}"' in band and name in band, key
-    assert "Start something" in home
+    assert "Get to Work" in home  # approved Company Home label (was "Start something")
     # The "Start Guided Wizard / Continue Manually" fork is gone (audit 4.5): one way to do each task.
     assert "Continue manually" not in band and "What are Wizards?" not in band
     assert 'href="/projects/new"' in band and 'href="/estimating/start"' in band

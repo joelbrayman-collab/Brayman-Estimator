@@ -1,0 +1,71 @@
+/* Design Standard V1 — Field Crew (Stage 2): full token, typography, and 44px touch alignment. */
+body.field-body[data-ds="1"] {
+    --gold: #C49A42;
+    --gold-hover: #D0AA58;
+    --gold-ink: #78561C;
+    --action-ink: #2B2D30;
+    --text: #35383C;
+    --muted: #555B62;
+    --line: #E1DFD9;
+    --focus: #78561C;
+    --cream: #F5F5F3;
+    font-family: var(--ds-font, "Inter", "Segoe UI", system-ui, sans-serif);
+    color: var(--text);
+    background: #F5F5F3;
+    overflow-x: hidden;
+}
+body.field-body[data-ds="1"] :where(button, input, select, textarea) { font-family: inherit; }
+body.field-body[data-ds="1"] .field-header {
+    background: #45494D;
+    color: #F3F4F6;
+    border-bottom: 1px solid #686C70;
+    padding: 8px 12px;
+}
+body.field-body[data-ds="1"] :where(.field-logout-btn, .field-password-link, .field-guide-link) {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 10px;
+    border-radius: 5px;
+    font-weight: 500;
+    color: #F3F4F6;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: transparent;
+}
+body.field-body[data-ds="1"] :where(.field-logout-btn, .field-password-link, .field-guide-link):hover {
+    background: #575B5F;
+    color: #FFFFFF;
+}
+body.field-body[data-ds="1"] :where(.field-btn, .field-file-btn, .field-main button, .field-main summary, .field-main a.field-btn) {
+    min-height: 44px;
+    border-radius: 5px;
+    font-weight: 600;
+}
+body.field-body[data-ds="1"] .field-btn-primary,
+body.field-body[data-ds="1"] button.field-btn-primary {
+    background: var(--gold);
+    color: var(--action-ink);
+    border-color: var(--gold);
+}
+body.field-body[data-ds="1"] .field-btn-primary:hover { background: var(--gold-hover); }
+body.field-body[data-ds="1"] .field-panel,
+body.field-body[data-ds="1"] .field-card {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #FFFFFF;
+    box-shadow: none;
+}
+body.field-body[data-ds="1"] .field-panel h2,
+body.field-body[data-ds="1"] .field-panel h3 { font-size: 18px; font-weight: 700; color: var(--text); }
+body.field-body[data-ds="1"] input,
+body.field-body[data-ds="1"] select,
+body.field-body[data-ds="1"] textarea {
+    min-height: 44px;
+    border-radius: 5px;
+    border-color: var(--line);
+    font-size: 16px;
+}
+body.field-body[data-ds="1"] :where(a, button, input, select, textarea, summary):focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}

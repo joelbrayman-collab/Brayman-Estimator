@@ -1,0 +1,80 @@
+/* Design Standard V1: office registers (estimates, proposals, clients) and shared page intros. */
+body[data-ds="1"] .ds-page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 0 0 8px; }
+body[data-ds="1"] .ds-page-header .page-title { margin: 0; font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -0.035em; }
+body[data-ds="1"] .ds-page-header .page-purpose { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+body[data-ds="1"] .ds-register-scroll { overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-md); background: #fff; max-height: min(70vh, 720px); margin-top: 8px; }
+body[data-ds="1"] .register-count { margin: 0 0 4px; font-size: 12px; color: var(--muted); }
+
+/* Estimates index (custom grid register) */
+body[data-ds="1"] .estimate-index { border: 1px solid var(--line); border-radius: var(--radius-md); background: #fff; overflow: auto; max-height: min(70vh, 720px); }
+body[data-ds="1"] .estimate-index-head,
+body[data-ds="1"] .estimate-index-row {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1.4fr) minmax(0, 1fr) 6.5rem 6.5rem;
+    gap: 8px 12px;
+    align-items: center;
+    padding: 8px 12px;
+    font-size: 14px;
+    line-height: 20px;
+}
+body[data-ds="1"] .estimate-index-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--surface-muted);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    border-bottom: 1px solid var(--line);
+}
+body[data-ds="1"] .estimate-index-row {
+    text-decoration: none;
+    color: var(--text);
+    border-bottom: 1px solid var(--line);
+    min-height: 40px;
+}
+body[data-ds="1"] .estimate-index-row:hover,
+body[data-ds="1"] .estimate-index-row:focus-visible { background: var(--row-hover); outline: none; }
+body[data-ds="1"] .estimate-index-number { font-variant-numeric: tabular-nums; color: var(--muted); }
+body[data-ds="1"] .estimate-index-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body[data-ds="1"] .estimate-index-total { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* Company calendar workspace chrome */
+body[data-ds="1"] .cal-workspace { border: 1px solid var(--line); border-radius: var(--radius-md); background: #fff; padding: 8px; }
+body[data-ds="1"] .cal-toolbar { border-bottom: 1px solid var(--line); padding-bottom: 6px; margin-bottom: 8px; }
+body[data-ds="1"] .cal-scope-header a { min-height: 44px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: var(--radius-sm); font-weight: 600; }
+body[data-ds="1"] .cal-scope-header a[aria-current="page"] { background: var(--warning-soft); color: var(--gold-ink); }
+
+/* More / Admin link hubs (Stage 1) */
+body[data-ds="1"] .link-hub { display: flex; flex-direction: column; gap: var(--section-gap); }
+body[data-ds="1"] .link-hub-section {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: #fff;
+    padding: 8px 12px 12px;
+}
+body[data-ds="1"] .link-hub-section h2 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
+body[data-ds="1"] .link-hub-section > p { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+body[data-ds="1"] .link-hub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 8px; list-style: none; margin: 0; padding: 0; }
+body[data-ds="1"] .link-hub-grid a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    text-decoration: none;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 500;
+}
+body[data-ds="1"] .link-hub-grid a:hover { border-color: var(--gold); background: rgba(251, 245, 232, 0.35); }
+body[data-ds="1"] .link-hub-grid .bi { color: var(--gold-ink); font-size: 18px; }
+
+@media (max-width: 767px) {
+    body[data-ds="1"] .estimate-index-head { display: none; }
+    body[data-ds="1"] .estimate-index-row { grid-template-columns: minmax(0, 1fr) auto; }
+    body[data-ds="1"] .estimate-index-project,
+    body[data-ds="1"] .estimate-index-stage { display: none; }
+}

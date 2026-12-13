@@ -35,8 +35,8 @@ def test_no_walk_types_into_a_sign_in_form_reached_by_a_click_it_did_not_wait_fo
                 following = "\n".join(lines[number + 1:number + 4])
                 if SIGN_IN_FILL.search(following):
                     found.append(f"{walk.relative_to(ROOT)}:{number + 1}")
-    # tests/e2e/contractor_workflow.mjs:89 defines submit(), which is followed by a goto (that waits) and then a fill.
-    assert found == ["tests/e2e/contractor_workflow.mjs:89"], found
+    # tests/e2e/contractor_workflow.mjs:95 defines submit(), which is followed by a goto (that waits) and then a fill.
+    assert found == ["tests/e2e/contractor_workflow.mjs:95"], found
 
 
 def test_training_sign_in_waits_for_the_sign_in_page_and_checks_the_password_was_typed():

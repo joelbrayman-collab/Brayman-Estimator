@@ -5,8 +5,17 @@
 {% block page_title %}Proposals{% endblock %}
 
 {% block content %}
+{% set _n = proposals|length if proposals else 0 %}
+<section class="ds-page-header">
+    <div class="ds-page-header-text">
+        <h1 class="page-title">Proposals</h1>
+        <p class="page-purpose">{% if _n %}{{ _n }} proposal{{ '' if _n == 1 else 's' }}{% else %}No proposals yet{% endif %}</p>
+    </div>
+    <a class="ch-btn ch-btn-plain" href="{{ url_for('estimates.list_estimates') }}"><span>Open estimates</span></a>
+</section>
 
 {% if proposals %}
+<div class="ds-register-scroll">
 <table class="data-table">
     <thead>
         <tr>
@@ -35,6 +44,7 @@
         {% endfor %}
     </tbody>
 </table>
+</div>
 {% else %}
 <div class="empty-state">
     <h2>No proposals yet</h2>

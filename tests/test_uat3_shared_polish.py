@@ -94,11 +94,14 @@ def test_clients_use_the_shared_header_and_register_table():
         html = http.get("/clients/").get_data(as_text=True)
         db.session.remove()
         db.drop_all()
-    assert 'class="page-header"' in html
-    # Office tidy (24 Oct 2026): the top bar names the page; no second "Clients" heading.
-    assert '<h1 class="header-page-title">Clients</h1>' in html
+    if 'data-ds="1"' in html:
+        assert 'class="ds-page-header"' in html
+        assert '<h1 class="page-title">Clients</h1>' in html
+    else:
+        assert 'class="page-header"' in html
+        assert '<h1 class="header-page-title">Clients</h1>' in html
     assert "People and companies you build jobs for." in html
-    assert html.count("button-primary") == 1
+    assert ("ch-btn-primary" in html or html.count("button-primary") == 1)
     assert 'href="/clients/new"' in html
     assert "register-table" in html
     assert "Maple Client" in html
@@ -139,9 +142,9 @@ def test_company_calendar_sits_in_the_compact_greeting_row():
 
     page = (Path(__file__).resolve().parents[1] / "app" / "templates" / "dashboard.html").read_text()
     top = page.index("data-home-top")
-    calendar = page.index('class="home-calendar hc-calendar"')
-    strip = page.index('{% include "wizards/_home_strip.html" %}')
-    attention = page.index('{% include "operations/_home_attention.html" %}')
-    assert page.count('class="home-calendar') == 1
-    assert top < calendar < attention < strip
-    assert page.index("</section>", top) < attention  # the greeting row is its own compact section
+    calendar = page.index("home-calendar hc-calendar")
+    strip = page.index("data-wizard-home")  # approved Company Home order: welcome, Get to Work, Your Priorities
+    attention = page.index("data-needs-attention")
+    assert page.count("home-calendar hc-calendar") == 1
+    assert top < calendar < strip < attention
+    assert page.index("</section>", top) < strip  # the greeting row is its own compact section

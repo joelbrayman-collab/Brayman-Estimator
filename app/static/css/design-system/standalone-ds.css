@@ -1,0 +1,26 @@
+/* Design Standard V1 — Standalone public/utility surfaces (errors, walkthrough, site plans, unavailable links). */
+body[data-ds="1"] {
+    font-family: var(--ds-font, "Inter", "Segoe UI", system-ui, sans-serif);
+    color: var(--text, #35383C);
+    background: var(--surface-muted, #F5F5F3);
+}
+body[data-ds="1"] :where(button, input, select, textarea) { font-family: inherit; }
+body[data-ds="1"] :where(.sign-panel, .walk-panel, .sp-card) {
+    border: 1px solid var(--line, #E1DFD9);
+    border-radius: 6px;
+    background: #FFFFFF;
+    box-shadow: none;
+}
+body[data-ds="1"] .sp-bar {
+    background: #45494D;
+    color: #F3F4F6;
+    border-bottom: 1px solid #686C70;
+}
+body[data-ds="1"] :where(button, .button, a.button, input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textarea) {
+    min-height: 44px;
+    border-radius: 5px;
+}
+body[data-ds="1"] :where(a, button, input, select, textarea):focus-visible {
+    outline: 2px solid #78561C;
+    outline-offset: 2px;
+}

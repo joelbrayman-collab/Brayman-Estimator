@@ -6,6 +6,8 @@
   "use strict";
   var bar = document.querySelector("[data-est-tabs]");
   if (!bar) return;
+  bar.hidden = false;
+  document.body.classList.add("est-tabs-on");
   var tabs = Array.prototype.slice.call(bar.querySelectorAll("[role=tab]"));
   var blocks = Array.prototype.slice.call(document.querySelectorAll("[data-est-tab]"));
   var panels = Array.prototype.slice.call(document.querySelectorAll("[data-est-section]"));

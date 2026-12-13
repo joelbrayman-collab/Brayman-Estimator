@@ -150,6 +150,8 @@ body[data-ds="1"] :where(.status, .badge, .pill) { font-size: 12px; line-height:
 /* Data tables (estimate lines, proposals, costs): sticky muted header, 40px rows, right-aligned money. */
 body[data-ds="1"] :where(table.data-table, .register-card table, .ts-details-body table) thead th { background: var(--surface-muted); color: var(--muted); font-size: 12px; font-weight: 600; text-transform: none; letter-spacing: 0; }
 body[data-ds="1"] :where(table.data-table, .register-card table, .ts-details-body table) :where(td, th) { padding-top: 8px; padding-bottom: 8px; font-size: 14px; line-height: 20px; }
+body[data-ds="1"] .section-panel table.data-table thead th { position: sticky; top: 0; z-index: 1; }
+body[data-ds="1"] .section-panel table.data-table tbody tr { min-height: 38px; }
 body[data-ds="1"] :where(table.data-table, .register-card table) tbody tr:hover { background: var(--row-hover); }
 
 /* Project Home: the closed "More about this job" section under the Overview pair (WP-3F). Both are built by
@@ -173,7 +175,13 @@ body[data-ds="1"] .est-totalsbar .is-grand strong { color: var(--ink); }
 body[data-ds="1"] .est-tabs { margin-top: var(--section-gap); }
 /* Estimator header panel: one compact identification strip above the tabs (Figma Estimator page intro). */
 body[data-ds="1"] .est-tabs { margin-top: 0; }
-body[data-ds="1"] section.form-panel:has(+ .est-tabs) .form-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--inset); margin-bottom: 8px; }
+body[data-ds="1"] .est-ident-panel { margin-bottom: var(--section-gap); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: none; }
+body[data-ds="1"] .est-ident-panel .estimate-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+body[data-ds="1"] .est-ident-panel .estimate-actions .button.is-primary,
+body[data-ds="1"] .est-ident-panel .estimate-actions button.is-primary { order: -1; }
+body[data-ds="1"] .est-ident-panel .estimate-next-step { margin: 8px 0 0; padding: 6px var(--inset); border-left: 3px solid var(--gold); background: var(--surface-muted); border-radius: var(--radius-sm); font-size: 14px; }
+body[data-ds="1"] section.form-panel:has(+ .est-tabs) .form-grid,
+body[data-ds="1"] .est-ident-panel:has(+ .est-tabs) .form-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--inset); margin-bottom: 8px; }
 body[data-ds="1"] section.form-panel:has(+ .est-tabs) .form-grid p { margin: 0; }
 body[data-ds="1"] section.form-panel:has(+ .est-tabs) .form-actions:first-child { margin-bottom: 8px !important; }
 /* The Next step stays on Overview as one compact row (title and its action), not a banner. */

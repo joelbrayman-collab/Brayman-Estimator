@@ -22,7 +22,7 @@
 
 {% include "estimates/partials/customer_issue_status.html" %}
 
-<section class="form-panel {% if estimate.current_version_id == version.id %}version-current{% endif %}{% if version.is_locked %} version-locked{% endif %}" style="margin-bottom: 24px;">
+<section class="form-panel {% if _ds %}est-ident-panel{% endif %} {% if estimate.current_version_id == version.id %}version-current{% endif %}{% if version.is_locked %} version-locked{% endif %}"{% if not _ds %} style="margin-bottom: 24px;"{% endif %}>
     <div class="form-actions" style="margin-bottom: 20px;">
         {% if estimate.current_version_id == version.id %}
         <span class="status status-current">Current</span>

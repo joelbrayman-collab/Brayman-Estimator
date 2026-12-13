@@ -89,6 +89,10 @@ async function openProjectSections(page) {
 // One person's browser: a context with page-error capture and the small helpers every step uses.
 async function person(browser, base, viewport, pageErrors, label) {
   const ctx = await browser.newContext({ viewport });
+
+  // Design Standard V1: the workspace pages show one tab at a time; the print event reveals every tab, as printing does, so
+  // these functional walks see every form. Tab behaviour itself is verified by tools/design_system/verify_*_tabs.py.
+  await ctx.addInitScript(() => document.addEventListener("DOMContentLoaded", () => setTimeout(() => window.dispatchEvent(new Event("beforeprint")), 0)));
   const page = await ctx.newPage();
   page.on("pageerror", (e) => pageErrors.push(`${label}: ${e.message}`));
   page.on("response", (r) => { if (r.status() >= 500) pageErrors.push(`${label}: ${r.status()} ${r.url()}`); });

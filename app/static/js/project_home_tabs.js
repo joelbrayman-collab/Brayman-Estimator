@@ -109,6 +109,6 @@
   bar.hidden = false;
   if (!fromHash(true)) show("overview", false);
   window.addEventListener("hashchange", function () { fromHash(true); });
-  window.addEventListener("beforeprint", function () { screen.classList.remove("hub-tabs-on"); overviewBlocks.forEach(function (e) { e.hidden = false; }); Array.prototype.forEach.call(grid.querySelectorAll("details.ts-details"), function (d) { d.hidden = false; }); });
+  window.addEventListener("beforeprint", function () { Array.prototype.forEach.call(screen.querySelectorAll("details.ph-more"), function (d) { d.open = true; }); screen.classList.remove("hub-tabs-on"); overviewBlocks.forEach(function (e) { e.hidden = false; }); Array.prototype.forEach.call(grid.querySelectorAll("details.ts-details"), function (d) { d.hidden = false; }); });
   window.addEventListener("afterprint", function () { show(screen.getAttribute("data-hub-active") || "overview", false); });
 })();

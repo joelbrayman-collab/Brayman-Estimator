@@ -85,6 +85,10 @@ test("the contractor estimates a footing job from sign-in to an issued proposal"
     await phone.close();
 
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+
+    // Design Standard V1: the workspace pages show one tab at a time; the print event reveals every tab, as printing does, so
+    // these functional walks see every form. Tab behaviour itself is verified by tools/design_system/verify_*_tabs.py.
+    await ctx.addInitScript(() => document.addEventListener("DOMContentLoaded", () => setTimeout(() => window.dispatchEvent(new Event("beforeprint")), 0)));
     const page = await ctx.newPage();
     page.on("pageerror", (e) => pageErrors.push(e.message));
     const flash = async () => (await page.locator(".flash, .alert, [role=alert]").allInnerTexts()).join(" | ");

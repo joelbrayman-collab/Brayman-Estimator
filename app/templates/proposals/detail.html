@@ -72,8 +72,52 @@
     {% endif %}
 </section>
 
+{% set _ds = config.get('DESIGN_SYSTEM_V1', True) and request.args.get('ds') != '0' %}
+{% if _ds %}
+{# Design Standard V1: Proposal workspace tabs (Figma Proposal Workspace): Proposal (document viewer), Approvals, Revision History.
+   Progressive enhancement (proposal_tabs.js): every section, form and data-* hook stays; without the script the page is the existing page.
+   The viewer shows the existing proposal preview (the governed document render, never altered); no Activity tab: no activity feed exists. #}
+<div class="ds-hubtabs prop-tabs" role="tablist" aria-label="Proposal workspace" data-prop-tabs hidden>
+    <button type="button" role="tab" data-prop-tab-btn="proposal" aria-selected="true">Proposal</button>
+    <button type="button" role="tab" data-prop-tab-btn="approvals" aria-selected="false">Approvals</button>
+    <button type="button" role="tab" data-prop-tab-btn="revisions" aria-selected="false">Revision History</button>
+</div>
+<section class="prop-viewer" data-prop-tab="proposal" data-prop-viewer aria-label="Proposal document">
+    <div class="prop-viewer-bar">
+        <strong>Proposal document</strong>
+        <span class="prop-viewer-actions">
+            <a class="button-link" href="{{ url_for('proposals.preview_proposal', id=proposal.id) }}" target="_blank" rel="noopener">Open full page</a>
+            <a class="button-link" href="{{ url_for('proposals.download_proposal_pdf', id=proposal.id) }}">Download PDF</a>
+        </span>
+    </div>
+    <iframe class="prop-viewer-frame" title="Proposal {{ proposal.proposal_number }} preview" src="{{ url_for('proposals.preview_proposal', id=proposal.id) }}" loading="lazy"></iframe>
+</section>
+{% endif %}
+<div data-prop-tab="approvals">
 {% include "proposals/partials/customer_issue_approval.html" %}
 {% include "proposals/partials/office_client_flow.html" %}
+</div>
+{% if _ds %}
+<section class="form-panel prop-revisions" data-prop-tab="revisions" data-prop-revisions>
+    <h2>Revision History</h2>
+    {% if customer_issue_revisions %}
+    <table class="data-table">
+        <thead><tr><th>REV</th><th>Status</th><th>Frozen</th></tr></thead>
+        <tbody>
+        {% for row in customer_issue_revisions %}
+        <tr><td>{{ row.revision.label }}</td>
+            <td>{{ row.status.label }}{% if row.status.signed_by %} — {{ row.status.signed_by }}{% endif %}</td>
+            <td>{{ row.revision.created_at|local_time("%B %d, %Y %H:%M") }} by {{ row.revision.created_by_name }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="muted-copy">No customer estimate revision has been frozen for this proposal yet.</p>
+    {% endif %}
+</section>
+{% endif %}
+<details class="prop-contents" data-prop-tab="proposal" data-prop-contents{% if editing_item_id or not _ds %} open{% endif %}>
+<summary>Proposal contents: client, project, source estimate and line items</summary>
 
 <section class="form-panel" style="margin-bottom: 24px;">
     <h2>Client</h2>
@@ -214,4 +258,6 @@
         <div><p class="eyebrow">Total</p><p><strong>${{ "%.2f"|format(proposal.total) }}</strong></p></div>
     </div>
 </section>
+</details>
+{% if _ds %}<script src="{{ url_for('static', filename='js/proposal_tabs.js') }}" defer></script>{% endif %}
 {% endblock %}

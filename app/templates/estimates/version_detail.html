@@ -111,14 +111,15 @@
     {% endif %}
 </section>
 
+{% set _ds = config.get('DESIGN_SYSTEM_V1', True) and request.args.get('ds') != '0' %}
 {# Design Standard V1: Estimator workspace tabs (Figma Estimator) over the sections below; progressive enhancement
    (estimate_tabs.js). Every section, form and data-* hook stays; without the script the page is the existing page. #}
-<div class="ds-hubtabs est-tabs" role="tablist" aria-label="Estimator workspace" data-est-tabs hidden>
+{% if _ds %}<div class="ds-hubtabs est-tabs" role="tablist" aria-label="Estimator workspace" data-est-tabs hidden>
     <button type="button" role="tab" data-est-tab-btn="estimate" aria-selected="true">Estimate</button>
     <button type="button" role="tab" data-est-tab-btn="pricing" aria-selected="false">Pricing &amp; Markup</button>
     <button type="button" role="tab" data-est-tab-btn="summary" aria-selected="false">Summary</button>
     <button type="button" role="tab" data-est-tab-btn="history" aria-selected="false">Version History</button>
-</div>
+</div>{% endif %}
 <section class="form-panel pricing-summary" style="margin-bottom: 24px;" data-est-tab="pricing summary">
     <h2>Estimate Totals</h2>
     {% if named_method_governs %}
@@ -608,7 +609,7 @@
 {% endif %}
 {% endfor %}
 {# Summary by section and Version History (Figma Estimator tabs), from the version's own sections and the estimate's versions. #}
-<section class="form-panel est-by-section" data-est-tab="summary" data-est-by-section>
+{% if _ds %}<section class="form-panel est-by-section" data-est-tab="summary" data-est-by-section>
     <h2>By section</h2>
     <table class="data-table">
         <thead><tr><th>Section</th><th>Line items</th><th>Extended cost</th><th>Sell</th></tr></thead>
@@ -639,6 +640,6 @@
         {% endfor %}
         </tbody>
     </table>
-</section>
-{% if config.get('DESIGN_SYSTEM_V1', True) and request.args.get('ds') != '0' %}<script src="{{ url_for('static', filename='js/estimate_tabs.js') }}" defer></script>{% endif %}
+</section>{% endif %}
+{% if _ds %}<script src="{{ url_for('static', filename='js/estimate_tabs.js') }}" defer></script>{% endif %}
 {% endblock %}

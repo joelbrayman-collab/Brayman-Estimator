@@ -1,0 +1,362 @@
+{
+  "viewports": {
+    "1366x768": {
+      "company_home": {
+        "ds": "1",
+        "overflowX": 0,
+        "sidebarW": "210px",
+        "headerDs": true,
+        "small": [
+          "A 80x40",
+          "BUTTON 34x34",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 215x36",
+          "INPUT 387x36",
+          "A 36x36",
+          "A 36x36"
+        ],
+        "http": 200
+      },
+      "projects_register": {
+        "ds": "1",
+        "overflowX": 0,
+        "sidebarW": "210px",
+        "headerDs": true,
+        "small": [
+          "A 80x40",
+          "BUTTON 34x34",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 215x36",
+          "INPUT 387x36",
+          "A 36x36",
+          "A 36x36"
+        ],
+        "http": 200
+      },
+      "project_home": {
+        "ds": "1",
+        "overflowX": 0,
+        "sidebarW": "210px",
+        "headerDs": true,
+        "small": [
+          "A 80x40",
+          "BUTTON 34x34",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 215x36",
+          "INPUT 387x36",
+          "A 169x38",
+          "A 36x36"
+        ],
+        "http": 200
+      },
+      "estimator": {
+        "ds": "1",
+        "overflowX": 0,
+        "sidebarW": "210px",
+        "headerDs": true,
+        "small": [
+          "A 80x40",
+          "BUTTON 34x34",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 215x36",
+          "INPUT 387x36",
+          "A 169x38",
+          "A 36x36"
+        ],
+        "http": 200
+      },
+      "proposal_workspace": {
+        "ds": "1",
+        "overflowX": 0,
+        "sidebarW": "210px",
+        "headerDs": true,
+        "small": [
+          "A 80x40",
+          "BUTTON 34x34",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 215x36",
+          "INPUT 387x36",
+          "A 36x36",
+          "A 36x36"
+        ],
+        "http": 200
+      },
+      "cost_control": {
+        "ds": "1",
+        "overflowX": 0,
+        "sidebarW": "210px",
+        "headerDs": true,
+        "small": [
+          "A 80x40",
+          "BUTTON 34x34",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 215x36",
+          "INPUT 387x36",
+          "A 169x38",
+          "A 36x36"
+        ],
+        "http": 200
+      }
+    },
+    "1440x900": {
+      "company_home": {
+        "ds": "1",
+        "overflowX": 0,
+        "sidebarW": "210px",
+        "headerDs": true,
+        "small": [
+          "A 80x40",
+          "BUTTON 34x34",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 215x36",
+          "INPUT 387x36",
+          "A 36x36",
+          "A 36x36"
+        ],
+        "http": 200
+      },
+      "projects_register": {
+        "ds": "1",
+        "overflowX": 0,
+        "sidebarW": "210px",
+        "headerDs": true,
+        "small": [
+          "A 80x40",
+          "BUTTON 34x34",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 215x36",
+          "INPUT 387x36",
+          "A 36x36",
+          "A 36x36"
+        ],
+        "http": 200
+      },
+      "project_home": {
+        "ds": "1",
+        "overflowX": 0,
+        "sidebarW": "210px",
+        "headerDs": true,
+        "small": [
+          "A 80x40",
+          "BUTTON 34x34",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 215x36",
+          "INPUT 387x36",
+          "A 169x38",
+          "A 36x36"
+        ],
+        "http": 200
+      },
+      "estimator": {
+        "ds": "1",
+        "overflowX": 0,
+        "sidebarW": "210px",
+        "headerDs": true,
+        "small": [
+          "A 80x40",
+          "BUTTON 34x34",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 215x36",
+          "INPUT 387x36",
+          "A 169x38",
+          "A 36x36"
+        ],
+        "http": 200
+      },
+      "proposal_workspace": {
+        "ds": "1",
+        "overflowX": 0,
+        "sidebarW": "210px",
+        "headerDs": true,
+        "small": [
+          "A 80x40",
+          "BUTTON 34x34",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 215x36",
+          "INPUT 387x36",
+          "A 36x36",
+          "A 36x36"
+        ],
+        "http": 200
+      },
+      "cost_control": {
+        "ds": "1",
+        "overflowX": 0,
+        "sidebarW": "210px",
+        "headerDs": true,
+        "small": [
+          "A 80x40",
+          "BUTTON 34x34",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 193x40",
+          "A 215x36",
+          "INPUT 387x36",
+          "A 169x38",
+          "A 36x36"
+        ],
+        "http": 200
+      }
+    }
+  },
+  "compare": {
+    "1366x768": {
+      "company_home": {
+        "reference": "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots/1_company_home_1366x768.png",
+        "capture": "company_home_1366x768.png",
+        "rms_rgb": 41.680137311275814
+      },
+      "projects_register": {
+        "reference": "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots/2_projects_register_1366x768.png",
+        "capture": "projects_register_1366x768.png",
+        "rms_rgb": 29.891865303151505
+      },
+      "project_home": {
+        "reference": "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots/3_project_home_1366x768.png",
+        "capture": "project_home_1366x768.png",
+        "rms_rgb": 46.50918696355856
+      },
+      "estimator": {
+        "reference": "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots/4_estimator_1366x768.png",
+        "capture": "estimator_1366x768.png",
+        "rms_rgb": 40.626532883476514
+      },
+      "proposal_workspace": {
+        "reference": "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots/5_proposals_1366x768.png",
+        "capture": "proposal_workspace_1366x768.png",
+        "rms_rgb": 67.69425795762476
+      },
+      "cost_control": {
+        "reference": "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots/6_cost_control_1366x768.png",
+        "capture": "cost_control_1366x768.png",
+        "rms_rgb": 46.05158230797796
+      }
+    },
+    "1440x900": {
+      "company_home": {
+        "reference": "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots/1_company_home_1440x900.png",
+        "capture": "company_home_1440x900.png",
+        "rms_rgb": 39.86999038735342
+      },
+      "projects_register": {
+        "reference": "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots/2_projects_register_1440x900.png",
+        "capture": "projects_register_1440x900.png",
+        "rms_rgb": 27.110442823427
+      },
+      "project_home": {
+        "reference": "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots/3_project_home_1440x900.png",
+        "capture": "project_home_1440x900.png",
+        "rms_rgb": 41.92138819344898
+      },
+      "estimator": {
+        "reference": "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots/4_estimator_1440x900.png",
+        "capture": "estimator_1440x900.png",
+        "rms_rgb": 37.63448181456226
+      },
+      "proposal_workspace": {
+        "reference": "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots/5_proposals_1440x900.png",
+        "capture": "proposal_workspace_1440x900.png",
+        "rms_rgb": 63.83892809830645
+      },
+      "cost_control": {
+        "reference": "docs/design-reference/calibraytai-figma-handoff-v1/reference-screenshots/6_cost_control_1440x900.png",
+        "capture": "cost_control_1440x900.png",
+        "rms_rgb": 42.56131609908721
+      }
+    }
+  }
+}

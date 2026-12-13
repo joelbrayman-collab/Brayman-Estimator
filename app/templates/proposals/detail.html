@@ -29,65 +29,48 @@
 </div>
 {% endif %}
 
-<section class="form-panel {% if _ds %}prop-ident-panel{% endif %}"{% if not _ds %} style="margin-bottom: 24px;"{% endif %}>
-    <div class="form-grid">
-        <div>
-            <p class="eyebrow">Proposal #</p>
-            <p>{{ proposal.proposal_number }}</p>
-        </div>
-        <div>
-            <p class="eyebrow">Status</p>
-            <p><span class="status">{{ proposal.status }}</span></p>
-        </div>
-        <div>
-            <p class="eyebrow">Template</p>
-            <p>{{ proposal.proposal_template.name }}</p>
-        </div>
-        <div>
-            <p class="eyebrow">Created</p>
-            <p>{{ proposal.created_at.strftime("%Y-%m-%d") }}</p>
-        </div>
-        <div>
-            <p class="eyebrow">Valid until</p>
-            <p>{{ proposal.valid_until or "—" }}</p>
-        </div>
-        <div>
-            <p class="eyebrow">Issued</p>
-            <p>{{ proposal.issued_at.strftime("%Y-%m-%d") if proposal.issued_at else "—" }}</p>
-        </div>
+{% if _ds %}
+<header class="prop-intro ds-page-header">
+    <div>
+        <h1 class="page-title">{% if proposal.client_name %}{{ proposal.client_name }} — {% endif %}{{ proposal.project_name or proposal.title }}</h1>
+        <p class="muted-copy"><strong>{{ proposal.proposal_number }}</strong>
+            · Estimate v{{ proposal.estimate_version_number }}{% if proposal.estimate_version_label %} — {{ proposal.estimate_version_label }}{% endif %}
+            · <span class="projects-status-chip is-{{ 'completed' if proposal_immutable else 'active' }}">{{ proposal.status }}</span></p>
+        {% if proposal_immutable %}<p class="muted-copy"><strong>Accepted — locked.</strong></p>{% endif %}
     </div>
-
+    <div class="prop-intro-actions">
+        {% if not proposal_immutable %}<a class="button button-primary" href="{{ url_for('proposals.edit_proposal', id=proposal.id) }}">Edit Proposal</a>{% endif %}
+        <a class="button button-secondary" href="{{ url_for('proposals.download_proposal_pdf', id=proposal.id) }}">Download PDF</a>
+        <a class="button button-secondary desk-print" href="{{ url_for('proposals.download_proposal_pdf', id=proposal.id) }}">{{ contractor_copy.PRINT_LABEL }}</a>
+    </div>
+</header>
+<dl class="ph-meta prop-meta" aria-label="Proposal details">
+    <div><dt>Status</dt><dd><span class="status">{{ proposal.status }}</span></dd></div>
+    <div><dt>Created</dt><dd>{{ proposal.created_at.strftime("%b %d, %Y") }}</dd></div>
+    <div><dt>Revision</dt><dd>{% if customer_issue_revisions %}{{ customer_issue_revisions[-1].revision.label }}{% else %}—{% endif %}</dd></div>
+    <div><dt>Valid until</dt><dd>{{ proposal.valid_until.strftime("%b %d, %Y") if proposal.valid_until else "—" }}</dd></div>
+    <div><dt>Issued</dt><dd>{{ proposal.issued_at.strftime("%b %d, %Y") if proposal.issued_at else "Not issued" }}</dd></div>
+</dl>
+{% else %}
+<section class="form-panel" style="margin-bottom: 24px;">
+    <div class="form-grid">
+        <div><p class="eyebrow">Proposal #</p><p>{{ proposal.proposal_number }}</p></div>
+        <div><p class="eyebrow">Status</p><p><span class="status">{{ proposal.status }}</span></p></div>
+        <div><p class="eyebrow">Template</p><p>{{ proposal.proposal_template.name }}</p></div>
+        <div><p class="eyebrow">Created</p><p>{{ proposal.created_at.strftime("%Y-%m-%d") }}</p></div>
+        <div><p class="eyebrow">Valid until</p><p>{{ proposal.valid_until or "—" }}</p></div>
+        <div><p class="eyebrow">Issued</p><p>{{ proposal.issued_at.strftime("%Y-%m-%d") if proposal.issued_at else "—" }}</p></div>
+    </div>
     {% if not proposal_immutable %}
     <form method="post" action="{{ url_for('proposals.update_status', id=proposal.id) }}" class="form-actions">
-        <label>
-            Update status
-            <select name="status">
-                {% if proposal.status in ["Issued", "Accepted"] %}
-                <option value="{{ proposal.status }}" selected>{{ proposal.status }}</option>
-                {% endif %}
-                {% for status in ["Draft", "Ready", "Rejected", "Expired", "Cancelled", "Superseded"] %}
-                <option value="{{ status }}" {% if proposal.status == status %}selected{% endif %}>{{ status }}</option>
-                {% endfor %}
-            </select>
-        </label>
+        <label>Update status <select name="status">{% if proposal.status in ["Issued", "Accepted"] %}<option value="{{ proposal.status }}" selected>{{ proposal.status }}</option>{% endif %}{% for status in ["Draft", "Ready", "Rejected", "Expired", "Cancelled", "Superseded"] %}<option value="{{ status }}" {% if proposal.status == status %}selected{% endif %}>{{ status }}</option>{% endfor %}</select></label>
         <button type="submit">Save Status</button>
     </form>
     {% endif %}
 </section>
+{% endif %}
 
 {% if _ds %}
-<header class="prop-intro ds-page-header">
-    <div>
-        <h1 class="page-title">{{ proposal.title }}</h1>
-        <p class="muted-copy">Proposal {{ proposal.proposal_number }} · <span class="status">{{ proposal.status }}</span></p>
-        {% if proposal_immutable %}<p class="muted-copy"><strong>Accepted — locked.</strong></p>{% endif %}
-    </div>
-    <div class="prop-intro-actions">
-        <a class="button button-primary" href="{{ url_for('proposals.preview_proposal', id=proposal.id) }}">Preview</a>
-        <a class="button button-secondary" href="{{ url_for('proposals.download_proposal_pdf', id=proposal.id) }}">Download PDF</a>
-        {% if not proposal_immutable %}<a class="button button-secondary" href="{{ url_for('proposals.edit_proposal', id=proposal.id) }}">Edit Proposal</a>{% endif %}
-    </div>
-</header>
 {# Design Standard V1: Proposal workspace tabs (Figma Proposal Workspace): Proposal (document viewer), Approvals, Revision History.
    Progressive enhancement (proposal_tabs.js): every section, form and data-* hook stays; without the script the page is the existing page.
    The viewer shows the existing proposal preview (the governed document render, never altered); no Activity tab: no activity feed exists. #}

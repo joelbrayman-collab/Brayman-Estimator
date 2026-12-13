@@ -13,7 +13,11 @@
 
 ## Latest run (branch `corrective/design-standard-v1-shell-20261213`)
 
-Artifacts: repository-local `.cursor-verify-ds-captures/` (PNG + `reference_six.json`; not committed — regenerate locally).
+**Side-by-side report (images):** open in a browser:
+
+`docs/ux/design-standard-v1/acceptance/visual-comparison-report-20261213.html`
+
+PNG captures: `docs/ux/design-standard-v1/acceptance/captures-cursor-20261213/` (+ `reference_six.json` RMS telemetry).
 
 Approximate RGB RMS vs Figma handoff screenshots (lower is closer; prototype ≠ production data):
 

@@ -27,3 +27,5 @@ Branch `feature/design-standard-v1-foundation`, draft PR #21. Reference: `docs/d
 - Practice rollback rehearsal (redeploy of the previous verified release): Devin only; see ROLLBACK.md.
 - Cursor independent verification of WP-3F visual fidelity, the Estimator/Proposal/Cost pages and the remaining Stage 1 pages.
 - Field Crew, Supplier Hub, signing, sign-in and Training Centre (Stage 2) and Field Crew mobile workflows (camera, photo upload, time entry) are not started.
+
+Refreshed at 794a725: project_home.png and project_home_overview_tab.png on all three devices now show the Overview pair with the closed "More about this job" section.

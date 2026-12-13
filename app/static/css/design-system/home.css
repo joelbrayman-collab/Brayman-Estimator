@@ -95,7 +95,10 @@ body[data-ds="1"] .ch-myprojects .home-briefing-empty { margin: 0; padding: 12px
 
 @media (max-width: 1023px) {
     body[data-ds="1"] .ch-welcome { grid-template-columns: 1fr; }
-    body[data-ds="1"] .ch-welcome-side { border-left: 0; border-top: 1px solid var(--warning-line); }
+    /* Narrow screens: the calendar and New Project row leads the banner (Joel, 27 Oct 2026: Company Calendar at the top, above the guided starts). */
+    body[data-ds="1"] .ch-welcome-side { display: contents; }
+    body[data-ds="1"] .ch-welcome-actions { order: -1; padding: 8px; margin: 0; justify-content: flex-start; background: rgba(245, 245, 243, .45); border-bottom: 1px solid var(--warning-line); }
+    body[data-ds="1"] .ch-counters { order: 1; border-top: 1px solid var(--warning-line); background: rgba(245, 245, 243, .45); padding: 4px 0; }
     body[data-ds="1"] .ch-agenda { grid-template-columns: 1fr; gap: var(--section-gap); }
     body[data-ds="1"] .ch-work { flex-wrap: wrap; }
     body[data-ds="1"] .ch-work-label { width: 100%; }

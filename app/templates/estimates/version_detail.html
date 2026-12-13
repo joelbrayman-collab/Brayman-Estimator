@@ -111,7 +111,15 @@
     {% endif %}
 </section>
 
-<section class="form-panel pricing-summary" style="margin-bottom: 24px;">
+{# Design Standard V1: Estimator workspace tabs (Figma Estimator) over the sections below; progressive enhancement
+   (estimate_tabs.js). Every section, form and data-* hook stays; without the script the page is the existing page. #}
+<div class="ds-hubtabs est-tabs" role="tablist" aria-label="Estimator workspace" data-est-tabs hidden>
+    <button type="button" role="tab" data-est-tab-btn="estimate" aria-selected="true">Estimate</button>
+    <button type="button" role="tab" data-est-tab-btn="pricing" aria-selected="false">Pricing &amp; Markup</button>
+    <button type="button" role="tab" data-est-tab-btn="summary" aria-selected="false">Summary</button>
+    <button type="button" role="tab" data-est-tab-btn="history" aria-selected="false">Version History</button>
+</div>
+<section class="form-panel pricing-summary" style="margin-bottom: 24px;" data-est-tab="pricing summary">
     <h2>Estimate Totals</h2>
     {% if named_method_governs %}
     <p>Pricing method: <strong>{{ contractor_copy.pricing_method_label(pricing_snapshot.method) }}</strong>. The older overhead and profit percentages do not set this price.</p>
@@ -187,7 +195,7 @@
     {% endif %}
 </section>
 
-<section class="form-panel" id="costing-review" style="margin-bottom: 24px;">
+<section class="form-panel" id="costing-review" style="margin-bottom: 24px;" data-est-tab="pricing">
     <h2>{{ contractor_copy.COSTING_REVIEW_HEADING }}</h2>
     <div class="estimate-actions">
         <a class="button button-secondary" href="{{ url_for('approved_costs.review', id=estimate.id, version_id=version.id) }}">Use approved supplier costs on this estimate</a>
@@ -282,7 +290,7 @@
 {% from "estimates/_project_pricing.html" import project_pricing %}
 {{ project_pricing(project_economics, version, "", editable and version.status == 'Draft') }}
 
-<section class="form-panel" id="estimate-pricing" style="margin-bottom: 24px;">
+<section class="form-panel" id="estimate-pricing" style="margin-bottom: 24px;" data-est-tab="pricing">
     <h2>{{ contractor_copy.PRICING_HEADING }}</h2>
     {% if pricing_snapshot %}
     <p>
@@ -376,7 +384,7 @@
 </section>
 
 {% if editable %}
-<section class="form-panel" style="margin-bottom: 24px;">
+<section class="form-panel" style="margin-bottom: 24px;" data-est-tab="estimate">
     <h2>Add Section</h2>
     <form method="post" action="{{ url_for('estimates.create_section_route', id=estimate.id, version_id=version.id) }}">
         <div class="form-grid">
@@ -397,7 +405,7 @@
 {% endif %}
 
 {% for section in version.sections %}
-<section class="form-panel section-panel" style="margin-bottom: 24px;">
+<section class="form-panel section-panel" style="margin-bottom: 24px;" data-est-tab="estimate" data-est-section="{{ section.name }}">
     <div class="page-heading" style="margin-bottom: 12px;">
         <div>
             <p class="eyebrow">Section</p>
@@ -593,10 +601,44 @@
 </section>
 {% else %}
 {% if not version.sections %}
-<div class="empty-state">
+<div class="empty-state" data-est-tab="estimate">
     <h2>No sections yet</h2>
     <p>{% if editable %}Add a section to begin building this estimate version.{% else %}This locked version has no sections.{% endif %}</p>
 </div>
 {% endif %}
 {% endfor %}
+{# Summary by section and Version History (Figma Estimator tabs), from the version's own sections and the estimate's versions. #}
+<section class="form-panel est-by-section" data-est-tab="summary" data-est-by-section>
+    <h2>By section</h2>
+    <table class="data-table">
+        <thead><tr><th>Section</th><th>Line items</th><th>Extended cost</th><th>Sell</th></tr></thead>
+        <tbody>
+        {% for section in version.sections %}
+        <tr><td>{{ section.name }}</td><td>{{ section.line_items|length }}</td>
+            <td>${{ "%.2f"|format(section.line_items|sum(attribute="extended_cost")) }}</td>
+            <td>${{ "%.2f"|format(section.line_items|sum(attribute="sell_price")) }}</td></tr>
+        {% else %}
+        <tr><td colspan="4">No sections yet.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</section>
+<section class="form-panel est-history" data-est-tab="history" data-est-history>
+    <h2>Version History</h2>
+    <p class="muted-copy">{{ estimate.estimate_number }} &middot; every saved version of this estimate.</p>
+    <table class="data-table">
+        <thead><tr><th>Version</th><th>Status</th><th>Total</th><th>Created</th></tr></thead>
+        <tbody>
+        {% for v in estimate.versions %}
+        <tr{% if v.id == version.id %} aria-current="true"{% endif %}>
+            <td><a href="{{ url_for('estimates.view_version', id=estimate.id, version_id=v.id) }}">{{ v.display_label }}</a>{% if estimate.current_version_id == v.id %} <span class="status status-current">Current</span>{% endif %}</td>
+            <td>{{ v.status }}{% if v.is_locked %} <span class="status status-locked">Locked</span>{% endif %}</td>
+            <td>{% if version_named_method_governs(v.pricing_snapshot) %}${{ "%.2f"|format(v.pricing_snapshot.customer_total) }}{% else %}${{ "%.2f"|format(v.total) }}{% endif %}</td>
+            <td>{{ v.created_at.strftime("%Y-%m-%d") }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% if config.get('DESIGN_SYSTEM_V1', True) and request.args.get('ds') != '0' %}<script src="{{ url_for('static', filename='js/estimate_tabs.js') }}" defer></script>{% endif %}
 {% endblock %}

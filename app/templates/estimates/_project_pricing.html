@@ -2,7 +2,7 @@
    One calculation (app/services/estimate_economics.py); the customer estimate and proposal use the same figures. #}
 {% macro money(v) %}{% if v is none %}—{% else %}{{ "${:,.2f}".format(v|float) }}{% endif %}{% endmacro %}
 {% macro project_pricing(econ, version, return_to, editable) %}
-<section class="project-pricing" id="project-pricing" data-project-pricing>
+<section class="project-pricing" id="project-pricing" data-project-pricing data-est-tab="pricing">
   <h2>Project pricing</h2>
   <div class="pp-grid">
     <form class="pp-inputs" method="post" action="{{ url_for('estimates.update_project_pricing', id=version.estimate_id, version_id=version.id) }}" data-project-pricing-form>

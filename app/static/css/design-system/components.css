@@ -152,3 +152,32 @@ body[data-ds="1"] .ph-more { margin: var(--section-gap) 0 0; border: 1px solid v
 body[data-ds="1"] .ph-more > summary { cursor: pointer; padding: 8px var(--inset); font-weight: 600; font-size: 13px; color: var(--muted); }
 body[data-ds="1"] .ph-more-body { padding: 0 var(--inset) var(--inset); }
 @media (pointer: coarse), (any-pointer: coarse), (max-width: 1024px) { body[data-ds="1"] .ph-more > summary { min-height: 44px; display: flex; align-items: center; } }
+
+/* Estimator workspace (Figma Estimator): toolbar over the line items, totals bar, flat section panels. Built by estimate_tabs.js. */
+body[data-ds="1"] .est-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; }
+body[data-ds="1"] .est-toolbar[hidden], body[data-ds="1"].est-tabs-on [data-est-tab][hidden], body[data-ds="1"] .est-totalsbar[hidden] { display: none !important; }
+body[data-ds="1"] .est-search { width: 16rem; max-width: 100%; }
+body[data-ds="1"] .est-count { margin-left: auto; color: var(--muted); font-size: 13px; }
+body[data-ds="1"] .est-totalsbar { position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 0; margin-top: var(--section-gap); background: var(--surface-muted); border: 1px solid var(--line); border-radius: var(--radius); }
+body[data-ds="1"] .est-totalsbar > div { flex: 1 1 140px; display: flex; flex-direction: column; padding: 8px var(--inset); border-left: 1px solid var(--line); }
+body[data-ds="1"] .est-totalsbar > div:first-child { border-left: 0; }
+body[data-ds="1"] .est-totalsbar span { color: var(--muted); font-size: 12px; }
+body[data-ds="1"] .est-totalsbar strong { font-variant-numeric: tabular-nums; font-size: 15px; }
+body[data-ds="1"] .est-totalsbar .is-grand strong { color: var(--ink); }
+body[data-ds="1"] .est-tabs { margin-top: var(--section-gap); }
+/* Estimator header panel: one compact identification strip above the tabs (Figma Estimator page intro). */
+body[data-ds="1"] .est-tabs { margin-top: 0; }
+body[data-ds="1"] section.form-panel:has(+ .est-tabs) .form-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--inset); margin-bottom: 8px; }
+body[data-ds="1"] section.form-panel:has(+ .est-tabs) .form-grid p { margin: 0; }
+body[data-ds="1"] section.form-panel:has(+ .est-tabs) .form-actions:first-child { margin-bottom: 8px !important; }
+/* The Next step stays on Overview as one compact row (title and its action), not a banner. */
+body[data-ds="1"] .project-task-screen .ts-next { display: flex; align-items: center; justify-content: space-between; gap: var(--inset); padding: 6px var(--inset); margin: 0 0 var(--section-gap); border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: var(--radius); background: var(--surface); }
+body[data-ds="1"] .project-task-screen .ts-next .ts-next-why { display: none; }
+body[data-ds="1"] .project-task-screen .ts-next p { margin: 0; }
+/* Estimator: one primary action per area; row and section controls are secondary (Figma button hierarchy). */
+body[data-ds="1"] .est-toolbar .est-section { width: auto; min-width: 12rem; flex: 0 1 auto; }
+body[data-ds="1"] .est-toolbar .est-search { flex: 0 1 16rem; }
+body[data-ds="1"] .section-panel .page-heading button, body[data-ds="1"] .section-panel .data-table td button, body[data-ds="1"] .section-panel .data-table td .button-link {
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: none; font-weight: 500;
+}
+body[data-ds="1"] .section-panel .page-heading button:hover, body[data-ds="1"] .section-panel .data-table td button:hover { background: var(--row-hover); }

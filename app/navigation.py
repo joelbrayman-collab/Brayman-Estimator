@@ -4,7 +4,8 @@ Task-First UX (Joel's mandate, 31 Oct 2026; docs/ux/task-first-ux-audit-2026-10-
 SIMPLE ON THE SURFACE, POWERFUL UNDERNEATH. The office sidebar keeps six primary destinations (what a contractor
 does every day). Everything else is still one click away and nothing was removed:
 
-    NAV_SECTIONS    the sidebar: Attention · Projects · Calendar · Customers · Purchasing · Time & Money, then More
+    NAV_SECTIONS    the sidebar: Home · Projects · Calendar · Customers · Estimator · Proposals · Purchasing ·
+                    Time & Money, then More (CalibraytAI Design Standard V1, Dec 2026)
     MORE_SECTIONS   the More page (main.more): calculators, prices & costs, lists, past jobs, business tools, help
     ADMIN_SECTIONS  the Admin page behind the header gear (main.admin): company settings, people, pricing policy,
                     document templates, work catalog, labour rates
@@ -25,7 +26,9 @@ from app.presentation.contractor_copy import (
     WORK_CATALOG_NAV_TITLE,
 )
 
-ATTENTION_PRIMARY_TITLE = "Attention"
+# Company Home (main.dashboard). Design Standard V1 label is "Home"; the attention list remains on that page.
+HOME_PRIMARY_TITLE = "Home"
+ATTENTION_PRIMARY_TITLE = HOME_PRIMARY_TITLE  # historical name for tests and copy that still say "Attention"
 CUSTOMERS_NAV_TITLE = "Customers"
 PURCHASING_NAV_TITLE = "Purchasing"
 TIME_AND_MONEY_NAV_TITLE = "Time & Money"
@@ -39,19 +42,18 @@ DOCUMENT_TEMPLATES_NAV_TITLE = "Document templates"
 # destination it lives under (an estimate highlights Projects, an invoice Time & Money).
 PRIMARY_NAV = (
     {
-        "title": ATTENTION_PRIMARY_TITLE,
+        "title": HOME_PRIMARY_TITLE,
         "endpoint": "main.dashboard",
-        "icon": "bi-exclamation-circle",
+        "icon": "bi-house",
         "enabled": True,
-        "areas": ("operations.attention", "company_attention."),
+        "areas": ("main.dashboard", "operations.attention", "company_attention."),
     },
     {
         "title": "Projects",
         "endpoint": "projects.list_projects",
         "icon": "bi-building",
         "enabled": True,
-        "areas": ("projects.", "estimates.", "estimate_labour.", "estimate_quickbooks.", "approved_costs.", "guided.",
-                  "proposals.", "project_controls.", "plan_intelligence.", "construction_drawings.",
+        "areas": ("projects.", "project_controls.", "plan_intelligence.", "construction_drawings.",
                   "deck_takeoff.", "scope_delivery.", "supplier_package.", "work_structure.project",
                   "calculation_mapping.", "build.", "final_walkthrough.", "signing_office."),
     },
@@ -68,6 +70,21 @@ PRIMARY_NAV = (
         "icon": "bi-people",
         "enabled": True,
         "areas": ("clients.",),
+    },
+    {
+        "title": "Estimator",
+        "endpoint": "estimates.list_estimates",
+        "icon": "bi-calculator",
+        "enabled": True,
+        "areas": ("estimates.", "estimate_labour.", "estimate_quickbooks.", "approved_costs.", "guided.",
+                  "estimating."),
+    },
+    {
+        "title": "Proposals",
+        "endpoint": "proposals.list_proposals",
+        "icon": "bi-file-earmark-text",
+        "enabled": True,
+        "areas": ("proposals.",),
     },
     {
         "title": PURCHASING_NAV_TITLE,

@@ -6,7 +6,11 @@
 
     var launch = document.getElementById("cal-launch");
     var panel = document.getElementById("cal-panel");
-    if (!launch || !panel) {
+    if (!panel) {
+        return;
+    }
+    var headerInput = document.getElementById("header-ds-search-q");
+    if (!launch && !headerInput) {
         return;
     }
     var form = document.getElementById("cal-form");
@@ -18,8 +22,10 @@
 
     function open() {
         panel.hidden = false;
-        launch.setAttribute("aria-expanded", "true");
-        window.setTimeout(function () { input.focus(); }, 0);
+        if (launch) {
+            launch.setAttribute("aria-expanded", "true");
+        }
+        window.setTimeout(function () { (headerInput || input).focus(); }, 0);
     }
 
     function close(returnFocus) {
@@ -27,9 +33,11 @@
             return;
         }
         panel.hidden = true;
-        launch.setAttribute("aria-expanded", "false");
+        if (launch) {
+            launch.setAttribute("aria-expanded", "false");
+        }
         if (returnFocus) {
-            launch.focus();
+            (launch || headerInput).focus();
         }
     }
 
@@ -105,13 +113,30 @@
         });
     }
 
-    launch.addEventListener("click", function () {
-        if (panel.hidden) {
-            open();
-        } else {
-            close(true);
+    if (launch) {
+        launch.addEventListener("click", function () {
+            if (panel.hidden) {
+                open();
+            } else {
+                close(true);
+            }
+        });
+    }
+    if (headerInput && input) {
+        headerInput.addEventListener("focus", function () { open(); });
+        headerInput.addEventListener("input", function () { input.value = headerInput.value; });
+        var headerForm = document.getElementById("header-ds-search-form");
+        if (headerForm) {
+            headerForm.addEventListener("submit", function (event) {
+                event.preventDefault();
+                input.value = headerInput.value;
+                var query = (headerInput.value || "").trim();
+                if (query) {
+                    search(query);
+                }
+            });
         }
-    });
+    }
     closeBtn.addEventListener("click", function () { close(true); });
     form.addEventListener("submit", function (event) {
         event.preventDefault();
@@ -136,7 +161,8 @@
         if (panel.hidden) {
             return;
         }
-        if (panel.contains(event.target) || launch.contains(event.target)) {
+        if (panel.contains(event.target) || (launch && launch.contains(event.target))
+            || (headerInput && headerInput.contains(event.target))) {
             return;
         }
         close(false);

@@ -4,6 +4,7 @@
 {% block page_title %}Project Home{% endblock %}
 
 {% block content %}
+{% set _ds = config.get('DESIGN_SYSTEM_V1', True) and request.args.get('ds') != '0' %}
 {% from "partials/contextual_help.html" import contextual_help with context %}
 {% import "partials/task_screen.html" as ts with context %}
 {# The Project page as a Task Screen (Task-First UX, 31 Oct 2026; audit 3.4 and 7.2).
@@ -11,8 +12,47 @@
    -> What Calibrayt already knows -> what needs you on this job -> every other part of the job in closed sections.
    Every earlier action, panel and data-* hook is kept; it moved into its section or into More actions. #}
 <div class="task-screen project-task-screen" data-project-task-screen>
+{% if _ds %}
+<header class="ph-intro page-heading ts-context project-context" data-ts-context data-ph-intro>
+    <div class="ph-intro-main">
+        <h1 class="ph-intro-title">{{ project.client.name }} — {{ project.name }}</h1>
+        <p class="ph-intro-meta" data-project-identity>
+            <strong class="ph-intro-ref" data-brayman-project-number>{{ project.project_number or "No project number" }}</strong>
+            <span aria-hidden="true">·</span>
+            <span class="projects-status-chip is-{{ 'completed' if project_is_closed else ('prospective' if project.status and ('prospect' in project.status|lower or project.status == 'Estimating') else 'active') }}" data-ts-stage data-project-stage>{{ project.status }}</span>
+            {% if project.client_project_number %}<span aria-hidden="true">·</span><span data-client-project-number>Client # {{ project.client_project_number }}</span>{% endif %}
+        </p>
+        <p class="hub-operating-identity ph-intro-operating">{{ operating_identity }}</p>
+        {% if not project_is_closed %}
+        <details class="hub-client-number"><summary>{% if project.client_project_number %}Change Client Project #{% else %}Add Client Project #{% endif %}</summary>
+            <form method="post" action="{{ url_for('projects.update_client_project_number', id=project.id) }}" data-client-number-form>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label>Client Project # <input name="client_project_number" maxlength="80" value="{{ project.client_project_number or '' }}" data-client-number-input></label>
+                <label>Reason (optional) <input name="reason" maxlength="300"></label>
+                <button type="submit" class="button-quiet">Save</button>
+            </form>
+        </details>
+        {% endif %}
+    </div>
+    <div class="ph-intro-aside">
+        <p class="ph-intro-next"><strong>Next:</strong> {{ next_step.title }}</p>
+        {% if next_step.why %}<p class="ph-intro-next-sub muted-copy">{{ next_step.why }}</p>{% endif %}
+    </div>
+    <div class="ph-intro-actions">
+        {% if next_step.url %}<a class="button button-primary" href="{{ next_step.url }}" data-next-step-action>{{ next_step.label }}</a>{% endif %}
+        <details class="ph-actions-menu">
+            <summary class="button button-secondary" aria-label="Project actions">More actions</summary>
+            <div class="ph-actions-popover">
+                {% if project_actions and project_actions.documents_url %}<a href="{{ project_actions.documents_url }}" data-project-documents-button>Project Documents</a>{% endif %}
+                {% if project_actions and project_actions.spreadsheet_url %}<a href="{{ project_actions.spreadsheet_url }}" data-update-estimate-spreadsheet>Update Estimate with Spreadsheet</a>{% endif %}
+                {% if project_actions and project_actions.calendar_url %}<a href="{{ project_actions.calendar_url }}" data-project-calendar-button>Project calendar</a>{% endif %}
+                <a href="#ts-more-actions">All project actions</a>
+            </div>
+        </details>
+    </div>
+</header>
+{% else %}
 <div class="page-heading ts-context project-context" data-ts-context>
-    {# One compact identification header (Joel, 9 Dec 2026): the name once, number, client, address and stage; no breadcrumb repeat. #}
     <div class="hub-heading-identity">
         <h1>{{ project.name }} <span class="ts-stage" data-ts-stage data-project-stage>{{ project.status }}</span></h1>
         <p class="hub-project-numbers" data-project-identity><a class="hub-back" href="{{ url_for('projects.list_projects') }}">&larr; Projects</a> · <strong data-brayman-project-number>{{ project.project_number or "No project number" }}</strong>{% if project.client_project_number %} · <span data-client-project-number>Client Project # {{ project.client_project_number }}</span>{% endif %} · {{ project.client.name }}{% if job_address %} · <span class="hub-project-address" data-project-address>{{ job_address }}</span>{% endif %}</p>
@@ -32,6 +72,7 @@
     <a class="button-secondary project-calendar-button" href="{{ project_actions.calendar_url }}" data-project-calendar-button>&#128197; Project Calendar</a>
     {% endif %}
 </div>
+{% endif %}
 <dl class="ph-meta" aria-label="Project details">
     <div><dt>Project Lead</dt><dd>{{ project_lead_name(project) }}</dd></div>
     <div><dt>Created</dt><dd>{{ project.created_at|local_time("%Y-%m-%d", zone_label=False) }}</dd></div>
@@ -53,14 +94,17 @@
 {# Needs Attention: one numbered list, each item links to the screen that resolves it. Only real findings: the job's
    attention items plus the facts already computed below (customer information, spending over budget). #}
 {% set _na = [] %}
-{% if _missing %}{% set _ = _na.append({"what": "Customer information incomplete — missing " ~ (_missing|join(", ")|lower), "status": "", "action": "Complete information", "href": url_for('clients.edit_client', client_id=project.client.id, return_to='/projects/' ~ project.id), "attr": "data-customer-incomplete"}) %}{% endif %}
-{% if project_economics_visible() and project_overview and project_overview.uncovered is not none and project_overview.uncovered > 0 %}{% set _ = _na.append({"what": "Spending is over the budget with no approved change order covering it", "status": "$" ~ "{:,.2f}".format(project_overview.uncovered) ~ " uncovered", "action": "Open change orders", "href": "/project-controls/change-orders", "attr": "data-glance-uncovered"}) %}{% endif %}
-{% for i in (project_attention or []) if not (_missing and "Customer information incomplete" in (i.what or "")) %}{% set _ = _na.append({"what": i.what, "status": ((i.who ~ " · ") if i.who else "") ~ (i.status or "") ~ ((" · " ~ i.when) if i.when else ""), "action": i.action, "href": i.href, "attr": "data-attention-action"}) %}{% endfor %}
-<section class="ts-attention project-needs" data-ts-attention data-needs-attention aria-label="Needs attention">
-    <h2>Outstanding Actions <span class="na-count">{{ _na|length }}</span></h2>
+{% if _missing %}{% set _ = _na.append({"what": "Customer information incomplete — missing " ~ (_missing|join(", ")|lower), "context": "", "who": "", "when": "", "status": "", "action": "Complete information", "href": url_for('clients.edit_client', client_id=project.client.id, return_to='/projects/' ~ project.id), "attr": "data-customer-incomplete"}) %}{% endif %}
+{% if project_economics_visible() and project_overview and project_overview.uncovered is not none and project_overview.uncovered > 0 %}{% set _ = _na.append({"what": "Spending is over the budget with no approved change order covering it", "context": "", "who": "", "when": "", "status": "$" ~ "{:,.2f}".format(project_overview.uncovered) ~ " uncovered", "action": "Open change orders", "href": "/project-controls/change-orders", "attr": "data-glance-uncovered"}) %}{% endif %}
+{% for i in (project_attention or []) if not (_missing and "Customer information incomplete" in (i.what or "")) %}{% set _ = _na.append({"what": i.what, "context": i.status or "", "who": i.who or "", "when": i.when or "", "status": "", "action": i.action, "href": i.href, "attr": "data-attention-action"}) %}{% endfor %}
+<section class="ts-attention project-needs" data-ts-attention data-needs-attention aria-label="Outstanding Actions">
+    <div class="ph-panel-head">
+        <h2 id="outstanding-actions-title">Outstanding Actions <span class="na-count">({{ _na|length }})</span></h2>
+        {% if _ds %}<span class="ph-panel-sub">Task · Responsible · Due</span>{% endif %}
+    </div>
     {% if _na %}
     <ol class="na-numbered" data-attention-list>
-        {% for n in _na %}<li class="na-item" data-attention-number="{{ loop.index }}"><span class="na-num">{{ loop.index }}</span><a class="na-link" href="{{ n.href }}" {{ n.attr|safe }}><span class="na-what">{{ n.what }}</span>{% if n.status %}<span class="na-meta">{{ n.status }}</span>{% endif %}</a><a class="na-go" href="{{ n.href }}">{{ n.action }}</a></li>{% endfor %}
+        {% for n in _na %}<li class="na-item{% if _ds and loop.first and next_step.url and n.href == next_step.url %} is-urgent{% endif %}" data-attention-number="{{ loop.index }}">{% if not _ds %}<span class="na-num">{{ loop.index }}</span>{% endif %}<a class="na-link" href="{{ n.href }}" {{ n.attr|safe }}><span class="na-what">{{ n.what }}</span>{% if n.context or n.status %}<span class="na-meta">{{ n.context or n.status }}</span>{% elif n.status and not _ds %}<span class="na-meta">{{ n.status }}</span>{% endif %}</a>{% if _ds %}<span class="na-owner" title="{{ n.who }}">{{ n.who or "—" }}</span><time class="na-due">{{ n.when or "—" }}</time>{% endif %}<a class="na-go" href="{{ n.href }}">{{ n.action }}</a></li>{% endfor %}
     </ol>
     {% else %}
     <p class="na-empty">Nothing on this job is waiting on you.</p>
@@ -82,12 +126,26 @@
 {% endif %}
 {% if project_overview %}
 {% set _o = project_overview %}
-<section class="project-glance" data-project-glance aria-label="Money and schedule">
-    <div class="glance-head"><h2>Upcoming Commitments</h2><span>Next 7 days</span></div>
+<section class="project-glance" data-project-glance aria-label="Upcoming commitments">
+    <div class="glance-head"><h2 id="upcoming-commitments-title">Upcoming Commitments</h2><span class="ph-panel-sub">{% if _ds %}Chronological agenda{% else %}Next 7 days{% endif %}</span></div>
+    {% if _ds and _o.week %}
+    <ol class="ph-commitments" data-glance-week>
+        {% for e in _o.week %}<li class="ph-commitment-row">
+            <time class="ph-commit-date" datetime="{{ e.date.isoformat() }}"><span class="ph-commit-month">{{ e.date.strftime('%b')|upper }}</span><span class="ph-commit-day">{{ e.date.day }}</span></time>
+            <div class="ph-commit-body"><p class="ph-commit-title">{{ e.label }}</p><p class="ph-commit-type muted-copy">{{ e.kind }}</p></div>
+        </li>{% endfor %}
+    </ol>
+    {% elif _ds %}
+    <p class="na-empty ph-commit-empty">Nothing scheduled or arriving in the next 7 days.</p>
+    {% else %}
     <div class="glance-line" data-glance-week><strong>Next 7 days</strong>
         {% if _o.week %}<ul class="glance-week">{% for e in _o.week %}<li>{{ e.date.strftime('%a %b %d') }} &middot; {{ e.kind }} &middot; {{ e.label }}</li>{% endfor %}</ul>{% else %}nothing scheduled or arriving{% endif %}
     </div>
-    <p class="glance-line" data-glance-money>
+    {% endif %}
+    {% if _ds and project_actions and project_actions.calendar_url %}
+    <div class="ph-glance-foot"><a class="button-quiet ph-calendar-link" href="{{ project_actions.calendar_url }}" data-project-calendar-button>View project calendar</a></div>
+    {% endif %}
+    <p class="glance-line" data-glance-money{% if _ds %} hidden{% endif %}>
         <strong>Billed</strong> ${{ "{:,.2f}".format(_o.money.billed) }}
         <span class="glance-dot">&middot;</span> <strong>Paid</strong> ${{ "{:,.2f}".format(_o.money.paid) }}
         <span class="glance-dot">&middot;</span> <strong>Owing</strong> ${{ "{:,.2f}".format(_o.money.outstanding) }}
@@ -95,13 +153,14 @@
         <span class="glance-dot">&middot;</span> <span data-glance-changes><strong>Change orders</strong>
         {% if _o.changes.open_count or _o.changes.approved_count %}{{ _o.changes.open_count }} open (${{ "{:,.2f}".format(_o.changes.open_total) }}), {{ _o.changes.approved_count }} approved (${{ "{:,.2f}".format(_o.changes.approved_total) }}){% else %}none yet{% endif %}</span>
     </p>
-    {% if _o["items"] %}
+    {% if not _ds and _o["items"] %}
     <details class="glance-items" data-glance-items><summary>Work items ({{ _o["items"]|length }})</summary>
         <p class="glance-chips">{% for i in _o["items"] %}<span class="glance-chip">{{ i.name }}{% if i.hours %} &middot; {{ "%.0f"|format(i.hours) }} h{% endif %}</span>{% endfor %}</p>
     </details>
     {% endif %}
 </section>
 {% endif %}
+{% if not _ds %}
 <style>
 .project-context{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:12px;flex-wrap:nowrap;margin-bottom:6px}
 .project-context h1{margin:0 0 2px;font-size:1.5rem}
@@ -126,8 +185,9 @@
 .glance-week{margin:2px 0 0 18px;padding:0}
 .glance-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.glance-chip{background:#eef2f7;border-radius:12px;padding:2px 10px;font-size:.85rem}
 </style>
+{% endif %}
 
-{{ ts.next_step(next_step, eyebrow=next_step.eyebrow) }}
+{% if not _ds %}{{ ts.next_step(next_step, eyebrow=next_step.eyebrow) }}{% endif %}
 
 <div class="project-overview-grid">
     {{ ts.state(project_facts) }}

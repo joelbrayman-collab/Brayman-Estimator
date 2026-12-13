@@ -43,6 +43,9 @@
     {% include "partials/sidebar.html" %}
 
     <div class="shell-main">
+        {% if ds_on and current_user.is_authenticated %}
+        {% include "partials/header_ds.html" %}
+        {% else %}
         <header class="shell-header" role="banner">
             <div class="header-left">
                 <button
@@ -107,6 +110,7 @@
                 {% endif %}
             </div>
         </header>
+        {% endif %}
 
         <main class="shell-workspace" id="main-content">
             {% set back_to_wizard = wizard_return() if wizard_return is defined else None %}

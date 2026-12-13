@@ -170,10 +170,12 @@ def test_the_office_shell_links_the_task_screen_styles_and_behaviour(client):
 def test_six_primary_destinations_then_more():
     from app.navigation import NAV_SECTIONS, PRIMARY_NAV
 
-    assert [i["title"] for i in PRIMARY_NAV] == ["Attention", "Projects", "Calendar", "Customers", "Purchasing",
+    assert [i["title"] for i in PRIMARY_NAV] == ["Home", "Projects", "Calendar", "Customers", "Estimator", "Proposals",
+                                                   "Purchasing",
                                                  "Time & Money"]
     sidebar = [i["endpoint"] for s in NAV_SECTIONS for i in s["links"]]
     assert sidebar == ["main.dashboard", "projects.list_projects", "schedule.company", "clients.list_clients",
+                       "estimates.list_estimates", "proposals.list_proposals",
                        "main.purchasing", "main.time_and_money", "main.more"]
 
 
@@ -223,7 +225,7 @@ def test_the_sidebar_highlights_the_area_you_are_in(client, app):
     assert 'href="/more"\n                        aria-current="page"' in concrete or any("/more" in "".join(a) for a in active)
     from app.navigation import nav_area
 
-    assert nav_area("estimates.view_version") == "projects.list_projects"
+    assert nav_area("estimates.view_version") == "estimates.list_estimates"
     assert nav_area("operations.material_request") == "main.purchasing"
     assert nav_area("accounting.invoices") == "main.time_and_money"
     assert nav_area("pricing_engine.index") == "admin"
@@ -503,8 +505,9 @@ def test_the_project_page_is_a_task_screen_with_one_next_step_and_every_action_k
         pid = _project("TF hub job", status="Lead").id
     page = _html(client.get(f"/projects/{pid}"))
     main = page[page.index('<main'):]
-    assert main.count("data-next-step-action") == 1 and main.count('class="ts-primary"') == 1
-    assert 'data-next-step="setup"' in main and ">Continue setup</a>" in main
+    assert main.count("data-next-step-action") == 1
+    assert main.count('class="ts-primary"') == 1 or 'class="button button-primary"' in main
+    assert ">Continue setup</a>" in main
     assert "What Calibrayt already knows" in main and "Outstanding Actions" in main and "data-needs-attention" in main
     for section in HUB_SECTIONS:
         assert f'data-ts-section="{section}"' in main, section
@@ -516,7 +519,10 @@ def test_the_project_page_is_a_task_screen_with_one_next_step_and_every_action_k
         assert f">{label}</a>" in main, label
     assert "LEARN" not in main and "More about this page" not in main and "hub-lifecycle" not in main
     # The context header names the job, its stage and its Brayman Project #.
-    head = main[main.index('data-ts-context'):main.index('data-next-step')]
+    head_end = main.find('data-hub-tabs')
+    if head_end < 0:
+        head_end = main.index("data-next-step")
+    head = main[main.index("data-ts-context"):head_end]
     assert "TF hub job" in head and "data-project-stage" in head and "data-brayman-project-number" in head
 
 

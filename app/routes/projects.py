@@ -90,32 +90,39 @@ def _context_options():
 @projects_bp.route("/")
 def list_projects():
     org_id = get_current_organization_id()
-    view = (request.args.get("view") or "current").strip().lower()
-    if view not in ("current", "closed"):
-        view = "current"
-    if view == "closed":
-        projects = list_closed_projects(org_id)
-        empty_title = contractor_copy.PROJECT_LIST_CLOSED_EMPTY
-        empty_help = "Closed Projects stay available from this list and from the Project Hub."
-    else:
-        projects = list_current_operating_projects(org_id)
-        empty_title = contractor_copy.PROJECT_LIST_CURRENT_EMPTY
-        empty_help = "Create a client first, then create the first construction project."
-    if view == "closed":
-        current_count = len(list_current_operating_projects(org_id))
-        closed_count = len(projects)
-    else:
-        current_count = len(projects)
-        closed_count = len(list_closed_projects(org_id))
+    from app.services.project_register import (
+        normalize_register_view,
+        projects_for_register_tab,
+        register_tab_counts,
+        filter_by_stage,
+        sort_projects,
+    )
+
+    list_view = normalize_register_view(request.args.get("view"))
+    projects = projects_for_register_tab(org_id, list_view)
+    tab_counts = register_tab_counts(org_id)
+    stage_filter = (request.args.get("stage") or "").strip()
+    projects = filter_by_stage(projects, stage_filter)
+    sort_key = (request.args.get("sort") or "name").strip().lower()
+    sort_dir = (request.args.get("dir") or "asc").strip().lower()
+    projects = sort_projects(projects, sort_key, sort_dir)
+    closed_like = list_view in ("closed", "completed")
+    empty_title = (
+        contractor_copy.PROJECT_LIST_CLOSED_EMPTY
+        if closed_like
+        else contractor_copy.PROJECT_LIST_CURRENT_EMPTY
+    )
+    empty_help = (
+        "Closed Projects stay available from this list and from the Project Hub."
+        if closed_like
+        else "Create a client first, then create the first construction project."
+    )
     query = " ".join((request.args.get("q") or "").split())[:120]
     if query:
-        # Find a project by Brayman Project #, Client Project #, name, client or address (Joel, 30 Oct 2026):
-        # every word must appear; "0002" finds BC-2026-0002.
         from app.services.cal_find import _project_haystack
 
         words = query.lower().split()
         projects = [p for p in projects if all(w in _project_haystack(p) for w in words)]
-    # Register "Next action" column (Design Standard V1): each job's one next step from the existing resolver. Read only.
     next_steps = {}
     if projects:
         from app.services.project_next_step import next_step
@@ -123,20 +130,28 @@ def list_projects():
         for project in projects[:60]:
             try:
                 next_steps[project.id] = (next_step(project, org_id) or {}).get("title") or ""
-            except Exception:  # one job's next step never hides the register
+            except Exception:
                 if current_app.testing:
                     raise
                 logging.getLogger(__name__).exception("next step could not be read for a job in the register")
+    from app.services.project_stage import PROJECT_STAGES
+
     return render_template(
         "projects/list.html",
         projects=projects,
         next_steps=next_steps,
         search_query=query,
-        list_view=view,
-        current_count=current_count,
-        closed_count=closed_count,
+        list_view=list_view,
+        tab_counts=tab_counts,
+        stage_filter=stage_filter or "all",
+        stage_options=PROJECT_STAGES,
+        sort_key=sort_key,
+        sort_dir=sort_dir,
+        current_count=tab_counts.get("active", 0) + tab_counts.get("prospective", 0),
+        closed_count=tab_counts.get("completed", 0),
         empty_title=empty_title,
         empty_help=empty_help,
+        breadcrumb_items=[{"label": "Projects", "url": None}],
     )
 
 
@@ -190,7 +205,11 @@ def view_project(id):
         estimates=hub["estimates"],
         proposals=hub["proposals"],
         change_orders=hub["change_orders"],
-        breadcrumb_items=[],  # the identification header names the project once (9 Dec 2026)
+        breadcrumb_items=[
+            {"label": "Projects", "url": url_for("projects.list_projects")},
+            {"label": project.client.name if project.client else "Client", "url": None},
+            {"label": "Project Home", "url": None},
+        ],
         construction_revision=current_revision_for_project(
             organization_id=org_id,
             project_id=project.id,

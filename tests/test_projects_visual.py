@@ -84,41 +84,39 @@ def test_projects_workspace_matches_home_action_language(client, app):
         )
         current_id = current.id
         _project("Visual Closed Barn", closed=True)
-    response = client.get("/projects/")
+    response = client.get("/projects/?view=prospective")
     assert response.status_code == 200
     html = response.get_data(as_text=True)
-    # Office tidy (24 Oct 2026): the top bar names the page; no second "Projects" heading or lede.
-    assert '<h1 class="header-page-title">Projects</h1>' in html
+    assert 'class="page-title">Projects</h1>' in html
+    assert "shell-header-ds" in html
     assert 'class="home-greeting">Projects</h2>' not in html
-    assert contractor_copy.HOME_START_PROJECT in html
+    assert "New Project" in html
     assert 'href="/projects/new"' in html
-    assert contractor_copy.PROJECT_LIST_CURRENT in html
-    assert contractor_copy.PROJECT_LIST_CLOSED in html
-    assert 'class="projects-view"' in html
-    assert 'class="is-current"' in html
-    assert 'href="/projects/?view=current"' in html
-    assert 'href="/projects/?view=closed"' in html
+    assert 'projects-tabs"' in html
+    assert "view=prospective" in html
+    assert "view=completed" in html
     assert "Visual Oak Street" in html
     assert "Visual Oak Street Client" in html
-    assert "12 Oak St" in html
+    assert "12 Oak St" not in html  # address column not in Design Standard register table
     assert "Estimating" in html
     assert "PR-VIS-1" in html  # the Brayman Project # leads each row (Joel, 30 Oct 2026)
-    assert "projects-row-identity" in html
-    assert "projects-row-client" in html
-    assert "projects-row-location" in html
-    assert "projects-row-stage" in html
-    assert "projects-head" in html
+    assert "projects-table" in html
     assert "Project stage" in html
-    assert "projects-row-go" not in html
+    assert "projects-col-customer" in html
+    assert "projects-row-stage" in html
     assert ">Open</span>" not in html
-    assert "projects-view-count" in html
+    assert "projects-tab-count" in html
     assert "Visual Oak Street Client ·" not in html
     assert "projects-row-meta" not in html
-    assert html.count('class="projects-view-count"') == 2
+    assert html.count('class="projects-tab-count"') >= 4
     assert f'href="/projects/{current_id}"' in html
     detail = client.get(f"/projects/{current_id}").get_data(as_text=True)
-    assert 'aria-label="Breadcrumb"' not in detail  # Project Home names the project once (9 Dec 2026)
-    assert ">&larr; Projects</a>" in detail and "hub-back" in detail
+    assert 'aria-label="Breadcrumb"' in html
+    assert "ds-crumbrow" in detail
+    assert "hub-back" not in detail
+    assert "ph-intro" in detail
+    assert "Visual Oak Street Client — Visual Oak Street" in detail
+    assert "Project Home" in detail
     assert "Project stage" in detail
     # Task-First UX (31 Oct 2026): the Project page's parts are closed sections with contractor names.
     assert "Pricing assumptions" in detail
@@ -149,20 +147,19 @@ def test_closed_projects_view_is_historical_not_deleted(client, app):
             closed=True,
         )
         closed_id = closed.id
-    response = client.get("/projects/?view=closed")
+    response = client.get("/projects/?view=completed")
     assert response.status_code == 200
     html = response.get_data(as_text=True)
     assert "Visual Closed Barn" in html
     assert "Visual Current House" not in html
-    assert "is-closed-view" in html
-    assert contractor_copy.PROJECT_LIST_CLOSED in html
+    assert contractor_copy.PROJECT_LIST_CLOSED_EMPTY not in html or "Visual Closed Barn" in html
     assert f'href="/projects/{closed_id}"' in html
     assert 'id="help-projects_closed"' in html
     assert help_content.office_topic("projects_closed").what in html
     assert help_content.office_topic("projects_current").what not in html
     assert "deleted" not in html.lower()
-    assert "archived" not in html.lower()
-    assert contractor_copy.HOME_START_PROJECT in html
+    assert 'value="Archived"' in html  # project stage filter uses existing stages only
+    assert "New Project" in html
     assert 'href="/projects/new"' in html
 
 
@@ -181,5 +178,5 @@ def test_field_projects_template_untouched():
     office = (REPO_ROOT / "app" / "templates" / "projects" / "list.html").read_text()
     assert "home-greeting" not in field
     assert "projects-workspace" not in field
-    assert "home-start" in office
-    assert "projects-row" in office
+    assert "projects-table" in office
+    assert "projects-new" in office

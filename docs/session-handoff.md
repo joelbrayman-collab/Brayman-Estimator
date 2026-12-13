@@ -1,5 +1,13 @@
 # Session Handoff & Review Turnover Package — The Estimator
 
+## ★ CURRENT RESUME POINT — 13 Dec 2026 (browser automation + Directive 002 shell)
+
+- **Browser automation:** Chromium-only via `tools/design_system/_browser.py`. **13 Dec resumption:** bundled-Chromium smoke OK (`tools/design_system/smoke_chromium.py`); `.calibrayt-suspend-browser-automation` **removed** — run progressive DS captures; do not use system Chrome or personal profile. See `docs/ux/design-standard-v1/browser-automation.md`.
+- **13 Dec Chrome crash loop (resolved):** Another Cursor session was running `PMC-Cursor-Oversight/discovery-search` `pytest`, which repeatedly launched `/Applications/Google Chrome.app` headless via `support_chrome_eval.py`; macOS logged ~one crash/45 s. Orphan `hermetic_playwright.mjs` node from `audit-calibrayt` was also stopped. Design-system captures must use `tools/design_system/_browser.py` (Playwright Chromium, isolated profile).
+- **Directive 002 (platform-wide):** DS V1 applies to the **entire** platform; six Figma pages are the language standard. Coverage register: `docs/ux/design-standard-v1/platform-coverage-register.md` (**IMP** vs **IV**: nothing is **IV** until independent visual + functional verification). Route inventory: `docs/ux/design-standard-v1/route-inventory.json` (`python3 tools/design_system/build_route_inventory.py` — 658 unique entries incl. plan_intelligence + project_controls; reconciles prior **621** `app/routes` count). Branch `corrective/design-standard-v1-shell-20261213`. Shell + Company Home + Projects register + Project Home hub tabs **IMP** (verification **OS**; browser suspended). Next slice: Estimator workspace composition. PR #21 preserved; Practice SHA — To be verified with Devin.
+
+---
+
 ## ★ CURRENT RESUME POINT — 28 Oct 2026 (read this first)
 
 This block is the one authoritative "where are we" for CalibraytAI. Everything below it in this file, and the older

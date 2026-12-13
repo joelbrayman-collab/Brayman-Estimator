@@ -80,8 +80,8 @@ Each row in `route-inventory.json` includes: `blueprint`, `path`, `file`, `modul
 | Projects register | `/projects/` | **IMP** | **OS** | Four tabs, table register |
 | Project Home | `/projects/<id>` | **IMP** | **OS** | `project_home_tabs.js`; 60/40 overview via `components.css`; no `hub-back` when DS on |
 | Estimator workspace | `/estimates/.../versions/<id>` | **OS** | **OS** | Tabs wired; table composition not faithful |
-| Proposal workspace | `/proposals/<id>` | **OS** | **OS** | Three tabs; no Activity (**EX**) |
-| Cost Control | project Costs | **OS** | **OS** | Sub-views limited (**EX** where no data) |
+| Proposal workspace | `/proposals/<id>` | **IMP** | **OS** | Tabs + viewer; RMS gap ~61 vs Figma (Cursor capture) |
+| Cost Control | project Costs | **IMP** | **OS** | Costs tab + cc-tabs; sub-views limited (**EX** where no data) |
 
 ## Stage 1 office sweep (`capture_modules.py --sweep`)
 

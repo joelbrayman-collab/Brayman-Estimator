@@ -72,6 +72,7 @@ class TransportPayload:
     subject: str
     text_body: str
     variables: Mapping[str, Any]
+    cc_emails: tuple = ()  # office copies of customer documents (14 Dec 2026)
     html_body: Optional[str] = None  # CaliSIGN invitations (28 Oct 2026); the text body is always sent too
 
 
@@ -123,6 +124,34 @@ def _allowlist() -> set[str]:
     if not raw:
         return set()
     return {part.strip().lower() for part in raw.split(",") if part.strip()}
+
+
+# Customer-facing document emails: the invitation to review or sign a change order, contract or proposal, its resend,
+# and the signed confirmation. Joel (14 Dec 2026): Ben and Joel are copied on every one that goes out.
+# Who is copied is the OUTGOING_DOCUMENT_CC setting (comma-separated addresses). Empty means nobody is copied.
+OFFICE_COPY_TEMPLATES = frozenset({
+    TEMPLATE_SIGNING_INVITATION,
+    TEMPLATE_SIGNING_RESEND,
+    TEMPLATE_SIGNING_COMPLETE,
+    TEMPLATE_PROPOSAL_INVITATION,
+})
+
+
+def office_copy_addresses(template_id: str, recipient: str) -> tuple:
+    """Addresses copied on this message, de-duplicated, never the recipient. On a test (allowlist) site, only
+    allowlisted addresses are copied, so a practice send never reaches a real inbox."""
+    if template_id not in OFFICE_COPY_TEMPLATES:
+        return ()
+    allowlist = _allowlist()
+    out = []
+    for part in _config_str("OUTGOING_DOCUMENT_CC").split(","):
+        addr = part.strip().lower()
+        if not addr or addr == recipient or addr in out or not _EMAIL_RE.match(addr):
+            continue
+        if allowlist and addr not in allowlist:
+            continue
+        out.append(addr)
+    return tuple(out)
 
 
 def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
@@ -315,7 +344,8 @@ class LocalCaptureTransport:
         content = (
             f"From: {payload.from_name} <{payload.from_email}>\n"
             f"To: {payload.to_email}\n"
-            f"Reply-To: {payload.reply_to}\n"
+            + (f"Cc: {', '.join(payload.cc_emails)}\n" if payload.cc_emails else "")
+            + f"Reply-To: {payload.reply_to}\n"
             f"Subject: {payload.subject}\n"
             f"Template: {payload.template_id}\n"
             f"Variables-redacted: {json.dumps(redacted, sort_keys=True)}\n"
@@ -349,6 +379,8 @@ def postmark_request_payload(payload: TransportPayload) -> dict[str, str]:
         "Subject": payload.subject,
         "TextBody": payload.text_body,
     }
+    if payload.cc_emails:
+        body["Cc"] = ", ".join(payload.cc_emails)
     if payload.html_body:
         body["HtmlBody"] = payload.html_body
     if payload.reply_to:
@@ -453,6 +485,8 @@ class SmtpTransport:
         message = EmailMessage()
         message["From"] = formataddr((payload.from_name or "", payload.from_email))
         message["To"] = payload.to_email
+        if payload.cc_emails:
+            message["Cc"] = ", ".join(payload.cc_emails)
         if payload.reply_to:
             message["Reply-To"] = payload.reply_to
         message["Subject"] = payload.subject
@@ -545,6 +579,7 @@ def send_transactional_message(
         from_email=from_email,
         from_name=from_name,
         reply_to=reply_to,
+        cc_emails=office_copy_addresses(template_id, recipient),
         subject=subject,
         text_body=text_body,
         variables=vars_map,

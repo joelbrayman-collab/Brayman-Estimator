@@ -1,9 +1,9 @@
 /* Design Standard V1 — office login card (opening surfaces). */
 body.login-page[data-ds="1"] {
-    --gold: #C49A42;
-    --gold-hover: #D0AA58;
-    --text: #35383C;
-    --muted: #555B62;
+    --gold: #c79a2b;
+    --gold-hover: #d4a93d;
+    --text: #1c1f24;
+    --muted: #5f636a;
     --line: #E1DFD9;
     font-family: var(--ds-font, "Inter", "Segoe UI", system-ui, sans-serif);
     background: #F5F5F3;
@@ -39,13 +39,13 @@ body.login-page[data-ds="1"] a.button {
 body.login-page[data-ds="1"] .login-primary,
 body.login-page[data-ds="1"] .button.login-primary {
     background: var(--gold);
-    color: #2B2D30;
+    color: #141414;
     border-color: var(--gold);
     font-weight: 600;
     min-height: 44px;
 }
 body.login-page[data-ds="1"] .login-primary:hover { background: var(--gold-hover); }
 body.login-page[data-ds="1"] :where(a, button, input, select):focus-visible {
-    outline: 2px solid #78561C;
+    outline: 2px solid #7a5a10;
     outline-offset: 2px;
 }

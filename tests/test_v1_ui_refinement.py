@@ -13,8 +13,9 @@ APPROVED_V1_DARK = ROOT / "docs" / "branding" / "calibraytai-opening-v1" / "stor
 
 
 def test_the_sidebar_uses_the_approved_calibraytai_logo_unchanged(client):
+    # Owner directive (14 Dec 2026): contractor company logo replaces CalibraytAI logo at top of left sidebar.
     page = client.get("/").get_data(as_text=True)
-    assert "branding/calibraytai-logo-v1-dark.png" in page
+    assert "branding/brayman-construction-logo-dark.png" in page
     assert "calibraytai-logo-office.png" not in page  # the old CalibAi lettering
     installed = ROOT / "app" / "static" / "branding" / "calibraytai-logo-v1-dark.png"
     assert hashlib.sha256(installed.read_bytes()).hexdigest() == hashlib.sha256(APPROVED_V1_DARK.read_bytes()).hexdigest()

@@ -1,13 +1,13 @@
 /* Design Standard V1 — Field Crew (Stage 2): full token, typography, and 44px touch alignment. */
 body.field-body[data-ds="1"] {
-    --gold: #C49A42;
-    --gold-hover: #D0AA58;
-    --gold-ink: #78561C;
-    --action-ink: #2B2D30;
-    --text: #35383C;
-    --muted: #555B62;
+    --gold: #c79a2b;
+    --gold-hover: #d4a93d;
+    --gold-ink: #7a5a10;
+    --action-ink: #141414;
+    --text: #1c1f24;
+    --muted: #5f636a;
     --line: #E1DFD9;
-    --focus: #78561C;
+    --focus: #7a5a10;
     --cream: #F5F5F3;
     font-family: var(--ds-font, "Inter", "Segoe UI", system-ui, sans-serif);
     color: var(--text);
@@ -16,9 +16,9 @@ body.field-body[data-ds="1"] {
 }
 body.field-body[data-ds="1"] :where(button, input, select, textarea) { font-family: inherit; }
 body.field-body[data-ds="1"] .field-header {
-    background: #45494D;
+    background: #1f3a5f;
     color: #F3F4F6;
-    border-bottom: 1px solid #686C70;
+    border-bottom: 1px solid #2d4a72;
     padding: 8px 12px;
 }
 body.field-body[data-ds="1"] :where(.field-logout-btn, .field-password-link, .field-guide-link) {
@@ -33,7 +33,7 @@ body.field-body[data-ds="1"] :where(.field-logout-btn, .field-password-link, .fi
     background: transparent;
 }
 body.field-body[data-ds="1"] :where(.field-logout-btn, .field-password-link, .field-guide-link):hover {
-    background: #575B5F;
+    background: #3a5272;
     color: #FFFFFF;
 }
 body.field-body[data-ds="1"] :where(.field-btn, .field-file-btn, .field-main button, .field-main summary, .field-main a.field-btn) {

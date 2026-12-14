@@ -1,11 +1,11 @@
 /* Design Standard V1 — Supplier Hub: graphite header, gold CTAs, tables, 44px touch. */
 body.supplier-hub[data-ds="1"] {
-    --gold: #C49A42;
-    --gold-hover: #D0AA58;
-    --action-ink: #2B2D30;
-    --sidebar: #45494D;
-    --text: #35383C;
-    --muted: #555B62;
+    --gold: #c79a2b;
+    --gold-hover: #d4a93d;
+    --action-ink: #141414;
+    --sidebar: #1f3a5f;
+    --text: #1c1f24;
+    --muted: #5f636a;
     --line: #E1DFD9;
     font-family: var(--ds-font, "Inter", "Segoe UI", system-ui, sans-serif);
     color: var(--text);
@@ -15,7 +15,7 @@ body.supplier-hub[data-ds="1"] :where(button, input, select, textarea) { font-fa
 body.supplier-hub[data-ds="1"] .supplier-header {
     background: var(--sidebar);
     color: #F3F4F6;
-    border-bottom: 1px solid #686C70;
+    border-bottom: 1px solid #2d4a72;
 }
 body.supplier-hub[data-ds="1"] .supplier-header a,
 body.supplier-hub[data-ds="1"] .supplier-header .supplier-user,

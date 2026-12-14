@@ -15,19 +15,19 @@
 body[data-ds="1"] {
     --ds-font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
 
-    /* Interface gold (brand gold #c79a2b stays inside approved brand assets only) */
-    --gold: #C49A42;
-    --brand-gold: #C49A42;
-    --gold-hover: #D0AA58;
-    --gold-ink: #78561C;
-    --gold-soft: #ECDBB4;
-    --action-ink: #2B2D30;
+    /* Brand gold (owner-approved original colour scheme, 14 Dec 2026) */
+    --gold: #c79a2b;
+    --brand-gold: #c79a2b;
+    --gold-hover: #d4a93d;
+    --gold-ink: #7a5a10;
+    --gold-soft: #e8d7a8;
+    --action-ink: #141414;
 
     /* Ink, lines, surfaces */
-    --text: #35383C;
-    --ink: #35383C;
-    --ink-soft: #35383C;
-    --muted: #555B62;
+    --text: #1c1f24;
+    --ink: #1c1f24;
+    --ink-soft: #3a3f47;
+    --muted: #5f636a;
     --border: #E1DFD9;
     --line: #E1DFD9;
     --surface-line: #E1DFD9;
@@ -36,15 +36,15 @@ body[data-ds="1"] {
     --surface: #FFFFFF;
     --surface-muted: #F5F5F3;
     --row-hover: #ECEBE7;
-    --focus: #78561C;
-    --focus-on-dark: #D0AA58;
-    --focus-ring: 0 0 0 2px #fff, 0 0 0 4px #78561C;
+    --focus: #7a5a10;
+    --focus-on-dark: #c79a2b;
+    --focus-ring: 0 0 0 2px #fff, 0 0 0 4px #7a5a10;
 
-    /* Sidebar: soft graphite */
-    --sidebar: #45494D;
-    --sidebar-elevated: #575B5F;
-    --sidebar-border: #686C70;
-    --sidebar-icon: #DADDE0;
+    /* Sidebar: original CalibraytAI navy */
+    --sidebar: #1f3a5f;
+    --sidebar-elevated: #3a5272;
+    --sidebar-border: #2d4a72;
+    --sidebar-icon: #d5dfec;
     --sidebar-width: 210px;
     --sidebar-collapsed-width: 60px;
     --header-height: 48px;

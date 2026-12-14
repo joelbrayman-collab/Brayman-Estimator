@@ -125,11 +125,11 @@ def test_field_header_uses_v2_on_light_background():
 def test_office_sidebar_uses_approved_dark_logo():
     import hashlib
 
+    # Owner directive (14 Dec 2026): contractor company logo replaces CalibraytAI logo at top of left sidebar.
     sidebar = Path("app/templates/partials/sidebar.html").read_text()
-    assert OFFICE_LOGO in sidebar
-    assert 'class="sidebar-logo"' in sidebar
-    assert 'alt="CalibraytAI"' in sidebar
-    assert TENANT_LOGO not in sidebar
+    assert "sidebar_logo_url" in sidebar
+    assert "branding/brayman-construction-logo-dark.png" in sidebar
+    assert 'class="sidebar-logo' in sidebar
     assert PRODUCT_LOGO_V2 not in sidebar
     css = Path("app/static/css/app.css").read_text()
     assert ".sidebar-logo" in css

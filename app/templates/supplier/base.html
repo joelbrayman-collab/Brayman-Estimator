@@ -37,7 +37,7 @@
             </a>
             {% else %}
             <a class="supplier-brand" href="{{ url_for('supplier_portal.home') }}">
-                <img src="{{ url_for('static', filename='branding/calibraytai-logo-v2.png') }}" alt="CalibraytAI" width="110" height="40">
+                <img class="brand-dark-logo{% if sidebar_logo_is_uploaded %} sidebar-logo--uploaded{% endif %}" src="{{ sidebar_logo_url or url_for('static', filename='branding/brayman-construction-logo-dark.png') }}" alt="{{ company_name or 'Brayman Construction' }}" width="110" height="40">
                 <span>Supplier Hub</span>
             </a>
             {% endif %}

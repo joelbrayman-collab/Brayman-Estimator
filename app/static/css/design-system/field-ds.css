@@ -21,6 +21,17 @@ body.field-body[data-ds="1"] .field-header {
     border-bottom: 1px solid #2d4a72;
     padding: 8px 12px;
 }
+body.field-body[data-ds="1"] .field-brand img {
+    max-height: 36px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+}
+body.field-body[data-ds="1"] .sidebar-logo--uploaded {
+    background: rgba(255, 255, 255, 0.94);
+    padding: 3px 6px;
+    border-radius: 4px;
+}
 body.field-body[data-ds="1"] :where(.field-logout-btn, .field-password-link, .field-guide-link) {
     min-height: 44px;
     display: inline-flex;

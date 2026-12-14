@@ -96,17 +96,15 @@ def test_approved_v2_runtime_asset_exists():
 
 
 def test_field_visible_title_and_alt_are_calibraytai(client):
+    # Owner directive (14 Dec 2026): contractor company dark-bg logo replaces light-bg CalibraytAI logo in Field header.
     html = client.get("/field/today").get_data(as_text=True)
     assert "Today — CalibraytAI" in html
-    assert 'alt="CalibraytAI Field"' in html
     assert "CalibAi" not in html
-    assert PRODUCT_LOGO_V2 in html
-    assert 'src="/static/branding/calibraytai-logo-v2.png"' in html
+    assert 'src="/static/branding/brayman-construction-logo-dark.png"' in html
     assert "Brayman Construction Platform" not in html
     base = Path("app/templates/field/base.html").read_text()
     assert "Field — CalibraytAI" in base
-    assert PRODUCT_LOGO_V2 in base
-    assert base.count(PRODUCT_LOGO_V2) == 1
+    assert "branding/brayman-construction-logo-dark.png" in base
     assert base.count(TENANT_LOGO) == 1
 
 
@@ -118,7 +116,7 @@ def test_field_header_uses_v2_on_light_background():
     assert css.startswith('@import url("tokens.css");')
     assert "--cream: #f4f2ee" in Path("app/static/css/tokens.css").read_text()
     base = Path("app/templates/field/base.html").read_text()
-    assert PRODUCT_LOGO_V2 in base
+    assert "branding/brayman-construction-logo-dark.png" in base
     assert "calibraytai-logo-v1" not in base
 
 

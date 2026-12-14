@@ -46,7 +46,7 @@
 
     <div class="shell-main">
         {% if ds_on and current_user.is_authenticated %}
-        <header class="shell-header shell-header-ds" data-ds-header="1" role="banner">
+        <header class="shell-header" data-ds-header="1" data-shell-variant="shell-header-ds" role="banner">
             <div class="ds-sr-header-title">{% block header_title %}<h1 class="header-page-title">{% block page_title %}Workspace{% endblock %}</h1>{% endblock %}</div>
             {% include "partials/header_ds.html" %}
         </header>

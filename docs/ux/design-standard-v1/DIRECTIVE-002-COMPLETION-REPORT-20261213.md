@@ -4,13 +4,19 @@
 |-----------|--------|
 | Date | 2026-12-13 |
 | Branch | `corrective/design-standard-v1-shell-20261213` |
-| Final SHA | `f8327ab1` (pushed `origin/corrective/design-standard-v1-shell-20261213`) |
-| Production | **Unauthorized** — Devin IV + owner approval required |
-| Independent verification (IV) | **Not performed by Cursor** — all `verification` remains **OS** |
+| Cursor close SHA | `7af492f457d22176aca36038464914acac432281` |
+| **Owner verdict** | **FAIL — NOT approved** (13 Dec 2026) |
+| Practice (held) | `49d1b3f4aaec` · `dep-dcfbpks0916s73ai6nl0` |
+| Production (untouched) | `5b8907bd754d` · `dep-dcejodd9fdbs73fbvllg` |
+| IV | **Not granted** |
 
-## 1. Executive summary
+## 0. Verdict (supersedes “closed” claims below)
 
-CalibraytAI **Design Standard V1** presentation implementation is **closed for Cursor scope** on the corrective branch:
+**FAIL — NOT approved.** This report records Cursor implementation work only; it is **not** acceptance, **not** IV, and **not** authorization to deploy. Reviewer punch list: **To be verified** (await explicit criteria in repo or next directive). Until re-approval: treat `route-inventory.json` bulk `IMP` marks and `ds_implementation_closed` as **provisional / overstated**.
+
+## 1. Executive summary (historical — Cursor submission)
+
+Cursor claimed **Design Standard V1** presentation implementation **closed** on the corrective branch ( **not accepted** ):
 
 - **Global shell** (graphite sidebar `#45494D`, DS header, breadcrumbs, back control, Inter typography, 44px touch targets where scoped).
 - **Six Figma reference workspaces** composed and captured with synthetic data.

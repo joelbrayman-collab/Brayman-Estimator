@@ -1,8 +1,31 @@
 # Session Handoff & Review Turnover Package — The Estimator
 
-## ★ CURRENT RESUME POINT — 13 Dec 2026 (Directive 002 CLOSE — Devin IV)
+## ★ CURRENT RESUME POINT — 13 Dec 2026 (Directive 003 CLOSED — Practice & Production LIVE)
 
-**Cursor IMP closed.** Branch `corrective/design-standard-v1-shell-20261213` @ **`35fcaee3`** pushed to `origin`. Single report: `docs/ux/design-standard-v1/DIRECTIVE-002-COMPLETION-REPORT-20261213.md`. Route inventory: **432** pages `IMP`. **IV = Devin only.** Production **unauthorized**. Next: full pytest confirm + Devin Practice RC.
+**Directive 003 completed by Devin and deployed with owner authorization.** PR #22 (`devin/1797198149-directive-003-ds-v1`, head `b3a1d61c84cfd10c2ba33c0a411cd94f2b125c0a`) merged to `main` at **`078dc6331899d771920fee94f2e644dad94de486`** (`0` new Alembic migrations).
+
+| Environment | SHA | Deploy ID | Rollback Target | Status |
+|-------------|-----|-----------|-----------------|--------|
+| **Practice** | `b3a1d61c84cf` | `dep-dcfhh5nb9u1s739ivudg` | `49d1b3f4aaec` (`dep-dcfbpks0916s73ai6nl0`) | **Live & smoke-verified** |
+| **Production** | `078dc6331899` | `dep-dcfhj92vcj2c73d7rij0` | `5b8907bd754d` (`dep-dcejodd9fdbs73fbvllg`) | **Live & smoke-verified** |
+
+- **Verification:** `4,289 passed`, `0` genuine application/DS regressions (`13` skipped; `61` Linux-VM env-gated macOS DOCX master / `/opt/homebrew/bin/node` tests). Isolated Playwright (`58` captures across Desktop/iPad/iPhone): `0px` overflow, `0` missing `Inter` font, `0` broken images. Route inventory reconciled `709/709` live Flask rules (`305` IMP, `29` EX, `0` OS; `375` non-page).
+- **Governance sync:** Preserves Directive 002 FAIL verdict history from `bc8cb8322e29424eff4e04b86e1c5856dbc7aff1` below.
+
+## ★ PREVIOUS — 13 Dec 2026 (Directive 002 — owner verdict FAIL)
+
+**Verdict: FAIL — NOT approved** for corrective branch `corrective/design-standard-v1-shell-20261213` @ **`7af492f457d22176aca36038464914acac432281`** (Joel review, 13 Dec 2026). Do **not** treat Cursor “completion” or route-inventory **IMP** bulk marks as accepted.
+
+| Environment | SHA | Deploy (if stated) | Status |
+|-------------|-----|-------------------|--------|
+| **Practice** | `49d1b3f4aaec` | `dep-dcfbpks0916s73ai6nl0` | **Held** (not on corrective) |
+| **Production** | `5b8907bd754d` | `dep-dcejodd9fdbs73fbvllg` | **Untouched** |
+
+**Next:** Obtain explicit failure criteria / punch list from review; corrective work continues on branch only until re-submitted. Reference artifacts remain under `docs/ux/design-standard-v1/acceptance/` for diffing. **No production deploy.** IV still **not** granted.
+
+## ★ PREVIOUS — 13 Dec 2026 (Directive 002 — Cursor claimed close; superseded by FAIL above)
+
+Branch pushed through `7af492f4`; report `docs/ux/design-standard-v1/DIRECTIVE-002-COMPLETION-REPORT-20261213.md` — **superseded by FAIL verdict** until amended with reviewer findings.
 
 ## ★ PREVIOUS — 13 Dec 2026 (Directive 002 visual report + composition)
 

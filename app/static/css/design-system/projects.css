@@ -2,11 +2,11 @@
    next action). Scoped; existing columns and data only (no project manager or target date exists to show). */
 body[data-ds="1"] .projects-workspace { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--surface); }
 body[data-ds="1"] .projects-head,
-body[data-ds="1"] .projects-row { grid-template-columns: minmax(0, 3fr) 9rem minmax(0, 2fr); gap: 0 var(--inset); padding-left: 12px; padding-right: 12px; }
+body[data-ds="1"] .projects-row:not(.projects-table-row) { grid-template-columns: minmax(0, 3fr) 9rem minmax(0, 2fr); gap: 0 var(--inset); padding-left: 12px; padding-right: 12px; }
 body[data-ds="1"] .projects-head { position: sticky; top: 0; z-index: 2; background: var(--surface-muted); color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: none; padding-top: 0; padding-bottom: 0; min-height: 36px; align-items: center; border-bottom: 1px solid var(--line); }
 body[data-ds="1"] .projects-head-next,
 body[data-ds="1"] .projects-row-next { display: block; }
-body[data-ds="1"] .projects-row { padding-top: 8px; padding-bottom: 8px; min-height: 44px; border-bottom: 1px solid var(--line); }
+body[data-ds="1"] .projects-row:not(.projects-table-row) { padding-top: 8px; padding-bottom: 8px; min-height: 44px; border-bottom: 1px solid var(--line); }
 body[data-ds="1"] .projects-row:hover { background: var(--row-hover); }
 body[data-ds="1"] .projects-row-name { font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: 0; }
 body[data-ds="1"] .projects-row:hover .projects-row-name { color: var(--ink); }
@@ -18,7 +18,7 @@ body[data-ds="1"] .projects-row-next { font-size: 14px; line-height: 20px; color
 body[data-ds="1"] .projects-view a.is-current { border-color: var(--gold); }
 @media (max-width: 720px) {
   body[data-ds="1"] .projects-head { display: none; }
-  body[data-ds="1"] .projects-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px var(--inset); }
+  body[data-ds="1"] .projects-row:not(.projects-table-row) { grid-template-columns: minmax(0, 1fr) auto; gap: 4px var(--inset); }
   body[data-ds="1"] .projects-row-next { grid-column: 1 / -1; color: var(--muted); }
 }
 body[data-ds="1"] .projects-search input[type=search] { border-radius: var(--radius, 5px); min-height: 36px; font-size: 14px; border-color: var(--line); }
@@ -54,7 +54,7 @@ body[data-ds="1"] .projects-table th { padding: 8px 12px; font-size: 12px; font-
 body[data-ds="1"] .projects-sort { color: inherit; text-decoration: none; font-weight: 600; }
 body[data-ds="1"] .projects-sort:hover { color: var(--gold-ink); }
 body[data-ds="1"] .projects-sort-dir { margin-left: 4px; }
-body[data-ds="1"] .projects-table-row { min-height: 40px; cursor: pointer; border-bottom: 1px solid var(--line); }
+body[data-ds="1"] .projects-table-row { display: table-row; padding: 0; min-height: 40px; cursor: pointer; border-bottom: 1px solid var(--line); }
 body[data-ds="1"] .projects-table-row:hover, body[data-ds="1"] .projects-table-row:focus-visible { background: var(--row-hover); outline: none; }
 body[data-ds="1"] .projects-table td, body[data-ds="1"] .projects-table th[scope=row] { padding: 8px 12px; vertical-align: middle; }
 body[data-ds="1"] .projects-col-ref { font-variant-numeric: tabular-nums; color: var(--muted); width: 7rem; }
@@ -152,7 +152,7 @@ body[data-ds="1"] .ph-meta + .ds-hubtabs { margin-top: 4px; }
   body[data-ds="1"] .projects-table thead { display: none; }
   body[data-ds="1"] .projects-table-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 8px 12px; width: 100%; box-sizing: border-box; }
   body[data-ds="1"] .projects-col-ref, body[data-ds="1"] .projects-col-customer, body[data-ds="1"] .projects-col-stage { display: none; }
-  body[data-ds="1"] .projects-col-name { min-width: 0; overflow-wrap: anywhere; padding: 0; }
+  body[data-ds="1"] .projects-col-name { min-width: 0; overflow-wrap: anywhere; white-space: normal; padding: 0; }
   body[data-ds="1"] .projects-col-status { padding: 0; }
   body[data-ds="1"] .projects-col-next { grid-column: 1 / -1; max-width: none; white-space: normal; font-size: 12px; color: var(--muted); padding: 0; }
 }

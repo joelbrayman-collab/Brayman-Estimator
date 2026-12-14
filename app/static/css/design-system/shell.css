@@ -37,7 +37,8 @@ body[data-ds="1"] .sidebar-link.is-active i { color: var(--gold-hover); }
 body[data-ds="1"] .sidebar-soon { color: #C9CDD2; border-color: var(--sidebar-border); }
 body[data-ds="1"] .sidebar-collapse-btn { color: var(--sidebar-icon); border-radius: var(--radius-sm); min-width: 36px; min-height: 36px; }
 body[data-ds="1"] .sidebar-collapse-btn:hover { background: var(--sidebar-elevated); color: #fff; }
-body[data-ds="1"] :where(.contextual-help > summary, .button-quiet, .button-link, .ds-tab, .ph-actions-popover a) { min-height: 36px; display: inline-flex; align-items: center; }
+body[data-ds="1"] .contextual-help > summary { min-height: 36px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+body[data-ds="1"] :where(.button-quiet, .button-link, .ds-tab, .ph-actions-popover a) { min-height: 36px; display: inline-flex; align-items: center; }
 body[data-ds="1"] .sidebar-footer { border-top: 1px solid var(--sidebar-border); }
 body[data-ds="1"] .sidebar-footer-text { color: #C9CDD2; }
 body[data-ds="1"][data-sidebar-collapsed="true"] .sidebar-link { justify-content: center; padding: 0; }

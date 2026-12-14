@@ -250,6 +250,7 @@ def _home_briefing(today: date, item_rows: list[dict], attention_items: list[dic
             continue
         coming.append(
             {
+                "date": day,
                 "label": day.strftime("%A") + " " + str(day.day) + " " + day.strftime("%B"),
                 "work": [work_line(row) for row in rows],
             }
@@ -268,9 +269,11 @@ def _home_briefing(today: date, item_rows: list[dict], attention_items: list[dic
             )
     return {
         "focus_is_tomorrow": after_cutoff,
+        "focus_date": focus_day,
         "focus_label": focus_day.strftime("%A") + " " + str(focus_day.day) + " " + focus_day.strftime("%B"),
         "focus_work": focus_work,
         "focus_empty": not focus_work,
+        "today_date": today,
         "today_label": today.strftime("%A") + " " + str(today.day) + " " + today.strftime("%B"),
         "today_work": today_work,
         "today_empty": not today_work,

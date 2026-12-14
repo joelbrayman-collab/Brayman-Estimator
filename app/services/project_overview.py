@@ -81,6 +81,7 @@ def work_items(project, organization_id):
 
 
 def assemble_project_overview(project, organization_id, health, contract_pre_tax=None):
+    today = date.today()
     return {"money": money(project, organization_id, contract_pre_tax), "uncovered": uncovered_spend(health),
-            "changes": changes(project, organization_id), "week": week(project, organization_id),
-            "items": work_items(project, organization_id)}
+            "changes": changes(project, organization_id), "week": week(project, organization_id, today=today),
+            "today": today, "items": work_items(project, organization_id)}

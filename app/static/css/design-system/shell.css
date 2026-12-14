@@ -37,7 +37,8 @@ body[data-ds="1"] .sidebar-link.is-active i { color: var(--gold-hover); }
 body[data-ds="1"] .sidebar-soon { color: #C9CDD2; border-color: var(--sidebar-border); }
 body[data-ds="1"] .sidebar-collapse-btn { color: var(--sidebar-icon); border-radius: var(--radius-sm); min-width: 36px; min-height: 36px; }
 body[data-ds="1"] .sidebar-collapse-btn:hover { background: var(--sidebar-elevated); color: #fff; }
-body[data-ds="1"] :where(.contextual-help > summary, .button-quiet, .button-link, .ds-tab, .ph-actions-popover a) { min-height: 36px; display: inline-flex; align-items: center; }
+body[data-ds="1"] .contextual-help > summary { min-height: 36px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+body[data-ds="1"] :where(.button-quiet, .button-link, .ds-tab, .ph-actions-popover a) { min-height: 36px; display: inline-flex; align-items: center; }
 body[data-ds="1"] .sidebar-footer { border-top: 1px solid var(--sidebar-border); }
 body[data-ds="1"] .sidebar-footer-text { color: #C9CDD2; }
 body[data-ds="1"][data-sidebar-collapsed="true"] .sidebar-link { justify-content: center; padding: 0; }
@@ -140,10 +141,15 @@ body[data-ds="1"] .ds-back:hover { color: var(--text); }
 body[data-ds="1"] .ds-back .bi { font-size: 16px; }
 body[data-ds="1"] .ds-back[hidden] { display: none; }
 body[data-ds="1"] .ds-crumb-divider { width: 1px; height: 16px; background: var(--border); flex: none; }
+body[data-ds="1"] .breadcrumbs-list { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+body[data-ds="1"] .breadcrumbs-list li { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; overflow-wrap: anywhere; }
 /* 44px touch target without enlarging the 20px visual row */
 body[data-ds="1"] .ds-back::after { content: ""; position: absolute; inset: -12px -10px; }
 
 /* Mobile (iPhone): rebuilt for touch and one-handed use, not a shrunk desktop. 44px targets, no horizontal overflow. */
+@media (max-width: 640px) {
+    body[data-ds="1"] .header-search-ds { display: none; }
+}
 @media (pointer: coarse), (max-width: 767px) {
     body[data-ds="1"] .sidebar-link { min-height: 44px; }
     body[data-ds="1"] .header-plan-btn,

@@ -6,6 +6,7 @@
 {% block content %}
 {% set _ds = config.get('DESIGN_SYSTEM_V1', True) and request.args.get('ds') != '0' %}
 {% from "partials/contextual_help.html" import contextual_help with context %}
+{% from "partials/ds_date_tile.html" import ds_date_tile %}
 {% import "partials/task_screen.html" as ts with context %}
 {# The Project page as a Task Screen (Task-First UX, 31 Oct 2026; audit 3.4 and 7.2).
    Context (who, where, which stage) -> the ONE Next step from the job's real state (app/services/project_next_step.py)
@@ -133,7 +134,7 @@
     {% if _ds and _o.week %}
     <ol class="ph-commitments" data-glance-week>
         {% for e in _o.week %}<li class="ph-commitment-row">
-            <time class="ph-commit-date" datetime="{{ e.date.isoformat() }}"><span class="ph-commit-month">{{ e.date.strftime('%b')|upper }}</span><span class="ph-commit-day">{{ e.date.day }}</span></time>
+            {{ ds_date_tile(date_obj=e.date, status=('overdue' if _o.today is defined and e.date < _o.today else ('today' if _o.today is defined and e.date == _o.today else 'upcoming')), variant='neutral', extra_class='ph-commit-date') }}
             <div class="ph-commit-body"><p class="ph-commit-title">{{ e.label }}</p><p class="ph-commit-type muted-copy">{{ e.kind }}</p></div>
         </li>{% endfor %}
     </ol>
@@ -145,7 +146,7 @@
     </div>
     {% endif %}
     {% if _ds and project_actions and project_actions.calendar_url %}
-    <div class="ph-glance-foot"><a class="button-quiet ph-calendar-link" href="{{ project_actions.calendar_url }}" data-project-calendar-button>View project calendar</a></div>
+    <div class="ph-glance-foot"><a class="button-quiet ph-calendar-link" href="{{ project_actions.calendar_url }}" data-project-calendar-button><i class="bi bi-calendar3" aria-hidden="true"></i> <span>View project calendar</span></a></div>
     {% endif %}
     <p class="glance-line" data-glance-money{% if _ds %} hidden{% endif %}>
         <strong>Billed</strong> ${{ "{:,.2f}".format(_o.money.billed) }}

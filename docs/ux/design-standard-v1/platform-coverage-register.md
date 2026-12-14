@@ -2,10 +2,11 @@
 
 | Attribute | Value |
 |-----------|--------|
-| Status | **Directive 003 reconciled (Devin IMP)** — ready for independent Cursor verification |
-| Updated | 2026-12-13 |
-| Branch | `devin/1797198149-directive-003-ds-v1` (branched from `7af492f457d22176aca36038464914acac432281`) |
-| Route inventory | `docs/ux/design-standard-v1/route-inventory.json` (100% reconciled against live `create_app().url_map`) |
+| Status | **Directive 003 Mandatory Design Fidelity Complete (Devin IMP)** — ready for independent Cursor verification |
+| Updated | 2026-12-14 |
+| Branch | `devin/1797253000-fix-projects-table-row` ([PR #25](https://github.com/joelbrayman-collab/Brayman-Estimator/pull/25)) |
+| Route inventory | `docs/ux/design-standard-v1/route-inventory.json` (100% reconciled against live `create_app().url_map`: 706 live non-static rules, 0 unmatched) |
+| Fidelity report | `docs/ux/design-standard-v1/DIRECTIVE-003-MANDATORY-DESIGN-FIDELITY-REPORT-20261214.md` |
 
 ## Implementation vs verification
 

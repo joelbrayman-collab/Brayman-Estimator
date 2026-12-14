@@ -143,16 +143,21 @@ def create_person(
     mobile_number: str,
     email_address: str,
     hourly_wage,
+    require_contact: bool = True,
 ) -> PersonIdentity:
+    """``require_contact=False`` (Joel, 14 Dec 2026, employee form only): a missing address or email is stored empty
+    and listed on Needs your Attention until it is completed. Name, mobile number and wage stay mandatory, and the
+    FG-038 default (address and email required) is unchanged for every other caller."""
     actor_user = _require_person_administrator(actor, organization_id)
     org = _load_organization(organization_id)
     now = datetime.utcnow()
     person = OrganizationPerson(
         organization_id=org.id,
         full_name=_nonempty(full_name, "Full name")[:150],
-        address=_nonempty(address, "Address"),
+        address=_nonempty(address, "Address") if require_contact else (address or "").strip(),
         mobile_number=_nonempty(mobile_number, "Mobile number")[:40],
-        email_address=_normalize_email(email_address),
+        email_address=(_normalize_email(email_address) if require_contact or (email_address or "").strip()
+                       else ""),
         hourly_wage=_normalize_wage(hourly_wage),
         is_active=True,
         created_at=now,

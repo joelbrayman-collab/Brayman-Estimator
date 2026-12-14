@@ -32,8 +32,8 @@
       <div class="ts-row">
         <label>Full name<input name="full_name" value="{{ values.full_name or '' }}" maxlength="150" required></label>
         <label>Mobile number<input name="mobile_number" value="{{ values.mobile_number or '' }}" maxlength="40" required></label>
-        <label>Email<input type="email" name="email_address" value="{{ values.email_address or '' }}" maxlength="255" required></label>
-        <label>Address<input name="address" value="{{ values.address or '' }}" required></label>
+        <label>Email<input type="email" name="email_address" value="{{ values.email_address or '' }}" maxlength="255"></label>
+        <label>Address<input name="address" value="{{ values.address or '' }}"></label>
       </div>
     </fieldset>
     {% endif %}

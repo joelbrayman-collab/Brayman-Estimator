@@ -227,7 +227,6 @@ body[data-ds="1"] .prop-meta.ph-meta { grid-template-columns: repeat(5, minmax(0
 body[data-ds="1"] .prop-meta.ph-meta + .prop-tabs { margin-top: 0; }
 body[data-ds="1"] .prop-ident-panel { margin-bottom: var(--section-gap); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 body[data-ds="1"] .prop-ident-panel:has(+ .prop-tabs) .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--inset); }
-body[data-ds="1"].prop-tabs-on .prop-contents { display: none; }
 body[data-ds="1"].prop-tabs-on .prop-ident-panel .form-actions { margin-top: 8px; }
 body[data-ds="1"].prop-tabs-on .prop-ident-panel { margin-bottom: 8px; }
 body[data-ds="1"].prop-tabs-on section.form-panel:has(+ .prop-tabs) { display: none; }

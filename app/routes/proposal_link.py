@@ -69,7 +69,7 @@ def _render(link, credential, *, error=None, typed_name=None, decline_error=None
         decline_error=decline_error,
         typed_reason=typed_reason,
     )
-    return response, status, {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
+    return response, status, {"Cache-Control": "no-store", "Referrer-Policy": "same-origin"}
 
 
 @proposal_link_bp.route("/<credential>", methods=["GET"])

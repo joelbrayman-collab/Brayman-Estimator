@@ -185,7 +185,7 @@ def reset_password_form():
 
 
 def _no_store(body):
-    return body, 200, {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
+    return body, 200, {"Cache-Control": "no-store", "Referrer-Policy": "same-origin"}
 
 
 @auth_bp.route("/reset-password/<credential>", methods=["GET", "POST"])

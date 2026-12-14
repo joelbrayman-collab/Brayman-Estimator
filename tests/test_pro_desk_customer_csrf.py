@@ -53,7 +53,9 @@ def test_the_customer_accepts_with_csrf_on(app, client):  # noqa: F811
     app.config["WTF_CSRF_ENABLED"] = True
     try:
         customer = app.test_client()
-        page = customer.get(link).get_data(as_text=True)
+        opened = customer.get(link)
+        assert opened.headers["Referrer-Policy"] == "same-origin"
+        page = opened.get_data(as_text=True)
         refused = customer.post(f"{link}/answer", data={"customer_name": "Synthetic Farmer", "answer": "accept", "agree": "yes"})
         assert refused.status_code == 400  # without the token
         done = customer.post(f"{link}/answer", data={"customer_name": "Synthetic Farmer", "answer": "accept", "agree": "yes",
@@ -69,7 +71,9 @@ def test_the_customer_declines_with_csrf_on(app, client):  # noqa: F811
     app.config["WTF_CSRF_ENABLED"] = True
     try:
         customer = app.test_client()
-        page = customer.get(link).get_data(as_text=True)
+        opened = customer.get(link)
+        assert opened.headers["Referrer-Policy"] == "same-origin"
+        page = opened.get_data(as_text=True)
         done = customer.post(f"{link}/answer", data={"customer_name": "Synthetic Farmer", "answer": "decline",
                                                      "csrf_token": _token(page)})
         assert done.status_code == 200

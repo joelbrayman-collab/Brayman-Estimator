@@ -414,7 +414,7 @@ def _detail_page(membership_id, one_time_link=None):
     )
     if one_time_link is None:
         return page
-    return page, 200, {"Cache-Control": "no-store", "Pragma": "no-cache", "Referrer-Policy": "no-referrer"}
+    return page, 200, {"Cache-Control": "no-store", "Pragma": "no-cache", "Referrer-Policy": "same-origin"}
 
 
 def _act(membership_id, action):

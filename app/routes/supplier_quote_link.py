@@ -13,7 +13,7 @@ from app.services import supplier_pro_desk as P
 
 supplier_quote_link_bp = Blueprint("supplier_quote_link", __name__, url_prefix="/quote")
 
-HEADERS = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff"}
+HEADERS = {"Cache-Control": "no-store", "Referrer-Policy": "same-origin", "X-Content-Type-Options": "nosniff"}
 
 
 def _unavailable(message):

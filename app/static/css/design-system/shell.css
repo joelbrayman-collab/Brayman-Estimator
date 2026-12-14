@@ -141,10 +141,15 @@ body[data-ds="1"] .ds-back:hover { color: var(--text); }
 body[data-ds="1"] .ds-back .bi { font-size: 16px; }
 body[data-ds="1"] .ds-back[hidden] { display: none; }
 body[data-ds="1"] .ds-crumb-divider { width: 1px; height: 16px; background: var(--border); flex: none; }
+body[data-ds="1"] .breadcrumbs-list { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
+body[data-ds="1"] .breadcrumbs-list li { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 /* 44px touch target without enlarging the 20px visual row */
 body[data-ds="1"] .ds-back::after { content: ""; position: absolute; inset: -12px -10px; }
 
 /* Mobile (iPhone): rebuilt for touch and one-handed use, not a shrunk desktop. 44px targets, no horizontal overflow. */
+@media (max-width: 640px) {
+    body[data-ds="1"] .header-search-ds { display: none; }
+}
 @media (pointer: coarse), (max-width: 767px) {
     body[data-ds="1"] .sidebar-link { min-height: 44px; }
     body[data-ds="1"] .header-plan-btn,

@@ -1,0 +1,18 @@
+{# Design Standard V1 — Shared Calendar Date Icon Component (Figma Company Home & Project Home specification).
+   Variants:
+     - 'warm' (default): Company Home timeline tile (40px, #EADCB8 border, #FBF5E8 month strip, #78561C month ink)
+     - 'neutral': Project Home / schedule card tile (48px, #E1DFD9 border, #F5F5F3 month strip, #555B62 month ink)
+   Date-status states:
+     - 'today': gold accent header (#C49A42 / #2B2D30) & gold border
+     - 'overdue': danger header (#FBEDED / #B42318) & danger border (#F1C7C7)
+     - 'upcoming' (default): standard approved warm or neutral styling
+#}
+{% macro ds_date_tile(date_obj=None, month=None, day=None, status='upcoming', variant='warm', extra_class='') %}
+{% set _iso = date_obj.isoformat() if date_obj else '' %}
+{% set _m = (date_obj.strftime('%b')|upper) if date_obj else ((month or '')[:3]|upper) %}
+{% set _d = date_obj.day if date_obj else (day or '—') %}
+<time class="ds-date-tile ds-date-tile--{{ variant }} is-{{ status }}{% if extra_class %} {{ extra_class }}{% endif %}"{% if _iso %} datetime="{{ _iso }}"{% endif %} data-ds-date-tile="{{ status }}">
+    <span class="ds-date-tile-month">{{ _m }}</span>
+    <span class="ds-date-tile-day">{{ _d }}</span>
+</time>
+{% endmacro %}

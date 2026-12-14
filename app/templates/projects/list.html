@@ -22,7 +22,7 @@
         <h1 class="page-title">Projects</h1>
         <p class="page-purpose">{{ tab_counts.all }} project{{ '' if tab_counts.all == 1 else 's' }} you can open</p>
     </div>
-    <a class="home-start projects-new" href="{{ url_for('projects.create_project') }}"><i class="bi bi-plus-square" aria-hidden="true"></i> <span>New Project</span></a>
+    <span class="projects-new"><a class="home-start" href="{{ url_for('projects.create_project') }}"><i class="bi bi-plus-square" aria-hidden="true"></i> <span>New Project</span></a></span>
 </section>
 
 <nav class="ds-tabs projects-tabs" aria-label="Project status">

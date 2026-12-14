@@ -141,8 +141,8 @@ body[data-ds="1"] .ds-back:hover { color: var(--text); }
 body[data-ds="1"] .ds-back .bi { font-size: 16px; }
 body[data-ds="1"] .ds-back[hidden] { display: none; }
 body[data-ds="1"] .ds-crumb-divider { width: 1px; height: 16px; background: var(--border); flex: none; }
-body[data-ds="1"] .breadcrumbs-list { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
-body[data-ds="1"] .breadcrumbs-list li { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+body[data-ds="1"] .breadcrumbs-list { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+body[data-ds="1"] .breadcrumbs-list li { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; overflow-wrap: anywhere; }
 /* 44px touch target without enlarging the 20px visual row */
 body[data-ds="1"] .ds-back::after { content: ""; position: absolute; inset: -12px -10px; }
 

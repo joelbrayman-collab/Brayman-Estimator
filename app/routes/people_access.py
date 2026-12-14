@@ -640,7 +640,8 @@ def employee_new():
     try:
         identity = create_person(organization_id=_org(), actor=current_user, full_name=values["full_name"],
                                  address=values["address"], mobile_number=values["mobile_number"],
-                                 email_address=values["email_address"], hourly_wage=inputs.hourly_wage)
+                                 email_address=values["email_address"], hourly_wage=inputs.hourly_wage,
+                                 require_contact=False)
     except PersonAuthorityError as exc:
         flash(str(exc), "error")
         return _employee_form(values=values, preview=LCP.calculate(inputs), status=400)

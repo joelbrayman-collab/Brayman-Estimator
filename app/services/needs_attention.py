@@ -89,7 +89,7 @@ KIND_LABELS = {
     "purchasing": "Purchasing", "quotes": "Supplier prices", "materials": "Material requests",
     "deliveries": "Deliveries", "planning": "Dates to decide", "schedule": "Schedule", "extra_work": "Changes & extra work",
     "time": "Time", "receipts": "Receipts", "quickbooks": "QuickBooks", "tasks": "Job problems & punch list",
-    "closeout": "Closing jobs", "labour": "Labour hours", "texts": "Crew texts", "documents": "Documents",
+    "closeout": "Closing jobs", "people": "People", "labour": "Labour hours", "texts": "Crew texts", "documents": "Documents",
 }
 
 
@@ -768,6 +768,30 @@ def _company_facts(ctx):
                            fact.get("detail") or "", "",
                            dest.get("href") or _link("projects.view_project", id=fact.get("project_id")),
                            "Open", project_id=fact.get("project_id")))
+    return items
+
+
+@attention_provider("employee_info_needed", "people", SCOPE_OWNER_ADMIN,
+                    title="Employee details or cost profile still needed")
+def _employee_info(ctx):
+    """An active employee with no email, address or mobile number, or no complete cost profile (Joel, 14 Dec 2026).
+    Same owner / System Administrator wall as the employee pages themselves (wages are theirs only)."""
+    from app.services import labour_cost_profile as LCP
+
+    items = []
+    for row in LCP.employees(ctx.org):
+        person = row["person"]
+        if not person.is_active:
+            continue
+        missing = [label for label, value in (("email", person.email_address), ("address", person.address),
+                                             ("mobile number", person.mobile_number)) if not (value or "").strip()]
+        if not row["complete"]:
+            missing.append("cost profile")
+        if missing:
+            items.append(ctx.item("people", f"Employee details needed: {person.full_name}", person.full_name,
+                                  "Still needed: " + ", ".join(missing), "",
+                                  ctx.link("people_access.employee", person_id=person.id),
+                                  "Complete the employee record"))
     return items
 
 

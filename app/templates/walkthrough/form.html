@@ -15,14 +15,16 @@
 </head>
 <body class="walk-body" data-walkthrough-page="{% if responded %}received{% else %}form{% endif %}" data-ds="1">
     <main class="walk-main" id="main-content">
+        {% if company_logo_url %}
         <div class="walk-brand">
             <img
-                src="{{ url_for('static', filename='branding/brayman-construction-logo.png') }}"
+                src="{{ company_logo_url }}"
                 alt="{{ company_name }}"
                 width="140"
                 height="56"
             >
         </div>
+        {% endif %}
         <section class="walk-panel">
             <p class="walk-org">{{ company_name }}</p>
             <p class="walk-project">{{ project_name }}</p>

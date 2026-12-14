@@ -6,10 +6,17 @@ No client account. Token grants this page only.
 
 from __future__ import annotations
 
-from flask import Blueprint, render_template, request
+from flask import Blueprint, abort, render_template, request, send_file, url_for
 
 from app.models.final_walkthrough import WALKTHROUGH_STATUS_RESPONDED
 from app.presentation import contractor_copy
+from app.services.brand_profile import (
+    brand_logo_filesystem_path,
+    brand_logo_mimetype,
+    brand_render_context_from_profile,
+    get_current_brand_profile,
+)
+from app.services.organizations import DEFAULT_ORGANIZATION_ID
 from app.services.project_final_walkthrough import (
     BLOCK_TOKEN_CONSUMED,
     BLOCK_TOKEN_EXPIRED,
@@ -50,11 +57,24 @@ def _fail_closed(code: str, *, status_code=None):
     )
 
 
+def _walkthrough_logo_url(access, credential: str) -> str | None:
+    org_id = access.organization.id
+    profile = get_current_brand_profile(org_id)
+    if profile is not None:
+        context = brand_render_context_from_profile(profile)
+        if brand_logo_filesystem_path(context) is not None:
+            return url_for("walkthrough.brand_logo", credential=credential)
+    if org_id == DEFAULT_ORGANIZATION_ID:
+        return url_for("static", filename="branding/brayman-construction-logo.png")
+    return None
+
+
 def _form_context(access, *, credential, error=None):
     identity = walkthrough_public_identity(access)
     return {
         "credential": credential,
         "company_name": identity["company_name"],
+        "company_logo_url": _walkthrough_logo_url(access, credential),
         "project_name": identity["project_name"],
         "client_name": identity["client_name"],
         "error": error,
@@ -68,6 +88,31 @@ def _form_context(access, *, credential, error=None):
         "responded": access.invitation.status == WALKTHROUGH_STATUS_RESPONDED,
         "response_mode": access.invitation.response_mode,
     }
+
+
+@walkthrough_bp.route("/<credential>/logo", methods=["GET"])
+def brand_logo(credential):
+    try:
+        access = resolve_walkthrough_access(
+            credential,
+            client_ip=_client_ip(),
+            allow_responded=True,
+        )
+    except WalkthroughTokenError:
+        abort(404)
+    profile = get_current_brand_profile(access.organization.id)
+    if profile is None:
+        abort(404)
+    context = brand_render_context_from_profile(profile)
+    path = brand_logo_filesystem_path(context)
+    if path is None:
+        abort(404)
+    return send_file(
+        path,
+        mimetype=brand_logo_mimetype(context),
+        as_attachment=False,
+        max_age=0,
+    )
 
 
 @walkthrough_bp.route("/<credential>", methods=["GET"])

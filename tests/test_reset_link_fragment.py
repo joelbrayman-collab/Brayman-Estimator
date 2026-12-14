@@ -87,7 +87,7 @@ def test_the_whole_flow_never_puts_the_credential_in_an_address(app):
     opened = _post(client, "/reset-password", data={"step": "open", "credential": credential})
     page = opened.get_data(as_text=True)
     assert opened.status_code == 200 and 'name="password"' in page
-    assert opened.headers["Cache-Control"] == "no-store" and opened.headers["Referrer-Policy"] == "no-referrer"
+    assert opened.headers["Cache-Control"] == "no-store" and opened.headers["Referrer-Policy"] == "same-origin"
     assert 'action="/reset-password"' in page  # the form posts to the plain address, credential in the body
     done = _post(client, "/reset-password", data={"credential": credential, "password": NEW, "confirm_password": NEW})
     assert done.status_code == 302 and done.headers["Location"].endswith("/reset-password/complete")
@@ -155,3 +155,62 @@ def test_older_links_in_the_address_still_work(app):
 def test_the_page_script_takes_the_credential_out_of_the_address():
     js = JS.read_text(encoding="utf-8")
     assert "location.hash" in js and "replaceState" in js and "form.submit()" in js
+
+
+def _csrf_token(html: str) -> str:
+    match = re.search(r'name="csrf_token" value="([^"]+)"', html)
+    assert match, "expected a hidden csrf_token input in the form"
+    return match.group(1)
+
+
+def test_https_csrf_reset_requires_same_origin_referer(app):
+    """Over HTTPS with CSRF enabled, Flask-WTF rejects a POST with no Referer header.
+    The reset form must therefore send Referrer-Policy: same-origin (not no-referrer)."""
+    base = "https://office.example.test"
+    referer = f"{base}/reset-password"
+    client = app.test_client()
+    credential = _request_link(app, client)
+
+    app.config["WTF_CSRF_ENABLED"] = True
+    try:
+        g.pop("csrf_token", None)
+        landing = _get(client, "/reset-password", base_url=base)
+        assert landing.status_code == 200
+        open_token = _csrf_token(landing.get_data(as_text=True))
+
+        g.pop("csrf_token", None)
+        opened = _post(
+            client,
+            "/reset-password",
+            base_url=base,
+            headers={"Referer": referer},
+            data={"csrf_token": open_token, "step": "open", "credential": credential},
+        )
+        assert opened.status_code == 200
+        assert opened.headers["Referrer-Policy"] == "same-origin"
+        form_token = _csrf_token(opened.get_data(as_text=True))
+
+        g.pop("csrf_token", None)
+        no_referer = _post(
+            client,
+            "/reset-password",
+            base_url=base,
+            data={"csrf_token": form_token, "credential": credential, "password": NEW, "confirm_password": NEW},
+        )
+        assert no_referer.status_code == 400
+        assert "referrer" in no_referer.get_data(as_text=True).lower()
+        assert authenticate(EMAIL, NEW) is None
+
+        g.pop("csrf_token", None)
+        with_referer = _post(
+            client,
+            "/reset-password",
+            base_url=base,
+            headers={"Referer": referer},
+            data={"csrf_token": form_token, "credential": credential, "password": NEW, "confirm_password": NEW},
+        )
+        assert with_referer.status_code == 302
+        assert with_referer.headers["Location"].endswith("/reset-password/complete")
+        assert authenticate(EMAIL, NEW) is not None
+    finally:
+        app.config["WTF_CSRF_ENABLED"] = False

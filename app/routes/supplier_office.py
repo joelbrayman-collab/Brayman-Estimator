@@ -205,7 +205,7 @@ def _after_link(user, supplier_id):
                 "supplier_id": supplier_id, "expires_at": outcome.expires_at, "emailed": outcome.delivered,
                 "place": "the Supplier Hub"}
     page = suppliers(one_time_link=one_time)
-    return page, 200, {"Cache-Control": "no-store", "Pragma": "no-cache", "Referrer-Policy": "no-referrer"}
+    return page, 200, {"Cache-Control": "no-store", "Pragma": "no-cache", "Referrer-Policy": "same-origin"}
 
 
 @supplier_office_bp.route("/suppliers/memberships/<int:membership_id>/revoke", methods=["POST"])

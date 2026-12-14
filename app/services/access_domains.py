@@ -41,6 +41,7 @@ FIELD_ONLY_ALLOWED_ENDPOINTS = frozenset(
     {
         "auth.change_password",  # their own account page
         "help.ask_help",  # the Field pages' contextual help (static help text, no company data)
+        "settings.current_brand_logo",  # org-scoped contractor brand logo for the Field header
         # Field capture (field.js) and the photo on Field Today. Project identity and observations
         # only; no cost, price or commercial data. Office review of derived candidates is excluded.
         "api_v1.me",

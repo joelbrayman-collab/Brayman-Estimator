@@ -133,7 +133,7 @@ def test_home_renders_orientation_without_the_month_calendar(client, app):
     assert 'href="/calculators/employment-vs-entrepreneurship"' in more
     assert 'href="/assemblies/"' in more
     assert 'href="/proposals/"' in html or 'href="/proposals"' in html
-    assert 'src="/static/branding/calibraytai-logo-v1-dark.png"' in html
+    assert 'src="/static/branding/brayman-construction-logo-dark.png"' in html
     assert "calibraytai-logo-v2.png" not in html
     assert "brayman-construction-logo.png" in html
     assert "Miller Addition" not in html

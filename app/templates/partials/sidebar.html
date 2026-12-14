@@ -1,13 +1,13 @@
 {# Task-First UX (31 Oct 2026): six primary destinations, then More (app/navigation.py). Admin is the header gear. #}
 <aside class="shell-sidebar" id="shell-sidebar" aria-label="Primary">
     <div class="sidebar-brand">
-        <a class="sidebar-brand-link" href="{{ url_for('main.dashboard') }}" aria-label="{{ product_name }} home">
+        <a class="sidebar-brand-link" href="{{ url_for('main.dashboard') }}" aria-label="{{ company_name or product_name }} home">
             <img
-                class="sidebar-logo"
-                src="{{ url_for('static', filename='branding/calibraytai-logo-v1-dark.png') }}"
-                alt="CalibraytAI"
-                width="160"
-                height="80"
+                class="sidebar-logo{% if sidebar_logo_is_uploaded %} sidebar-logo--uploaded{% endif %}"
+                src="{{ sidebar_logo_url or url_for('static', filename='branding/brayman-construction-logo-dark.png') }}"
+                alt="{{ company_name or 'Brayman Construction' }}"
+                width="150"
+                height="65"
             >
         </a>
         <button

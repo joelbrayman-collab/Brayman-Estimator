@@ -73,14 +73,38 @@ def register_shell_context(app):
                 pass
 
         company_name = ""
+        sidebar_logo_url = None
+        sidebar_logo_is_uploaded = False
         if authenticated:
             try:
-                from app.services.brand_profile import office_company_name
+                from pathlib import Path
+                from flask import current_app, url_for
+                from app.services.brand_profile import (
+                    brand_logo_filesystem_path,
+                    brand_render_context_from_profile,
+                    get_current_brand_profile,
+                    office_company_name,
+                )
                 from app.services.organizations import get_current_organization_id
 
-                company_name = office_company_name(get_current_organization_id())
+                org_id = get_current_organization_id()
+                company_name = office_company_name(org_id)
+                profile = get_current_brand_profile(org_id)
+                if profile is not None:
+                    context = brand_render_context_from_profile(profile)
+                    logo_path = brand_logo_filesystem_path(context)
+                    if logo_path is not None:
+                        bundled_light = Path(current_app.static_folder) / "branding" / "brayman-construction-logo.png"
+                        is_bundled_brayman = (
+                            bundled_light.is_file()
+                            and logo_path.stat().st_size == bundled_light.stat().st_size
+                            and logo_path.read_bytes() == bundled_light.read_bytes()
+                        )
+                        if not is_bundled_brayman:
+                            sidebar_logo_url = url_for("settings.current_brand_logo")
+                            sidebar_logo_is_uploaded = True
             except Exception:
-                company_name = ""
+                company_name = company_name or ""
 
         return {
             "nav_sections": nav_sections,
@@ -88,6 +112,8 @@ def register_shell_context(app):
             "shell_recent_estimates": recent_estimates,
             "shell_recent_proposals": recent_proposals,
             "company_name": company_name,
+            "sidebar_logo_url": sidebar_logo_url,
+            "sidebar_logo_is_uploaded": sidebar_logo_is_uploaded,
             "product_name": "Brayman Construction Platform",
             "contractor_copy": contractor_copy,
             "help_content": help_content,

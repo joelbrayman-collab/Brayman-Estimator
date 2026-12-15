@@ -388,7 +388,8 @@ def _preview_section_rows(proposal):
         line_items = [
             item
             for item in section.line_items
-            if proposal.show_allowances or item.item_type != "Allowance"
+            if item.is_customer_visible_line
+            and (proposal.show_allowances or item.item_type != "Allowance")
         ]
         rows.append({"section": section, "line_items": line_items})
     return rows

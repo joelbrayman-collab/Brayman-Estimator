@@ -188,6 +188,8 @@ def sanitize_pdf_filename(proposal) -> str:
 def _visible_line_items(proposal, section):
     items = []
     for item in section.line_items:
+        if not item.is_customer_visible_line:
+            continue
         if proposal.show_allowances or item.item_type != "Allowance":
             items.append(item)
     return items
@@ -347,7 +349,7 @@ def _pricing_table(items, styles, *, detailed: bool):
         [Paragraph(_escape(header), styles["table_header"]) for header in headers]
     ]
     for item in items:
-        description = _escape(item.description)
+        description = _escape(item.customer_description)
         if item.item_type == "Allowance":
             description = f"{description} (Allowance)"
         if item.customer_notes:

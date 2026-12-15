@@ -89,6 +89,7 @@ from app.models.organization import (
 )
 from app.models.internal_summary import InternalSummaryRevision  # Financial Summary REVs (3 Nov 2026)
 from app.models.estimating_assistant import EstimatePreparationRun, ProjectExport  # estimating assistant (16 Nov 2026)
+from app.models.pilot import PilotMessage, PilotSession, PilotToolCall, PilotUsage  # PILOT conversation storage (PILOT-003, 15 Dec 2026)
 from app.models.person import (
     EstimateCrewMember,
     OrganizationLabourCostSetting,

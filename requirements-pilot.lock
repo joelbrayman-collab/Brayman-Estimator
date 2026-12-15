@@ -1,0 +1,4 @@
+# pilot-core: the shared PILOT engine, distributed as a hash-pinned wheel (PILOT-003 approved mechanism).
+# Source of truth: joelbrayman-collab/Discovery-Search packages/pilot-core. Installed by tools/install_pilot_core.sh.
+# Format: name==version sha256:<digest of the wheel>. To change version: edit this line only. To roll back: restore the previous line.
+pilot-core==0.2.0 sha256:76b3f3e1e7139f79b394443eb68b2abe33334260aa1e4c474024218c8a89bd4d

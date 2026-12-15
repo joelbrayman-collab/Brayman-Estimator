@@ -1,5 +1,11 @@
 # Session Handoff & Review Turnover Package — The Estimator
 
+## ★ CURRENT RESUME POINT — 15 Dec 2026 (PILOT chat backend — branch only)
+
+- **Branch:** `claude/pilot-calibraytai-backend` (1 new Alembic migration `e4c7d0f3a6b8`, approved by Joel under PILOT-003 D3 and the Gate 2 direction). Not merged; not in Practice or Production.
+- **What changed:** `app/pilot/*`, `app/models/pilot.py`, `requirements-pilot.lock`, `tools/install_pilot_core.sh`, `docs/modules/pilot-chat.md`; tests `tests/test_pilot_*.py`. Nothing existing was modified except one import line in `app/models/__init__.py`.
+- **Next:** Devin reviews and merges; Cursor wires the UI routes to `app.pilot.runtime`; Practice needs `PILOT_ENABLED=1`, `PILOT_CORE_READ_TOKEN` and the existing `AI_*` settings.
+
 ## ★ CURRENT RESUME POINT — 14 Dec 2026 (Per-Estimate Proposal Scope, 30-Day Validity & Bundled Logo Fallback — PR Ready)
 
 - **Branch:** `devin/1797288208-proposal-scope-and-logo-fallback` (`0` new Alembic migrations).

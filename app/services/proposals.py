@@ -217,8 +217,7 @@ def generate_estimate_proposal_wording(
     is_labour_only = "labour only" in combined_context or "labor only" in combined_context
     has_supplied_flooring_phrase = bool(
         re.search(
-            r"\b(?:client|owner)[\s-]+supplied\s+(?:hardwood|flooring)\b"
-            r"|\bsupplied\s+(?:hardwood|flooring)\b",
+            r"\b(?:client|owner)[\s-]+supplied\s+(?:hardwood|flooring)\b",
             combined_context,
         )
     )

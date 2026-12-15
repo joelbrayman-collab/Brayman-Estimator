@@ -407,6 +407,13 @@ def test_unrelated_client_supplied_item_does_not_exclude_priced_flooring(app):
     assert "Supply of flooring materials" not in exclusions
     assert "Supply of client-supplied materials." in exclusions
 
+    # "contractor-supplied flooring" must never trigger a client-supplied flooring exclusion
+    project.description = "Install contractor-supplied flooring throughout foyer."
+    section.line_items[0].description = "Porcelain tile"
+    db.session.commit()
+    snapshot_contractor = build_proposal_snapshot(estimate, version, template)
+    assert "Supply of flooring materials" not in (snapshot_contractor["exclusions"] or "")
+
 
 def test_draft_wording_guard_checks_title_and_visible_line_items(app):
     estimate, version = _create_hotston_estimate(app)

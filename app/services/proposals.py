@@ -69,6 +69,7 @@ _CONTACT_SENTENCE_RE = re.compile(
 )
 
 _PROPOSAL_WORDING_FIELDS = (
+    ("title", "Title"),
     ("intro_text", "Introduction"),
     ("scope_intro", "Scope of work"),
     ("exclusions", "Exclusions"),
@@ -89,6 +90,26 @@ def proposal_draft_wording_blockers(proposal) -> list[str]:
         value = getattr(proposal, attr, None) or ""
         if _DRAFT_WORDING_RE.search(value):
             flagged.append(label)
+    show_allowances = bool(getattr(proposal, "show_allowances", True))
+    line_flagged = False
+    for section in getattr(proposal, "sections", None) or []:
+        if _DRAFT_WORDING_RE.search(getattr(section, "name", None) or "") or _DRAFT_WORDING_RE.search(
+            getattr(section, "description", None) or ""
+        ):
+            line_flagged = True
+            break
+        for item in getattr(section, "line_items", None) or []:
+            if not show_allowances and (getattr(item, "item_type", None) or "") == "Allowance":
+                continue
+            if _DRAFT_WORDING_RE.search(
+                getattr(item, "description", None) or ""
+            ) or _DRAFT_WORDING_RE.search(getattr(item, "notes", None) or ""):
+                line_flagged = True
+                break
+        if line_flagged:
+            break
+    if line_flagged:
+        flagged.append("Line items")
     if not flagged:
         return []
     return [

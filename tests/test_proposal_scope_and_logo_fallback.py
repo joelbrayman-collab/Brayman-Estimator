@@ -406,3 +406,31 @@ def test_unrelated_client_supplied_item_does_not_exclude_priced_flooring(app):
     exclusions = snapshot["exclusions"] or ""
     assert "Supply of flooring materials" not in exclusions
     assert "Supply of client-supplied materials." in exclusions
+
+
+def test_draft_wording_guard_checks_title_and_visible_line_items(app):
+    estimate, version = _create_hotston_estimate(app)
+    template = create_proposal_template(
+        name="Clean Template",
+        default_payment_terms=JOEL_PAYMENT_TERMS,
+        default_warranty_text=JOEL_WARRANTY,
+        default_acceptance_text=JOEL_ACCEPTANCE,
+        is_default=True,
+        is_active=True,
+    )
+    proposal = create_proposal(
+        estimate=estimate,
+        version=version,
+        template=template,
+        title="Hotston DRAFT WORDING Proposal",
+        status="Ready",
+    )
+    blockers = proposal_send_blockers(proposal)
+    assert any("Title" in b for b in blockers)
+
+    proposal.title = "Hotston Hardwood Proposal"
+    proposal.sections[0].line_items[0].description = "Install [__] hardwood"
+    db.session.commit()
+
+    blockers_line = proposal_send_blockers(proposal)
+    assert any("Line items" in b for b in blockers_line)

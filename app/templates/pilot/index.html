@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Cal — CalibraytAI{% endblock %}
+{% block page_title %}Cal{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('pilot_ui.pilot_asset', name='pilot_ui.css', v='pilot-v2') }}">
+{% endblock %}
+{% block content %}
+<div id="pilot-app"
+     class="pilot-app"
+     data-pilot-theme="calibrayt"
+     data-pilot-greeting="{{ pilot_greeting|e }}"
+     data-pilot-csrf="{{ csrf_token() }}"
+     data-uat-pilot-app="1">
+  <aside class="pilot-history" data-pilot-history hidden aria-label="Previous conversations">
+    <div class="pilot-history__head">
+      <span class="pilot-history__title">Previous conversations</span>
+      <button type="button" class="pilot-history__close" data-pilot-history-close aria-label="Close list">✕</button>
+    </div>
+    <ul class="pilot-history__list" data-pilot-session-list></ul>
+  </aside>
+  <div class="pilot-main">
+    <header class="pilot-toolbar">
+      <button type="button" class="pilot-toolbar__history" data-pilot-history-open aria-label="Previous conversations">History</button>
+      <button type="button" class="pilot-toolbar__new" data-pilot-new-chat>New conversation</button>
+    </header>
+    <div class="pilot-thread" data-pilot-thread aria-live="polite">
+      <div class="pilot-empty" data-pilot-empty>
+        <img class="pilot-empty__logo" src="{{ url_for('static', filename='img/cal-assistant/cal-128.png') }}" width="80" height="76" alt="Cal">
+        <h1 class="pilot-empty__greeting" data-pilot-greeting-display>{{ pilot_greeting }}</h1>
+      </div>
+    </div>
+    <div class="pilot-composer-wrap">
+      <div class="pilot-attachments" data-pilot-attachment-chips hidden></div>
+      <div class="pilot-composer">
+        <label class="pilot-attach">
+          <input type="file" data-pilot-file-input multiple accept=".pdf,.png,.jpg,.jpeg,.webp" hidden>
+          <span class="pilot-attach__btn" aria-hidden="true">📎</span>
+          <span class="visually-hidden">Attach files</span>
+        </label>
+        <textarea class="pilot-composer__input" data-pilot-input rows="1" placeholder="{{ pilot_placeholder }}" aria-label="{{ pilot_placeholder }}"></textarea>
+        <button type="button" class="pilot-composer__send" data-pilot-send>Send</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="{{ url_for('pilot_ui.pilot_asset', name='pilot_ui.js', v='pilot-v2') }}" defer></script>
+{% endblock %}

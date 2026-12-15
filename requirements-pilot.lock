@@ -1,0 +1,5 @@
+# Gate 2 — hash-pinned pilot wheels. Update when Devin publishes pilot-packages-v* release.
+# Local dev without token: scripts/install_pilot_packages.sh uses DISCOVERY_SEARCH_ROOT editable install.
+#
+# pilot_core==0.1.0 --hash=sha256:REPLACE_AFTER_FIRST_RELEASE
+# pilot_ui_shared==0.1.0 --hash=sha256:REPLACE_AFTER_FIRST_RELEASE

@@ -11,6 +11,7 @@ from pilot_core.contracts import PilotError
 
 from app.pilot_ui import runtime
 from app.pilot_ui.config import pilot_mock_tools_enabled, pilot_ui_enabled
+from app.pilot_ui.history_view import session_messages_for_ui
 from app.pilot_ui.serializers import message_json, sessions_brief
 
 pilot_bp = Blueprint("pilot_ui", __name__, url_prefix="/pilot")
@@ -21,8 +22,6 @@ def _gate():
         return redirect(url_for("main.dashboard"))
     if not current_user.is_authenticated:
         return redirect(url_for("auth.login", next=request.path))
-    if not pilot_mock_tools_enabled(current_app):
-        abort(503, "PILOT is not available in this environment.")
     return None
 
 
@@ -110,7 +109,10 @@ def get_session(session_id):
     row = store.get_session(actor, session_id)
     if not row:
         abort(404)
-    return jsonify({"session": row, "messages": [message_json(m) for m in store.list_messages(actor, session_id)]})
+    messages = store.list_messages(actor, session_id)
+    engine = runtime.get_engine(current_app, session_id=session_id)
+    ui_messages = session_messages_for_ui(store, actor, session_id, engine.registry, messages)
+    return jsonify({"session": row, "messages": ui_messages})
 
 
 @pilot_bp.route("/sessions/<session_id>/attachments", methods=["POST"])

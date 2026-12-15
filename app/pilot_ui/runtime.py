@@ -23,6 +23,7 @@ _attachments_by_session: Dict[str, Dict[str, AttachmentRef]] = {}
 def _connect_factory(database_path: str):
     def connect():
         conn = sqlite3.connect(database_path, check_same_thread=False)
+        conn.execute("PRAGMA foreign_keys=ON")
         return conn
 
     return connect
@@ -56,29 +57,57 @@ def get_store(app: Flask) -> SqliteConversationStore:
     return store
 
 
-def get_engine(app: Flask, *, session_id: str = "") -> PilotEngine:
-    if not pilot_mock_tools_enabled(app):
-        raise RuntimeError("PILOT backend is not configured for this environment.")
-    from app.pilot_ui.demo_provider import DemoPilotProvider
-    from app.pilot_ui.demo_tools import register_demo_tools
-
+def _registry(app: Flask) -> ToolRegistry:
     ext = app.extensions.setdefault("pilot_ui", {})
-    provider = ext.get("demo_provider")
-    if provider is None:
-        provider = DemoPilotProvider()
-        ext["demo_provider"] = provider
-    provider.session_id = session_id
-    registry = ext.get("registry")
-    if registry is None:
-        registry = ToolRegistry()
-        register_demo_tools(registry)
-        ext["registry"] = registry
+    reg = ext.get("registry")
+    if reg is not None:
+        return reg
+    reg = ToolRegistry()
+    if pilot_mock_tools_enabled(app):
+        from app.pilot_ui.demo_tools import register_demo_tools
+
+        register_demo_tools(reg)
+    else:
+        from app.calibrayt_pilot.read_binding import AppCalReadService
+        from app.calibrayt_pilot.read_tools import build_read_tools
+
+        service = AppCalReadService()
+        for tool in build_read_tools(service):
+            reg.register(tool)
+    ext["registry"] = reg
+    return reg
+
+
+def _provider(app: Flask, *, session_id: str = ""):
+    if pilot_mock_tools_enabled(app):
+        from app.pilot_ui.demo_provider import DemoPilotProvider
+
+        ext = app.extensions.setdefault("pilot_ui", {})
+        provider = ext.get("demo_provider")
+        if provider is None:
+            provider = DemoPilotProvider()
+            ext["demo_provider"] = provider
+        provider.session_id = session_id
+        return provider, "demo"
+    from app.pilot_ui.openai_provider import OpenAIPilotProvider
+
+    return OpenAIPilotProvider(), "openai"
+
+
+def get_engine(app: Flask, *, session_id: str = "") -> PilotEngine:
+    provider, model_name = _provider(app, session_id=session_id)
+    system = (
+        "You are Cal, the CalibraytAI assistant. Use read tools for project facts; "
+        "never claim an action succeeded without a verified receipt."
+        if not pilot_mock_tools_enabled(app)
+        else "You are Cal (practice demo)."
+    )
     return PilotEngine(
         provider,
         get_store(app),
-        registry,
-        model="demo",
-        system_prompt="You are Cal, the CalibraytAI assistant.",
+        _registry(app),
+        model=model_name,
+        system_prompt=system,
     )
 
 
@@ -104,5 +133,5 @@ def new_attachment_ref(filename: str, media_type: str, size: int) -> AttachmentR
         filename=filename,
         media_type=media_type or "application/octet-stream",
         size_bytes=size,
-        store_ref=f"mock:{uuid.uuid4().hex}",
+        store_ref=f"upload:{uuid.uuid4().hex}",
     )

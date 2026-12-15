@@ -1,5 +1,4 @@
-# Gate 2 — hash-pinned pilot wheels. Update when Devin publishes pilot-packages-v* release.
-# Local dev without token: scripts/install_pilot_packages.sh uses DISCOVERY_SEARCH_ROOT editable install.
-#
-# pilot_core==0.1.0 --hash=sha256:REPLACE_AFTER_FIRST_RELEASE
-# pilot_ui_shared==0.1.0 --hash=sha256:REPLACE_AFTER_FIRST_RELEASE
+# Hash-pinned pilot wheels (Gate 2). Publish tag pilot-packages-v0.1.0 to private pilot-core-releases, then align.
+# Built locally from Discovery-Search @ Gate 2 integration (canonical source); Claude CI release replaces digests when published.
+pilot_core==0.1.0 --hash=sha256:b0f8fa43db3a1f725a133ef527f028ffcaa3de298634d215a8ae4af3eb94bd65
+pilot_ui_shared==0.1.0 --hash=sha256:25444f48d0d09a87854610ab7c040d48a98251cddad4f7a187994ac34ea8f5e1

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 
-from pilot_core.contracts import Actor, Message, R_PENDING_CONFIRMATION, R_VERIFIED
+from pilot_core.contracts import Actor, Message, R_INTERRUPTED, R_PENDING_CONFIRMATION, R_VERIFIED
 from pilot_core.tools import ToolContext, ToolRegistry
 
 from app.pilot_ui.serializers import message_json
@@ -43,7 +43,7 @@ def session_messages_for_ui(
                         "preview": preview,
                     }
                 rec = row.get("receipt")
-                if rec is not None and rec.status == R_VERIFIED:
+                if rec is not None and rec.status in (R_VERIFIED, R_INTERRUPTED):
                     receipt = rec
         row = message_json(msg, receipt=receipt)
         if confirmation:

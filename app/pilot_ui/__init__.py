@@ -1,4 +1,4 @@
-"""CalibraytAI PILOT surface — pilot_core / pilot_ui_shared installed via scripts/install_pilot_packages.sh."""
+"""CalibraytAI PILOT HTTP surface (contract §10). Engine: ``app.pilot.runtime``; wheels: ``tools/install_pilot_core.sh``."""
 
 from app.pilot_ui.routes import pilot_bp
 

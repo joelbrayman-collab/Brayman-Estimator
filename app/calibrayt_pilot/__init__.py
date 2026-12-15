@@ -1,1 +1,0 @@
-"""CalibraytAI PILOT read-only tools (org-scoped)."""

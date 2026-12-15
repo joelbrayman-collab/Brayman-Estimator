@@ -1,4 +1,4 @@
-# Hash-pinned pilot wheels (Gate 2). Publish tag pilot-packages-v0.1.0 to private pilot-core-releases, then align.
-# Built locally from Discovery-Search @ Gate 2 integration (canonical source); Claude CI release replaces digests when published.
-pilot_core==0.1.0 --hash=sha256:b0f8fa43db3a1f725a133ef527f028ffcaa3de298634d215a8ae4af3eb94bd65
-pilot_ui_shared==0.1.0 --hash=sha256:25444f48d0d09a87854610ab7c040d48a98251cddad4f7a187994ac34ea8f5e1
+# pilot-core: the shared PILOT engine, distributed as a hash-pinned wheel (PILOT-003 approved mechanism).
+# Source of truth: joelbrayman-collab/Discovery-Search packages/pilot-core. Installed by tools/install_pilot_core.sh.
+# Format: name==version sha256:<digest of the wheel>. To change version: edit this line only. To roll back: restore the previous line.
+pilot-core==0.2.0 sha256:76b3f3e1e7139f79b394443eb68b2abe33334260aa1e4c474024218c8a89bd4d

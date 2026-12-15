@@ -189,21 +189,47 @@ def generate_estimate_proposal_wording(estimate, version) -> dict:
         _add_exclusion(f"{excl['name']}: {excl['text']}")
 
     combined_context = f"{project.name or ''} {project.description or ''}".lower()
+    is_labour_only = "labour only" in combined_context or "labor only" in combined_context
+    has_supplied_flooring_phrase = bool(
+        re.search(
+            r"\b(?:client|owner)[\s-]+supplied\s+(?:hardwood|flooring)\b"
+            r"|\bsupplied\s+(?:hardwood|flooring)\b",
+            combined_context,
+        )
+    )
+    has_flooring_supply_line = any(
+        (line.line_type or "").lower() == "material"
+        and any(
+            kw in (line.description or "").lower()
+            for kw in (
+                "hardwood flooring",
+                "engineered flooring",
+                "vinyl flooring",
+                "laminate flooring",
+                "flooring supply",
+            )
+        )
+        for section in version.sections
+        if section_participates(section)
+        for line in section.line_items
+    )
+    has_flooring_context = "flooring" in combined_context or "hardwood" in combined_context
+    has_client_supplied = (
+        "client-supplied" in combined_context or "owner-supplied" in combined_context
+    )
+
     if (
-        "labour only" in combined_context
-        or "labor only" in combined_context
-        or "supplied hardwood" in combined_context
-        or "client-supplied" in combined_context
-        or "owner-supplied" in combined_context
-    ):
-        if "flooring" in combined_context or "hardwood" in combined_context:
-            _add_exclusion(
-                "Supply of flooring materials (client-supplied; labour-only installation)."
-            )
-        else:
-            _add_exclusion(
-                "Supply of client-supplied materials (labour-only installation)."
-            )
+        has_supplied_flooring_phrase or (is_labour_only and has_flooring_context)
+    ) and not has_flooring_supply_line:
+        _add_exclusion(
+            "Supply of flooring materials (client-supplied; labour-only installation)."
+        )
+    elif is_labour_only:
+        _add_exclusion(
+            "Supply of client-supplied materials (labour-only installation)."
+        )
+    elif has_client_supplied:
+        _add_exclusion("Supply of client-supplied materials.")
 
     exclusions = "\n".join(f"- {e}" for e in exclusions_items) if exclusions_items else None
 

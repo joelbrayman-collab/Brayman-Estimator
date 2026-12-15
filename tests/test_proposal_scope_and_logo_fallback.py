@@ -334,3 +334,75 @@ def test_template_form_omits_job_specific_scope_fields(client):
         'name="default_schedule_text"',
     ):
         assert removed not in html
+
+
+def test_unrelated_client_supplied_item_does_not_exclude_priced_flooring(app):
+    client_rec = Client(
+        organization_id=DEFAULT_ORGANIZATION_ID,
+        name="Alex Smith",
+        email="alex@example.com",
+    )
+    db.session.add(client_rec)
+    db.session.flush()
+    project = Project(
+        organization_id=DEFAULT_ORGANIZATION_ID,
+        client_id=client_rec.id,
+        name="Main Floor Renovation",
+        description=(
+            "Kitchen and living room renovation including hardwood flooring "
+            "and installation of client-supplied light fixtures."
+        ),
+        status="Estimating",
+    )
+    db.session.add(project)
+    db.session.flush()
+    estimate = Estimate(
+        organization_id=DEFAULT_ORGANIZATION_ID,
+        project_id=project.id,
+        estimate_number="EST-2026-0099",
+        title="Main Floor Renovation",
+    )
+    db.session.add(estimate)
+    db.session.flush()
+    version = EstimateVersion(
+        estimate_id=estimate.id,
+        version_number=1,
+        version_label="Initial Estimate",
+        status="Draft",
+    )
+    db.session.add(version)
+    db.session.flush()
+    section = EstimateSection(
+        estimate_version_id=version.id,
+        sort_order=1,
+        name="Flooring",
+    )
+    db.session.add(section)
+    db.session.flush()
+    db.session.add(
+        EstimateLineItem(
+            estimate_section_id=section.id,
+            sort_order=1,
+            line_type="Material",
+            description="Hardwood flooring supply",
+            quantity=Decimal("1000"),
+            unit="sqft",
+            unit_cost=Decimal("8.00"),
+            extended_cost=Decimal("8000.00"),
+            sell_price=Decimal("10000.00"),
+        )
+    )
+    db.session.commit()
+
+    template = create_proposal_template(
+        name="Standard Terms",
+        default_payment_terms=JOEL_PAYMENT_TERMS,
+        default_warranty_text=JOEL_WARRANTY,
+        default_acceptance_text=JOEL_ACCEPTANCE,
+        is_default=True,
+        is_active=True,
+    )
+    snapshot = build_proposal_snapshot(estimate, version, template)
+    exclusions = snapshot["exclusions"] or ""
+    assert "Supply of flooring materials" not in exclusions
+    assert "Supply of client-supplied materials." in exclusions

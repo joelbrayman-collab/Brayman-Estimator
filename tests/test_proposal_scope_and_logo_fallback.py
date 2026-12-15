@@ -480,3 +480,54 @@ def test_clearing_generated_wording_on_create_form_persists_blank(app, client):
     assert saved.scope_intro == "Custom scope only."
     assert saved.exclusions is None
     assert saved.clarifications is None
+
+
+def test_hidden_allowances_are_omitted_from_generated_proposal_wording(app):
+    estimate, version = _create_hotston_estimate(app)
+    db.session.add(
+        EstimateLineItem(
+            estimate_section_id=version.sections[0].id,
+            sort_order=99,
+            line_type="Allowance",
+            description="Transition strip allowance",
+            quantity=Decimal("1"),
+            unit="ea",
+            unit_cost=Decimal("500.00"),
+            extended_cost=Decimal("500.00"),
+            sell_price=Decimal("600.00"),
+            notes="Owner to select transition profiles before install.",
+        )
+    )
+    db.session.commit()
+
+    hidden_tpl = create_proposal_template(
+        name="No Allowances Template",
+        default_payment_terms=JOEL_PAYMENT_TERMS,
+        default_warranty_text=JOEL_WARRANTY,
+        default_acceptance_text=JOEL_ACCEPTANCE,
+        show_allowances=False,
+        is_default=True,
+        is_active=True,
+    )
+    hidden_snap = build_proposal_snapshot(estimate, version, hidden_tpl)
+    assert "Transition strip allowance" not in (hidden_snap["scope_intro"] or "")
+    assert "Owner to select transition profiles" not in (hidden_snap["clarifications"] or "")
+    assert "Allowance items are subject to final selection" not in (
+        hidden_snap["clarifications"] or ""
+    )
+
+    shown_tpl = create_proposal_template(
+        name="Show Allowances Template",
+        default_payment_terms=JOEL_PAYMENT_TERMS,
+        default_warranty_text=JOEL_WARRANTY,
+        default_acceptance_text=JOEL_ACCEPTANCE,
+        show_allowances=True,
+        is_default=False,
+        is_active=True,
+    )
+    shown_snap = build_proposal_snapshot(estimate, version, shown_tpl)
+    assert "Transition strip allowance" in (shown_snap["scope_intro"] or "")
+    assert "Owner to select transition profiles" in (shown_snap["clarifications"] or "")
+    assert "Allowance items are subject to final selection" in (
+        shown_snap["clarifications"] or ""
+    )

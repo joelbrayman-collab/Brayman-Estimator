@@ -151,7 +151,9 @@ def _clean_project_scope_summary(description: str | None) -> str:
     return text
 
 
-def generate_estimate_proposal_wording(estimate, version) -> dict:
+def generate_estimate_proposal_wording(
+    estimate, version, *, show_allowances: bool = True
+) -> dict:
     """Generate per-estimate customer-facing scope, exclusions, and clarifications.
 
     Nothing job-specific is read from ProposalTemplate: every sentence comes from this
@@ -178,6 +180,8 @@ def generate_estimate_proposal_wording(estimate, version) -> dict:
         if not section_participates(section):
             continue
         for line in section.line_items:
+            if not show_allowances and (line.line_type or "").lower() == "allowance":
+                continue
             if _is_internal_travel_line(line):
                 continue
             cleaned = _sanitize_customer_line(line.description)
@@ -269,7 +273,10 @@ def generate_estimate_proposal_wording(estimate, version) -> dict:
         if not section_participates(section):
             continue
         for line in section.line_items:
-            if (line.line_type or "").lower() == "allowance":
+            is_allowance = (line.line_type or "").lower() == "allowance"
+            if is_allowance and not show_allowances:
+                continue
+            if is_allowance:
                 has_allowance = True
             safe_note = customer_line_note(line.notes)
             if safe_note:
@@ -544,7 +551,9 @@ def build_proposal_snapshot(estimate, version, template):
         tax_amount = version.tax_amount
         total = Decimal(version.total or 0)
 
-    wording = generate_estimate_proposal_wording(estimate, version)
+    wording = generate_estimate_proposal_wording(
+        estimate, version, show_allowances=bool(template.show_allowances)
+    )
 
     return {
         "client_name": client.name,

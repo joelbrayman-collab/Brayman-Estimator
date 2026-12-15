@@ -475,9 +475,9 @@ def test_clearing_generated_wording_on_create_form_persists_blank(app, client):
             "exclusions": "",
             "clarifications": "",
             "schedule_text": "",
-            "payment_terms": JOEL_PAYMENT_TERMS,
-            "warranty_text": JOEL_WARRANTY,
-            "acceptance_text": JOEL_ACCEPTANCE,
+            "payment_terms": "",
+            "warranty_text": "",
+            "acceptance_text": "",
         },
         follow_redirects=False,
     )
@@ -487,6 +487,10 @@ def test_clearing_generated_wording_on_create_form_persists_blank(app, client):
     assert saved.scope_intro == "Custom scope only."
     assert saved.exclusions is None
     assert saved.clarifications is None
+    # Blank standard-term inputs still inherit the selected template's standard terms
+    assert saved.payment_terms == JOEL_PAYMENT_TERMS
+    assert saved.warranty_text == JOEL_WARRANTY
+    assert saved.acceptance_text == JOEL_ACCEPTANCE
 
 
 def test_hidden_allowances_are_omitted_from_generated_proposal_wording(app):

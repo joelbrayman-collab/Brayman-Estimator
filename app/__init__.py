@@ -533,6 +533,11 @@ def create_app(config=None):
     if config:
         app.config.update(config)
 
+    _pilot_raw = (os.environ.get("PILOT_UI_ENABLED") or "").strip().lower()
+    app.config.setdefault("PILOT_UI_ENABLED", _pilot_raw in ("1", "true", "yes", "on"))
+    _mock_raw = (os.environ.get("PILOT_MOCK_TOOLS") or "").strip().lower()
+    app.config.setdefault("PILOT_MOCK_TOOLS", _mock_raw in ("1", "true", "yes", "on"))
+
     _apply_hosted_database(app)
     _apply_secret_key(app)
     _apply_hosted_session_cookies(app)
@@ -655,6 +660,11 @@ def create_app(config=None):
     app.register_blueprint(project_export_api_bp)
     app.register_blueprint(help_bp)
     app.register_blueprint(cal_bp)
+    from app.pilot_ui import pilot_bp
+    from app.pilot_ui.config import assert_pilot_production_safe
+
+    assert_pilot_production_safe()
+    app.register_blueprint(pilot_bp)
     app.register_blueprint(clients_bp)
     app.register_blueprint(projects_bp)
     app.register_blueprint(punch_list_bp)

@@ -1,4 +1,12 @@
-{# Cal Assistant, Phase 1 — Find It. Opens only when clicked; read-only links. #}
+{# Cal Assistant: Find It panel remains; when PILOT is on, the header icon opens /pilot (PILOT-003). #}
+{% if config.get('PILOT_UI_ENABLED') %}
+<a class="header-icon-btn cal-launch" id="cal-launch" href="{{ url_for('pilot_ui.pilot_home') }}"
+   aria-label="{{ cal_copy.CAL_OPEN_LABEL }}" title="{{ cal_copy.CAL_NAME }} — {{ cal_copy.CAL_IDENTITY }}">
+    <img src="{{ url_for('static', filename='img/cal-assistant/cal-64.png') }}"
+         srcset="{{ url_for('static', filename='img/cal-assistant/cal-64.png') }} 1x, {{ url_for('static', filename='img/cal-assistant/cal-128.png') }} 2x"
+         alt="" width="26" height="25">
+</a>
+{% else %}
 <button type="button" class="header-icon-btn cal-launch" id="cal-launch"
         aria-label="{{ cal_copy.CAL_OPEN_LABEL }}" title="{{ cal_copy.CAL_NAME }} — {{ cal_copy.CAL_IDENTITY }}"
         aria-haspopup="dialog" aria-expanded="false" aria-controls="cal-panel">
@@ -6,6 +14,7 @@
          srcset="{{ url_for('static', filename='img/cal-assistant/cal-64.png') }} 1x, {{ url_for('static', filename='img/cal-assistant/cal-128.png') }} 2x"
          alt="" width="26" height="25">
 </button>
+{% endif %}
 <div class="cal-panel" id="cal-panel" role="dialog" aria-modal="false" aria-labelledby="cal-panel-title" hidden
      data-cal-find-url="{{ url_for('cal_assistant.find_it') }}"
      data-cal-searching="{{ cal_copy.CAL_SEARCHING }}"

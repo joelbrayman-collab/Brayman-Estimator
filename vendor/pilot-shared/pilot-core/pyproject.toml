@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pilot-core"
+version = "0.1.0"
+description = "Shared PILOT conversational core: contracts, tool framework, confirmation, execution verification (no application data, no credentials)."
+requires-python = ">=3.9"
+dependencies = []
+
+[tool.setuptools.packages.find]
+include = ["pilot_core*"]

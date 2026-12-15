@@ -1,0 +1,8 @@
+[project]
+name = "pilot-ui-shared"
+version = "0.1.0"
+description = "Shared PILOT conversational UI assets (PILOT-003)"
+requires-python = ">=3.9"
+
+[tool.setuptools.package-data]
+pilot_ui_shared = ["assets/*"]

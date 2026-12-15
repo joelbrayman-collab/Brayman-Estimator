@@ -434,3 +434,49 @@ def test_draft_wording_guard_checks_title_and_visible_line_items(app):
 
     blockers_line = proposal_send_blockers(proposal)
     assert any("Line items" in b for b in blockers_line)
+
+
+def test_clearing_generated_wording_on_create_form_persists_blank(app, client):
+    from app.models.proposal import Proposal
+
+    estimate, version = _create_hotston_estimate(app)
+    template = create_proposal_template(
+        name="Clean Template",
+        default_payment_terms=JOEL_PAYMENT_TERMS,
+        default_warranty_text=JOEL_WARRANTY,
+        default_acceptance_text=JOEL_ACCEPTANCE,
+        is_default=True,
+        is_active=True,
+    )
+    resp = client.post(
+        f"/estimates/{estimate.id}/versions/{version.id}/proposals/new",
+        data={
+            "proposal_template_id": str(template.id),
+            "title": "Hotston Custom Proposal",
+            "proposal_number": "PROP-2026-0099",
+            "status": "Draft",
+            "valid_until": (date.today() + timedelta(days=30)).isoformat(),
+            "client_name": "Nicole Brown",
+            "client_company": "Brown & Co.",
+            "client_address": "",
+            "client_email": "nicole@brown.example",
+            "client_phone": "",
+            "project_name": estimate.project.name,
+            "project_address": "",
+            "intro_text": "",
+            "scope_intro": "Custom scope only.",
+            "exclusions": "",
+            "clarifications": "",
+            "schedule_text": "",
+            "payment_terms": JOEL_PAYMENT_TERMS,
+            "warranty_text": JOEL_WARRANTY,
+            "acceptance_text": JOEL_ACCEPTANCE,
+        },
+        follow_redirects=False,
+    )
+    assert resp.status_code == 302
+    saved = Proposal.query.filter_by(proposal_number="PROP-2026-0099").first()
+    assert saved is not None
+    assert saved.scope_intro == "Custom scope only."
+    assert saved.exclusions is None
+    assert saved.clarifications is None

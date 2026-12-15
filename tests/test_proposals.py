@@ -261,7 +261,8 @@ def test_create_proposal_from_estimate_version_route(client, estimate, template)
     assert response.status_code == 200
     assert b"Create Proposal" in response.data
     assert template.name.encode() in response.data
-    assert b"Thank you for the opportunity." in response.data
+    assert b"Net 30" in response.data
+    assert b"Thank you for the opportunity." not in response.data
 
     response = client.post(
         f"/estimates/{estimate.id}/versions/{version.id}/proposals/new",

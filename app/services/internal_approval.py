@@ -634,6 +634,11 @@ def freeze_customer_estimate(proposal, *, user) -> InternalSummaryRevision:
     _require_customer_estimate(user, organization_id)
     if proposal.status not in CUSTOMER_ESTIMATE_FREEZABLE:
         raise InternalApprovalError(f"A {proposal.status.lower()} proposal is not issued to the customer.")
+    from app.services.proposals import proposal_draft_wording_blockers
+
+    wording_blockers = proposal_draft_wording_blockers(proposal)
+    if wording_blockers:
+        raise InternalApprovalError(" ".join(wording_blockers))
     validity = issue_validity_date(proposal)
     pdf = customer_estimate_pdf(proposal, validity)
     sha = _sha(pdf)

@@ -213,6 +213,9 @@ def proposal_send_blockers(proposal: Proposal) -> list[str]:
     if not _version_signed_off(proposal):
         blockers.append("Sign off the estimate first.")
     blockers.extend(proposal_issue_blockers(proposal.estimate_version))
+    from app.services.proposals import proposal_draft_wording_blockers
+
+    blockers.extend(proposal_draft_wording_blockers(proposal))
     return blockers
 
 

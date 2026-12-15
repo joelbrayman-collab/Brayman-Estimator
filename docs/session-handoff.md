@@ -1,6 +1,18 @@
 # Session Handoff & Review Turnover Package — The Estimator
 
-## ★ CURRENT RESUME POINT — 13 Dec 2026 (Directive 003 CLOSED — Practice & Production LIVE)
+## ★ CURRENT RESUME POINT — 14 Dec 2026 (Per-Estimate Proposal Scope, 30-Day Validity & Bundled Logo Fallback — PR Ready)
+
+- **Branch:** `devin/1797288208-proposal-scope-and-logo-fallback` (`0` new Alembic migrations).
+- **What changed:**
+  - `app/services/proposals.py` & `app/routes/proposals.py`: `build_proposal_snapshot` generates `scope_intro`, `exclusions`, and `clarifications` per estimate from `Project.description`, governed work packages, and participating lines (sanitizing internal rates, wholesale prices, supplier names, waste math, crew counts, and travel lines); defaults `valid_until` to `date.today() + 30 days`; stops copying job-specific fields from `ProposalTemplate`.
+  - `app/templates/proposal_templates/form.html`: removes job-specific template defaults, keeping only standard Payment Terms, Warranty, and Acceptance.
+  - `app/services/proposal_acceptance.py` & `app/services/internal_approval.py`: blocks `send_proposal_to_client` and `freeze_customer_estimate` if any proposal field contains `DRAFT WORDING` or `[__]`.
+  - `app/services/brand_profile.py`: `brand_logo_filesystem_path` falls back to SHA-256-verified `app/static/branding/brayman-construction-logo.png` when `ORG-001`'s private file in `instance/brand_logos/` is absent; contractor-uploaded logos always take precedence.
+  - `app/services/proposal_pdf.py`: normalizes Unicode bullet `•` to `-` in `_escape` so ReportLab Helvetica renders cleanly.
+- **Visual approval:** Joel visually approved both the Hotston (`EST-2026-0024`) PDF and client Proposal page (client: Nicole Brown, Brown & Co.) and requested PR/documentation before Ben's review and Practice/Production deployment.
+- **Next:** Merge PR to `main`, deploy to Practice and Production, update Production Template 1 with Joel's approved Payment Terms, Warranty, and Acceptance wording, and restore Brayman's logo in Production `instance/brand_logos/ORG-001/`.
+
+## ★ PREVIOUS — 13 Dec 2026 (Directive 003 CLOSED — Practice & Production LIVE)
 
 **Directive 003 completed by Devin and deployed with owner authorization.** PR #22 (`devin/1797198149-directive-003-ds-v1`, head `b3a1d61c84cfd10c2ba33c0a411cd94f2b125c0a`) merged to `main` at **`078dc6331899d771920fee94f2e644dad94de486`** (`0` new Alembic migrations).
 

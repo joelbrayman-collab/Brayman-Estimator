@@ -442,6 +442,13 @@ def test_draft_wording_guard_checks_title_and_visible_line_items(app):
     blockers_line = proposal_send_blockers(proposal)
     assert any("Line items" in b for b in blockers_line)
 
+    # Office-only costing notes are never shown to customers and must not block release
+    proposal.sections[0].line_items[0].description = "Install hardwood"
+    proposal.sections[0].line_items[0].notes = "Labour rate: $[__]/hr (internal)"
+    db.session.commit()
+    blockers_office = proposal_send_blockers(proposal)
+    assert not any("Line items" in b for b in blockers_office)
+
 
 def test_clearing_generated_wording_on_create_form_persists_blank(app, client):
     from app.models.proposal import Proposal

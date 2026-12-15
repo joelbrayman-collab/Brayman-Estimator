@@ -103,7 +103,9 @@ def proposal_draft_wording_blockers(proposal) -> list[str]:
                 continue
             if _DRAFT_WORDING_RE.search(
                 getattr(item, "description", None) or ""
-            ) or _DRAFT_WORDING_RE.search(getattr(item, "notes", None) or ""):
+            ) or _DRAFT_WORDING_RE.search(
+                customer_line_note(getattr(item, "notes", None)) or ""
+            ):
                 line_flagged = True
                 break
         if line_flagged:

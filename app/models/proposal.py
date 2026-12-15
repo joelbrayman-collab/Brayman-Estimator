@@ -45,6 +45,54 @@ def customer_line_note(note):
         return None
     return text
 
+
+_INTERNAL_TRAVEL_RE = re.compile(
+    r"\b(?:vehicle\s+travel|paid\s+travel\s+time|round\s+trips?)\b|GE-PASSTHROUGH",
+    re.IGNORECASE,
+)
+_COSTING_TAIL_RE = re.compile(
+    r",?\s*(?:at\s+\d{4}\s+CRA\s+rate\s*)?\$[\d,]+(?:\.\d+)?.*$",
+    re.IGNORECASE,
+)
+_SUPPLIER_BEFORE_PRICE_RE = re.compile(
+    r",\s*[A-Z][A-Za-z0-9&'.\-\s]{1,40}(?=,\s*\$[\d,])",
+)
+_CREW_IN_PARENS_RE = re.compile(
+    r"\(\s*\d+\s*(?:men|man|crew|workers?)\s*,\s*([^)]+)\)",
+    re.IGNORECASE,
+)
+_CREW_ONLY_PARENS_RE = re.compile(
+    r"\s*\(\s*\d+\s*(?:men|man|crew|workers?)\b[^)]*\)",
+    re.IGNORECASE,
+)
+_CALC_PARENS_RE = re.compile(
+    r"\s*\([^)]*(?:\bwaste\b|\bsq\s*ft\b|\bstaples/\w+|\bround\s+trips?\b|\bestimated\s+\d+\s+bags?\b)[^)]*\)",
+    re.IGNORECASE,
+)
+_LABOUR_PREFIX_RE = re.compile(r"^\s*labour\s*[—–\-:]\s*", re.IGNORECASE)
+
+
+def is_internal_travel_line(line) -> bool:
+    """True for internal travel/mileage/pass-through lines that never appear as customer scope or pricing rows."""
+    code = getattr(line, "code", None) or ""
+    desc = getattr(line, "description", None) or ""
+    return bool(_INTERNAL_TRAVEL_RE.search(code) or _INTERNAL_TRAVEL_RE.search(desc))
+
+
+def customer_line_description(description) -> str:
+    """Sanitize a line description for customer-facing scope, preview, and PDF tables."""
+    text = (description or "").strip()
+    if not text:
+        return ""
+    text = _SUPPLIER_BEFORE_PRICE_RE.sub("", text)
+    text = _COSTING_TAIL_RE.sub("", text)
+    text = _CALC_PARENS_RE.sub("", text)
+    text = _CREW_IN_PARENS_RE.sub(r"(\1)", text)
+    text = _CREW_ONLY_PARENS_RE.sub("", text)
+    text = _LABOUR_PREFIX_RE.sub("", text)
+    text = re.sub(r"\s{2,}", " ", text).strip(" ,;:-—–")
+    return text
+
 PROPOSAL_STATUSES = (
     "Draft",
     "Ready",
@@ -337,6 +385,14 @@ class ProposalLineItem(db.Model):
     @property
     def customer_notes(self):
         return customer_line_note(self.notes)
+
+    @property
+    def customer_description(self):
+        return customer_line_description(self.description)
+
+    @property
+    def is_customer_visible_line(self):
+        return not is_internal_travel_line(self)
 
     def __repr__(self):
         return f"<ProposalLineItem {self.description}>"

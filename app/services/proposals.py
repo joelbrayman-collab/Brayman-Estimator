@@ -7,7 +7,9 @@ import re
 from app import db
 from app.models.estimate import Estimate, EstimateVersion
 from app.models.proposal import (
+    customer_line_description,
     customer_line_note,
+    is_internal_travel_line,
     PROPOSAL_STATUSES,
     Proposal,
     ProposalLineItem,
@@ -41,30 +43,6 @@ ACCEPTED_PROPOSAL_LOCKED_MESSAGE = (
 DEFAULT_PROPOSAL_VALIDITY_DAYS = 30
 
 _DRAFT_WORDING_RE = re.compile(r"\bdraft\s+wording\b|\[\s*_+\s*\]", re.IGNORECASE)
-_INTERNAL_TRAVEL_RE = re.compile(
-    r"\b(?:vehicle\s+travel|paid\s+travel\s+time|round\s+trips?)\b|GE-PASSTHROUGH",
-    re.IGNORECASE,
-)
-_COSTING_TAIL_RE = re.compile(
-    r",?\s*(?:at\s+\d{4}\s+CRA\s+rate\s*)?\$[\d,]+(?:\.\d+)?.*$",
-    re.IGNORECASE,
-)
-_SUPPLIER_BEFORE_PRICE_RE = re.compile(
-    r",\s*[A-Z][A-Za-z0-9&'.\-\s]{1,40}(?=,\s*\$[\d,])",
-)
-_CREW_IN_PARENS_RE = re.compile(
-    r"\(\s*\d+\s*(?:men|man|crew|workers?)\s*,\s*([^)]+)\)",
-    re.IGNORECASE,
-)
-_CREW_ONLY_PARENS_RE = re.compile(
-    r"\s*\(\s*\d+\s*(?:men|man|crew|workers?)\b[^)]*\)",
-    re.IGNORECASE,
-)
-_CALC_PARENS_RE = re.compile(
-    r"\s*\([^)]*(?:\bwaste\b|\bsq\s*ft\b|\bstaples/\w+|\bround\s+trips?\b|\bestimated\s+\d+\s+bags?\b)[^)]*\)",
-    re.IGNORECASE,
-)
-_LABOUR_PREFIX_RE = re.compile(r"^\s*labour\s*[—–\-:]\s*", re.IGNORECASE)
 _CONTACT_SENTENCE_RE = re.compile(
     r"\s*(?:Homeowner|Client\s+contact)\s*:[^.]*\.?",
     re.IGNORECASE,
@@ -101,10 +79,12 @@ def proposal_draft_wording_blockers(proposal) -> list[str]:
             line_flagged = True
             break
         for item in getattr(section, "line_items", None) or []:
+            if is_internal_travel_line(item):
+                continue
             if not show_allowances and (getattr(item, "item_type", None) or "") == "Allowance":
                 continue
             if _DRAFT_WORDING_RE.search(
-                getattr(item, "description", None) or ""
+                customer_line_description(getattr(item, "description", None))
             ) or _DRAFT_WORDING_RE.search(
                 customer_line_note(getattr(item, "notes", None)) or ""
             ):
@@ -124,24 +104,16 @@ def proposal_draft_wording_blockers(proposal) -> list[str]:
 
 
 def _is_internal_travel_line(line) -> bool:
-    code = getattr(line, "code", None) or ""
-    desc = getattr(line, "description", None) or ""
-    return bool(_INTERNAL_TRAVEL_RE.search(code) or _INTERNAL_TRAVEL_RE.search(desc))
+    return is_internal_travel_line(line)
 
 
 def _sanitize_customer_line(description: str) -> str:
     """Strip internal rates, wholesale prices, supplier names, waste math, and crew counts."""
-    text = (description or "").strip()
-    if not text:
-        return ""
-    text = _SUPPLIER_BEFORE_PRICE_RE.sub("", text)
-    text = _COSTING_TAIL_RE.sub("", text)
-    text = _CALC_PARENS_RE.sub("", text)
-    text = _CREW_IN_PARENS_RE.sub(r"(\1)", text)
-    text = _CREW_ONLY_PARENS_RE.sub("", text)
-    text = _LABOUR_PREFIX_RE.sub("", text)
-    text = re.sub(r"\s{2,}", " ", text).strip(" ,;:-—–")
-    return text
+    return customer_line_description(description)
+
+
+def _normalize_wording(text: str | None) -> str:
+    return (text or "").replace("\r\n", "\n").strip()
 
 
 def _clean_project_scope_summary(description: str | None) -> str:
@@ -922,7 +894,24 @@ def create_proposal(
         )
 
     snapshot = build_proposal_snapshot(estimate, version, template)
-    overrides = overrides or {}
+    overrides = dict(overrides or {})
+    effective_show_allowances = bool(
+        overrides["show_allowances"]
+        if overrides.get("show_allowances") is not None
+        else snapshot.get("show_allowances", True)
+    )
+    if effective_show_allowances != bool(template.show_allowances):
+        alt_wording = generate_estimate_proposal_wording(
+            estimate, version, show_allowances=effective_show_allowances
+        )
+        for field in ("scope_intro", "clarifications"):
+            if field in overrides and overrides[field] is not None:
+                if _normalize_wording(overrides[field]) == _normalize_wording(
+                    snapshot.get(field)
+                ):
+                    overrides[field] = alt_wording[field] or ""
+            else:
+                snapshot[field] = alt_wording[field]
     snapshot.update({k: v for k, v in overrides.items() if v is not None})
 
     title = (title or snapshot["title"] or "").strip()

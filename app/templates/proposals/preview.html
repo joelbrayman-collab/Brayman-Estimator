@@ -140,7 +140,7 @@
                             {% for item in row.line_items %}
                             <tr>
                                 <td class="proposal-line-description" data-label="Description">
-                                    {{ item.description }}
+                                    {{ item.customer_description }}
                                     {% if item.item_type == 'Allowance' %}
                                     <span class="badge text-bg-secondary ms-1">Allowance</span>
                                     {% endif %}

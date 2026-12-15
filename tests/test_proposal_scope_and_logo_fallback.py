@@ -549,3 +549,154 @@ def test_hidden_allowances_are_omitted_from_generated_proposal_wording(app):
     assert "Allowance items are subject to final selection" in (
         shown_snap["clarifications"] or ""
     )
+
+
+def test_detailed_pricing_preview_and_pdf_sanitize_line_descriptions_and_hide_travel(
+    app, client
+):
+    from io import BytesIO
+    from pypdf import PdfReader
+
+    estimate, version = _create_hotston_estimate(app)
+    template = create_proposal_template(
+        name="Detailed Pricing Template",
+        default_payment_terms=JOEL_PAYMENT_TERMS,
+        default_warranty_text=JOEL_WARRANTY,
+        default_acceptance_text=JOEL_ACCEPTANCE,
+        show_detailed_pricing=True,
+        show_section_totals=True,
+        is_default=True,
+        is_active=True,
+    )
+    proposal = create_proposal(estimate=estimate, version=version, template=template)
+
+    preview_html = client.get(f"/proposals/{proposal.id}/preview").get_data(as_text=True)
+    pdf_bytes = client.get(f"/proposals/{proposal.id}/pdf").data
+    pdf_text = "\n".join(
+        page.extract_text() or "" for page in PdfReader(BytesIO(pdf_bytes)).pages
+    )
+
+    for surface_name, text in (("preview", preview_html), ("pdf", pdf_text)):
+        assert "Flooring adhesive" in text, surface_name
+        assert "Prep: grind concrete and level main floor (1 day)" in text, surface_name
+        for forbidden in (
+            "BMR Winchester",
+            "$175",
+            "0.73",
+            "4 men",
+            "waste",
+            "Vehicle travel",
+            "Paid travel time",
+        ):
+            assert forbidden.lower() not in text.lower(), (surface_name, forbidden)
+
+
+def test_toggling_show_allowances_on_create_form_syncs_untouched_wording(app, client):
+    from app.models.proposal import Proposal
+
+    estimate, version = _create_hotston_estimate(app)
+    db.session.add(
+        EstimateLineItem(
+            estimate_section_id=version.sections[0].id,
+            sort_order=99,
+            line_type="Allowance",
+            description="Custom stair nosing allowance",
+            quantity=Decimal("1"),
+            unit="ea",
+            unit_cost=Decimal("400.00"),
+            extended_cost=Decimal("400.00"),
+            sell_price=Decimal("480.00"),
+            notes="Owner to confirm stair nosing profile.",
+        )
+    )
+    db.session.commit()
+
+    # Case 1: Template defaults show_allowances=True; user unchecks it without editing wording
+    tpl_on = create_proposal_template(
+        name="Allowances On Template",
+        default_payment_terms=JOEL_PAYMENT_TERMS,
+        default_warranty_text=JOEL_WARRANTY,
+        default_acceptance_text=JOEL_ACCEPTANCE,
+        show_allowances=True,
+        is_default=True,
+        is_active=True,
+    )
+    initial_snap = build_proposal_snapshot(estimate, version, tpl_on)
+    assert "Custom stair nosing allowance" in (initial_snap["scope_intro"] or "")
+
+    resp_off = client.post(
+        f"/estimates/{estimate.id}/versions/{version.id}/proposals/new",
+        data={
+            "proposal_template_id": str(tpl_on.id),
+            "title": "Allowances Toggled Off",
+            "proposal_number": "PROP-2026-0201",
+            "status": "Draft",
+            "valid_until": (date.today() + timedelta(days=30)).isoformat(),
+            "client_name": "Nicole Brown",
+            "client_company": "Brown & Co.",
+            "project_name": estimate.project.name,
+            "intro_text": "",
+            "scope_intro": initial_snap["scope_intro"] or "",
+            "exclusions": initial_snap["exclusions"] or "",
+            "clarifications": initial_snap["clarifications"] or "",
+            "schedule_text": "",
+            "payment_terms": JOEL_PAYMENT_TERMS,
+            "warranty_text": JOEL_WARRANTY,
+            "acceptance_text": JOEL_ACCEPTANCE,
+            # show_allowances intentionally omitted (unchecked)
+        },
+        follow_redirects=False,
+    )
+    assert resp_off.status_code == 302
+    saved_off = Proposal.query.filter_by(proposal_number="PROP-2026-0201").one()
+    assert saved_off.show_allowances is False
+    assert "Custom stair nosing allowance" not in (saved_off.scope_intro or "")
+    assert "Owner to confirm stair nosing profile" not in (saved_off.clarifications or "")
+    assert "Allowance items are subject to final selection" not in (
+        saved_off.clarifications or ""
+    )
+
+    # Case 2: Template defaults show_allowances=False; user checks it without editing wording
+    tpl_off = create_proposal_template(
+        name="Allowances Off Template",
+        default_payment_terms=JOEL_PAYMENT_TERMS,
+        default_warranty_text=JOEL_WARRANTY,
+        default_acceptance_text=JOEL_ACCEPTANCE,
+        show_allowances=False,
+        is_default=False,
+        is_active=True,
+    )
+    initial_off_snap = build_proposal_snapshot(estimate, version, tpl_off)
+    assert "Custom stair nosing allowance" not in (initial_off_snap["scope_intro"] or "")
+
+    resp_on = client.post(
+        f"/estimates/{estimate.id}/versions/{version.id}/proposals/new",
+        data={
+            "proposal_template_id": str(tpl_off.id),
+            "title": "Allowances Toggled On",
+            "proposal_number": "PROP-2026-0202",
+            "status": "Draft",
+            "valid_until": (date.today() + timedelta(days=30)).isoformat(),
+            "client_name": "Nicole Brown",
+            "client_company": "Brown & Co.",
+            "project_name": estimate.project.name,
+            "intro_text": "",
+            "scope_intro": initial_off_snap["scope_intro"] or "",
+            "exclusions": initial_off_snap["exclusions"] or "",
+            "clarifications": initial_off_snap["clarifications"] or "",
+            "schedule_text": "",
+            "payment_terms": JOEL_PAYMENT_TERMS,
+            "warranty_text": JOEL_WARRANTY,
+            "acceptance_text": JOEL_ACCEPTANCE,
+            "show_allowances": "on",
+        },
+        follow_redirects=False,
+    )
+    assert resp_on.status_code == 302
+    saved_on = Proposal.query.filter_by(proposal_number="PROP-2026-0202").one()
+    assert saved_on.show_allowances is True
+    assert "Custom stair nosing allowance" in (saved_on.scope_intro or "")
+    assert "Owner to confirm stair nosing profile" in (saved_on.clarifications or "")
+    assert "Allowance items are subject to final selection" in (
+        saved_on.clarifications or ""
+    )

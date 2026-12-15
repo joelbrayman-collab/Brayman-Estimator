@@ -131,7 +131,7 @@ def _proposal_form_from_snapshot(estimate, version, template, proposal_number):
         "show_section_totals": snapshot.get("show_section_totals", True),
         "show_allowances": snapshot.get("show_allowances", True),
         "show_tax": snapshot.get("show_tax", True),
-        "valid_until": "",
+        "valid_until": snapshot["valid_until"].isoformat() if snapshot.get("valid_until") else "",
         "subtotal": snapshot["subtotal"],
         "overhead_amount": snapshot["overhead_amount"],
         "profit_amount": snapshot["profit_amount"],

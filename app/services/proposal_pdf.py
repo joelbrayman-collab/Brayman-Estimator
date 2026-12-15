@@ -168,6 +168,7 @@ def _escape(text: str | None) -> str:
         return ""
     return (
         str(text)
+        .replace("\u2022", "-")
         .replace("&", "&amp;")
         .replace("<", "&lt;")
         .replace(">", "&gt;")

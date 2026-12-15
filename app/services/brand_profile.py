@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+import hashlib
 from pathlib import Path
 
 from flask import current_app, has_app_context, has_request_context
@@ -404,17 +405,35 @@ def get_proposal_brand_render_context(
     return _context_from_record(profile, frozen=False, source="current")
 
 
+def _bundled_approved_logo_path(expected_sha256: str | None) -> Path | None:
+    if not has_app_context() or not current_app.static_folder:
+        return None
+    candidate = Path(current_app.static_folder) / DEFAULT_BRAYMAN_STATIC_LOGO
+    if not candidate.is_file():
+        return None
+    if expected_sha256:
+        actual = hashlib.sha256(candidate.read_bytes()).hexdigest()
+        if actual != expected_sha256:
+            return None
+    return candidate
+
+
 def brand_logo_filesystem_path(context: BrandRenderContext) -> Path | None:
     if not context.has_logo:
         return None
     try:
-        return resolve_logo_filesystem_path(
+        stored = resolve_logo_filesystem_path(
             context.organization_id,
             context.logo_sha256,
             context.logo_extension,
         )
     except BrandLogoStorageError:
         return None
+    if stored is not None:
+        return stored
+    if context.organization_id == DEFAULT_ORGANIZATION_ID:
+        return _bundled_approved_logo_path(context.logo_sha256)
+    return None
 
 
 def brand_logo_mimetype(context: BrandRenderContext) -> str:

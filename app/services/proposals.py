@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 import re
 
@@ -35,6 +35,223 @@ ACCEPTED_PROPOSAL_LOCKED_MESSAGE = (
     "have its status changed. Corrections require a future void, "
     "supersede, or revision workflow that preserves this snapshot."
 )
+
+DEFAULT_PROPOSAL_VALIDITY_DAYS = 30
+
+_DRAFT_WORDING_RE = re.compile(r"\bdraft\s+wording\b|\[\s*_+\s*\]", re.IGNORECASE)
+_INTERNAL_TRAVEL_RE = re.compile(
+    r"\b(?:vehicle\s+travel|paid\s+travel\s+time|round\s+trips?)\b|GE-PASSTHROUGH",
+    re.IGNORECASE,
+)
+_COSTING_TAIL_RE = re.compile(
+    r",?\s*(?:at\s+\d{4}\s+CRA\s+rate\s*)?\$[\d,]+(?:\.\d+)?.*$",
+    re.IGNORECASE,
+)
+_SUPPLIER_BEFORE_PRICE_RE = re.compile(
+    r",\s*[A-Z][A-Za-z0-9&'.\-\s]{1,40}(?=,\s*\$[\d,])",
+)
+_CREW_IN_PARENS_RE = re.compile(
+    r"\(\s*\d+\s*(?:men|man|crew|workers?)\s*,\s*([^)]+)\)",
+    re.IGNORECASE,
+)
+_CREW_ONLY_PARENS_RE = re.compile(
+    r"\s*\(\s*\d+\s*(?:men|man|crew|workers?)\b[^)]*\)",
+    re.IGNORECASE,
+)
+_CALC_PARENS_RE = re.compile(
+    r"\s*\([^)]*(?:\bwaste\b|\bsq\s*ft\b|\bstaples/\w+|\bround\s+trips?\b|\bestimated\s+\d+\s+bags?\b)[^)]*\)",
+    re.IGNORECASE,
+)
+_LABOUR_PREFIX_RE = re.compile(r"^\s*labour\s*[—–\-:]\s*", re.IGNORECASE)
+_CONTACT_SENTENCE_RE = re.compile(
+    r"\s*(?:Homeowner|Client\s+contact)\s*:[^.]*\.?",
+    re.IGNORECASE,
+)
+
+_PROPOSAL_WORDING_FIELDS = (
+    ("intro_text", "Introduction"),
+    ("scope_intro", "Scope of work"),
+    ("exclusions", "Exclusions"),
+    ("clarifications", "Clarifications"),
+    ("schedule_text", "Schedule"),
+    ("payment_terms", "Payment terms"),
+    ("warranty_text", "Warranty"),
+    ("acceptance_text", "Acceptance"),
+)
+
+
+def proposal_draft_wording_blockers(proposal) -> list[str]:
+    """Block freeze/send while any customer-facing field still holds DRAFT WORDING or [__] blanks."""
+    if proposal is None:
+        return []
+    flagged = []
+    for attr, label in _PROPOSAL_WORDING_FIELDS:
+        value = getattr(proposal, attr, None) or ""
+        if _DRAFT_WORDING_RE.search(value):
+            flagged.append(label)
+    if not flagged:
+        return []
+    return [
+        "Remove draft wording and [__] blanks before issuing ("
+        + ", ".join(flagged)
+        + ")."
+    ]
+
+
+def _is_internal_travel_line(line) -> bool:
+    code = getattr(line, "code", None) or ""
+    desc = getattr(line, "description", None) or ""
+    return bool(_INTERNAL_TRAVEL_RE.search(code) or _INTERNAL_TRAVEL_RE.search(desc))
+
+
+def _sanitize_customer_line(description: str) -> str:
+    """Strip internal rates, wholesale prices, supplier names, waste math, and crew counts."""
+    text = (description or "").strip()
+    if not text:
+        return ""
+    text = _SUPPLIER_BEFORE_PRICE_RE.sub("", text)
+    text = _COSTING_TAIL_RE.sub("", text)
+    text = _CALC_PARENS_RE.sub("", text)
+    text = _CREW_IN_PARENS_RE.sub(r"(\1)", text)
+    text = _CREW_ONLY_PARENS_RE.sub("", text)
+    text = _LABOUR_PREFIX_RE.sub("", text)
+    text = re.sub(r"\s{2,}", " ", text).strip(" ,;:-—–")
+    return text
+
+
+def _clean_project_scope_summary(description: str | None) -> str:
+    text = (description or "").strip()
+    if not text:
+        return ""
+    text = _CONTACT_SENTENCE_RE.sub("", text)
+    text = re.sub(r"\s{2,}", " ", text).strip()
+    if text and text[-1] not in ".!?":
+        text += "."
+    return text
+
+
+def generate_estimate_proposal_wording(estimate, version) -> dict:
+    """Generate per-estimate customer-facing scope, exclusions, and clarifications.
+
+    Nothing job-specific is read from ProposalTemplate: every sentence comes from this
+    estimate's own project summary, governed work packages, participating line items,
+    customer-safe notes, and subcontract quotes.
+    """
+    from app.services.work_packages import customer_scope, section_participates
+
+    project = estimate.project
+    project_summary = _clean_project_scope_summary(getattr(project, "description", None))
+    scope_data = customer_scope(version)
+
+    scope_bullets: list[str] = []
+    seen_scope: set[str] = set()
+
+    def _add_scope(item: str) -> None:
+        cleaned = item.strip()
+        key = cleaned.lower()
+        if cleaned and key not in seen_scope:
+            seen_scope.add(key)
+            scope_bullets.append(cleaned)
+
+    for section in version.sections:
+        if not section_participates(section):
+            continue
+        for line in section.line_items:
+            if _is_internal_travel_line(line):
+                continue
+            cleaned = _sanitize_customer_line(line.description)
+            if cleaned:
+                _add_scope(cleaned)
+
+    if not scope_bullets and scope_data.get("included"):
+        for pkg in scope_data["included"]:
+            desc = (pkg.get("description") or "").strip()
+            _add_scope(f"{pkg['name']}: {desc}" if desc else pkg["name"])
+
+    scope_parts: list[str] = []
+    if project_summary:
+        scope_parts.append(project_summary)
+    if scope_bullets:
+        scope_parts.append("\n".join(f"- {b}" for b in scope_bullets))
+    scope_intro = "\n\n".join(scope_parts) or None
+
+    exclusions_items: list[str] = []
+    seen_excl: set[str] = set()
+
+    def _add_exclusion(item: str) -> None:
+        cleaned = item.strip()
+        key = cleaned.lower()
+        if cleaned and key not in seen_excl:
+            seen_excl.add(key)
+            exclusions_items.append(cleaned)
+
+    for excl in scope_data.get("excluded") or []:
+        _add_exclusion(f"{excl['name']}: {excl['text']}")
+
+    combined_context = f"{project.name or ''} {project.description or ''}".lower()
+    if (
+        "labour only" in combined_context
+        or "labor only" in combined_context
+        or "supplied hardwood" in combined_context
+        or "client-supplied" in combined_context
+        or "owner-supplied" in combined_context
+    ):
+        if "flooring" in combined_context or "hardwood" in combined_context:
+            _add_exclusion(
+                "Supply of flooring materials (client-supplied; labour-only installation)."
+            )
+        else:
+            _add_exclusion(
+                "Supply of client-supplied materials (labour-only installation)."
+            )
+
+    exclusions = "\n".join(f"- {e}" for e in exclusions_items) if exclusions_items else None
+
+    clarifications_items: list[str] = []
+    seen_clar: set[str] = set()
+
+    def _add_clarification(item: str) -> None:
+        cleaned = item.strip()
+        key = cleaned.lower()
+        if cleaned and key not in seen_clar:
+            seen_clar.add(key)
+            clarifications_items.append(cleaned)
+
+    has_allowance = False
+    for section in version.sections:
+        if not section_participates(section):
+            continue
+        for line in section.line_items:
+            if (line.line_type or "").lower() == "allowance":
+                has_allowance = True
+            safe_note = customer_line_note(line.notes)
+            if safe_note:
+                _add_clarification(safe_note)
+            raw_desc = (line.description or "").lower()
+            if "grind" in raw_desc and "level" in raw_desc and "1 day" in raw_desc:
+                _add_clarification(
+                    "Concrete grinding and levelling allowance is based on 1 day of prep; "
+                    "additional substrate remediation, if required, will be priced by written change order."
+                )
+
+    if has_allowance:
+        _add_clarification(
+            "Allowance items are subject to final selection and actual cost reconciliation."
+        )
+
+    clarifications = (
+        "\n".join(f"- {c}" for c in clarifications_items)
+        if clarifications_items
+        else None
+    )
+
+    return {
+        "intro_text": None,
+        "scope_intro": scope_intro,
+        "exclusions": exclusions,
+        "clarifications": clarifications,
+        "schedule_text": None,
+    }
 
 
 def is_proposal_immutable(proposal):
@@ -280,6 +497,8 @@ def build_proposal_snapshot(estimate, version, template):
         tax_amount = version.tax_amount
         total = Decimal(version.total or 0)
 
+    wording = generate_estimate_proposal_wording(estimate, version)
+
     return {
         "client_name": client.name,
         "client_company": client.company,
@@ -301,14 +520,15 @@ def build_proposal_snapshot(estimate, version, template):
         "profit_amount": profit_amount,
         "tax_amount": tax_amount,
         "total": total,
-        "intro_text": template.default_intro_text,
-        "scope_intro": template.default_scope_intro,
-        "exclusions": template.default_exclusions,
-        "clarifications": template.default_clarifications,
-        "schedule_text": template.default_schedule_text,
+        "intro_text": wording["intro_text"],
+        "scope_intro": wording["scope_intro"],
+        "exclusions": wording["exclusions"],
+        "clarifications": wording["clarifications"],
+        "schedule_text": wording["schedule_text"],
         "payment_terms": template.default_payment_terms,
         "warranty_text": template.default_warranty_text,
         "acceptance_text": template.default_acceptance_text,
+        "valid_until": date.today() + timedelta(days=DEFAULT_PROPOSAL_VALIDITY_DAYS),
         "show_detailed_pricing": template.show_detailed_pricing,
         "show_section_totals": template.show_section_totals,
         "show_allowances": template.show_allowances,
@@ -691,7 +911,7 @@ def create_proposal(
         show_section_totals=bool(snapshot.get("show_section_totals", True)),
         show_allowances=bool(snapshot.get("show_allowances", True)),
         show_tax=bool(snapshot.get("show_tax", True)),
-        valid_until=valid_until,
+        valid_until=valid_until if valid_until is not None else snapshot.get("valid_until"),
         issued_at=datetime.utcnow() if status == "Issued" else None,
     )
     proposal.scope_snapshot_json = governed_scope_snapshot_json(version)

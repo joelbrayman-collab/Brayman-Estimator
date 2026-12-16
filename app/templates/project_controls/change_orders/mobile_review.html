@@ -251,6 +251,8 @@
       <div class="totals"
            data-co-totals-box="true"
            data-markup-pct="{{ '%.4f'|format(change_order.markup_percent or 0) }}"
+           data-saved-subtotal="{{ '%.4f'|format(change_order.subtotal or 0) }}"
+           data-saved-markup="{{ '%.4f'|format(change_order.markup or 0) }}"
            data-tax-pct="{{ '%.4f'|format(change_order.tax_percent or 0) }}">
         <div class="totals-row"><span>Subtotal</span><span data-live-subtotal="true">${{ "%.2f"|format(change_order.subtotal) }}</span></div>
         {% if change_order.markup and change_order.markup != 0 %}
@@ -302,6 +304,11 @@
   var box = document.querySelector('[data-co-totals-box="true"]');
   if (!box) return;
   var markupPct = parseFloat(box.dataset.markupPct || "0") || 0;
+  var savedSubtotal = parseFloat(box.dataset.savedSubtotal || "0") || 0;
+  var savedMarkup = parseFloat(box.dataset.savedMarkup || "0") || 0;
+  var effectiveMarkupRatio = markupPct > 0
+    ? (markupPct / 100)
+    : (savedSubtotal !== 0 && savedMarkup !== 0 ? (savedMarkup / savedSubtotal) : 0);
   var taxPct = parseFloat(box.dataset.taxPct || "0") || 0;
   var fmt = function(n) {
     var sign = n < 0 ? "-" : "";
@@ -334,7 +341,7 @@
         subtotal += aQty * (aKind === "credit" ? -Math.abs(aPrice) : aPrice);
       }
     }
-    var markup = subtotal * (markupPct / 100);
+    var markup = subtotal * effectiveMarkupRatio;
     var taxable = subtotal + markup;
     var tax = taxable * (taxPct / 100);
     var grand = taxable + tax;

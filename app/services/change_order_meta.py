@@ -200,8 +200,12 @@ def list_project_supporting_invoices_and_receipts(change_order) -> list[Supporti
 
     # 1. Uploaded / linked Document records of type INVOICE or PURCHASE attached to this project.
     try:
+        from sqlalchemy import and_, exists
         from app.models.documents import (
+            CONTEXT_PERSON,
             CONTEXT_PROJECT,
+            SENSITIVITY_FINANCIAL,
+            SENSITIVITY_STANDARD,
             STATUS_ACTIVE,
             Document,
             DocumentLink,
@@ -214,9 +218,17 @@ def list_project_supporting_invoices_and_receipts(change_order) -> list[Supporti
                 Document.organization_id == org_id,
                 Document.status == STATUS_ACTIVE,
                 Document.document_type.in_(("INVOICE", "PURCHASE")),
+                Document.sensitivity.in_((SENSITIVITY_STANDARD, SENSITIVITY_FINANCIAL)),
                 DocumentLink.context_kind == CONTEXT_PROJECT,
                 DocumentLink.project_id == project_id,
                 DocumentLink.unlinked_at.is_(None),
+                ~exists().where(
+                    and_(
+                        DocumentLink.document_id == Document.id,
+                        DocumentLink.unlinked_at.is_(None),
+                        DocumentLink.context_kind == CONTEXT_PERSON,
+                    )
+                ),
             )
             .order_by(Document.created_at.asc(), Document.id.asc())
             .all()

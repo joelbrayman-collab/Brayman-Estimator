@@ -121,9 +121,10 @@
           </label>
           <label class="receipts-box">
             <input type="checkbox" name="include_receipts_and_invoices" value="yes"
+                   data-receipts-toggle="true"
                    data-was-checked="{{ '1' if include_receipts else '0' }}"
                    {% if include_receipts %}checked{% endif %}
-                   onchange="if(this.checked && this.dataset.wasChecked!=='1'){ if(!window.confirm('You are about to attach supplier invoices to this customer Change Order — please confirm.')){ this.checked=false; } }">
+                   onchange="if(this.checked && this.dataset.wasChecked!=='1'){ if(!window.confirm('You are about to attach supplier invoices to this customer Change Order — please confirm.')){ this.checked=false; return; } }">
             <span>
               Include receipts and invoices with customer PDF &amp; CaliSIGN package<br>
               <small style="font-weight:400;color:var(--muted);">{{ supporting_count }} supplier invoice{{ '' if supporting_count == 1 else 's' }}/receipt{{ '' if supporting_count == 1 else 's' }} available on this project</small>
@@ -357,20 +358,29 @@
     if (elTop) elTop.textContent = fmt(grand);
   };
   var hasUnsaved = false;
+  var markUnsaved = function() {
+    hasUnsaved = true;
+    var note = box.querySelector('[data-unsaved-note]');
+    if (note) note.style.display = 'block';
+  };
   document.querySelectorAll('[data-track-unsaved="true"]').forEach(function(el) {
     el.addEventListener('input', function() {
-      hasUnsaved = true;
-      var note = box.querySelector('[data-unsaved-note]');
-      if (note) note.style.display = 'block';
+      markUnsaved();
       recalc();
     });
     el.addEventListener('change', function() {
-      hasUnsaved = true;
-      var note = box.querySelector('[data-unsaved-note]');
-      if (note) note.style.display = 'block';
+      markUnsaved();
       recalc();
     });
   });
+  var receiptsToggle = document.querySelector('[data-receipts-toggle="true"]');
+  if (receiptsToggle) {
+    receiptsToggle.addEventListener('change', function() {
+      if (this.checked !== (this.dataset.wasChecked === '1')) {
+        markUnsaved();
+      }
+    });
+  }
   var sendForm = document.querySelector('[data-co-mobile-send-form="true"]');
   if (sendForm) {
     sendForm.addEventListener('submit', function(ev) {

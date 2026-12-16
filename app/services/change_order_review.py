@@ -143,8 +143,13 @@ def resolve_reviewer(
     return None, name
 
 
-def change_order_review_fingerprint(change_order) -> str:
-    """Deterministic fingerprint of the CO scope & pricing shown to the reviewer."""
+def change_order_review_fingerprint(
+    change_order,
+    *,
+    on_file_signer_name: str = "",
+    on_file_signer_email: str = "",
+) -> str:
+    """Deterministic fingerprint of the CO scope, pricing, and on-file recipient shown to the reviewer."""
     items_sig = "|".join(
         f"{item.id}:{item.description}:{item.quantity}:{item.unit}:{item.unit_price}:{item.total}"
         for item in sorted(change_order.items, key=lambda r: (r.id or 0))
@@ -160,6 +165,8 @@ def change_order_review_fingerprint(change_order) -> str:
             str(change_order.markup_percent),
             str(change_order.tax_percent),
             str(change_order.total),
+            (on_file_signer_name or "").strip(),
+            (on_file_signer_email or "").strip().lower(),
             items_sig,
         ]
     )
@@ -372,7 +379,11 @@ def approve_and_send_change_order_via_review_link(
         )
 
     if expected_fingerprint:
-        current_fp = change_order_review_fingerprint(change_order)
+        current_fp = change_order_review_fingerprint(
+            change_order,
+            on_file_signer_name=on_file_signer_name,
+            on_file_signer_email=on_file_signer_email,
+        )
         if expected_fingerprint != current_fp:
             raise ChangeOrderReviewError(
                 "This Change Order was updated after you opened it. Review the updated details below and confirm again before sending."

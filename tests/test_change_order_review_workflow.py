@@ -124,7 +124,7 @@ def test_draft_creation_does_not_email_ben_until_pending_approval_and_mobile_sen
         follow_redirects=True,
     )
     assert status_resp.status_code == 200
-    assert b"review link emailed to ben@brayman.ca" in status_resp.data
+    assert b"Review link emailed to ben@brayman.ca" in status_resp.data
 
     notice = TransactionalMessage.query.filter_by(
         template_id=TEMPLATE_CO_REVIEW_NOTICE
@@ -171,7 +171,11 @@ def test_draft_creation_does_not_email_ben_until_pending_approval_and_mobile_sen
     assert "Brayman Construction Co. Inc." in pdf_txt
     assert "Platform" not in pdf_txt
 
-    fp = change_order_review_fingerprint(co)
+    fp = change_order_review_fingerprint(
+        co,
+        on_file_signer_name=customer.name,
+        on_file_signer_email=customer.email,
+    )
 
     # 5. Missing confirmation checkbox blocks send
     blocked = mobile_client.post(

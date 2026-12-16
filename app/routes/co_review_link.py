@@ -91,7 +91,11 @@ def _render_review_page(
         signer=signer,
         signer_name_locked=bool(on_file_signer.get("name")),
         signer_email_locked=bool(on_file_signer.get("email")),
-        review_fingerprint=change_order_review_fingerprint(change_order),
+        review_fingerprint=change_order_review_fingerprint(
+            change_order,
+            on_file_signer_name=on_file_signer.get("name", ""),
+            on_file_signer_email=on_file_signer.get("email", ""),
+        ),
         cc_addresses=cc_list,
         reviewer_name=payload.get("reviewer_name") or "Ben",
         extra_work_needs_office_cost=extra_work_needs_office_cost,

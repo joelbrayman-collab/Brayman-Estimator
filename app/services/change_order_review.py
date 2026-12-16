@@ -8,7 +8,9 @@ Zero schema migrations: signed timed tokens carry the review link scope.
 
 from __future__ import annotations
 
+import hashlib
 import os
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Optional
 
@@ -17,14 +19,22 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 from app import db
 from app.models.organization import Organization
+from app.services.organizations import DEFAULT_ORGANIZATION_ID
 from app.models.transactional_message import (
+    STATUS_ACCEPTED,
+    STATUS_LOCAL_CAPTURED,
     TEMPLATE_CO_REVIEW_NOTICE,
     TEMPLATE_SIGNING_INVITATION,
     TransactionalMessage,
 )
 from app.models.user import User, UserMembership
 from app.project_controls.repository import get_change_order
-from app.project_controls.services import ChangeOrderServiceError, update_change_order_status
+from app.project_controls.services import (
+    APPROVED_INTERNAL_DIRECT_COST_UNSET,
+    ChangeOrderServiceError,
+    change_order_is_extra_work,
+    update_change_order_status,
+)
 from app.services.signing import (
     SigningServiceError,
     office_send_change_order_for_signature,
@@ -37,8 +47,17 @@ from app.services.transactional_email import (
 )
 
 REVIEW_TOKEN_SALT = "co-review-send-v1"
-REVIEW_TOKEN_MAX_AGE_SECONDS = 14 * 24 * 60 * 60  # 14 days
+REVIEW_TOKEN_MAX_AGE_SECONDS = 7 * 24 * 60 * 60  # 7 days
 RELATED_CHANGE_ORDER_REVIEW = "change_order_review"
+REVIEWABLE_STATUSES = frozenset({"Draft", "Pending Approval", "Approved"})
+
+
+@dataclass(frozen=True)
+class ReviewNoticeResult:
+    sent: bool
+    recipient_email: Optional[str] = None
+    message: Optional[TransactionalMessage] = None
+    error: Optional[str] = None
 
 
 class ChangeOrderReviewError(ValueError):
@@ -66,8 +85,26 @@ def _organization_name(organization_id: str) -> str:
     return (org.display_name or org.legal_name or "Brayman Construction").strip() or "Brayman Construction"
 
 
+def _is_org_member_email(organization_id: str, email: str) -> bool:
+    norm = (email or "").strip().lower()
+    if not norm:
+        return False
+    user = User.query.filter(db.func.lower(User.email) == norm).first()
+    if user is None:
+        return False
+    return (
+        UserMembership.query.filter_by(
+            organization_id=organization_id,
+            user_id=user.id,
+            is_active=True,
+        ).first()
+        is not None
+    )
+
+
 def resolve_reviewer(
     *,
+    organization_id: str = DEFAULT_ORGANIZATION_ID,
     creator_email: Optional[str] = None,
     explicit_email: Optional[str] = None,
     explicit_name: Optional[str] = None,
@@ -75,18 +112,27 @@ def resolve_reviewer(
     """Return (reviewer_email, reviewer_name) for the CO review notice.
 
     Priority:
-    1. Explicit email passed by caller.
-    2. CHANGE_ORDER_REVIEWER_EMAIL setting.
-    3. First address in OUTGOING_DOCUMENT_CC that is not the CO creator (so when Joel creates
-       a CO on Production, Ben's address in OUTGOING_DOCUMENT_CC is picked automatically).
+    1. Explicit email passed by caller (for non-default orgs, must be an active org member).
+    2. CHANGE_ORDER_REVIEWER_EMAIL setting (default org only, or active member of org).
+    3. First non-creator address in OUTGOING_DOCUMENT_CC (default org only).
     """
     name = (explicit_name or _config_str("CHANGE_ORDER_REVIEWER_NAME") or "Ben").strip() or "Ben"
+    org_id = str(organization_id or DEFAULT_ORGANIZATION_ID)
+
     if explicit_email and explicit_email.strip():
-        return explicit_email.strip().lower(), name
+        candidate = explicit_email.strip().lower()
+        if org_id == DEFAULT_ORGANIZATION_ID or _is_org_member_email(org_id, candidate):
+            return candidate, name
+        return None, name
 
     configured = _config_str("CHANGE_ORDER_REVIEWER_EMAIL").lower()
     if configured:
-        return configured, name
+        if org_id == DEFAULT_ORGANIZATION_ID or _is_org_member_email(org_id, configured):
+            return configured, name
+        return None, name
+
+    if org_id != DEFAULT_ORGANIZATION_ID:
+        return None, name
 
     creator_norm = (creator_email or "").strip().lower()
     cc_raw = _config_str("OUTGOING_DOCUMENT_CC")
@@ -94,9 +140,30 @@ def resolve_reviewer(
     for addr in candidates:
         if addr != creator_norm:
             return addr, name
-    if candidates:
-        return candidates[0], name
     return None, name
+
+
+def change_order_review_fingerprint(change_order) -> str:
+    """Deterministic fingerprint of the CO scope & pricing shown to the reviewer."""
+    items_sig = "|".join(
+        f"{item.id}:{item.description}:{item.quantity}:{item.unit}:{item.unit_price}:{item.total}"
+        for item in sorted(change_order.items, key=lambda r: (r.id or 0))
+    )
+    raw = "||".join(
+        [
+            str(change_order.id),
+            str(change_order.number or ""),
+            str(change_order.title or ""),
+            str(change_order.description or ""),
+            str(change_order.reason or ""),
+            str(change_order.subtotal),
+            str(change_order.markup_percent),
+            str(change_order.tax_percent),
+            str(change_order.total),
+            items_sig,
+        ]
+    )
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
 
 
 def build_review_token(
@@ -134,22 +201,28 @@ def public_review_url(token: str) -> str:
     return f"{base}{path}" if base else path
 
 
-def send_change_order_review_notice(
+def send_change_order_review_notice_result(
     change_order,
     *,
     creator_user_id: Optional[int] = None,
     creator_email: Optional[str] = None,
     reviewer_email: Optional[str] = None,
     reviewer_name: Optional[str] = None,
-) -> Optional[TransactionalMessage]:
-    """Email the plain, click-by-click iPhone review-and-send notice linking straight to the CO."""
+) -> ReviewNoticeResult:
+    """Email the plain, click-by-click iPhone review-and-send notice and report exact outcome."""
     target_email, target_name = resolve_reviewer(
+        organization_id=change_order.organization_id,
         creator_email=creator_email,
         explicit_email=reviewer_email,
         explicit_name=reviewer_name,
     )
     if not target_email:
-        return None
+        return ReviewNoticeResult(
+            sent=False,
+            recipient_email=None,
+            message=None,
+            error="No reviewer email is configured (set CHANGE_ORDER_REVIEWER_EMAIL).",
+        )
     token = build_review_token(
         change_order,
         reviewer_email=target_email,
@@ -172,15 +245,77 @@ def send_change_order_review_notice(
         "asset_base": asset_base,
     }
     try:
-        return send_transactional_message(
+        msg = send_transactional_message(
             TEMPLATE_CO_REVIEW_NOTICE,
             target_email,
             variables=variables,
             related_type=RELATED_CHANGE_ORDER_REVIEW,
             related_id=change_order.id,
         )
-    except Exception:
-        return None
+    except Exception as exc:
+        return ReviewNoticeResult(
+            sent=False,
+            recipient_email=target_email,
+            message=None,
+            error=str(exc) or "Email delivery raised an unexpected error.",
+        )
+
+    if msg is None:
+        return ReviewNoticeResult(
+            sent=False,
+            recipient_email=target_email,
+            message=None,
+            error="Email transport returned no message record.",
+        )
+    if msg.status not in {STATUS_ACCEPTED, STATUS_LOCAL_CAPTURED}:
+        reason = (msg.error_code or msg.status or "Email not sent").strip()
+        return ReviewNoticeResult(
+            sent=False,
+            recipient_email=target_email,
+            message=msg,
+            error=reason,
+        )
+    return ReviewNoticeResult(
+        sent=True,
+        recipient_email=target_email,
+        message=msg,
+        error=None,
+    )
+
+
+def send_change_order_review_notice(
+    change_order,
+    *,
+    creator_user_id: Optional[int] = None,
+    creator_email: Optional[str] = None,
+    reviewer_email: Optional[str] = None,
+    reviewer_name: Optional[str] = None,
+) -> Optional[TransactionalMessage]:
+    """Compatibility wrapper returning the TransactionalMessage when sent, else None."""
+    result = send_change_order_review_notice_result(
+        change_order,
+        creator_user_id=creator_user_id,
+        creator_email=creator_email,
+        reviewer_email=reviewer_email,
+        reviewer_name=reviewer_name,
+    )
+    return result.message if result.sent else None
+
+
+def _user_belongs_to_org(user_id: int, organization_id: str) -> bool:
+    has_any_memberships = (
+        UserMembership.query.filter_by(organization_id=organization_id).first() is not None
+    )
+    if not has_any_memberships:
+        return True
+    return (
+        UserMembership.query.filter_by(
+            organization_id=organization_id,
+            user_id=user_id,
+            is_active=True,
+        ).first()
+        is not None
+    )
 
 
 def _resolve_actor_user_id(
@@ -189,25 +324,21 @@ def _resolve_actor_user_id(
     reviewer_email: Optional[str],
     creator_user_id: Optional[int],
 ) -> int:
+    """Resolve the actor user_id strictly to the reviewer or CO creator within this org.
+
+    Never falls back to an unrelated user or another organization.
+    """
     if reviewer_email:
         user = User.query.filter(db.func.lower(User.email) == reviewer_email.strip().lower()).first()
-        if user is not None:
+        if user is not None and _user_belongs_to_org(user.id, organization_id):
             return user.id
     if creator_user_id:
         user = db.session.get(User, int(creator_user_id))
-        if user is not None:
+        if user is not None and _user_belongs_to_org(user.id, organization_id):
             return user.id
-    membership = (
-        UserMembership.query.filter_by(organization_id=organization_id, is_active=True)
-        .order_by(UserMembership.id.asc())
-        .first()
+    raise ChangeOrderReviewError(
+        "No matching office user account for the reviewer or creator in this organization; send from the office Change Order page."
     )
-    if membership is not None:
-        return membership.user_id
-    first_user = User.query.order_by(User.id.asc()).first()
-    if first_user is not None:
-        return first_user.id
-    raise ChangeOrderReviewError("No office user account is available to record this send.")
 
 
 def cc_addresses_for_customer_email(signer_email: str = "") -> tuple:
@@ -225,16 +356,34 @@ def approve_and_send_change_order_via_review_link(
     signer_name: str,
     signer_email: str,
     confirmed_ready: bool,
-    countersign_required: bool = True,
+    expected_fingerprint: Optional[str] = None,
+    on_file_signer_name: str = "",
+    on_file_signer_email: str = "",
     expiry_days: int = 7,
 ):
-    """Approve the Change Order (if not already Approved) and send via existing CaliSIGN flow."""
+    """Approve the Change Order (if Draft/Pending Approval) and send via existing CaliSIGN flow."""
     change_order = get_change_order(change_order_id, organization_id=organization_id)
     if change_order is None:
         raise ChangeOrderReviewError("Change Order not found.")
 
+    if change_order.status not in REVIEWABLE_STATUSES:
+        raise ChangeOrderReviewError(
+            f'This Change Order is "{change_order.status}" and cannot be approved or sent from a review link.'
+        )
+
+    if expected_fingerprint:
+        current_fp = change_order_review_fingerprint(change_order)
+        if expected_fingerprint != current_fp:
+            raise ChangeOrderReviewError(
+                "This Change Order was updated after you opened it. Review the updated details below and confirm again before sending."
+            )
+
+    # Lock customer name/email to on-file values whenever already present on the project/client.
+    resolved_signer_name = (on_file_signer_name or "").strip() or (signer_name or "").strip()
+    resolved_signer_email = (on_file_signer_email or "").strip() or (signer_email or "").strip()
+
     client_name = (
-        (signer_name or "").strip()
+        resolved_signer_name
         or (change_order.project.client.name if change_order.project and change_order.project.client else "")
         or "the client"
     )
@@ -243,24 +392,21 @@ def approve_and_send_change_order_via_review_link(
             f'Tick "Confirm this is ready to send to {client_name}" before sending.'
         )
 
-    signer_name = (signer_name or "").strip()
-    signer_email = (signer_email or "").strip()
-    if not signer_name or not signer_email:
+    if not resolved_signer_name or not resolved_signer_email:
         raise ChangeOrderReviewError("Enter both the customer's name and email address.")
 
     overlay = overlay_for_change_order(change_order.id, organization_id)
     if overlay.request_id is not None and overlay.request_status in {"SENT", "SIGNED", "EXECUTED"}:
         raise ChangeOrderReviewError("This Change Order has already been sent for signature.")
 
-    if change_order.status != "Approved":
-        try:
-            update_change_order_status(
-                change_order,
-                "Approved",
-                organization_id=organization_id,
-            )
-        except ChangeOrderServiceError as exc:
-            raise ChangeOrderReviewError(str(exc)) from exc
+    if (
+        change_order.status != "Approved"
+        and change_order_is_extra_work(change_order)
+        and change_order.approved_internal_direct_cost is None
+    ):
+        raise ChangeOrderReviewError(
+            "This Extra Work Change Order needs its approved internal cost set in the office before it can be sent from mobile."
+        )
 
     actor_user_id = _resolve_actor_user_id(
         organization_id,
@@ -273,6 +419,25 @@ def approve_and_send_change_order_via_review_link(
     else:
         actor_identifier = f"{actor_label} [mobile review]"
 
+    previous_status = change_order.status
+    previous_approved_date = change_order.approved_date
+    did_approve = False
+    if change_order.status != "Approved":
+        try:
+            update_change_order_status(
+                change_order,
+                "Approved",
+                organization_id=organization_id,
+                approved_internal_direct_cost=(
+                    change_order.approved_internal_direct_cost
+                    if change_order.approved_internal_direct_cost is not None
+                    else APPROVED_INTERNAL_DIRECT_COST_UNSET
+                ),
+            )
+            did_approve = True
+        except ChangeOrderServiceError as exc:
+            raise ChangeOrderReviewError(str(exc)) from exc
+
     days = max(1, min(30, int(expiry_days or 7)))
     try:
         return office_send_change_order_for_signature(
@@ -280,10 +445,14 @@ def approve_and_send_change_order_via_review_link(
             organization_id=organization_id,
             actor_user_id=actor_user_id,
             actor_identifier=actor_identifier,
-            invited_name=signer_name,
-            invited_email=signer_email,
-            countersign_required=countersign_required,
+            invited_name=resolved_signer_name,
+            invited_email=resolved_signer_email,
+            countersign_required=True,
             expires_at=datetime.utcnow() + timedelta(days=days),
         )
     except SigningServiceError as exc:
+        if did_approve:
+            change_order.status = previous_status
+            change_order.approved_date = previous_approved_date
+            db.session.commit()
         raise ChangeOrderReviewError(str(exc)) from exc

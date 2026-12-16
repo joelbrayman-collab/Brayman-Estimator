@@ -51,7 +51,9 @@
       <p class="hdr-sub">{{ change_order.project.name if change_order.project else "" }}</p>
     </div>
     <div class="body">
-      {% if sent_ok %}
+      {% if mail_warning %}
+      <div class="banner banner-err" role="alert" data-co-review-mail-warning="true">{{ mail_warning }}</div>
+      {% elif sent_ok %}
       <div class="banner banner-ok" data-co-review-sent="true">
         <strong>Sent to {{ client_display }}!</strong><br>
         CaliSIGN emailed this Change Order to <strong>{{ signer.email }}</strong> for e-signature.
@@ -61,6 +63,14 @@
       <div class="banner banner-ok" data-co-review-already-sent="true">
         <strong>Already sent via CaliSIGN</strong> ({{ overlay.hub_label }}).<br>
         Signer: {{ overlay.signer_name or client_display }}{% if overlay.signer_email %} ({{ overlay.signer_email }}){% endif %}.
+      </div>
+      {% elif status_blocked %}
+      <div class="banner banner-err" role="alert">
+        <strong>This Change Order is {{ change_order.status }}</strong> and cannot be approved or sent from a review link.
+      </div>
+      {% elif extra_work_needs_office_cost %}
+      <div class="banner banner-err" role="alert">
+        <strong>Extra Work internal cost decision required in the office</strong> before this Change Order can be approved and sent from mobile.
       </div>
       {% endif %}
 
@@ -115,17 +125,17 @@
 
       <a class="btn-pdf" href="{{ url_for('co_review_link.download_review_pdf', token=token) }}" target="_blank" rel="noopener">View Full Change Order PDF</a>
 
-      {% if not already_sent and not sent_ok %}
+      {% if not already_sent and not sent_ok and not mail_warning and not status_blocked and not extra_work_needs_office_cost %}
       <form method="post" action="{{ url_for('co_review_link.send_change_order', token=token) }}" data-co-mobile-send-form="true">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="countersign_required" value="yes">
+        <input type="hidden" name="review_fingerprint" value="{{ review_fingerprint }}">
         <input type="hidden" name="expiry_days" value="7">
         <h2>Send to Customer (CaliSIGN)</h2>
-        <label class="field">Customer Name *
-          <input type="text" name="signer_name" value="{{ signer.name }}" required autocomplete="name">
+        <label class="field">Customer Name *{% if signer_name_locked %} (on file){% endif %}
+          <input type="text" name="signer_name" value="{{ signer.name }}" required autocomplete="name"{% if signer_name_locked %} readonly{% endif %}>
         </label>
-        <label class="field">Customer Email *
-          <input type="email" name="signer_email" value="{{ signer.email }}" required autocomplete="email">
+        <label class="field">Customer Email *{% if signer_email_locked %} (on file){% endif %}
+          <input type="email" name="signer_email" value="{{ signer.email }}" required autocomplete="email"{% if signer_email_locked %} readonly{% endif %}>
         </label>
         <label class="confirm-box">
           <input type="checkbox" name="confirm_ready" value="yes" required>

@@ -1,4 +1,4 @@
-"""Tests for Ben's mobile Change Order review-and-send workflow and CaliSIGN CC (16 Dec 2026)."""
+"""End-to-end tests for Ben's iPhone Change Order review-and-send workflow (16 Dec 2026)."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import pytest
 
 from app import create_app, db
 from app.models.client import Client
+from app.models.organization import Organization
 from app.models.project import Project
 from app.models.signing import SigningRequest
 from app.models.transactional_message import (
@@ -17,8 +18,18 @@ from app.models.transactional_message import (
     TEMPLATE_SIGNING_INVITATION,
     TransactionalMessage,
 )
-from app.project_controls.services import add_change_order_item, create_change_order
-from app.services.change_order_review import build_review_token
+from app.project_controls.services import (
+    add_change_order_item,
+    create_change_order,
+    update_change_order_status,
+)
+from app.services.change_order_review import (
+    ChangeOrderReviewError,
+    approve_and_send_change_order_via_review_link,
+    build_review_token,
+    change_order_review_fingerprint,
+    send_change_order_review_notice_result,
+)
 
 
 @pytest.fixture
@@ -47,25 +58,25 @@ def _pdf_text(pdf_bytes: bytes) -> str:
     return "\n".join(page.extract_text() or "" for page in PdfReader(BytesIO(pdf_bytes)).pages)
 
 
-def _make_client_and_project(organization_id="ORG-001"):
-    client = Client(
+def _make_client_and_project(organization_id: str = "ORG-001"):
+    customer = Client(
         name="Bart Geleynse",
         email="bart@example.com",
         organization_id=organization_id,
     )
-    db.session.add(client)
+    db.session.add(customer)
     db.session.flush()
     project = Project(
         name="Geleynse Kitchen Reno",
-        client_id=client.id,
+        client_id=customer.id,
         organization_id=organization_id,
     )
     db.session.add(project)
     db.session.commit()
-    return client, project
+    return customer, project
 
 
-def test_co_generation_emails_ben_and_mobile_review_approves_and_sends_with_cc(
+def test_draft_creation_does_not_email_ben_until_pending_approval_and_mobile_send_with_cc(
     app, client, tmp_path
 ):
     app.config["MAIL_CAPTURE_ROOT"] = str(tmp_path)
@@ -75,132 +86,170 @@ def test_co_generation_emails_ben_and_mobile_review_approves_and_sends_with_cc(
 
     customer, project = _make_client_and_project()
 
-    # 1. Joel creates a Change Order -> review email goes straight to Ben
+    # 1. Joel creates a Draft Change Order — Ben must NOT be emailed at $0 before line items exist
     resp = client.post(
         "/project-controls/change-orders/new",
         data={
             "project_id": str(project.id),
-            "title": "Extra Pantry Shelving",
-            "description": "Add custom oak pantry shelving per phone call.",
-            "reason": "Client requested addition.",
+            "title": "Add pantry pocket door",
+            "description": "Supply and install solid-core pocket door in pantry.",
+            "reason": "Client requested on site call with Ben.",
             "status": "Draft",
-            "markup_percent": "0",
-            "tax_percent": "13",
+            "tax_percent": "13.00",
         },
         follow_redirects=True,
     )
     assert resp.status_code == 200
-    assert b"Email Review Link to Ben" in resp.data
-
-    review_msg = (
-        TransactionalMessage.query.filter_by(template_id=TEMPLATE_CO_REVIEW_NOTICE)
-        .order_by(TransactionalMessage.id.desc())
-        .first()
+    assert (
+        TransactionalMessage.query.filter_by(template_id=TEMPLATE_CO_REVIEW_NOTICE).count()
+        == 0
     )
-    assert review_msg is not None
-    assert review_msg.to_email == "ben@brayman.ca"
 
-    captures = sorted(Path(tmp_path).glob("*-CO_REVIEW_NOTICE.txt"))
-    assert len(captures) == 1
-    notice_text = captures[0].read_text()
-    assert "No password is needed." in notice_text
-    assert "Confirm this is ready to send to Bart Geleynse" in notice_text
-    assert "/co-review/" in notice_text
+    from app.project_controls.models import ChangeOrder
 
-    # Extract the exact CO id & build/use review link from an unauthenticated (iPhone) client
-    co_id = int(review_msg.related_id)
-    from app.project_controls.repository import get_change_order
-
-    co = get_change_order(co_id, organization_id="ORG-001")
+    co = ChangeOrder.query.order_by(ChangeOrder.id.desc()).first()
+    assert co is not None
     add_change_order_item(
         co,
-        description="Custom oak shelving installed",
+        description="Pocket door frame, slab, and trim",
         quantity=1,
         unit="ls",
-        unit_price="850.00",
+        unit_price=1250,
     )
 
-    token = build_review_token(
-        co,
-        reviewer_email="ben@brayman.ca",
-        reviewer_name="Ben",
+    # 2. Moving status to Pending Approval emails Ben with the real total ($1,412.50)
+    status_resp = client.post(
+        f"/project-controls/change-orders/{co.id}/status",
+        data={"status": "Pending Approval"},
+        follow_redirects=True,
     )
+    assert status_resp.status_code == 200
+    assert b"review link emailed to ben@brayman.ca" in status_resp.data
 
-    # 2. Signed-out iPhone client opens /co-review/<token> with NO password needed
-    iphone = app.test_client()
-    page = iphone.get(f"/co-review/{token}")
+    notice = TransactionalMessage.query.filter_by(
+        template_id=TEMPLATE_CO_REVIEW_NOTICE
+    ).first()
+    assert notice is not None
+    assert notice.to_email == "ben@brayman.ca"
+    assert notice.status in {"ACCEPTED", "LOCAL_CAPTURED"}
+
+    captured_files = sorted(Path(tmp_path).glob("*.txt"))
+    assert captured_files, "Expected captured plain-text email for CO_REVIEW_NOTICE"
+    notice_text = captured_files[-1].read_text(encoding="utf-8")
+    assert "No password is needed" in notice_text
+    assert 'Confirm this is ready to send to Bart Geleynse' in notice_text
+    assert "$1,412.50" in notice_text
+    assert "/co-review/" in notice_text
+
+    # Extract the exact /co-review/<token> path from the emailed text
+    review_path = ""
+    for line in notice_text.splitlines():
+        if "/co-review/" in line:
+            review_path = line.split("/co-review/", 1)[1].strip()
+            review_path = "/co-review/" + review_path.split()[0]
+            break
+    assert review_path.startswith("/co-review/")
+
+    # 3. Signed-out iPhone client opens the review link (NO password required)
+    mobile_client = app.test_client()
+    page = mobile_client.get(review_path)
     assert page.status_code == 200
     html = page.get_data(as_text=True)
-    assert "Extra Pantry Shelving" in html
+    assert "Add pantry pocket door" in html
     assert "Bart Geleynse" in html
+    assert "bart@example.com" in html
+    assert "readonly" in html
     assert "Confirm this is ready to send to Bart Geleynse" in html
-    assert "Approve &amp; Send to Customer" in html
-    assert "joel@brayman.ca" in html
-    assert "ben@brayman.ca" in html
+    assert "joel@brayman.ca" in html and "ben@brayman.ca" in html
 
-    # 3. iPhone PDF link serves the PR #37 Change Order PDF unchanged
-    pdf_resp = iphone.get(f"/co-review/{token}/pdf")
+    # 4. PR #37 Change Order PDF is served unchanged from the review link
+    pdf_resp = mobile_client.get(f"{review_path}/pdf")
     assert pdf_resp.status_code == 200
     assert pdf_resp.mimetype == "application/pdf"
-    pdf_text = _pdf_text(pdf_resp.data)
-    assert "Change Order" in pdf_text
-    assert "Brayman Construction Co. Inc." in pdf_text
-    assert "Platform" not in pdf_text
+    pdf_txt = _pdf_text(pdf_resp.data)
+    assert "Change Order" in pdf_txt
+    assert "Brayman Construction Co. Inc." in pdf_txt
+    assert "Platform" not in pdf_txt
 
-    # 4. Submitting without ticking "Confirm this is ready to send to Bart Geleynse" is blocked
-    blocked = iphone.post(
-        f"/co-review/{token}/send",
+    fp = change_order_review_fingerprint(co)
+
+    # 5. Missing confirmation checkbox blocks send
+    blocked = mobile_client.post(
+        f"{review_path}/send",
         data={
             "signer_name": customer.name,
             "signer_email": customer.email,
+            "review_fingerprint": fp,
         },
     )
     assert blocked.status_code == 400
-    assert b"Confirm this is ready to send to Bart Geleynse" in blocked.data
-    assert SigningRequest.query.count() == 0
+    assert "Confirm this is ready to send to Bart Geleynse" in blocked.get_data(as_text=True)
 
-    # 5. Ticking the confirmation warning approves the CO and triggers CaliSIGN with Ben & Joel CC'd
-    sent = iphone.post(
-        f"/co-review/{token}/send",
+    # 6. Stale fingerprint (CO edited after Ben opened it) blocks send
+    stale = mobile_client.post(
+        f"{review_path}/send",
         data={
             "signer_name": customer.name,
             "signer_email": customer.email,
             "confirm_ready": "yes",
-            "countersign_required": "yes",
-            "expiry_days": "7",
+            "review_fingerprint": "stale-fingerprint",
         },
     )
-    assert sent.status_code == 200
-    assert b"Sent to Bart Geleynse!" in sent.data
+    assert stale.status_code == 400
+    assert "updated after you opened it" in stale.get_data(as_text=True)
+
+    # 7. Confirmed send approves CO, ignores tampered email/countersign, and sends via CaliSIGN with CC
+    sent_resp = mobile_client.post(
+        f"{review_path}/send",
+        data={
+            "signer_name": "Attacker Override",
+            "signer_email": "attacker@evil.example",
+            "countersign_required": "no",
+            "confirm_ready": "yes",
+            "review_fingerprint": fp,
+        },
+    )
+    assert sent_resp.status_code == 200
+    sent_html = sent_resp.get_data(as_text=True)
+    assert 'data-co-review-sent="true"' in sent_html
+    assert "bart@example.com" in sent_html
+    assert "attacker@evil.example" not in sent_html
 
     db.session.refresh(co)
     assert co.status == "Approved"
 
-    signing_req = SigningRequest.query.filter_by(source_record_id=co.id).first()
+    signing_req = SigningRequest.query.order_by(SigningRequest.id.desc()).first()
     assert signing_req is not None
     assert signing_req.status == "SENT"
+    assert signing_req.countersign_required is True
 
-    invite_msg = (
-        TransactionalMessage.query.filter_by(template_id=TEMPLATE_SIGNING_INVITATION)
-        .order_by(TransactionalMessage.id.desc())
-        .first()
-    )
+    invite_msg = TransactionalMessage.query.filter_by(
+        template_id=TEMPLATE_SIGNING_INVITATION
+    ).first()
     assert invite_msg is not None
     assert invite_msg.to_email == "bart@example.com"
+    assert invite_msg.status in {"ACCEPTED", "LOCAL_CAPTURED"}
 
-    invite_captures = sorted(Path(tmp_path).glob("*-SIGNING_INVITATION.txt"))
-    assert len(invite_captures) == 1
-    invite_text = invite_captures[0].read_text()
-    assert "Cc: joel@brayman.ca, ben@brayman.ca" in invite_text
+    # Verify captured CaliSIGN email contains Cc: joel@brayman.ca, ben@brayman.ca
+    invite_captures = [
+        p.read_text(encoding="utf-8")
+        for p in sorted(Path(tmp_path).glob("*.txt"))
+        if "To: bart@example.com" in p.read_text(encoding="utf-8")
+    ]
+    assert invite_captures, "Expected captured CaliSIGN email to bart@example.com"
+    assert "Cc:" in invite_captures[-1]
+    assert "joel@brayman.ca" in invite_captures[-1]
+    assert "ben@brayman.ca" in invite_captures[-1]
 
-    # 6. Re-opening /co-review/<token> shows already-sent status and hides Send form
-    reopen = iphone.get(f"/co-review/{token}")
+    # 8. Re-opening the review link shows Already Sent and hides the Send form
+    reopen = mobile_client.get(review_path)
     assert reopen.status_code == 200
-    assert b"Already sent via CaliSIGN" in reopen.data
-    assert b"data-co-mobile-send-form" not in reopen.data
+    reopen_html = reopen.get_data(as_text=True)
+    assert 'data-co-review-already-sent="true"' in reopen_html
+    assert 'data-co-mobile-send-form="true"' not in reopen_html
 
 
-def test_manual_send_review_notice_and_invalid_token_404(app, client, tmp_path):
+def test_manual_send_review_notice_warning_closed_status_and_security_guards(app, client, tmp_path):
     app.config["MAIL_CAPTURE_ROOT"] = str(tmp_path)
     app.config["OUTGOING_DOCUMENT_CC"] = "joel@brayman.ca, ben@brayman.ca"
     app.config["CHANGE_ORDER_REVIEWER_EMAIL"] = "ben@brayman.ca"
@@ -208,18 +257,70 @@ def test_manual_send_review_notice_and_invalid_token_404(app, client, tmp_path):
     _customer, project = _make_client_and_project()
     co = create_change_order(
         project=project,
-        title="Manual Notice CO",
-        status="Draft",
-        markup_percent="0",
-        tax_percent="13",
+        title="Extra exterior hose bib",
+        description="Install frost-free hose bib on north wall.",
+        tax_percent=13,
+    )
+    add_change_order_item(
+        co,
+        description="Frost-free hose bib + plumbing",
+        quantity=1,
+        unit="ea",
+        unit_price=450,
     )
 
-    resp = client.post(
+    # Office detail page shows the manual button; once Approved, CaliSIGN form shows confirmation checkbox
+    detail = client.get(f"/project-controls/change-orders/{co.id}")
+    assert detail.status_code == 200
+    assert "Email Review Link to Ben" in detail.get_data(as_text=True)
+
+    update_change_order_status(co, "Approved")
+    approved_detail = client.get(f"/project-controls/change-orders/{co.id}")
+    assert approved_detail.status_code == 200
+    assert "Confirm this is ready to send to Bart Geleynse" in approved_detail.get_data(as_text=True)
+
+    # Manual resend route emails Ben
+    resend = client.post(
         f"/project-controls/change-orders/{co.id}/send-review-notice",
         follow_redirects=True,
     )
-    assert resp.status_code == 200
-    assert b"Review &amp; send link emailed to ben@brayman.ca." in resp.data
+    assert resend.status_code == 200
+    assert b"Review &amp; send link emailed to ben@brayman.ca" in resend.data
 
-    iphone = app.test_client()
-    assert iphone.get("/co-review/not-a-valid-token").status_code == 404
+    # Cross-org isolation: another org must NOT disclose COs to ORG-001's reviewer
+    other_org = Organization(id="ORG-OTHER", legal_name="Other Builder", display_name="Other Builder")
+    db.session.add(other_org)
+    db.session.commit()
+    _other_cust, other_proj = _make_client_and_project(organization_id="ORG-OTHER")
+    other_co = create_change_order(
+        project=other_proj,
+        title="Secret Other Org CO",
+        tax_percent=13,
+        organization_id="ORG-OTHER",
+    )
+    other_notice = send_change_order_review_notice_result(other_co)
+    assert other_notice.sent is False
+    assert other_notice.recipient_email is None
+
+    # Closed status (Cancelled) cannot be approved/sent from a mobile review link
+    update_change_order_status(co, "Cancelled")
+    token = build_review_token(co, reviewer_email="ben@brayman.ca", reviewer_name="Ben")
+    mobile_client = app.test_client()
+    closed_page = mobile_client.get(f"/co-review/{token}")
+    assert closed_page.status_code == 200
+    assert 'data-co-mobile-send-form="true"' not in closed_page.get_data(as_text=True)
+
+    with pytest.raises(ChangeOrderReviewError, match="Cancelled"):
+        approve_and_send_change_order_via_review_link(
+            co.id,
+            organization_id=co.organization_id,
+            reviewer_name="Ben",
+            reviewer_email="ben@brayman.ca",
+            creator_user_id=None,
+            signer_name="Bart Geleynse",
+            signer_email="bart@example.com",
+            confirmed_ready=True,
+        )
+
+    # Invalid token returns 404
+    assert mobile_client.get("/co-review/not-a-valid-token").status_code == 404

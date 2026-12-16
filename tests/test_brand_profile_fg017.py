@@ -536,7 +536,8 @@ def test_change_order_pdf_still_uses_static_product_branding(app):
     )
     text = _pdf_text(generate_change_order_pdf(co).getvalue())
     assert "Change Order" in text
-    assert "Brayman Construction Platform" in text
+    assert "Brayman Construction Co. Inc." in text
+    assert "Platform" not in text
     source = Path("app/project_controls/pdf.py").read_text()
     assert "branding/brayman-construction-logo.png" in source
     assert "brand_profile" not in source

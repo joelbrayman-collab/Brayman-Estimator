@@ -32,8 +32,18 @@ from app.project_controls.repository import get_change_order
 from app.project_controls.services import (
     APPROVED_INTERNAL_DIRECT_COST_UNSET,
     ChangeOrderServiceError,
+    add_change_order_item,
+    as_decimal,
     change_order_is_extra_work,
+    delete_change_order_item,
+    update_change_order,
+    update_change_order_item,
     update_change_order_status,
+)
+from app.services.change_order_meta import (
+    get_include_receipts_and_invoices,
+    record_change_order_history,
+    set_include_receipts_and_invoices,
 )
 from app.services.signing import (
     SigningServiceError,
@@ -50,6 +60,8 @@ REVIEW_TOKEN_SALT = "co-review-send-v1"
 REVIEW_TOKEN_MAX_AGE_SECONDS = 7 * 24 * 60 * 60  # 7 days
 RELATED_CHANGE_ORDER_REVIEW = "change_order_review"
 REVIEWABLE_STATUSES = frozenset({"Draft", "Pending Approval", "Approved"})
+EDITABLE_REVIEW_STATUSES = frozenset({"Draft", "Pending Approval"})
+SENT_SIGNING_STATUSES = frozenset({"SENT", "SIGNED", "EXECUTED"})
 
 
 @dataclass(frozen=True)
@@ -161,6 +173,8 @@ def change_order_review_fingerprint(
             str(change_order.title or ""),
             str(change_order.description or ""),
             str(change_order.reason or ""),
+            str(change_order.notes or ""),
+            "1" if get_include_receipts_and_invoices(change_order) else "0",
             str(change_order.subtotal),
             str(change_order.markup_percent),
             str(change_order.tax_percent),
@@ -451,7 +465,7 @@ def approve_and_send_change_order_via_review_link(
 
     days = max(1, min(30, int(expiry_days or 7)))
     try:
-        return office_send_change_order_for_signature(
+        issued = office_send_change_order_for_signature(
             change_order.id,
             organization_id=organization_id,
             actor_user_id=actor_user_id,
@@ -467,3 +481,260 @@ def approve_and_send_change_order_via_review_link(
             change_order.approved_date = previous_approved_date
             db.session.commit()
         raise ChangeOrderReviewError(str(exc)) from exc
+
+    record_change_order_history(
+        change_order,
+        actor=f"{actor_label} (via review link)",
+        action="approve_and_send",
+        summary=f"Approved and sent to {resolved_signer_name} ({resolved_signer_email}) via CaliSIGN",
+        changes=[
+            {"field": "Status", "before": previous_status, "after": change_order.status},
+            {"field": "Grand Total", "before": f"${change_order.total:.2f}", "after": f"${change_order.total:.2f}"},
+            {
+                "field": "Include receipts and invoices",
+                "before": "On" if get_include_receipts_and_invoices(change_order) else "Off",
+                "after": "On" if get_include_receipts_and_invoices(change_order) else "Off",
+            },
+        ],
+    )
+    return issued
+
+
+def is_change_order_sent(change_order_id: int, organization_id: str) -> bool:
+    overlay = overlay_for_change_order(change_order_id, organization_id)
+    return overlay.request_id is not None and overlay.request_status in SENT_SIGNING_STATUSES
+
+
+def is_change_order_editable_via_review_link(change_order, organization_id: str) -> bool:
+    if change_order is None:
+        return False
+    if change_order.status not in EDITABLE_REVIEW_STATUSES:
+        return False
+    return not is_change_order_sent(change_order.id, organization_id)
+
+
+def _require_editable_change_order(change_order_id: int, organization_id: str):
+    change_order = get_change_order(change_order_id, organization_id=organization_id)
+    if change_order is None:
+        raise ChangeOrderReviewError("Change order not found.")
+    if is_change_order_sent(change_order.id, organization_id):
+        raise ChangeOrderReviewError("This change order has already been sent and can no longer be edited.")
+    if change_order.status not in EDITABLE_REVIEW_STATUSES:
+        raise ChangeOrderReviewError(
+            f"This change order is {change_order.status} and can only be edited while Draft or Pending Approval."
+        )
+    return change_order
+
+
+def _review_actor_label(reviewer_name: str) -> str:
+    clean = (reviewer_name or "Ben").strip() or "Ben"
+    return f"{clean} (via review link)"
+
+
+def _signed_unit_price_value(raw_price, entry_type: str):
+    try:
+        amount = as_decimal(raw_price, default="0")
+    except ChangeOrderServiceError as exc:
+        raise ChangeOrderReviewError(str(exc)) from exc
+    if (entry_type or "").strip().lower() == "credit":
+        return -abs(amount)
+    return amount
+
+
+def update_change_order_details_via_review_link(
+    change_order_id: int,
+    *,
+    organization_id: str,
+    reviewer_name: str,
+    title: str,
+    description: str,
+    reason: str,
+    notes: str,
+    include_receipts_and_invoices: Optional[bool] = None,
+):
+    change_order = _require_editable_change_order(change_order_id, organization_id)
+    before = {
+        "Title": change_order.title or "",
+        "Description": change_order.description or "",
+        "Reason": change_order.reason or "",
+        "Notes": change_order.notes or "",
+    }
+    try:
+        update_change_order(
+            change_order,
+            title=title,
+            description=description,
+            reason=reason,
+            notes=notes,
+            organization_id=organization_id,
+        )
+    except ChangeOrderServiceError as exc:
+        raise ChangeOrderReviewError(str(exc)) from exc
+
+    after = {
+        "Title": change_order.title or "",
+        "Description": change_order.description or "",
+        "Reason": change_order.reason or "",
+        "Notes": change_order.notes or "",
+    }
+    changes = [
+        {"field": field, "before": before[field], "after": after[field]}
+        for field in ("Title", "Description", "Reason", "Notes")
+        if before[field] != after[field]
+    ]
+    actor = _review_actor_label(reviewer_name)
+    if changes:
+        record_change_order_history(
+            change_order,
+            actor=actor,
+            action="edit_details",
+            summary="Updated Change Order details",
+            changes=changes,
+        )
+    if include_receipts_and_invoices is not None:
+        set_include_receipts_and_invoices(
+            change_order,
+            bool(include_receipts_and_invoices),
+            actor=actor,
+        )
+    return change_order
+
+
+def add_change_order_item_via_review_link(
+    change_order_id: int,
+    *,
+    organization_id: str,
+    reviewer_name: str,
+    description: str,
+    quantity,
+    unit: str,
+    unit_price,
+    entry_type: str = "charge",
+):
+    change_order = _require_editable_change_order(change_order_id, organization_id)
+    before_total = f"${change_order.total:.2f}"
+    signed_price = _signed_unit_price_value(unit_price, entry_type)
+    try:
+        item = add_change_order_item(
+            change_order,
+            description=description,
+            quantity=quantity,
+            unit=unit,
+            unit_price=signed_price,
+            organization_id=organization_id,
+        )
+    except ChangeOrderServiceError as exc:
+        raise ChangeOrderReviewError(str(exc)) from exc
+
+    after_total = f"${change_order.total:.2f}"
+    record_change_order_history(
+        change_order,
+        actor=_review_actor_label(reviewer_name),
+        action="add_item",
+        summary=f"Added line item: {item.description}",
+        changes=[
+            {
+                "field": "Line Item",
+                "before": "(none)",
+                "after": f"{item.description} — {item.quantity} {item.unit} @ ${item.unit_price:.2f} = ${item.total:.2f}",
+            },
+            {"field": "Grand Total", "before": before_total, "after": after_total},
+        ],
+    )
+    return item
+
+
+def update_change_order_item_via_review_link(
+    change_order_id: int,
+    item_id: int,
+    *,
+    organization_id: str,
+    reviewer_name: str,
+    description: str,
+    quantity,
+    unit: str,
+    unit_price,
+    entry_type: str = "charge",
+):
+    change_order = _require_editable_change_order(change_order_id, organization_id)
+    item = next((row for row in change_order.items if row.id == int(item_id)), None)
+    if item is None:
+        raise ChangeOrderReviewError("Line item not found on this change order.")
+
+    before_total = f"${change_order.total:.2f}"
+    before_item = f"{item.description} — {item.quantity} {item.unit} @ ${item.unit_price:.2f} = ${item.total:.2f}"
+    signed_price = _signed_unit_price_value(unit_price, entry_type)
+    try:
+        update_change_order_item(
+            item,
+            description=description,
+            quantity=quantity,
+            unit=unit,
+            unit_price=signed_price,
+            organization_id=organization_id,
+        )
+    except ChangeOrderServiceError as exc:
+        raise ChangeOrderReviewError(str(exc)) from exc
+
+    after_item = f"{item.description} — {item.quantity} {item.unit} @ ${item.unit_price:.2f} = ${item.total:.2f}"
+    after_total = f"${change_order.total:.2f}"
+    if before_item != after_item or before_total != after_total:
+        record_change_order_history(
+            change_order,
+            actor=_review_actor_label(reviewer_name),
+            action="edit_item",
+            summary=f"Edited line item: {item.description}",
+            changes=[
+                {"field": "Line Item", "before": before_item, "after": after_item},
+                {"field": "Grand Total", "before": before_total, "after": after_total},
+            ],
+        )
+    return item
+
+
+def delete_change_order_item_via_review_link(
+    change_order_id: int,
+    item_id: int,
+    *,
+    organization_id: str,
+    reviewer_name: str,
+):
+    change_order = _require_editable_change_order(change_order_id, organization_id)
+    item = next((row for row in change_order.items if row.id == int(item_id)), None)
+    if item is None:
+        raise ChangeOrderReviewError("Line item not found on this change order.")
+
+    before_total = f"${change_order.total:.2f}"
+    before_item = f"{item.description} — {item.quantity} {item.unit} @ ${item.unit_price:.2f} = ${item.total:.2f}"
+    try:
+        delete_change_order_item(item, organization_id=organization_id)
+    except ChangeOrderServiceError as exc:
+        raise ChangeOrderReviewError(str(exc)) from exc
+
+    after_total = f"${change_order.total:.2f}"
+    record_change_order_history(
+        change_order,
+        actor=_review_actor_label(reviewer_name),
+        action="delete_item",
+        summary=f"Deleted line item: {before_item.split(' — ')[0]}",
+        changes=[
+            {"field": "Line Item", "before": before_item, "after": "(deleted)"},
+            {"field": "Grand Total", "before": before_total, "after": after_total},
+        ],
+    )
+    return change_order
+
+
+def toggle_include_receipts_via_review_link(
+    change_order_id: int,
+    *,
+    organization_id: str,
+    reviewer_name: str,
+    enabled: bool,
+) -> bool:
+    change_order = _require_editable_change_order(change_order_id, organization_id)
+    return set_include_receipts_and_invoices(
+        change_order,
+        bool(enabled),
+        actor=_review_actor_label(reviewer_name),
+    )

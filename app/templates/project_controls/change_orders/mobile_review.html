@@ -5,39 +5,51 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{{ change_order.number }} — Review &amp; Send | Brayman Construction</title>
 <style>
-  :root { --navy: #1f3a5f; --gold: #c79a2b; --bg: #f6f5f2; --card: #ffffff; --ink: #1c1f24; --muted: #5c626b; --border: #e2ddd4; --warn-bg: #fff8e6; --warn-border: #e2b84b; --ok-bg: #eef7f1; --ok-border: #5da678; --err-bg: #fdeeee; --err-border: #d96b6b; }
+  :root { --navy: #1f3a5f; --gold: #c79a2b; --bg: #f6f5f2; --card: #ffffff; --ink: #1c1f24; --muted: #5c626b; --border: #e2ddd4; --warn-bg: #fff8e6; --warn-border: #e2b84b; --ok-bg: #eef7f1; --ok-border: #5da678; --err-bg: #fdeeee; --err-border: #d96b6b; --danger: #b42318; }
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 14px; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.45; }
+  html, body { max-width: 100%; overflow-x: hidden; }
+  body { margin: 0; padding: 12px; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.45; }
   .wrap { max-width: 640px; margin: 0 auto; }
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.04); }
-  .hdr { padding: 18px 20px; border-bottom: 3px solid var(--gold); background: var(--navy); color: #fff; }
+  .hdr { padding: 18px 18px; border-bottom: 3px solid var(--gold); background: var(--navy); color: #fff; }
   .hdr-eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #e8d29b; margin: 0 0 4px; font-weight: 600; }
-  .hdr h1 { margin: 0; font-size: 20px; line-height: 1.25; }
+  .hdr h1 { margin: 0; font-size: 20px; line-height: 1.25; word-break: break-word; }
   .hdr-sub { margin: 6px 0 0; font-size: 14px; color: #dbe5f2; }
-  .body { padding: 18px 20px 22px; }
-  .banner { padding: 14px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 15px; }
+  .body { padding: 16px 16px 22px; }
+  .banner { padding: 14px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 15px; }
   .banner-ok { background: var(--ok-bg); border: 1px solid var(--ok-border); }
   .banner-err { background: var(--err-bg); border: 1px solid var(--err-border); color: #7a1c1c; }
   .banner-warn { background: var(--warn-bg); border: 1px solid var(--warn-border); }
   .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #f8f7f4; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; }
   .facts dt { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-  .facts dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; }
-  h2 { font-size: 16px; color: var(--navy); margin: 18px 0 8px; }
-  .items { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 14px; }
-  .items th, .items td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
-  .items th { font-size: 12px; color: var(--muted); text-transform: uppercase; }
-  .items td.num, .items th.num { text-align: right; white-space: nowrap; }
-  .totals { background: #f8f7f4; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; font-size: 15px; }
-  .totals-row { display: flex; justify-content: space-between; padding: 3px 0; }
+  .facts dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; word-break: break-word; }
+  h2 { font-size: 16px; color: var(--navy); margin: 18px 0 10px; }
+  .section-box { background: #faf9f6; border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  .item-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+  .item-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 6px; }
+  .item-title { font-weight: 700; font-size: 15px; word-break: break-word; }
+  .item-amt { font-weight: 700; font-size: 15px; white-space: nowrap; color: var(--navy); }
+  .item-meta { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  details summary { cursor: pointer; font-weight: 700; color: var(--navy); padding: 8px 0; list-style: none; min-height: 44px; display: flex; align-items: center; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  label.field { display: block; margin-bottom: 10px; font-size: 14px; font-weight: 600; color: var(--navy); }
+  label.field input, label.field textarea, label.field select { display: block; width: 100%; margin-top: 5px; padding: 11px 12px; font-size: 16px; min-height: 44px; border: 1.5px solid #c9c3b8; border-radius: 10px; background: #fff; color: var(--ink); font-family: inherit; }
+  label.field textarea { min-height: 76px; resize: vertical; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .btn-primary { flex: 1 1 160px; min-height: 46px; padding: 12px 16px; border: 0; border-radius: 10px; background: var(--navy); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .btn-danger { min-height: 46px; padding: 12px 14px; border: 1.5px solid var(--danger); border-radius: 10px; background: #fff; color: var(--danger); font-size: 15px; font-weight: 700; cursor: pointer; }
+  .totals { background: #f8f7f4; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin: 16px 0; font-size: 15px; }
+  .totals-row { display: flex; justify-content: space-between; padding: 3px 0; gap: 10px; }
   .totals-grand { border-top: 2px solid var(--gold); margin-top: 6px; padding-top: 8px; font-weight: 700; font-size: 17px; color: var(--navy); }
-  .btn-pdf { display: block; width: 100%; text-align: center; padding: 13px 16px; border-radius: 10px; border: 1.5px solid var(--navy); color: var(--navy); background: #fff; font-weight: 700; font-size: 16px; text-decoration: none; margin-bottom: 18px; }
-  label.field { display: block; margin-bottom: 12px; font-size: 14px; font-weight: 600; color: var(--navy); }
-  label.field input { display: block; width: 100%; margin-top: 5px; padding: 12px; font-size: 16px; border: 1.5px solid #c9c3b8; border-radius: 10px; background: #fff; }
+  .live-note { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .btn-pdf { display: block; width: 100%; text-align: center; padding: 14px 16px; min-height: 48px; border-radius: 10px; border: 1.5px solid var(--navy); color: var(--navy); background: #fff; font-weight: 700; font-size: 16px; text-decoration: none; margin-bottom: 18px; }
   .confirm-box { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 10px; background: var(--warn-bg); border: 1.5px solid var(--warn-border); margin: 14px 0 16px; font-size: 15px; font-weight: 600; cursor: pointer; }
-  .confirm-box input { width: 22px; height: 22px; margin-top: 2px; flex: 0 0 auto; }
-  .btn-send { display: block; width: 100%; padding: 16px 18px; border: 0; border-radius: 12px; background: var(--gold); color: #141414; font-size: 17px; font-weight: 800; cursor: pointer; }
+  .confirm-box input { width: 24px; height: 24px; margin-top: 2px; flex: 0 0 auto; }
+  .receipts-box { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 10px; background: #fff; border: 1.5px solid var(--border); margin: 12px 0; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .receipts-box input { width: 24px; height: 24px; margin-top: 2px; flex: 0 0 auto; }
+  .btn-send { display: block; width: 100%; min-height: 52px; padding: 16px 18px; border: 0; border-radius: 12px; background: var(--gold); color: #141414; font-size: 17px; font-weight: 800; cursor: pointer; }
   .cc-note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
-  @media (max-width: 460px) { .facts { grid-template-columns: 1fr; } }
+  @media (max-width: 460px) { .facts, .grid-2 { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -51,6 +63,10 @@
       <p class="hdr-sub">{{ change_order.project.name if change_order.project else "" }}</p>
     </div>
     <div class="body">
+      {% if saved_notice %}
+      <div class="banner banner-ok" data-co-review-saved="true">{{ saved_notice }}</div>
+      {% endif %}
+
       {% if mail_warning %}
       <div class="banner banner-err" role="alert" data-co-review-mail-warning="true">{{ mail_warning }}</div>
       {% elif sent_ok %}
@@ -61,12 +77,12 @@
       </div>
       {% elif already_sent %}
       <div class="banner banner-ok" data-co-review-already-sent="true">
-        <strong>Already sent via CaliSIGN</strong> ({{ overlay.hub_label }}).<br>
+        <strong>Already sent via CaliSIGN</strong> ({{ overlay.hub_label }}). Editing is locked so the PDF matches what was sent.<br>
         Signer: {{ overlay.signer_name or client_display }}{% if overlay.signer_email %} ({{ overlay.signer_email }}){% endif %}.
       </div>
       {% elif status_blocked %}
       <div class="banner banner-err" role="alert">
-        <strong>This Change Order is {{ change_order.status }}</strong> and cannot be approved or sent from a review link.
+        <strong>This Change Order is {{ change_order.status }}</strong> and cannot be edited, approved, or sent from a review link.
       </div>
       {% elif extra_work_needs_office_cost %}
       <div class="banner banner-err" role="alert">
@@ -82,9 +98,48 @@
         <div><dt>Customer</dt><dd>{{ client_display }}</dd></div>
         <div><dt>Status</dt><dd>{{ change_order.status }}</dd></div>
         <div><dt>Change Order #</dt><dd>{{ change_order.number }}</dd></div>
-        <div><dt>Grand Total</dt><dd>${{ "%.2f"|format(change_order.total) }}</dd></div>
+        <div><dt>Grand Total</dt><dd data-live-grand-top="true">${{ "%.2f"|format(change_order.total) }}</dd></div>
       </dl>
 
+      {% if can_edit %}
+      <section class="section-box" data-co-mobile-edit-details="true">
+        <h2 style="margin-top:0;">Edit Change Order Details</h2>
+        <form method="post" action="{{ url_for('co_review_link.update_review_details', token=token) }}"
+              onsubmit="var cb=this.querySelector('input[name=include_receipts_and_invoices]'); if(cb && cb.checked && cb.dataset.wasChecked!=='1'){ return window.confirm('You are about to attach supplier invoices to this customer Change Order — please confirm.'); } return true;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="field">Title *
+            <input type="text" name="title" value="{{ change_order.title }}" required data-track-unsaved="true">
+          </label>
+          <label class="field">Description
+            <textarea name="description" data-track-unsaved="true">{{ change_order.description or "" }}</textarea>
+          </label>
+          <label class="field">Reason
+            <textarea name="reason" data-track-unsaved="true">{{ change_order.reason or "" }}</textarea>
+          </label>
+          <label class="field">Notes
+            <textarea name="notes" data-track-unsaved="true">{{ change_order.notes or "" }}</textarea>
+          </label>
+          <label class="receipts-box">
+            <input type="checkbox" name="include_receipts_and_invoices" value="yes"
+                   data-was-checked="{{ '1' if include_receipts else '0' }}"
+                   {% if include_receipts %}checked{% endif %}
+                   onchange="if(this.checked && this.dataset.wasChecked!=='1'){ if(!window.confirm('You are about to attach supplier invoices to this customer Change Order — please confirm.')){ this.checked=false; } }">
+            <span>
+              Include receipts and invoices with customer PDF &amp; CaliSIGN package<br>
+              <small style="font-weight:400;color:var(--muted);">{{ supporting_count }} supplier invoice{{ '' if supporting_count == 1 else 's' }}/receipt{{ '' if supporting_count == 1 else 's' }} available on this project</small>
+            </span>
+          </label>
+          {% if include_receipts %}
+          <div class="banner banner-warn" style="margin:8px 0 10px;">
+            <strong>Warning:</strong> Supplier invoices and receipts are turned ON and will be attached to the customer PDF and CaliSIGN package.
+          </div>
+          {% endif %}
+          <div class="btn-row">
+            <button type="submit" class="btn-primary">Save Details</button>
+          </div>
+        </form>
+      </section>
+      {% else %}
       {% if change_order.description %}
       <h2>Description</h2>
       <p style="margin:0 0 12px;">{{ change_order.description }}</p>
@@ -93,34 +148,121 @@
       <h2>Reason</h2>
       <p style="margin:0 0 12px;">{{ change_order.reason }}</p>
       {% endif %}
+      {% if change_order.notes %}
+      <h2>Notes</h2>
+      <p style="margin:0 0 12px;">{{ change_order.notes }}</p>
+      {% endif %}
+      {% if include_receipts %}
+      <div class="banner banner-warn">
+        <strong>Supplier invoices &amp; receipts included:</strong> Attached to this Change Order PDF and CaliSIGN package.
+      </div>
+      {% endif %}
+      {% endif %}
 
       <h2>Line Items</h2>
       {% if change_order.items %}
-      <table class="items">
-        <thead>
-          <tr><th>Item</th><th class="num">Qty</th><th class="num">Amount</th></tr>
-        </thead>
-        <tbody>
-          {% for item in change_order.items %}
-          <tr>
-            <td>{{ item.description }}</td>
-            <td class="num">{{ item.quantity }} {{ item.unit }}</td>
-            <td class="num">{% if item.total < 0 %}-${{ "%.2f"|format(item.total|abs) }}{% else %}${{ "%.2f"|format(item.total) }}{% endif %}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+        {% for item in change_order.items %}
+        <div class="item-card" data-co-item-card="{{ item.id }}" data-saved-total="{{ '%.2f'|format(item.total) }}">
+          <div class="item-head">
+            <div class="item-title">{{ item.description }}</div>
+            <div class="item-amt">{% if item.total < 0 %}-${{ "%.2f"|format(item.total|abs) }}{% else %}${{ "%.2f"|format(item.total) }}{% endif %}</div>
+          </div>
+          <div class="item-meta">
+            {{ item.quantity }} {{ item.unit }} × {% if item.unit_price < 0 %}-${{ "%.2f"|format(item.unit_price|abs) }} (Credit){% else %}${{ "%.2f"|format(item.unit_price) }}{% endif %}
+          </div>
+          {% if can_edit %}
+          <details>
+            <summary>Edit / Delete Item</summary>
+            <form method="post" action="{{ url_for('co_review_link.edit_review_item', token=token, item_id=item.id) }}" data-co-edit-item-form="{{ item.id }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <label class="field">Description *
+                <input type="text" name="description" value="{{ item.description }}" required data-track-unsaved="true">
+              </label>
+              <div class="grid-2">
+                <label class="field">Type
+                  <select name="entry_type" data-calc-type="true" data-track-unsaved="true">
+                    <option value="charge" {% if item.unit_price >= 0 %}selected{% endif %}>Charge (+)</option>
+                    <option value="credit" {% if item.unit_price < 0 %}selected{% endif %}>Credit (−)</option>
+                  </select>
+                </label>
+                <label class="field">Unit *
+                  <input type="text" name="unit" value="{{ item.unit }}" required data-track-unsaved="true">
+                </label>
+              </div>
+              <div class="grid-2">
+                <label class="field">Qty *
+                  <input type="number" name="quantity" value="{{ item.quantity }}" step="0.0001" min="0" required data-calc-qty="true" data-track-unsaved="true">
+                </label>
+                <label class="field">Unit Price *
+                  <input type="number" name="unit_price" value="{{ item.unit_price|abs }}" step="0.01" required data-calc-price="true" data-track-unsaved="true">
+                </label>
+              </div>
+              <div class="btn-row">
+                <button type="submit" class="btn-primary">Save Item</button>
+              </div>
+            </form>
+            <form method="post" action="{{ url_for('co_review_link.delete_review_item', token=token, item_id=item.id) }}"
+                  onsubmit="return window.confirm('Delete this line item?');" style="margin-top:8px;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn-danger" style="width:100%;">Delete Item</button>
+            </form>
+          </details>
+          {% endif %}
+        </div>
+        {% endfor %}
       {% else %}
-      <p style="color:var(--muted);">No line items listed.</p>
+      <p style="color:var(--muted);">No line items yet.</p>
       {% endif %}
 
-      <div class="totals">
-        <div class="totals-row"><span>Subtotal</span><span>${{ "%.2f"|format(change_order.subtotal) }}</span></div>
+      {% if can_edit %}
+      <section class="section-box" data-co-mobile-add-item="true">
+        <h2 style="margin-top:0;">Add Line Item</h2>
+        <form method="post" action="{{ url_for('co_review_link.add_review_item', token=token) }}" data-co-add-item-form="true">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="field">Description *
+            <input type="text" name="description" placeholder="e.g. Extra material or credit" required data-track-unsaved="true">
+          </label>
+          <div class="grid-2">
+            <label class="field">Type
+              <select name="entry_type" data-calc-type="true" data-track-unsaved="true">
+                <option value="charge" selected>Charge (+)</option>
+                <option value="credit">Credit (−)</option>
+              </select>
+            </label>
+            <label class="field">Unit *
+              <input type="text" name="unit" value="ea" required data-track-unsaved="true">
+            </label>
+          </div>
+          <div class="grid-2">
+            <label class="field">Qty *
+              <input type="number" name="quantity" value="1" step="0.0001" min="0" required data-calc-qty="true" data-track-unsaved="true">
+            </label>
+            <label class="field">Unit Price *
+              <input type="number" name="unit_price" value="" placeholder="0.00" step="0.01" required data-calc-price="true" data-track-unsaved="true">
+            </label>
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn-primary">Add Line Item</button>
+          </div>
+        </form>
+      </section>
+      {% endif %}
+
+      <div class="totals"
+           data-co-totals-box="true"
+           data-markup-pct="{{ '%.4f'|format(change_order.markup_percent or 0) }}"
+           data-tax-pct="{{ '%.4f'|format(change_order.tax_percent or 0) }}">
+        <div class="totals-row"><span>Subtotal</span><span data-live-subtotal="true">${{ "%.2f"|format(change_order.subtotal) }}</span></div>
         {% if change_order.markup and change_order.markup != 0 %}
-        <div class="totals-row"><span>Markup</span><span>${{ "%.2f"|format(change_order.markup) }}</span></div>
+        <div class="totals-row"><span>Markup ({{ "%.2f"|format(change_order.markup_percent) }}%)</span><span data-live-markup="true">${{ "%.2f"|format(change_order.markup) }}</span></div>
+        {% else %}
+        <div class="totals-row" style="display:none;" data-live-markup-row="true"><span>Markup ({{ "%.2f"|format(change_order.markup_percent) }}%)</span><span data-live-markup="true">$0.00</span></div>
         {% endif %}
-        <div class="totals-row"><span>Tax ({{ "%.2f"|format(change_order.tax_percent) }}%)</span><span>${{ "%.2f"|format(change_order.tax) }}</span></div>
-        <div class="totals-row totals-grand"><span>Grand Total</span><span>${{ "%.2f"|format(change_order.total) }}</span></div>
+        <div class="totals-row"><span>HST / Tax ({{ "%.2f"|format(change_order.tax_percent) }}%)</span><span data-live-tax="true">${{ "%.2f"|format(change_order.tax) }}</span></div>
+        <div class="totals-row totals-grand"><span>Grand Total</span><span data-live-grand="true">${{ "%.2f"|format(change_order.total) }}</span></div>
+        <div class="live-note" data-unsaved-note="true" style="display:none;color:#8a4b00;font-weight:600;">
+          Preview includes unsaved edits — tap Save before sending so the customer receives your updated numbers.
+        </div>
       </div>
 
       <a class="btn-pdf" href="{{ url_for('co_review_link.download_review_pdf', token=token) }}" target="_blank" rel="noopener">View Full Change Order PDF</a>
@@ -154,5 +296,84 @@
     </div>
   </div>
 </div>
+{% if can_edit %}
+<script>
+(function() {
+  var box = document.querySelector('[data-co-totals-box="true"]');
+  if (!box) return;
+  var markupPct = parseFloat(box.dataset.markupPct || "0") || 0;
+  var taxPct = parseFloat(box.dataset.taxPct || "0") || 0;
+  var fmt = function(n) {
+    var sign = n < 0 ? "-" : "";
+    return sign + "$" + Math.abs(n).toFixed(2);
+  };
+  var recalc = function() {
+    var subtotal = 0;
+    document.querySelectorAll('[data-co-item-card]').forEach(function(card) {
+      var form = card.querySelector('[data-co-edit-item-form]');
+      if (!form) {
+        subtotal += parseFloat(card.dataset.savedTotal || "0") || 0;
+        return;
+      }
+      var qty = parseFloat((form.querySelector('[data-calc-qty]') || {}).value);
+      var price = parseFloat((form.querySelector('[data-calc-price]') || {}).value);
+      var kind = ((form.querySelector('[data-calc-type]') || {}).value || "charge");
+      if (isNaN(qty) || isNaN(price)) {
+        subtotal += parseFloat(card.dataset.savedTotal || "0") || 0;
+        return;
+      }
+      var signed = kind === "credit" ? -Math.abs(price) : price;
+      subtotal += qty * signed;
+    });
+    var addForm = document.querySelector('[data-co-add-item-form]');
+    if (addForm) {
+      var aQty = parseFloat((addForm.querySelector('[data-calc-qty]') || {}).value);
+      var aPrice = parseFloat((addForm.querySelector('[data-calc-price]') || {}).value);
+      var aKind = ((addForm.querySelector('[data-calc-type]') || {}).value || "charge");
+      if (!isNaN(aQty) && !isNaN(aPrice) && aPrice !== 0) {
+        subtotal += aQty * (aKind === "credit" ? -Math.abs(aPrice) : aPrice);
+      }
+    }
+    var markup = subtotal * (markupPct / 100);
+    var taxable = subtotal + markup;
+    var tax = taxable * (taxPct / 100);
+    var grand = taxable + tax;
+    var elSub = box.querySelector('[data-live-subtotal]');
+    var elMkp = box.querySelector('[data-live-markup]');
+    var elTax = box.querySelector('[data-live-tax]');
+    var elGrand = box.querySelector('[data-live-grand]');
+    var elTop = document.querySelector('[data-live-grand-top]');
+    if (elSub) elSub.textContent = fmt(subtotal);
+    if (elMkp) elMkp.textContent = fmt(markup);
+    if (elTax) elTax.textContent = fmt(tax);
+    if (elGrand) elGrand.textContent = fmt(grand);
+    if (elTop) elTop.textContent = fmt(grand);
+  };
+  var hasUnsaved = false;
+  document.querySelectorAll('[data-track-unsaved="true"]').forEach(function(el) {
+    el.addEventListener('input', function() {
+      hasUnsaved = true;
+      var note = box.querySelector('[data-unsaved-note]');
+      if (note) note.style.display = 'block';
+      recalc();
+    });
+    el.addEventListener('change', function() {
+      hasUnsaved = true;
+      var note = box.querySelector('[data-unsaved-note]');
+      if (note) note.style.display = 'block';
+      recalc();
+    });
+  });
+  var sendForm = document.querySelector('[data-co-mobile-send-form="true"]');
+  if (sendForm) {
+    sendForm.addEventListener('submit', function(ev) {
+      if (hasUnsaved && !window.confirm('You have unsaved edits on this page. Send uses the last SAVED values only. Continue anyway?')) {
+        ev.preventDefault();
+      }
+    });
+  }
+})();
+</script>
+{% endif %}
 </body>
 </html>

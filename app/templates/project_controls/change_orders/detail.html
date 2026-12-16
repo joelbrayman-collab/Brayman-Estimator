@@ -78,6 +78,31 @@
         </div>
     </div>
     {% endif %}
+    <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2ddd4;" data-co-receipts-panel="true">
+        <form method="post" action="{{ url_for('project_controls.toggle_change_order_receipts', id=change_order.id) }}" class="form-actions" style="align-items:center;"
+              onsubmit="var cb=this.querySelector('input[name=include_receipts_and_invoices]'); if(cb && cb.checked && cb.dataset.wasChecked!=='1'){ return window.confirm('You are about to attach supplier invoices to this customer Change Order — please confirm.'); } return true;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label style="display:flex;align-items:center;gap:8px;font-weight:600;">
+                <input type="checkbox" name="include_receipts_and_invoices" value="yes"
+                       data-was-checked="{{ '1' if include_receipts else '0' }}"
+                       {% if include_receipts %}checked{% endif %}
+                       {% if co_sent_locked %}disabled{% endif %}
+                       onchange="if(this.checked && this.dataset.wasChecked!=='1'){ if(!window.confirm('You are about to attach supplier invoices to this customer Change Order — please confirm.')){ this.checked=false; return; } } this.form.submit();">
+                Include receipts and invoices with customer PDF &amp; CaliSIGN package
+            </label>
+            <span class="muted-copy">
+                ({{ supporting_count }} supplier invoice{{ '' if supporting_count == 1 else 's' }}/receipt{{ '' if supporting_count == 1 else 's' }} on this project{% if co_sent_locked %} · locked after send{% endif %})
+            </span>
+            {% if not co_sent_locked %}
+            <button type="submit" class="button-link">Save</button>
+            {% endif %}
+        </form>
+        {% if include_receipts %}
+        <p style="margin:6px 0 0; padding:8px 10px; border-radius:6px; background:#fff8e6; border:1px solid #e2b84b; font-size:0.9rem;">
+            <strong>Warning:</strong> Supplier invoices and receipts are currently set to be attached to the customer Change Order PDF and CaliSIGN package.
+        </p>
+        {% endif %}
+    </div>
 </section>
 
 {% from "signing/_calisign_office.html" import calisign_office_panel %}
@@ -221,12 +246,45 @@
 </section>
 
 {% else %}
-<section class="form-panel">
+<section class="form-panel" data-co-history-panel="true">
     <h2>History</h2>
+    {% if co_history %}
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>When</th>
+                <th>Who</th>
+                <th>Change</th>
+                <th>Before → After</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for entry in co_history %}
+            <tr>
+                <td style="white-space:nowrap;">{{ entry.timestamp }}</td>
+                <td><strong>{{ entry.actor }}</strong></td>
+                <td>{{ entry.summary }}</td>
+                <td>
+                    {% if entry.changes %}
+                    <ul style="margin:0;padding-left:16px;">
+                        {% for ch in entry.changes %}
+                        <li><strong>{{ ch.field }}:</strong> <code>{{ ch.before or "—" }}</code> → <code>{{ ch.after or "—" }}</code></li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    —
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
     <div class="empty-state empty-state-compact">
-        <h3>History coming soon</h3>
-        <p>A detailed audit trail for status changes and edits will appear here in a future release.</p>
+        <h3>No edits recorded yet</h3>
+        <p>Edits made from Ben's review link and attachment changes will appear here with before and after values.</p>
     </div>
+    {% endif %}
 </section>
 {% endif %}
 {% endblock %}

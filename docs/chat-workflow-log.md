@@ -45,6 +45,19 @@ Memorializes important ChatGPT / Cursor work. This is **not** a verbatim transcr
 
 ## Entries
 
+### 2026-12-16 — Ben mobile inline CO editing, audit History, and per-CO "Include receipts and invoices" (Practice first)
+
+| Field | Content |
+|-------|---------|
+| Date | 2026-12-16 |
+| Branch | `devin/1797448000-co-mobile-edit-and-receipts` |
+| Objective | Let Ben fix Change Order details and line items directly on `/co-review/<token>` (with before/after audit History and post-send lock) and add a per-CO `"Include receipts and invoices"` toggle (off by default, with confirmation warning) that attaches project supplier invoices/receipts to both the CO PDF and CaliSIGN package. |
+| Business decision | Remove the extra office step for Ben on his iPhone (Draft/Pending Approval only, locked once sent, Ben & Joel stay CC'd via `OUTGOING_DOCUMENT_CC`); warn `"You are about to attach supplier invoices to this customer Change Order — please confirm."` before enabling supplier invoice attachments. |
+| Architectural decision | Zero schema migrations: per-CO toggle and append-only audit trail stored atomically in `app/services/change_order_meta.py`; `generate_change_order_pdf` appends project supplier invoice PDFs (`Document` INVOICE/PURCHASE) and `FieldReceipt` photos (including HEIC display renditions) when enabled, so both customer PDF and CaliSIGN frozen artifact match; sent CO PDF routes serve `retrieve_frozen_artifact_bytes`. |
+| Files changed | `app/services/change_order_meta.py`, `app/project_controls/pdf.py`, `app/services/change_order_review.py`, `app/routes/co_review_link.py`, `app/project_controls/routes.py`, `app/templates/project_controls/change_orders/mobile_review.html`, `app/templates/project_controls/change_orders/detail.html`, `tests/test_change_order_review_workflow.py`, `docs/session-handoff.md`, `docs/chat-workflow-log.md`. |
+| Tests | `./venv/bin/python -m pytest -q tests/test_change_order_review_workflow.py tests/test_change_orders.py tests/test_signing*.py` — 25 passed, 0 application regressions (1 macOS Family 05 master fixture skip). |
+| Next approved step | Open PR, merge and deploy to **Practice** only for Draft CO testing; keep **Production** untouched until Joel's separate instruction. |
+
 ### 2026-12-16 — Change Order iPhone review-and-send workflow for Ben (PR only)
 
 | Field | Content |

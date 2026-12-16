@@ -167,14 +167,21 @@ def download_review_pdf(token):
         if signing_req is not None and signing_req.frozen_artifact is not None:
             try:
                 frozen_bytes = retrieve_frozen_artifact_bytes(signing_req.frozen_artifact)
-                return send_file(
-                    BytesIO(frozen_bytes),
-                    mimetype="application/pdf",
-                    as_attachment=False,
-                    download_name=sanitize_change_order_filename(change_order),
-                )
             except Exception:
-                pass
+                from flask import current_app
+
+                current_app.logger.error(
+                    "Frozen signing artifact verification failed for sent CO %s",
+                    change_order.id,
+                    exc_info=True,
+                )
+                abort(500)
+            return send_file(
+                BytesIO(frozen_bytes),
+                mimetype="application/pdf",
+                as_attachment=False,
+                download_name=sanitize_change_order_filename(change_order),
+            )
     pdf_buffer = generate_change_order_pdf(change_order)
     return send_file(
         pdf_buffer,

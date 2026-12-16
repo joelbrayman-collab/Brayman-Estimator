@@ -328,3 +328,342 @@ def test_manual_send_review_notice_warning_closed_status_and_security_guards(app
 
     # Invalid token returns 404
     assert mobile_client.get("/co-review/not-a-valid-token").status_code == 404
+
+
+def test_mobile_inline_editing_audit_history_and_lock_after_send(app, client, tmp_path):
+    from app.models.user import User
+
+    app.config["MAIL_CAPTURE_ROOT"] = str(tmp_path)
+    app.config["OUTGOING_DOCUMENT_CC"] = "ben@brayman.ca,joel@brayman.ca"
+    app.config["CHANGE_ORDER_REVIEWER_EMAIL"] = "ben@brayman.ca"
+    app.config["CHANGE_ORDER_REVIEWER_NAME"] = "Ben"
+
+    user = User.query.first()
+    if user is None:
+        user = User(
+            email="joel@brayman.ca",
+            name="Joel",
+            organization_id="ORG-001",
+            role="admin",
+            is_active=True,
+        )
+        user.set_password("test-password")
+        db.session.add(user)
+        db.session.commit()
+
+    _cust, project = _make_client_and_project()
+    co = create_change_order(
+        project=project,
+        title="Original CO Title",
+        description="Original scope",
+        reason="Client call",
+        notes="Original note",
+        tax_percent=13,
+    )
+    other_co = create_change_order(
+        project=project,
+        title="Separate CO",
+        tax_percent=13,
+    )
+    other_item = add_change_order_item(
+        other_co,
+        description="Other CO line",
+        quantity=1,
+        unit="ea",
+        unit_price=100,
+    )
+
+    token = build_review_token(
+        co,
+        reviewer_email="ben@brayman.ca",
+        reviewer_name="Ben",
+        creator_user_id=user.id,
+    )
+    mobile = app.test_client()
+
+    # 1. Edit details on Draft CO via mobile review link
+    resp = mobile.post(
+        f"/co-review/{token}/details",
+        data={
+            "title": "Updated Field Title",
+            "description": "Updated scope from site",
+            "reason": "Updated reason",
+            "notes": "Confirmed on site with Bart",
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    assert "Change Order details saved." in resp.get_data(as_text=True)
+    db.session.refresh(co)
+    assert co.title == "Updated Field Title"
+    assert co.description == "Updated scope from site"
+    assert co.reason == "Updated reason"
+    assert co.notes == "Confirmed on site with Bart"
+
+    # 2. Add charge item and credit item via mobile review link
+    add_charge = mobile.post(
+        f"/co-review/{token}/items/add",
+        data={
+            "description": "Extra oak stair nosing",
+            "entry_type": "charge",
+            "quantity": "2",
+            "unit": "ea",
+            "unit_price": "250.00",
+        },
+        follow_redirects=True,
+    )
+    assert add_charge.status_code == 200
+    add_credit = mobile.post(
+        f"/co-review/{token}/items/add",
+        data={
+            "description": "Brayman 50% material credit",
+            "entry_type": "credit",
+            "quantity": "1",
+            "unit": "ea",
+            "unit_price": "100.00",
+        },
+        follow_redirects=True,
+    )
+    assert add_credit.status_code == 200
+    db.session.refresh(co)
+    assert len(co.items) == 2
+    assert float(co.subtotal) == pytest.approx(400.00)
+    assert float(co.tax) == pytest.approx(52.00)
+    assert float(co.total) == pytest.approx(452.00)
+
+    # 3. Edit first item and delete second item
+    first_id = co.items[0].id
+    second_id = co.items[1].id
+    edit_resp = mobile.post(
+        f"/co-review/{token}/items/{first_id}/edit",
+        data={
+            "description": "Extra oak stair nosing (installed)",
+            "entry_type": "charge",
+            "quantity": "3",
+            "unit": "ea",
+            "unit_price": "200.00",
+        },
+        follow_redirects=True,
+    )
+    assert edit_resp.status_code == 200
+    del_resp = mobile.post(
+        f"/co-review/{token}/items/{second_id}/delete",
+        follow_redirects=True,
+    )
+    assert del_resp.status_code == 200
+    db.session.refresh(co)
+    assert len(co.items) == 1
+    assert float(co.subtotal) == pytest.approx(600.00)
+    assert float(co.total) == pytest.approx(678.00)
+
+    # 4. Cross-CO item edit/delete must be rejected
+    bad_edit = mobile.post(
+        f"/co-review/{token}/items/{other_item.id}/edit",
+        data={"description": "Hijack", "entry_type": "charge", "quantity": "1", "unit": "ea", "unit_price": "1"},
+    )
+    assert bad_edit.status_code == 400
+    bad_del = mobile.post(f"/co-review/{token}/items/{other_item.id}/delete")
+    assert bad_del.status_code == 400
+
+    # 5. Office History tab shows Ben (via review link) with before/after values
+    hist_resp = client.get(f"/project-controls/change-orders/{co.id}?tab=history")
+    assert hist_resp.status_code == 200
+    hist_html = hist_resp.get_data(as_text=True)
+    assert "Ben (via review link)" in hist_html
+    assert "Original CO Title" in hist_html
+    assert "Updated Field Title" in hist_html
+    assert "Extra oak stair nosing (installed)" in hist_html
+
+    # 6. Send via mobile review link -> locks editing and matches frozen CaliSIGN PDF
+    fp = change_order_review_fingerprint(
+        co,
+        on_file_signer_name="Bart Geleynse",
+        on_file_signer_email="bart@example.com",
+    )
+    send_resp = mobile.post(
+        f"/co-review/{token}/send",
+        data={
+            "signer_name": "Bart Geleynse",
+            "signer_email": "bart@example.com",
+            "confirm_ready": "yes",
+            "review_fingerprint": fp,
+            "expiry_days": "7",
+        },
+    )
+    assert send_resp.status_code == 200
+    assert 'data-co-review-sent="true"' in send_resp.get_data(as_text=True)
+
+    # All edit routes are now locked (400)
+    assert mobile.post(
+        f"/co-review/{token}/details",
+        data={"title": "After Send", "description": "", "reason": "", "notes": ""},
+    ).status_code == 400
+    assert mobile.post(
+        f"/co-review/{token}/items/add",
+        data={"description": "Late item", "entry_type": "charge", "quantity": "1", "unit": "ea", "unit_price": "10"},
+    ).status_code == 400
+
+    # Sent CO PDF matches the frozen CaliSIGN artifact byte-for-byte
+    req = SigningRequest.query.order_by(SigningRequest.id.desc()).first()
+    assert req is not None and req.frozen_artifact is not None
+    from app.services.signing import retrieve_frozen_artifact_bytes
+
+    frozen_bytes = retrieve_frozen_artifact_bytes(req.frozen_artifact)
+    mobile_pdf = mobile.get(f"/co-review/{token}/pdf")
+    office_pdf = client.get(f"/project-controls/change-orders/{co.id}/pdf")
+    assert mobile_pdf.data == frozen_bytes
+    assert office_pdf.data == frozen_bytes
+
+
+def test_include_receipts_and_invoices_toggle_warning_and_pdf_calisign_package(app, client, tmp_path):
+    from io import BytesIO
+    from pypdf import PdfReader
+    from reportlab.pdfgen import canvas as rl_canvas
+    from app.models.documents import (
+        CONTEXT_PROJECT,
+        ORIGIN_UPLOAD,
+        SOURCE_UPLOAD,
+        STATUS_ACTIVE,
+        Document,
+        DocumentLink,
+        DocumentVersion,
+    )
+    from app.models.user import User
+    from app.services import document_storage
+    from app.services.change_order_meta import get_include_receipts_and_invoices
+    from app.services.signing import retrieve_frozen_artifact_bytes
+
+    app.config["MAIL_CAPTURE_ROOT"] = str(tmp_path / "mail")
+    app.config["DOCUMENT_ROOT"] = str(tmp_path / "docs")
+    app.config["OUTGOING_DOCUMENT_CC"] = "ben@brayman.ca,joel@brayman.ca"
+    app.config["CHANGE_ORDER_REVIEWER_EMAIL"] = "ben@brayman.ca"
+    app.config["CHANGE_ORDER_REVIEWER_NAME"] = "Ben"
+
+    user = User.query.first()
+    if user is None:
+        user = User(
+            email="joel@brayman.ca",
+            name="Joel",
+            organization_id="ORG-001",
+            role="admin",
+            is_active=True,
+        )
+        user.set_password("test-password")
+        db.session.add(user)
+        db.session.commit()
+
+    _cust, project = _make_client_and_project()
+    co = create_change_order(
+        project=project,
+        title="Allen Jacques Materials CO",
+        tax_percent=13,
+    )
+    add_change_order_item(co, description="Home Depot materials", quantity=1, unit="ls", unit_price=500)
+
+    # Create a real supplier invoice PDF linked to the project
+    inv_buf = BytesIO()
+    c = rl_canvas.Canvas(inv_buf)
+    c.drawString(72, 720, "Home Depot Supplier Invoice #7079-00002-95485")
+    c.showPage()
+    c.save()
+    inv_bytes = inv_buf.getvalue()
+    key, sha = document_storage.store_bytes(co.organization_id, inv_bytes, ".pdf")
+    doc = Document(
+        organization_id=co.organization_id,
+        title="Home Depot Receipt 7079-00002-95485",
+        document_type="INVOICE",
+        status=STATUS_ACTIVE,
+        origin=ORIGIN_UPLOAD,
+        counterparty="Home Depot",
+        created_by_user_id=user.id,
+        created_by_name="Joel",
+    )
+    db.session.add(doc)
+    db.session.flush()
+    db.session.add(
+        DocumentVersion(
+            organization_id=co.organization_id,
+            document_id=doc.id,
+            version_number=1,
+            is_current=True,
+            source_kind=SOURCE_UPLOAD,
+            storage_key=key,
+            sha256=sha,
+            byte_size=len(inv_bytes),
+            media_type="application/pdf",
+            original_filename="home-depot-invoice.pdf",
+            created_by_user_id=user.id,
+            created_by_name="Joel",
+        )
+    )
+    db.session.add(
+        DocumentLink(
+            organization_id=co.organization_id,
+            document_id=doc.id,
+            context_kind=CONTEXT_PROJECT,
+            project_id=project.id,
+            linked_by_user_id=user.id,
+            linked_by_name="Joel",
+        )
+    )
+    db.session.commit()
+
+    # Off by default -> CO PDF has only 1 page (no supplier invoice attached)
+    assert get_include_receipts_and_invoices(co) is False
+    base_pdf = client.get(f"/project-controls/change-orders/{co.id}/pdf")
+    assert base_pdf.status_code == 200
+    assert len(PdfReader(BytesIO(base_pdf.data)).pages) == 1
+
+    # Both office CO page and mobile review page show the confirmation warning wording
+    office_html = client.get(f"/project-controls/change-orders/{co.id}").get_data(as_text=True)
+    assert "You are about to attach supplier invoices" in office_html
+    assert "1 supplier invoice/receipt on this project" in office_html
+
+    token = build_review_token(co, reviewer_email="ben@brayman.ca", reviewer_name="Ben", creator_user_id=user.id)
+    mobile = app.test_client()
+    mobile_html = mobile.get(f"/co-review/{token}").get_data(as_text=True)
+    assert "You are about to attach supplier invoices" in mobile_html
+
+    # Toggle ON from mobile review page -> CO PDF AND CaliSIGN frozen package carry the supplier invoice page
+    toggle_resp = mobile.post(
+        f"/co-review/{token}/receipts",
+        data={"include_receipts_and_invoices": "yes"},
+        follow_redirects=True,
+    )
+    assert toggle_resp.status_code == 200
+    assert get_include_receipts_and_invoices(co) is True
+
+    with_inv_pdf = mobile.get(f"/co-review/{token}/pdf")
+    assert with_inv_pdf.status_code == 200
+    assert len(PdfReader(BytesIO(with_inv_pdf.data)).pages) == 2
+
+    # Send via CaliSIGN -> frozen artifact has 2 pages (CO + supplier invoice)
+    fp = change_order_review_fingerprint(
+        co,
+        on_file_signer_name="Bart Geleynse",
+        on_file_signer_email="bart@example.com",
+    )
+    send_resp = mobile.post(
+        f"/co-review/{token}/send",
+        data={
+            "signer_name": "Bart Geleynse",
+            "signer_email": "bart@example.com",
+            "confirm_ready": "yes",
+            "review_fingerprint": fp,
+            "expiry_days": "7",
+        },
+    )
+    assert send_resp.status_code == 200
+    req = SigningRequest.query.order_by(SigningRequest.id.desc()).first()
+    frozen_bytes = retrieve_frozen_artifact_bytes(req.frozen_artifact)
+    assert len(PdfReader(BytesIO(frozen_bytes)).pages) == 2
+
+    # After send, office toggle route is locked and cannot turn it off
+    lock_resp = client.post(
+        f"/project-controls/change-orders/{co.id}/toggle-receipts",
+        data={},
+        follow_redirects=True,
+    )
+    assert lock_resp.status_code == 200
+    assert "attachments are locked" in lock_resp.get_data(as_text=True)
+    assert get_include_receipts_and_invoices(co) is True

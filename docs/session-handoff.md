@@ -1,6 +1,17 @@
 # Session Handoff & Review Turnover Package — The Estimator
 
-## ★ CURRENT RESUME POINT — 16 Dec 2026 (Change Order iPhone Review-and-Send Workflow for Ben — PR Only)
+## ★ CURRENT RESUME POINT — 16 Dec 2026 (Ben Mobile Inline CO Edit, Audit History & Per-CO "Include receipts and invoices" — Practice First)
+
+- **Branch:** `devin/1797448000-co-mobile-edit-and-receipts` (`0` new Alembic migrations).
+- **Process:** PR + Practice deploy for testing with a Draft CO first; Production untouched until Joel's separate instruction.
+- **What was added:**
+  - `app/services/change_order_meta.py`: zero-migration per-CO metadata & append-only audit trail (`instance/change_order_meta/<org_id>/co_<id>.json`), project supplier invoice/receipt discovery (active `Document` INVOICE/PURCHASE links + `FieldReceipt` originals/HEIC display renditions), and `append_supporting_invoices_to_pdf`.
+  - `app/project_controls/pdf.py`: `generate_change_order_pdf` keeps the approved PR #37 Change Order layout untouched and appends supplier invoices/receipts only when the per-CO toggle is enabled (which also feeds CaliSIGN's frozen signing artifact so PDF and CaliSIGN match byte-for-byte).
+  - `app/services/change_order_review.py` & `app/routes/co_review_link.py` & `app/templates/project_controls/change_orders/mobile_review.html`: Ben can edit title, description, reason, notes, and add/edit/delete line items (description, qty, unit, unit price, charge/credit) with live subtotal/markup/HST/total recalculation on `/co-review/<token>` (Draft or Pending Approval only, locked once sent); every edit records `"<Reviewer> (via review link)"` with before/after values; sent CO PDFs serve the exact frozen CaliSIGN artifact; CSRF and signed single-CO token enforced on all edit routes.
+  - `app/project_controls/routes.py` & `app/templates/project_controls/change_orders/detail.html`: per-CO `"Include receipts and invoices"` toggle (off by default) with mandatory confirmation warning (`"You are about to attach supplier invoices to this customer Change Order — please confirm."`) on both office and mobile review pages, plus the office **History** tab showing Ben's before/after audit trail.
+- **Next:** Merge PR and deploy to **Practice** only for Joel & Ben's Draft CO test; Production stays untouched until Joel's explicit go-ahead.
+
+## ★ PREVIOUS — 16 Dec 2026 (Change Order iPhone Review-and-Send Workflow for Ben — PR #38 Merged & Live)
 
 - **Branch:** `devin/1797442815-co-ben-review-send` (`0` new Alembic migrations).
 - **Process:** PR only — Practice first, Production only on Joel's instruction.

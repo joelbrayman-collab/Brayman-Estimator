@@ -399,5 +399,9 @@ def generate_change_order_pdf(change_order) -> BytesIO:
         canvas.restoreState()
 
     doc.build(story, onFirstPage=_header_footer, onLaterPages=_header_footer)
-    buffer.seek(0)
-    return buffer
+    from app.services.change_order_meta import append_supporting_invoices_to_pdf
+
+    final_bytes = append_supporting_invoices_to_pdf(buffer.getvalue(), change_order)
+    final_buffer = BytesIO(final_bytes)
+    final_buffer.seek(0)
+    return final_buffer

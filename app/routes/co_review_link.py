@@ -1,13 +1,19 @@
-"""Public mobile Change Order review-and-send link for Ben / field reviewer (16 Dec 2026).
+"""Public mobile Change Order review, inline edit, and send link for Ben / field reviewer.
 
 Narrow /co-review/* exemption like /sign/* and /proposal/*: no office chrome, no password
-needed to view on iPhone. Scoped strictly to one Change Order via signed timed token.
+needed to view on iPhone. Scoped strictly to one Change Order via signed timed token,
+with Flask-WTF CSRF protection on every POST route.
 """
 
 from __future__ import annotations
 
-from flask import Blueprint, abort, render_template, request, send_file
+from io import BytesIO
 
+from flask import Blueprint, abort, redirect, render_template, request, send_file, url_for
+
+from app import db
+from app.models.signing import SigningRequest
+from app.models.transactional_message import STATUS_ACCEPTED, STATUS_LOCAL_CAPTURED
 from app.project_controls.pdf import (
     generate_change_order_pdf,
     sanitize_change_order_filename,
@@ -16,18 +22,36 @@ from app.project_controls.repository import get_change_order
 from app.project_controls.routes import _signer_prefill
 from app.project_controls.services import change_order_is_extra_work
 from app.services.calisign import client_signer_prefill
+from app.services.change_order_meta import (
+    count_project_supporting_invoices_and_receipts,
+    get_include_receipts_and_invoices,
+)
 from app.services.change_order_review import (
     REVIEWABLE_STATUSES,
+    SENT_SIGNING_STATUSES,
     ChangeOrderReviewError,
+    add_change_order_item_via_review_link,
     approve_and_send_change_order_via_review_link,
     cc_addresses_for_customer_email,
     change_order_review_fingerprint,
+    delete_change_order_item_via_review_link,
+    is_change_order_editable_via_review_link,
     resolve_review_token,
+    toggle_include_receipts_via_review_link,
+    update_change_order_details_via_review_link,
+    update_change_order_item_via_review_link,
 )
-from app.models.transactional_message import STATUS_ACCEPTED, STATUS_LOCAL_CAPTURED
-from app.services.signing import overlay_for_change_order
+from app.services.signing import overlay_for_change_order, retrieve_frozen_artifact_bytes
 
 co_review_link_bp = Blueprint("co_review_link", __name__, url_prefix="/co-review")
+
+_SAVED_MESSAGES = {
+    "details": "Change Order details saved.",
+    "item_added": "Line item added and totals recalculated.",
+    "item_updated": "Line item updated and totals recalculated.",
+    "item_deleted": "Line item deleted and totals recalculated.",
+    "receipts": "Receipts & invoices setting saved.",
+}
 
 
 def _load_or_404(token: str):
@@ -71,6 +95,7 @@ def _render_review_page(
     signer: dict,
     on_file_signer: dict,
     error: str | None = None,
+    saved_notice: str | None = None,
     sent_ok: bool = False,
     mail_warning: str | None = None,
     status_code: int = 200,
@@ -83,6 +108,9 @@ def _render_review_page(
         and change_order.approved_internal_direct_cost is None
     )
     status_blocked = change_order.status not in REVIEWABLE_STATUSES
+    can_edit = is_change_order_editable_via_review_link(change_order, org_id)
+    include_receipts = get_include_receipts_and_invoices(change_order)
+    supporting_count = count_project_supporting_invoices_and_receipts(change_order)
     html = render_template(
         "project_controls/change_orders/mobile_review.html",
         token=token,
@@ -100,7 +128,11 @@ def _render_review_page(
         reviewer_name=payload.get("reviewer_name") or "Ben",
         extra_work_needs_office_cost=extra_work_needs_office_cost,
         status_blocked=status_blocked,
+        can_edit=can_edit,
+        include_receipts=include_receipts,
+        supporting_count=supporting_count,
         error=error,
+        saved_notice=saved_notice,
         sent_ok=sent_ok,
         mail_warning=mail_warning,
     )
@@ -112,6 +144,8 @@ def review_change_order(token):
     payload, change_order = _load_or_404(token)
     org_id = str(payload["org_id"])
     on_file_signer = _default_signer(change_order, org_id)
+    saved_key = (request.args.get("saved") or "").strip()
+    saved_notice = _SAVED_MESSAGES.get(saved_key)
     return _render_review_page(
         token=token,
         change_order=change_order,
@@ -119,12 +153,35 @@ def review_change_order(token):
         payload=payload,
         signer=dict(on_file_signer),
         on_file_signer=on_file_signer,
+        saved_notice=saved_notice,
     )
 
 
 @co_review_link_bp.route("/<token>/pdf", methods=["GET"])
 def download_review_pdf(token):
-    _payload, change_order = _load_or_404(token)
+    payload, change_order = _load_or_404(token)
+    org_id = str(payload["org_id"])
+    overlay = overlay_for_change_order(change_order.id, org_id)
+    if overlay.request_id is not None and overlay.request_status in SENT_SIGNING_STATUSES:
+        signing_req = db.session.get(SigningRequest, overlay.request_id)
+        if signing_req is not None and signing_req.frozen_artifact is not None:
+            try:
+                frozen_bytes = retrieve_frozen_artifact_bytes(signing_req.frozen_artifact)
+            except Exception:
+                from flask import current_app
+
+                current_app.logger.error(
+                    "Frozen signing artifact verification failed for sent CO %s",
+                    change_order.id,
+                    exc_info=True,
+                )
+                abort(500)
+            return send_file(
+                BytesIO(frozen_bytes),
+                mimetype="application/pdf",
+                as_attachment=False,
+                download_name=sanitize_change_order_filename(change_order),
+            )
     pdf_buffer = generate_change_order_pdf(change_order)
     return send_file(
         pdf_buffer,
@@ -132,6 +189,162 @@ def download_review_pdf(token):
         as_attachment=False,
         download_name=sanitize_change_order_filename(change_order),
     )
+
+
+@co_review_link_bp.route("/<token>/details", methods=["POST"])
+def update_review_details(token):
+    payload, change_order = _load_or_404(token)
+    org_id = str(payload["org_id"])
+    on_file_signer = _default_signer(change_order, org_id)
+    reviewer_name = payload.get("reviewer_name") or "Ben"
+    include_receipts = (
+        (request.form.get("include_receipts_and_invoices") or "").strip().lower()
+        in {"1", "yes", "on", "true"}
+    )
+    try:
+        update_change_order_details_via_review_link(
+            change_order.id,
+            organization_id=org_id,
+            reviewer_name=reviewer_name,
+            title=request.form.get("title", ""),
+            description=request.form.get("description", ""),
+            reason=request.form.get("reason", ""),
+            notes=request.form.get("notes", ""),
+            include_receipts_and_invoices=include_receipts,
+        )
+    except ChangeOrderReviewError as exc:
+        return _render_review_page(
+            token=token,
+            change_order=change_order,
+            org_id=org_id,
+            payload=payload,
+            signer=dict(on_file_signer),
+            on_file_signer=on_file_signer,
+            error=str(exc),
+            status_code=400,
+        )
+    return redirect(url_for("co_review_link.review_change_order", token=token, saved="details"))
+
+
+@co_review_link_bp.route("/<token>/receipts", methods=["POST"])
+def toggle_review_receipts(token):
+    payload, change_order = _load_or_404(token)
+    org_id = str(payload["org_id"])
+    on_file_signer = _default_signer(change_order, org_id)
+    reviewer_name = payload.get("reviewer_name") or "Ben"
+    enabled = (
+        (request.form.get("include_receipts_and_invoices") or "").strip().lower()
+        in {"1", "yes", "on", "true"}
+    )
+    try:
+        toggle_include_receipts_via_review_link(
+            change_order.id,
+            organization_id=org_id,
+            reviewer_name=reviewer_name,
+            enabled=enabled,
+        )
+    except ChangeOrderReviewError as exc:
+        return _render_review_page(
+            token=token,
+            change_order=change_order,
+            org_id=org_id,
+            payload=payload,
+            signer=dict(on_file_signer),
+            on_file_signer=on_file_signer,
+            error=str(exc),
+            status_code=400,
+        )
+    return redirect(url_for("co_review_link.review_change_order", token=token, saved="receipts"))
+
+
+@co_review_link_bp.route("/<token>/items/add", methods=["POST"])
+def add_review_item(token):
+    payload, change_order = _load_or_404(token)
+    org_id = str(payload["org_id"])
+    on_file_signer = _default_signer(change_order, org_id)
+    reviewer_name = payload.get("reviewer_name") or "Ben"
+    try:
+        add_change_order_item_via_review_link(
+            change_order.id,
+            organization_id=org_id,
+            reviewer_name=reviewer_name,
+            description=request.form.get("description", ""),
+            quantity=request.form.get("quantity", "1"),
+            unit=request.form.get("unit", "ea"),
+            unit_price=request.form.get("unit_price", "0"),
+            entry_type=request.form.get("entry_type", "charge"),
+        )
+    except ChangeOrderReviewError as exc:
+        return _render_review_page(
+            token=token,
+            change_order=change_order,
+            org_id=org_id,
+            payload=payload,
+            signer=dict(on_file_signer),
+            on_file_signer=on_file_signer,
+            error=str(exc),
+            status_code=400,
+        )
+    return redirect(url_for("co_review_link.review_change_order", token=token, saved="item_added"))
+
+
+@co_review_link_bp.route("/<token>/items/<int:item_id>/edit", methods=["POST"])
+def edit_review_item(token, item_id):
+    payload, change_order = _load_or_404(token)
+    org_id = str(payload["org_id"])
+    on_file_signer = _default_signer(change_order, org_id)
+    reviewer_name = payload.get("reviewer_name") or "Ben"
+    try:
+        update_change_order_item_via_review_link(
+            change_order.id,
+            item_id,
+            organization_id=org_id,
+            reviewer_name=reviewer_name,
+            description=request.form.get("description", ""),
+            quantity=request.form.get("quantity", "1"),
+            unit=request.form.get("unit", "ea"),
+            unit_price=request.form.get("unit_price", "0"),
+            entry_type=request.form.get("entry_type", "charge"),
+        )
+    except ChangeOrderReviewError as exc:
+        return _render_review_page(
+            token=token,
+            change_order=change_order,
+            org_id=org_id,
+            payload=payload,
+            signer=dict(on_file_signer),
+            on_file_signer=on_file_signer,
+            error=str(exc),
+            status_code=400,
+        )
+    return redirect(url_for("co_review_link.review_change_order", token=token, saved="item_updated"))
+
+
+@co_review_link_bp.route("/<token>/items/<int:item_id>/delete", methods=["POST"])
+def delete_review_item(token, item_id):
+    payload, change_order = _load_or_404(token)
+    org_id = str(payload["org_id"])
+    on_file_signer = _default_signer(change_order, org_id)
+    reviewer_name = payload.get("reviewer_name") or "Ben"
+    try:
+        delete_change_order_item_via_review_link(
+            change_order.id,
+            item_id,
+            organization_id=org_id,
+            reviewer_name=reviewer_name,
+        )
+    except ChangeOrderReviewError as exc:
+        return _render_review_page(
+            token=token,
+            change_order=change_order,
+            org_id=org_id,
+            payload=payload,
+            signer=dict(on_file_signer),
+            on_file_signer=on_file_signer,
+            error=str(exc),
+            status_code=400,
+        )
+    return redirect(url_for("co_review_link.review_change_order", token=token, saved="item_deleted"))
 
 
 @co_review_link_bp.route("/<token>/send", methods=["POST"])

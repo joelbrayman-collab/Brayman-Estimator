@@ -475,6 +475,12 @@ def view_change_order(id):
     next_view = _next_view()
     from app.services import guided_estimating as G
     from app.services import work_packages as WP
+    from app.services.change_order_meta import (
+        count_project_supporting_invoices_and_receipts,
+        get_include_receipts_and_invoices,
+        list_change_order_history,
+    )
+    from app.services.change_order_review import is_change_order_sent
 
     package_options = [(p.id, p.display_name) for p in WP.packages(G.get_guided(organization_id, change_order.project_id))]
     return render_template(
@@ -491,6 +497,10 @@ def view_change_order(id):
         signer_prefill=_signer_prefill(change_order, organization_id),
         extra_work=change_order_is_extra_work(change_order),
         approved_internal_cost_frozen=change_order.status in ("Approved", "Invoiced"),
+        include_receipts=get_include_receipts_and_invoices(change_order),
+        supporting_count=count_project_supporting_invoices_and_receipts(change_order),
+        co_history=list_change_order_history(change_order),
+        co_sent_locked=is_change_order_sent(change_order.id, organization_id),
         next_view=next_view,
         back_url=(
             url_for("projects.view_project", id=change_order.project_id)
@@ -737,11 +747,72 @@ def delete_item(id, item_id):
     )
 
 
-@project_controls_bp.route("/project-controls/change-orders/<int:id>/pdf")
-def download_change_order_pdf(id):
+@project_controls_bp.route(
+    "/project-controls/change-orders/<int:id>/toggle-receipts",
+    methods=["POST"],
+)
+def toggle_change_order_receipts(id):
+    from flask_login import current_user
+    from app.services.change_order_meta import set_include_receipts_and_invoices
+    from app.services.change_order_review import is_change_order_sent
+    from app.services.work_scope import actor_name
+
     change_order = repo.get_change_order(id)
     if change_order is None:
         abort(404)
+    organization_id = getattr(g, "organization_id", None) or get_current_organization_id()
+    if is_change_order_sent(change_order.id, organization_id):
+        flash("This change order has already been sent; attachments are locked.", "error")
+        return redirect(url_for("project_controls.view_change_order", id=change_order.id))
+    enabled = (
+        (request.form.get("include_receipts_and_invoices") or "").strip().lower()
+        in {"1", "yes", "on", "true"}
+    )
+    set_include_receipts_and_invoices(
+        change_order,
+        enabled,
+        actor=actor_name(current_user),
+    )
+    if enabled:
+        flash("Supplier receipts and invoices will be attached to this Change Order PDF and CaliSIGN package.", "success")
+    else:
+        flash("Supplier receipts and invoices will NOT be attached to this Change Order.", "success")
+    return redirect(url_for("project_controls.view_change_order", id=change_order.id))
+
+
+@project_controls_bp.route("/project-controls/change-orders/<int:id>/pdf")
+def download_change_order_pdf(id):
+    from io import BytesIO
+    from app import db
+    from app.models.signing import SigningRequest
+    from app.services.change_order_review import SENT_SIGNING_STATUSES
+    from app.services.signing import retrieve_frozen_artifact_bytes
+
+    change_order = repo.get_change_order(id)
+    if change_order is None:
+        abort(404)
+    organization_id = getattr(g, "organization_id", None) or get_current_organization_id()
+    overlay = overlay_for_change_order(change_order.id, organization_id)
+    if overlay.request_id is not None and overlay.request_status in SENT_SIGNING_STATUSES:
+        signing_req = db.session.get(SigningRequest, overlay.request_id)
+        if signing_req is not None and signing_req.frozen_artifact is not None:
+            try:
+                frozen_bytes = retrieve_frozen_artifact_bytes(signing_req.frozen_artifact)
+            except Exception:
+                from flask import current_app
+
+                current_app.logger.error(
+                    "Frozen signing artifact verification failed for sent CO %s",
+                    change_order.id,
+                    exc_info=True,
+                )
+                abort(500)
+            return send_file(
+                BytesIO(frozen_bytes),
+                mimetype="application/pdf",
+                as_attachment=True,
+                download_name=sanitize_change_order_filename(change_order),
+            )
     pdf_buffer = generate_change_order_pdf(change_order)
     return send_file(
         pdf_buffer,

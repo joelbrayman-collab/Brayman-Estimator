@@ -418,6 +418,16 @@ def change_order_review_status_summary(
             client = project.client if project else None
             client_name = ((client.name or "").strip() if client else "") or "the customer"
         date_str = _format_eastern_timestamp(sent_dt)
+        from app.services.signing_mail import EMAIL_NOT_SENT
+
+        if getattr(overlay, "email_delivery_label", None) == EMAIL_NOT_SENT:
+            label = f"Customer email not sent to {client_name}"
+            detail = f"Attempted by {sender}" + (f" on {date_str}" if date_str else "")
+            return {
+                "state": "send_failed",
+                "label": label,
+                "detail": detail,
+            }
         label = f"Sent to {client_name} by {sender}" + (f" on {date_str}" if date_str else "")
         return {
             "state": "sent_to_customer",

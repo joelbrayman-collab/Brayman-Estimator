@@ -30,8 +30,8 @@
 {% if review_status %}
 <section class="form-panel"
          data-co-review-status="{{ review_status.state }}"
-         style="margin-bottom: 16px; padding: 12px 16px; border-left: 4px solid {{ '#1f7a45' if review_status.state == 'sent_to_customer' else '#1d4ed8' }}; background: {{ '#edf9f0' if review_status.state == 'sent_to_customer' else '#eef4ff' }};">
-    <p style="margin: 0; font-weight: 700; color: {{ '#14532d' if review_status.state == 'sent_to_customer' else '#1e3a8a' }};">
+         style="margin-bottom: 16px; padding: 12px 16px; border-left: 4px solid {{ '#b45309' if review_status.state == 'send_failed' else ('#1f7a45' if review_status.state == 'sent_to_customer' else '#1d4ed8') }}; background: {{ '#fffbeb' if review_status.state == 'send_failed' else ('#edf9f0' if review_status.state == 'sent_to_customer' else '#eef4ff') }};">
+    <p style="margin: 0; font-weight: 700; color: {{ '#92400e' if review_status.state == 'send_failed' else ('#14532d' if review_status.state == 'sent_to_customer' else '#1e3a8a') }};">
         {{ review_status.label }}
         {% if review_status.detail %}
         <span style="font-weight: 400; color: #334155;"> — {{ review_status.detail }}</span>

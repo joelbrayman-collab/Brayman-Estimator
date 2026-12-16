@@ -741,3 +741,21 @@ def test_persistent_review_status_history_entries_and_fixed_back_link(app, clien
     after_customer = client.get(f"/project-controls/change-orders/{co.id}").get_data(as_text=True)
     assert 'data-co-review-status="sent_to_customer"' in after_customer
     assert "Sent to Bart Geleynse by Ben on " in after_customer
+
+    # 5. If customer email was blocked/failed (overlay says "Email not sent"), do not claim "Sent to"
+    from app.models.signing import SigningRequest
+    from app.models.transactional_message import STATUS_SKIPPED_ALLOWLIST, TransactionalMessage
+
+    req = SigningRequest.query.order_by(SigningRequest.id.desc()).first()
+    signing_msg = (
+        TransactionalMessage.query.filter_by(related_id=str(req.id))
+        .order_by(TransactionalMessage.id.desc())
+        .first()
+    )
+    assert signing_msg is not None
+    signing_msg.status = STATUS_SKIPPED_ALLOWLIST
+    db.session.commit()
+    after_blocked = client.get(f"/project-controls/change-orders/{co.id}").get_data(as_text=True)
+    assert 'data-co-review-status="send_failed"' in after_blocked
+    assert "Customer email not sent to Bart Geleynse" in after_blocked
+    assert "Sent to Bart Geleynse by Ben on " not in after_blocked

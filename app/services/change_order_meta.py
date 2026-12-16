@@ -390,6 +390,10 @@ def append_supporting_invoices_to_pdf(base_pdf_bytes: bytes, change_order) -> by
         try:
             if att.media_type == "application/pdf":
                 att_reader = PdfReader(io.BytesIO(att.data))
+                if att_reader.is_encrypted:
+                    raise ValueError(
+                        f"Supplier invoice '{att.filename}' is password-protected and cannot be attached to {co_num}."
+                    )
                 for page in att_reader.pages:
                     writer.add_page(page)
             elif att.media_type in {"image/jpeg", "image/png", "image/gif"}:
@@ -397,13 +401,19 @@ def append_supporting_invoices_to_pdf(base_pdf_bytes: bytes, change_order) -> by
                 att_reader = PdfReader(io.BytesIO(img_pdf))
                 for page in att_reader.pages:
                     writer.add_page(page)
-        except Exception:
-            current_app.logger.warning(
+        except ValueError:
+            raise
+        except Exception as exc:
+            current_app.logger.error(
                 "Could not append supporting attachment %s to CO %s PDF",
                 att.filename,
                 getattr(change_order, "id", None),
                 exc_info=True,
             )
+            raise ValueError(
+                f"Supplier invoice '{att.filename}' could not be merged into {co_num}. "
+                "Please check or replace the file before sending."
+            ) from exc
 
     out = io.BytesIO()
     writer.write(out)

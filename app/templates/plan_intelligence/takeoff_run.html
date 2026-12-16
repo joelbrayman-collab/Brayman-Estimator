@@ -11,7 +11,7 @@
         <p class="muted-copy">{{ project.name }} · Status: <span class="status">{{ run.status }}</span> · Provider: {{ run.provider }} · Model: {{ run.model_name }} {{ run.model_version }}</p>
     </div>
     <div>
-        <a class="button-link" href="{{ url_for('plan_intelligence.takeoff_index', project_id=project.id) }}">Back to take-off</a>
+        <a class="button-link button-plain" href="{{ url_for('plan_intelligence.takeoff_index', project_id=project.id) }}">Back to take-off</a>
     </div>
 </div>
 
@@ -86,7 +86,7 @@
                 <input type="text" name="review_reason">
             </label>
             <div class="form-actions">
-                <button type="submit">Apply review</button>
+                <button type="submit" class="button-primary">Apply review</button>
             </div>
         </form>
     </div>
@@ -108,7 +108,7 @@
             <input type="text" name="notes">
         </label>
         <div class="form-actions">
-            <button type="submit">Create draft package</button>
+            <button type="submit" class="button-primary">Create draft package</button>
         </div>
     </form>
 </section>

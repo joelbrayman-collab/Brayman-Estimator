@@ -11,7 +11,7 @@
         <p class="muted-copy">{{ project.name }} · Status: <span class="status">{{ package.status }}</span> · {{ package.element_type }}</p>
     </div>
     <div>
-        <a class="button-link" href="{{ url_for('plan_intelligence.takeoff_index', project_id=project.id) }}">Back to take-off</a>
+        <a class="button-link button-plain" href="{{ url_for('plan_intelligence.takeoff_index', project_id=project.id) }}">Back to take-off</a>
         <a class="button-link" href="{{ url_for('plan_intelligence.takeoff_run_detail', project_id=project.id, run_id=package.takeoff_run_id) }}">Source run</a>
         {% if package.status == 'approved' %}
         <a class="button-link" href="{{ url_for('plan_intelligence.takeoff_map_to_estimate', project_id=project.id, package_id=package.id) }}">Map to estimate</a>
@@ -86,7 +86,7 @@
             <input type="text" name="approved_by" value="office-reviewer" required>
         </label>
         <div class="form-actions">
-            <button type="submit">Approve package (it cannot change after)</button>
+            <button type="submit" class="button-primary">Approve package (it cannot change after)</button>
         </div>
     </form>
 </section>

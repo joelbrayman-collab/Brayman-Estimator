@@ -14,7 +14,7 @@
             {% else %}The net price fills in once a unit price and a discount (0 if none) are entered. Line totals use Brayman's quantity.{% endif %}
         </p>
     </div>
-    <div><a class="button-link" href="{{ url_for('deck_takeoff.review', project_id=project.id) }}">Back to the takeoff</a></div>
+    <div><a class="button-link button-plain" href="{{ url_for('deck_takeoff.review', project_id=project.id) }}">Back to the takeoff</a></div>
 </div>
 <form method="post" action="{{ url_for('deck_takeoff.import_response', project_id=project.id) }}" id="supplier-response-form" data-form-version="{{ form_version }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

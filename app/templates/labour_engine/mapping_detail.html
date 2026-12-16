@@ -10,7 +10,7 @@
         <h1>Mapping {{ mapping.id }}</h1>
         <p>Status {{ contractor_copy.office_status_label(mapping.review_status) }} · Suggested by {{ mapping.suggested_by }}</p>
     </div>
-    <a class="button-link" href="{{ url_for('labour_engine.list_mappings') }}">Back to mappings</a>
+    <a class="button-link button-plain" href="{{ url_for('labour_engine.list_mappings') }}">Back to mappings</a>
 </div>
 
 <table class="data-table">
@@ -64,7 +64,7 @@
 </form>
 <form method="post" action="{{ url_for('labour_engine.reject_mapping', mapping_id=mapping.id) }}" class="form-panel">
     <label>Reject notes <textarea name="review_notes" rows="2"></textarea></label>
-    <button type="submit">Reject mapping</button>
+    <button type="submit" class="button-destructive">Reject mapping</button>
 </form>
 <form method="post" action="{{ url_for('labour_engine.not_labour_mapping', mapping_id=mapping.id) }}" class="form-panel">
     <label>Not-labour notes <textarea name="review_notes" rows="2"></textarea></label>

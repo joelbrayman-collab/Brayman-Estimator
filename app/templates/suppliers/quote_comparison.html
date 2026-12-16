@@ -10,7 +10,7 @@
         <h1 data-quote-comparison>Compare supplier quotes</h1>
         <p class="muted-copy">{{ project.name }}. Read only: nothing is recorded or approved here. The lowest net unit cost on a line is marked.</p>
     </div>
-    <div><a class="button-link" href="{{ url_for('supplier_office.project_requests', project_id=project.id) }}">Back to supplier requests</a></div>
+    <div><a class="button-link button-plain" href="{{ url_for('supplier_office.project_requests', project_id=project.id) }}">Back to supplier requests</a></div>
 </div>
 {% if comparison.suppliers|length < 1 %}
 <p class="muted-copy">No supplier has returned a quote yet.</p>

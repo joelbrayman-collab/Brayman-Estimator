@@ -16,7 +16,7 @@
         </p>
     </div>
     <div>
-        <a class="button-link" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a>
+        <a class="button-link button-plain" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a>
     </div>
 </div>
 
@@ -176,7 +176,7 @@
             Actor
             <input type="text" name="actor_display_name" value="{{ actor_display_name }}" required>
         </label>
-        <button type="submit">Mark reviewed</button>
+        <button type="submit" class="button-primary">Mark reviewed</button>
     </form>
     <form method="post" action="{{ url_for('estimate_quickbooks.regenerate_route', project_id=project.id) }}" style="margin-bottom: 12px;">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -300,7 +300,7 @@
                             Correction appends history and leaves the package ENTERED.
                             The estimate and Proposal are unchanged.
                         </p>
-                        <button type="submit">Record correction</button>
+                        <button type="submit" class="button-primary">Record correction</button>
                     </form>
                     {% endif %}
                     <h3>Event history</h3>

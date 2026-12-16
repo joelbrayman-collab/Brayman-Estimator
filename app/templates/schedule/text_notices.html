@@ -31,7 +31,7 @@
     <p class="muted-copy">These go out about five minutes after the last change to that worker's schedule. Finished editing? Send them now.</p>
     <form method="post" action="{{ url_for('sms_notifications.office_send_now') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" class="button" data-sms-send-now="true">Send waiting notices now</button>
+        <button type="submit" class="button button-primary" data-sms-send-now="true">Send waiting notices now</button>
     </form>
     {% else %}
     <p class="muted-copy">Nothing waiting.</p>

@@ -12,7 +12,7 @@
         <p class="muted-copy">Ontario / City of Ottawa coach-house preflight. {{ contractor_copy.PERMIT_NOT_MUNICIPAL_APPROVAL }}</p>
     </div>
     <div>
-        <a class="button-link" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a>
+        <a class="button-link button-plain" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a>
         {% if analysis %}
         <a class="button-link" href="{{ url_for('projects.download_permit_report_pdf', id=project.id) }}">Download PDF</a>
         {% endif %}
@@ -101,7 +101,7 @@
             <input type="text" name="source_label" placeholder="Reviewed site plan">
         </label>
     </div>
-    <button type="submit">Save fact</button>
+    <button type="submit" class="button-primary">Save fact</button>
 </form>
 
 {% if analysis %}

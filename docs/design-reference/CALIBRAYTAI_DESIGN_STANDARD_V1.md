@@ -155,10 +155,11 @@ Inter is preferred. Segoe UI and the system sans-serif stack provide approved fa
 
 All standard buttons use:
 
-- Minimum height and width: 36px.
+- Minimum height: 32px on desktop, 44px on touch and phone (Button Refinement Directive, 16 Dec 2026; supersedes 36px for buttons).
 - Radius: 5px.
-- 14px semibold text.
-- Icon size: normally 16px.
+- 13px semibold text.
+- Text only: no icons, gradients or drop shadows on buttons.
+- Hierarchy follows the purpose of the action, never its position: Primary (muted gold) for the principal action, Secondary (neutral border, graphite text), Plain (Back, Cancel), compact text row actions inside tables, burgundy Destructive. Implemented in `design-system/buttons.css`.
 - Horizontal padding: 12px where a label is present.
 - Visible keyboard focus using a 2px current-colour outline with a 2px offset.
 

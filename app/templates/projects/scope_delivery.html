@@ -28,7 +28,7 @@
         {% if review.estimate and review.version %}
         <a class="button-link" data-labour-quote-request-link href="{{ url_for('scope_delivery.labour_quote_request', project_id=project.id, version_id=review.version.id, estimate_id=review.estimate.id) }}">Labour quote request sheet</a>
         {% endif %}
-        <a class="button-link" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a>
+        <a class="button-link button-plain" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a>
     </div>
 </div>
 
@@ -227,7 +227,7 @@
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         <input type="hidden" name="version_id" value="{{ review.version.id }}">
                                         <input type="hidden" name="estimate_id" value="{{ review.estimate.id }}">
-                                        <button type="submit">Reject</button>
+                                        <button type="submit" class="button-destructive">Reject</button>
                                     </form>
                                     {% elif quote.selection_status == "SELECTED" %}
                                     Selected quote
@@ -267,7 +267,7 @@
                         <label>Scope included <input type="text" name="included_scope"></label>
                         <label>Exclusions <input type="text" name="exclusions"></label>
                         <label>Provenance note <input type="text" name="provenance_note"></label>
-                        <button type="submit">Record quote</button>
+                        <button type="submit" class="button-primary">Record quote</button>
                     </form>
                     {% endif %}
                 </td>

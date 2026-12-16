@@ -78,7 +78,7 @@
             </tbody>
         </table></div>
         {% if q.spec_json and q.spec_json.get("confirmed_by") %}<p class="muted-copy">Confirmed by {{ q.spec_json.confirmed_by }}.</p>{% endif %}
-        {% if draft %}<p><button type="submit" class="button">Confirm the building</button></p>{% endif %}
+        {% if draft %}<p><button type="submit" class="button button-primary">Confirm the building</button></p>{% endif %}
     </form>
     {% if meta.get("quick") %}</details>{% endif %}
     {% if p.takeoff.missing %}<p class="pd-blockers">Still needed: {{ p.takeoff.missing|join(", ") }}.</p>{% endif %}
@@ -184,7 +184,7 @@
             <label>Customer's full name <input type="text" name="customer_name" maxlength="160" required value="{{ q.customer.display_name }}"></label>
             <label>How <select name="method"><option value="in_person">In person, signed the printed quotation</option><option value="phone">By phone</option><option value="email">By email reply</option></select></label>
             <label>Answer <select name="answer"><option value="accept">Accepts the quotation</option><option value="decline">Declines</option></select></label>
-            <label>&nbsp;<button type="submit" class="button">Record the answer</button></label>
+            <label>&nbsp;<button type="submit" class="button button-primary">Record the answer</button></label>
         </form>
     {% elif q.status in ("ACCEPTED", "DECLINED") %}
         <p data-answer="{{ q.status }}"><strong>{{ "Accepted" if q.status == "ACCEPTED" else "Declined" }}</strong> by {{ q.accepted_by_name }} on {{ q.accepted_at|local_time("%b %d, %Y %H:%M") }} ({{ {"CUSTOMER_LINK": "approval link", "IN_PERSON": "in person", "PHONE": "phone", "EMAIL": "email"}[q.acceptance_method] }}{% if q.acceptance_recorded_by_name and q.acceptance_method != "CUSTOMER_LINK" %}, recorded by {{ q.acceptance_recorded_by_name }}{% endif %}). The accepted quotation is record {{ (q.accepted_sha256 or "")[:12] }}.</p>

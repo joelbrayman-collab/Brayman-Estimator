@@ -485,7 +485,7 @@ def approve_and_send_change_order_via_review_link(
             countersign_required=True,
             expires_at=datetime.utcnow() + timedelta(days=days),
         )
-    except SigningServiceError as exc:
+    except (SigningServiceError, ValueError) as exc:
         if did_approve:
             change_order.status = previous_status
             change_order.approved_date = previous_approved_date

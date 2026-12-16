@@ -393,9 +393,14 @@ def append_supporting_invoices_to_pdf(base_pdf_bytes: bytes, change_order) -> by
             if att.media_type == "application/pdf":
                 att_reader = PdfReader(io.BytesIO(att.data))
                 if att_reader.is_encrypted:
-                    raise ValueError(
-                        f"Supplier invoice '{att.filename}' is password-protected and cannot be attached to {co_num}."
-                    )
+                    try:
+                        decrypted = att_reader.decrypt("")
+                    except Exception:
+                        decrypted = 0
+                    if not decrypted:
+                        raise ValueError(
+                            f"Supplier invoice '{att.filename}' is password-protected and cannot be attached to {co_num}."
+                        )
                 for page in att_reader.pages:
                     writer.add_page(page)
             elif att.media_type in {"image/jpeg", "image/png", "image/gif"}:

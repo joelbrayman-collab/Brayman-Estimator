@@ -581,10 +581,7 @@ def update_change_order_item(
             raise ChangeOrderServiceError("Quantity cannot be negative.")
         item.quantity = qty
     if unit_price is not None:
-        price = as_decimal(unit_price)
-        if price < 0:
-            raise ChangeOrderServiceError("Unit price cannot be negative.")
-        item.unit_price = price
+        item.unit_price = as_decimal(unit_price)
     if cost_kind is not Ellipsis:
         item.cost_kind = _cost_kind(cost_kind)
 

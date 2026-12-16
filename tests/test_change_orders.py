@@ -287,3 +287,101 @@ def test_invalid_item_rejected(project):
     co = create_change_order(project=project, title="Bad item")
     with pytest.raises(ChangeOrderServiceError):
         add_change_order_item(co, description="", quantity=1, unit="ea", unit_price=1)
+
+
+def test_change_order_credit_lines_service_and_ui(client, project):
+    co = create_change_order(
+        project=project,
+        title="Credit CO",
+        markup_percent="0",
+        tax_percent="13",
+    )
+    add_change_order_item(
+        co,
+        description="Base charge",
+        quantity=1,
+        unit="ls",
+        unit_price="2000.00",
+    )
+
+    # Service allows negative unit_price on both add and update
+    credit = add_change_order_item(
+        co,
+        description="Initial credit",
+        quantity=1,
+        unit="ea",
+        unit_price="-100.00",
+    )
+    assert credit.unit_price == Decimal("-100.0000")
+    assert credit.total == Decimal("-100.00")
+
+    update_change_order_item(credit, unit_price="-150.00")
+    assert credit.unit_price == Decimal("-150.0000")
+    assert credit.total == Decimal("-150.00")
+
+    # Add Line Item form allows negative unit_price (no min="0") and offers Credit option
+    page = client.get(f"/project-controls/change-orders/{co.id}?tab=items")
+    assert page.status_code == 200
+    html = page.get_data(as_text=True)
+    assert 'name="unit_price"' in html
+    assert 'name="unit_price" value="0" step="0.0001" min="0"' not in html
+    assert 'name="entry_type"' in html
+    assert "Credit" in html
+
+    # Adding a credit via entry_type="credit" with positive input stores negative unit_price
+    resp = client.post(
+        f"/project-controls/change-orders/{co.id}/items/new",
+        data={
+            "description": "Brayman absorbs 50% of Home Depot receipt 7079-00002-95485 (credit)",
+            "entry_type": "credit",
+            "quantity": "1",
+            "unit": "ea",
+            "unit_price": "578.80",
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    assert b"-$578.80" in resp.data
+
+    # Adding a credit directly via negative unit_price also works
+    resp = client.post(
+        f"/project-controls/change-orders/{co.id}/items/new",
+        data={
+            "description": "Brayman absorbs 50% of Rideau receipt 1218612 (credit)",
+            "entry_type": "charge",
+            "quantity": "1",
+            "unit": "ea",
+            "unit_price": "-386.49",
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    assert b"-$386.49" in resp.data
+
+    # Edit Item form pre-selects Credit, has no min="0" on unit_price, and saves negative updates
+    edit_page = client.get(
+        f"/project-controls/change-orders/{co.id}?tab=items&edit_item={credit.id}"
+    )
+    assert edit_page.status_code == 200
+    edit_html = edit_page.get_data(as_text=True)
+    assert 'option value="credit" selected' in edit_html
+    assert f'name="unit_price" value="{credit.unit_price}" step="0.0001" min="0"' not in edit_html
+
+    resp = client.post(
+        f"/project-controls/change-orders/{co.id}/items/{credit.id}/edit",
+        data={
+            "description": "Updated credit",
+            "entry_type": "credit",
+            "quantity": "1",
+            "unit": "ea",
+            "unit_price": "200.00",
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    assert b"Line item updated." in resp.data
+    assert b"-$200.00" in resp.data
+
+    # Verify change order subtotal reflects all credits: 2000 - 200 - 578.80 - 386.49 = 834.71
+    db.session.refresh(co)
+    assert co.subtotal == Decimal("834.71")

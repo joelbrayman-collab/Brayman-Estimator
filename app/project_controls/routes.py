@@ -29,6 +29,7 @@ from app.services.signing import overlay_for_change_order, overlays_for_change_o
 from app.project_controls.services import (
     ChangeOrderServiceError,
     add_change_order_item,
+    as_decimal,
     create_change_order,
     delete_change_order_item,
     form_approved_internal_direct_cost,
@@ -437,6 +438,7 @@ def view_change_order(id):
                 "quantity": f"{item.quantity}",
                 "unit": item.unit,
                 "unit_price": f"{item.unit_price}",
+                "entry_type": "credit" if item.unit_price < 0 else "charge",
             }
         else:
             editing_item_id = None
@@ -544,6 +546,13 @@ def update_status(id):
     return redirect(url_for("project_controls.view_change_order", id=change_order.id))
 
 
+def _signed_unit_price(raw_price, entry_type):
+    price = as_decimal(raw_price if raw_price not in (None, "") else 0)
+    if (entry_type or "").strip().lower() == "credit":
+        return -abs(price)
+    return price
+
+
 @project_controls_bp.route("/project-controls/change-orders/<int:id>/items/new", methods=["POST"])
 def add_item(id):
     change_order = repo.get_change_order(id)
@@ -555,7 +564,10 @@ def add_item(id):
             description=request.form.get("description", ""),
             quantity=request.form.get("quantity") or 1,
             unit=request.form.get("unit") or "ea",
-            unit_price=request.form.get("unit_price") or 0,
+            unit_price=_signed_unit_price(
+                request.form.get("unit_price"),
+                request.form.get("entry_type"),
+            ),
             guided_stage_id=request.form.get("guided_stage_id", type=int) or None,
             cost_kind=request.form.get("cost_kind", ""),
         )
@@ -586,7 +598,10 @@ def edit_item(id, item_id):
             description=request.form.get("description"),
             quantity=request.form.get("quantity"),
             unit=request.form.get("unit"),
-            unit_price=request.form.get("unit_price"),
+            unit_price=_signed_unit_price(
+                request.form.get("unit_price"),
+                request.form.get("entry_type"),
+            ),
             cost_kind=request.form.get("cost_kind", "") if "cost_kind" in request.form else Ellipsis,
         )
     except ChangeOrderServiceError as exc:
@@ -603,6 +618,7 @@ def edit_item(id, item_id):
                 "quantity": request.form.get("quantity", ""),
                 "unit": request.form.get("unit", ""),
                 "unit_price": request.form.get("unit_price", ""),
+                "entry_type": request.form.get("entry_type", "charge"),
             },
             signing_overlay=overlay_for_change_order(change_order.id, organization_id),
             invitation_url="",

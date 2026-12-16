@@ -166,12 +166,22 @@ def send_change_order(token):
             expiry_days=expiry_days,
         )
     except ChangeOrderReviewError as exc:
+        current_fp = change_order_review_fingerprint(
+            change_order,
+            on_file_signer_name=on_file_signer["name"],
+            on_file_signer_email=on_file_signer["email"],
+        )
+        form_signer = (
+            dict(on_file_signer)
+            if expected_fingerprint and expected_fingerprint != current_fp
+            else {"name": signer_name, "email": signer_email}
+        )
         return _render_review_page(
             token=token,
             change_order=change_order,
             org_id=org_id,
             payload=payload,
-            signer={"name": signer_name, "email": signer_email},
+            signer=form_signer,
             on_file_signer=on_file_signer,
             error=str(exc),
             sent_ok=False,

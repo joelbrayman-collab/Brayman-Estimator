@@ -198,7 +198,7 @@ def test_office_and_change_order_tenant_branding_unchanged():
     assert "{% block auth_title %}Sign in{% endblock %}" in login
     assert "Brayman Construction Platform" in login
     assert 'alt="Brayman Construction"' in login
-    assert PRODUCT_NAME == "Brayman Construction Platform"
+    assert PRODUCT_NAME == "Brayman Construction Co. Inc."
     assert DEFAULT_LOGO_STATIC_PATH == "branding/brayman-construction-logo.png"
     assert PRODUCT_LOGO_V2 not in login
     assert PRODUCT_LOGO_V2 not in Path("app/project_controls/pdf.py").read_text()

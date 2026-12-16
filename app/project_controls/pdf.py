@@ -27,7 +27,9 @@ from reportlab.platypus import (
 DEFAULT_LOGO_STATIC_PATH = "branding/brayman-construction-logo.png"
 DEFAULT_PRIMARY = "#1f3a5f"
 DEFAULT_ACCENT = "#c79a2b"
-PRODUCT_NAME = "Brayman Construction Platform"
+COMPANY_NAME = "Brayman Construction Co. Inc."
+PRODUCT_NAME = COMPANY_NAME
+PAGE_HEADER_TITLE = "Change Order"
 
 
 def _static_root() -> Path:
@@ -178,10 +180,10 @@ def generate_change_order_pdf(change_order) -> BytesIO:
         pagesize=letter,
         leftMargin=0.7 * inch,
         rightMargin=0.7 * inch,
-        topMargin=0.7 * inch,
+        topMargin=0.95 * inch,
         bottomMargin=0.75 * inch,
         title=change_order.title,
-        author=PRODUCT_NAME,
+        author=COMPANY_NAME,
     )
 
     story = []
@@ -193,8 +195,7 @@ def generate_change_order_pdf(change_order) -> BytesIO:
     project = change_order.project
     client = project.client if project else None
     left = [
-        Paragraph(PRODUCT_NAME, styles["product"]),
-        Paragraph("Change Order", styles["meta"]),
+        Paragraph(COMPANY_NAME, styles["product"]),
     ]
     if client:
         left.append(Paragraph(f"Customer: {_escape(client.name)}", styles["meta"]))
@@ -375,15 +376,28 @@ def generate_change_order_pdf(change_order) -> BytesIO:
     )
     story.append(sig)
 
-    def _footer(canvas, doc_):
+    def _header_footer(canvas, doc_):
         canvas.saveState()
+        # Running page header
+        canvas.setFont("Helvetica-Bold", 14)
+        canvas.setFillColor(primary)
+        canvas.drawString(0.7 * inch, letter[1] - 0.52 * inch, PAGE_HEADER_TITLE)
+        canvas.setStrokeColor(accent)
+        canvas.setLineWidth(1.5)
+        canvas.line(
+            0.7 * inch,
+            letter[1] - 0.63 * inch,
+            letter[0] - 0.7 * inch,
+            letter[1] - 0.63 * inch,
+        )
+        # Running page footer
         canvas.setFont("Helvetica", 8)
         canvas.setFillColor(colors.HexColor("#666666"))
         canvas.drawString(0.7 * inch, 0.4 * inch, change_order.number or "")
         canvas.drawCentredString(letter[0] / 2, 0.4 * inch, f"Page {doc_.page}")
-        canvas.drawRightString(letter[0] - 0.7 * inch, 0.4 * inch, PRODUCT_NAME)
+        canvas.drawRightString(letter[0] - 0.7 * inch, 0.4 * inch, COMPANY_NAME)
         canvas.restoreState()
 
-    doc.build(story, onFirstPage=_footer, onLaterPages=_footer)
+    doc.build(story, onFirstPage=_header_footer, onLaterPages=_header_footer)
     buffer.seek(0)
     return buffer

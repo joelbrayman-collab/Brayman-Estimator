@@ -224,7 +224,9 @@ def test_list_detail_and_pdf_routes(client, project, estimate):
     text = _pdf_text(generate_change_order_pdf(co).getvalue())
     assert "Change Order" in text
     assert "Mobilization" in text
-    assert "Brayman Construction Platform" in text
+    assert "Brayman Construction Co. Inc." in text
+    assert "Platform" not in text
+    assert text.count("Brayman Construction Co. Inc.") >= 2
 
 
 def test_create_from_estimate_version_route(client, estimate):

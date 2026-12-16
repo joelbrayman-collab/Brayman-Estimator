@@ -393,6 +393,7 @@ def create_from_estimate_version(estimate_id, version_id):
                 change_order,
                 creator_user_id=getattr(current_user, "id", None),
                 creator_email=getattr(current_user, "email", None),
+                sender_name=getattr(current_user, "name", None) or getattr(current_user, "email", None),
             )
             if notice.sent:
                 flash(
@@ -480,7 +481,10 @@ def view_change_order(id):
         get_include_receipts_and_invoices,
         list_change_order_history,
     )
-    from app.services.change_order_review import is_change_order_sent
+    from app.services.change_order_review import (
+        change_order_review_status_summary,
+        is_change_order_sent,
+    )
 
     package_options = [(p.id, p.display_name) for p in WP.packages(G.get_guided(organization_id, change_order.project_id))]
     return render_template(
@@ -501,6 +505,12 @@ def view_change_order(id):
         supporting_count=count_project_supporting_invoices_and_receipts(change_order),
         co_history=list_change_order_history(change_order),
         co_sent_locked=is_change_order_sent(change_order.id, organization_id),
+        review_status=change_order_review_status_summary(
+            change_order,
+            organization_id,
+            signing_overlay=signing_overlay,
+        ),
+        fixed_back_url=url_for("project_controls.list_change_orders"),
         next_view=next_view,
         back_url=(
             url_for("projects.view_project", id=change_order.project_id)
@@ -527,6 +537,7 @@ def _flash_pending_approval_review_notice(change_order, *, previous_status, base
         change_order,
         creator_user_id=getattr(current_user, "id", None),
         creator_email=getattr(current_user, "email", None),
+        sender_name=getattr(current_user, "name", None) or getattr(current_user, "email", None),
     )
     if notice.sent:
         flash(
@@ -693,6 +704,7 @@ def edit_item(id, item_id):
             signing_overlay=overlay_for_change_order(change_order.id, organization_id),
             invitation_url="",
             signer_prefill=_signer_prefill(change_order, organization_id),
+            fixed_back_url=url_for("project_controls.list_change_orders"),
         )
     flash("Line item updated.", "success")
     return redirect(
@@ -715,6 +727,7 @@ def send_review_notice_route(id):
         change_order,
         creator_user_id=getattr(current_user, "id", None),
         creator_email=getattr(current_user, "email", None),
+        sender_name=getattr(current_user, "name", None) or getattr(current_user, "email", None),
         reviewer_email=request.form.get("reviewer_email") or None,
         reviewer_name=request.form.get("reviewer_name") or None,
     )

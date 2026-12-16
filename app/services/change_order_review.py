@@ -232,11 +232,46 @@ def public_review_url(token: str) -> str:
     return f"{base}{path}" if base else path
 
 
+def _format_eastern_timestamp(dt: Optional[datetime]) -> str:
+    if dt is None:
+        return ""
+    try:
+        from zoneinfo import ZoneInfo
+
+        utc_dt = dt.replace(tzinfo=ZoneInfo("UTC")) if dt.tzinfo is None else dt
+        local_dt = utc_dt.astimezone(ZoneInfo("America/Toronto"))
+        tz_abbr = local_dt.tzname() or "ET"
+        return local_dt.strftime(f"%d %b %Y, %I:%M %p {tz_abbr}").lstrip("0").replace(", 0", ", ")
+    except Exception:
+        return dt.strftime("%Y-%m-%d %H:%M UTC")
+
+
+def _resolve_sender_display(
+    *,
+    sender_name: Optional[str] = None,
+    creator_user_id: Optional[int] = None,
+    creator_email: Optional[str] = None,
+) -> str:
+    cleaned = (sender_name or "").strip()
+    if cleaned:
+        return cleaned
+    if creator_user_id is not None:
+        user = db.session.get(User, creator_user_id)
+        if user is not None:
+            label = (getattr(user, "name", None) or getattr(user, "email", None) or "").strip()
+            if label:
+                return label
+    if creator_email and creator_email.strip():
+        return creator_email.strip()
+    return "Office"
+
+
 def send_change_order_review_notice_result(
     change_order,
     *,
     creator_user_id: Optional[int] = None,
     creator_email: Optional[str] = None,
+    sender_name: Optional[str] = None,
     reviewer_email: Optional[str] = None,
     reviewer_name: Optional[str] = None,
 ) -> ReviewNoticeResult:
@@ -281,7 +316,7 @@ def send_change_order_review_notice_result(
             target_email,
             variables=variables,
             related_type=RELATED_CHANGE_ORDER_REVIEW,
-            related_id=change_order.id,
+            related_id=str(change_order.id),
         )
     except Exception as exc:
         return ReviewNoticeResult(
@@ -306,6 +341,30 @@ def send_change_order_review_notice_result(
             message=msg,
             error=reason,
         )
+
+    prior_count = (
+        TransactionalMessage.query.filter(
+            TransactionalMessage.template_id == TEMPLATE_CO_REVIEW_NOTICE,
+            TransactionalMessage.related_type == RELATED_CHANGE_ORDER_REVIEW,
+            TransactionalMessage.related_id == str(change_order.id),
+            TransactionalMessage.status.in_((STATUS_ACCEPTED, STATUS_LOCAL_CAPTURED)),
+        ).count()
+    )
+    is_resend = prior_count > 1
+    actor = _resolve_sender_display(
+        sender_name=sender_name,
+        creator_user_id=creator_user_id,
+        creator_email=creator_email,
+    )
+    record_change_order_history(
+        change_order,
+        actor=actor,
+        action="resent_for_review" if is_resend else "sent_for_review",
+        summary=f"{'Resent' if is_resend else 'Sent'} to {target_name} for Review",
+        changes=[
+            {"field": "Reviewer", "before": "", "after": f"{target_name} ({target_email})"},
+        ],
+    )
     return ReviewNoticeResult(
         sent=True,
         recipient_email=target_email,
@@ -314,11 +373,98 @@ def send_change_order_review_notice_result(
     )
 
 
+def change_order_review_status_summary(
+    change_order,
+    organization_id: str,
+    *,
+    signing_overlay=None,
+) -> Optional[dict[str, str]]:
+    """Return persistent review/customer-send status for the office CO detail page."""
+    if change_order is None or change_order.id is None:
+        return None
+    from app.models.signing import SigningParticipant, SigningRequest
+    from app.services.change_order_meta import list_change_order_history
+    from app.services.signing import overlay_for_change_order
+
+    overlay = signing_overlay or overlay_for_change_order(change_order.id, organization_id)
+    if overlay.request_id is not None and overlay.request_status in SENT_SIGNING_STATUSES:
+        signing_req = db.session.get(SigningRequest, overlay.request_id)
+        client_name = ""
+        sender = "Office"
+        sent_dt = None
+        if signing_req is not None:
+            sent_dt = signing_req.created_at
+            raw_actor = (signing_req.created_by_identifier or "").strip()
+            if "[mobile review]" in raw_actor:
+                cleaned = raw_actor.replace("[mobile review]", "").strip()
+                if "(" in cleaned:
+                    cleaned = cleaned.split("(", 1)[0].strip()
+                sender = cleaned or "Ben"
+            elif raw_actor.endswith(" (via review link)"):
+                sender = raw_actor[: -len(" (via review link)")].strip() or "Ben"
+            elif raw_actor and not raw_actor.startswith("user:"):
+                sender = raw_actor
+            elif getattr(signing_req, "created_by_user_id", None) is not None:
+                sender = _resolve_sender_display(creator_user_id=signing_req.created_by_user_id)
+            signer_row = (
+                SigningParticipant.query.filter_by(signing_request_id=signing_req.id)
+                .order_by(SigningParticipant.sequence.asc(), SigningParticipant.id.asc())
+                .first()
+            )
+            if signer_row is not None and (signer_row.invited_name or "").strip():
+                client_name = signer_row.invited_name.strip()
+        if not client_name:
+            project = change_order.project
+            client = project.client if project else None
+            client_name = ((client.name or "").strip() if client else "") or "the customer"
+        date_str = _format_eastern_timestamp(sent_dt)
+        label = f"Sent to {client_name} by {sender}" + (f" on {date_str}" if date_str else "")
+        return {
+            "state": "sent_to_customer",
+            "label": label,
+            "detail": "",
+        }
+
+    review_msgs = (
+        TransactionalMessage.query.filter(
+            TransactionalMessage.template_id == TEMPLATE_CO_REVIEW_NOTICE,
+            TransactionalMessage.related_type == RELATED_CHANGE_ORDER_REVIEW,
+            TransactionalMessage.related_id == str(change_order.id),
+            TransactionalMessage.status.in_((STATUS_ACCEPTED, STATUS_LOCAL_CAPTURED)),
+        )
+        .order_by(TransactionalMessage.id.asc())
+        .all()
+    )
+    if not review_msgs:
+        return None
+
+    latest_msg = review_msgs[-1]
+    is_resend = len(review_msgs) >= 2
+    sent_by = ""
+    reviewer_name = (current_app.config.get("CHANGE_ORDER_REVIEWER_NAME") or "Ben").strip() or "Ben"
+    for entry in list_change_order_history(change_order):
+        if entry.get("action") in ("sent_for_review", "resent_for_review"):
+            sent_by = (entry.get("actor") or "").strip()
+            if entry.get("action") == "resent_for_review":
+                is_resend = True
+            break
+
+    time_str = _format_eastern_timestamp(getattr(latest_msg, "created_at", None))
+    label = f"{'Resent' if is_resend else 'Sent'} to {reviewer_name} for Review"
+    detail_parts = [p for p in [time_str, f"by {sent_by}" if sent_by else ""] if p]
+    return {
+        "state": "resent_to_ben" if is_resend else "sent_to_ben",
+        "label": label,
+        "detail": " · ".join(detail_parts),
+    }
+
+
 def send_change_order_review_notice(
     change_order,
     *,
     creator_user_id: Optional[int] = None,
     creator_email: Optional[str] = None,
+    sender_name: Optional[str] = None,
     reviewer_email: Optional[str] = None,
     reviewer_name: Optional[str] = None,
 ) -> Optional[TransactionalMessage]:
@@ -327,6 +473,7 @@ def send_change_order_review_notice(
         change_order,
         creator_user_id=creator_user_id,
         creator_email=creator_email,
+        sender_name=sender_name,
         reviewer_email=reviewer_email,
         reviewer_name=reviewer_name,
     )

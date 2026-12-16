@@ -85,7 +85,8 @@
 
   /* ---- the Back control ---- */
   if (!btn) return;
-  var previous = trail.length >= 2 ? trail[trail.length - 2] : null;
+  var fixed = btn.getAttribute("data-back-fixed");
+  var previous = (fixed && sameOrigin(fixed)) ? fixed : (trail.length >= 2 ? trail[trail.length - 2] : null);
   if (!previous && document.referrer) {
     try {
       var r = new URL(document.referrer);

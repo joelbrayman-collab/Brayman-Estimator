@@ -64,7 +64,7 @@
                     <i class="bi bi-list" aria-hidden="true"></i>
                 </button>
                 {# Back (12 Dec 2026): on every screen, returns to the screen the person just came from; shown by back_button.js once there is one. #}
-                {% if not ds_on %}<a class="header-icon-btn header-back-btn" href="#" id="header-back-btn" data-global-back hidden aria-label="Back to the previous screen" title="Back"><i class="bi bi-arrow-left" aria-hidden="true"></i><span class="header-back-label">Back</span></a>{% endif %}
+                {% if not ds_on %}<a class="header-icon-btn header-back-btn" href="{{ fixed_back_url|default('#') }}" id="header-back-btn" data-global-back{% if fixed_back_url %} data-back-fixed="{{ fixed_back_url }}"{% endif %} hidden aria-label="Back to the previous screen" title="Back"><i class="bi bi-arrow-left" aria-hidden="true"></i><span class="header-back-label">Back</span></a>{% endif %}
                 {{ self.header_title() }}
             </div>
 
@@ -139,7 +139,7 @@
             {% set _bc = namespace(parent=url_for('main.dashboard')) %}
             {% if breadcrumb_items %}{% for crumb in breadcrumb_items %}{% if crumb.url and not loop.last %}{% set _bc.parent = crumb.url %}{% endif %}{% endfor %}{% endif %}
             <div class="ds-crumbrow">
-                <a class="ds-back" href="{{ _bc.parent }}" id="header-back-btn" data-global-back data-back-parent="{{ _bc.parent }}" hidden aria-label="Back to the previous screen" title="Back"><i class="bi bi-arrow-left" aria-hidden="true"></i><span class="ds-back-label">Back</span></a>
+                <a class="ds-back" href="{{ fixed_back_url|default(_bc.parent) }}" id="header-back-btn" data-global-back data-back-parent="{{ _bc.parent }}"{% if fixed_back_url %} data-back-fixed="{{ fixed_back_url }}"{% endif %} hidden aria-label="Back to the previous screen" title="Back"><i class="bi bi-arrow-left" aria-hidden="true"></i><span class="ds-back-label">Back</span></a>
                 <span class="ds-crumb-divider" id="ds-crumb-divider" aria-hidden="true" hidden></span>
             {% endif %}
             {% block breadcrumbs %}
@@ -152,7 +152,7 @@
     </div>
 
     <script src="{{ url_for('static', filename='js/shell.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='js/back_button.js', v='bk-2') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/back_button.js', v='bk-3') }}" defer></script>
     <script src="{{ url_for('static', filename='js/working.js', v='wk-1') }}" defer></script>
     <script src="{{ url_for('static', filename='js/task_screen.js', v='tf-1') }}" defer></script>
     <script src="{{ url_for('static', filename='js/contextual_help.js', v='d5-voice') }}" defer></script>

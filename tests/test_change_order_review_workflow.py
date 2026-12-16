@@ -667,3 +667,95 @@ def test_include_receipts_and_invoices_toggle_warning_and_pdf_calisign_package(a
     assert lock_resp.status_code == 200
     assert "attachments are locked" in lock_resp.get_data(as_text=True)
     assert get_include_receipts_and_invoices(co) is True
+
+
+def test_persistent_review_status_history_entries_and_fixed_back_link(app, client, tmp_path):
+    from app.models.user import User
+
+    app.config["MAIL_CAPTURE_ROOT"] = str(tmp_path)
+    app.config["OUTGOING_DOCUMENT_CC"] = "ben@brayman.ca,joel@brayman.ca"
+    app.config["CHANGE_ORDER_REVIEWER_EMAIL"] = "ben@brayman.ca"
+    app.config["CHANGE_ORDER_REVIEWER_NAME"] = "Ben"
+
+    user = User.query.first()
+    if user is None:
+        user = User(
+            email="joel@brayman.ca",
+            name="Joel",
+            organization_id="ORG-001",
+            role="admin",
+            is_active=True,
+        )
+        user.set_password("test-password")
+        db.session.add(user)
+        db.session.commit()
+
+    _cust, project = _make_client_and_project()
+    co = create_change_order(
+        project=project,
+        title="Skylight framing CO",
+        tax_percent=13,
+    )
+    add_change_order_item(co, description="Skylight curb", quantity=1, unit="ls", unit_price=850)
+
+    # 1. Before sending to Ben: no persistent review banner, and Back button fixed to CO list
+    initial_html = client.get(f"/project-controls/change-orders/{co.id}").get_data(as_text=True)
+    assert 'data-co-review-status=' not in initial_html
+    assert 'data-back-fixed="/project-controls/change-orders"' in initial_html
+
+    # 2. First send to Ben -> persistent "Sent to Ben for Review" + History entry
+    client.post(f"/project-controls/change-orders/{co.id}/send-review-notice", follow_redirects=False)
+    after_first = client.get(f"/project-controls/change-orders/{co.id}").get_data(as_text=True)
+    assert 'data-co-review-status="sent_to_ben"' in after_first
+    assert "Sent to Ben for Review" in after_first
+    hist_first = client.get(f"/project-controls/change-orders/{co.id}?tab=history").get_data(as_text=True)
+    assert "Sent to Ben for Review" in hist_first
+
+    # 3. Resend to Ben -> persistent "Resent to Ben for Review" + History entry
+    client.post(f"/project-controls/change-orders/{co.id}/send-review-notice", follow_redirects=False)
+    after_resend = client.get(f"/project-controls/change-orders/{co.id}").get_data(as_text=True)
+    assert 'data-co-review-status="resent_to_ben"' in after_resend
+    assert "Resent to Ben for Review" in after_resend
+    hist_resend = client.get(f"/project-controls/change-orders/{co.id}?tab=history").get_data(as_text=True)
+    assert "Resent to Ben for Review" in hist_resend
+
+    # 4. Ben sends to customer -> persistent "Sent to Bart Geleynse by Ben on ..."
+    token = build_review_token(co, reviewer_email="ben@brayman.ca", reviewer_name="Ben", creator_user_id=user.id)
+    fp = change_order_review_fingerprint(
+        co,
+        on_file_signer_name="Bart Geleynse",
+        on_file_signer_email="bart@example.com",
+    )
+    mobile = app.test_client()
+    send_resp = mobile.post(
+        f"/co-review/{token}/send",
+        data={
+            "signer_name": "Bart Geleynse",
+            "signer_email": "bart@example.com",
+            "confirm_ready": "yes",
+            "review_fingerprint": fp,
+            "expiry_days": "7",
+        },
+    )
+    assert send_resp.status_code == 200
+    after_customer = client.get(f"/project-controls/change-orders/{co.id}").get_data(as_text=True)
+    assert 'data-co-review-status="sent_to_customer"' in after_customer
+    assert "Sent to Bart Geleynse by Ben on " in after_customer
+
+    # 5. If customer email was blocked/failed (overlay says "Email not sent"), do not claim "Sent to"
+    from app.models.signing import SigningRequest
+    from app.models.transactional_message import STATUS_SKIPPED_ALLOWLIST, TransactionalMessage
+
+    req = SigningRequest.query.order_by(SigningRequest.id.desc()).first()
+    signing_msg = (
+        TransactionalMessage.query.filter_by(related_id=str(req.id))
+        .order_by(TransactionalMessage.id.desc())
+        .first()
+    )
+    assert signing_msg is not None
+    signing_msg.status = STATUS_SKIPPED_ALLOWLIST
+    db.session.commit()
+    after_blocked = client.get(f"/project-controls/change-orders/{co.id}").get_data(as_text=True)
+    assert 'data-co-review-status="send_failed"' in after_blocked
+    assert "Customer email not sent to Bart Geleynse" in after_blocked
+    assert "Sent to Bart Geleynse by Ben on " not in after_blocked

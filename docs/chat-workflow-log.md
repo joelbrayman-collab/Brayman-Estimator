@@ -45,6 +45,20 @@ Memorializes important ChatGPT / Cursor work. This is **not** a verbatim transcr
 
 ## Entries
 
+### 2026-12-16 — Change Order iPhone review-and-send workflow for Ben (PR only)
+
+| Field | Content |
+|-------|---------|
+| Date | 2026-12-16 |
+| Branch | `devin/1797442815-co-ben-review-send` |
+| Objective | Implement Ben's iPhone Change Order review-and-send workflow reusing existing CaliSIGN, `OUTGOING_DOCUMENT_CC`, Change Order approval, and PR #37 PDF without duplicating anything. |
+| Business decision | On Change Order generation, email Ben a plain, click-by-click iPhone instruction linking straight to a passwordless mobile review page with one Send button, `"Confirm this is ready to send to [client]"` warning, and Ben + Joel CC'd via existing `OUTGOING_DOCUMENT_CC`. |
+| Architectural decision | Zero schema migrations: signed timed token (`URLSafeTimedSerializer`, 14-day TTL) on `/co-review/<token>` delegates to existing `update_change_order_status`, `office_send_change_order_for_signature`, `generate_change_order_pdf`, and `send_transactional_message` (`CO_REVIEW_NOTICE` + `OUTGOING_DOCUMENT_CC`). |
+| Files changed | `app/__init__.py`, `app/models/transactional_message.py`, `app/services/transactional_email.py`, `app/services/change_order_review.py`, `app/routes/co_review_link.py`, `app/project_controls/routes.py`, `app/templates/emails/co_review_notice.html`, `app/templates/project_controls/change_orders/mobile_review.html`, `app/templates/project_controls/change_orders/detail.html`, `app/templates/signing/_calisign_office.html`, `tests/test_change_order_review_workflow.py`, `docs/session-handoff.md`, `docs/chat-workflow-log.md`. |
+| Files prohibited from changing | `app/project_controls/pdf.py` (approved PR #37 PDF untouched), Alembic migrations, Brand Profile, proposals/estimates/contracts. |
+| Tests | `./venv/bin/python -m pytest -q tests/test_change_order_review_workflow.py tests/test_change_orders.py tests/test_signing_mail_b_fg034.py tests/test_auth_bypass_removed.py tests/test_auth_fg018.py` — 74 passed across targeted suite (0 regressions; 1 macOS Family 05 master fixture skip). |
+| Next approved step | Review PR; on Joel's instruction merge and deploy Practice first, then Production only on Joel's explicit instruction. |
+
 ### 2026-11-24 — Living Project P&L: design approvals recorded; Gate 1 Feature Gate drafted
 
 | Field | Content |

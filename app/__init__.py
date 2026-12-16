@@ -269,6 +269,9 @@ def _register_office_auth(app: Flask) -> None:
     app.add_template_global(client_signer_prefill, "calisign_client_prefill")
     app.add_template_global(supplier_status, "calisign_supplier_status")
     app.add_template_global(company_name, "calisign_company")
+    from app.services.change_order_review import cc_addresses_for_customer_email
+
+    app.add_template_global(cc_addresses_for_customer_email, "calisign_cc_addresses")
 
     # Project identity (30 Oct 2026): Brayman Project # / Client Project # from the project record, for documents.
     from app.services.project_identity import reference_line, reference_pairs
@@ -391,6 +394,7 @@ def _register_office_auth(app: Flask) -> None:
         if endpoint is not None and (
             endpoint.startswith("sign.")
             or endpoint.startswith("proposal_link.")
+            or endpoint.startswith("co_review_link.")
             or endpoint.startswith("walkthrough.")
             or endpoint.startswith("decision_tools.")
             or endpoint.startswith("supplier_quote_link.")  # a supplier's customer approves a quotation (20 Oct 2026)
@@ -627,6 +631,7 @@ def create_app(config=None):
     from app.routes.estimate_quickbooks import estimate_quickbooks_bp
     from app.routes.sign import sign_bp
     from app.routes.proposal_link import proposal_link_bp
+    from app.routes.co_review_link import co_review_link_bp
     from app.routes.supplier_pro_desk import supplier_pro_desk_bp
     from app.routes.supplier_quote_link import supplier_quote_link_bp
     from app.routes.supplier_portal import supplier_portal_bp
@@ -685,6 +690,7 @@ def create_app(config=None):
     app.register_blueprint(estimate_quickbooks_bp)
     app.register_blueprint(sign_bp)
     app.register_blueprint(proposal_link_bp)
+    app.register_blueprint(co_review_link_bp)
     app.register_blueprint(supplier_pro_desk_bp)
     app.register_blueprint(supplier_quote_link_bp)
     app.register_blueprint(supplier_portal_bp)

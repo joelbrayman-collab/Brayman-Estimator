@@ -90,7 +90,12 @@
                     <input type="number" name="expiry_days" value="7" min="1" max="30"></label>
                 <label class="calisign-check"><input type="checkbox" name="countersign_required" value="yes" checked>
                     <span>{{ countersign_party }} countersigns after the client signs</span></label>
+                {% set _client_target = (signer.name if signer and signer.name else (project.client.name if project and project.client else 'the client')) %}
+                <label class="calisign-check"><input type="checkbox" name="confirm_ready" value="yes" required>
+                    <span>Confirm this is ready to send to {{ _client_target }}</span></label>
             </div>
+            {% set _cc_list = calisign_cc_addresses(signer.email if signer else '') %}
+            {% if _cc_list %}<p class="calisign-note" data-calisign-cc="true">Automatically copied (CC): {{ _cc_list|join(", ") }}</p>{% endif %}
             <p class="calisign-note">The signer receives a CaliSIGN email: “{{ document_kind|capitalize }} ready to Review &amp; Sign”, with a secure link to the frozen document. No CalibraytAI account is needed to sign.</p>
             <button type="submit" class="calisign-btn is-primary" data-calisign-send-submit>{{ calisign_mark(18) }}Send for E-Signature</button>
         </form>

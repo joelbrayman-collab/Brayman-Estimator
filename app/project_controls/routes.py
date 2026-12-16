@@ -297,7 +297,17 @@ def create_change_order_route():
                 next_view=next_view,
             )
 
-        flash("Change order created.", "success")
+        from app.services.change_order_review import send_change_order_review_notice
+
+        review_msg = send_change_order_review_notice(
+            change_order,
+            creator_user_id=getattr(current_user, "id", None),
+            creator_email=getattr(current_user, "email", None),
+        )
+        if review_msg is not None:
+            flash(f"Change order created and review link emailed to {review_msg.to_email}.", "success")
+        else:
+            flash("Change order created.", "success")
         detail_kwargs = {"id": change_order.id}
         if next_view == "hub":
             detail_kwargs["next"] = "hub"
@@ -385,7 +395,21 @@ def create_from_estimate_version(estimate_id, version_id):
                 version=version,
             )
 
-        flash("Change order created from estimate version.", "success")
+        from flask_login import current_user
+        from app.services.change_order_review import send_change_order_review_notice
+
+        review_msg = send_change_order_review_notice(
+            change_order,
+            creator_user_id=getattr(current_user, "id", None),
+            creator_email=getattr(current_user, "email", None),
+        )
+        if review_msg is not None:
+            flash(
+                f"Change order created from estimate version and review link emailed to {review_msg.to_email}.",
+                "success",
+            )
+        else:
+            flash("Change order created from estimate version.", "success")
         return redirect(
             url_for("project_controls.view_change_order", id=change_order.id)
         )
@@ -628,6 +652,34 @@ def edit_item(id, item_id):
     return redirect(
         url_for("project_controls.view_change_order", id=change_order.id, tab="items")
     )
+
+
+@project_controls_bp.route(
+    "/project-controls/change-orders/<int:id>/send-review-notice",
+    methods=["POST"],
+)
+def send_review_notice_route(id):
+    from flask_login import current_user
+    from app.services.change_order_review import send_change_order_review_notice
+
+    change_order = repo.get_change_order(id)
+    if change_order is None:
+        abort(404)
+    msg = send_change_order_review_notice(
+        change_order,
+        creator_user_id=getattr(current_user, "id", None),
+        creator_email=getattr(current_user, "email", None),
+        reviewer_email=request.form.get("reviewer_email") or None,
+        reviewer_name=request.form.get("reviewer_name") or None,
+    )
+    if msg is None:
+        flash(
+            "No reviewer email is configured (set CHANGE_ORDER_REVIEWER_EMAIL or OUTGOING_DOCUMENT_CC).",
+            "error",
+        )
+    else:
+        flash(f"Review & send link emailed to {msg.to_email}.", "success")
+    return redirect(url_for("project_controls.view_change_order", id=change_order.id))
 
 
 @project_controls_bp.route(

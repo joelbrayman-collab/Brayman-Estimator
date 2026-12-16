@@ -166,6 +166,15 @@ def change_order_review_fingerprint(
         f"{item.id}:{item.description}:{item.quantity}:{item.unit}:{item.unit_price}:{item.total}"
         for item in sorted(change_order.items, key=lambda r: (r.id or 0))
     )
+    include_receipts = get_include_receipts_and_invoices(change_order)
+    attachments_sig = ""
+    if include_receipts:
+        from app.services.change_order_meta import list_project_supporting_invoices_and_receipts
+
+        attachments_sig = "|".join(
+            f"{att.source_kind}:{att.sha256}:{len(att.data)}"
+            for att in list_project_supporting_invoices_and_receipts(change_order)
+        )
     raw = "||".join(
         [
             str(change_order.id),
@@ -174,7 +183,8 @@ def change_order_review_fingerprint(
             str(change_order.description or ""),
             str(change_order.reason or ""),
             str(change_order.notes or ""),
-            "1" if get_include_receipts_and_invoices(change_order) else "0",
+            "1" if include_receipts else "0",
+            attachments_sig,
             str(change_order.subtotal),
             str(change_order.markup_percent),
             str(change_order.tax_percent),

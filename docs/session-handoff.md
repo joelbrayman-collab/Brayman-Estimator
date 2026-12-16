@@ -1,6 +1,21 @@
 # Session Handoff & Review Turnover Package — The Estimator
 
-## ★ CURRENT RESUME POINT — 14 Dec 2026 (Per-Estimate Proposal Scope, 30-Day Validity & Bundled Logo Fallback — PR Ready)
+## ★ CURRENT RESUME POINT — 16 Dec 2026 (Change Order iPhone Review-and-Send Workflow for Ben — PR Only)
+
+- **Branch:** `devin/1797442815-co-ben-review-send` (`0` new Alembic migrations).
+- **Process:** PR only — Practice first, Production only on Joel's instruction.
+- **What already existed (reused, zero duplication):**
+  - `app/services/transactional_email.py`: `OUTGOING_DOCUMENT_CC` and `office_copy_addresses` already CC Ben and Joel on every CaliSIGN `SIGNING_INVITATION` / `SIGNING_RESEND` / `SIGNING_COMPLETE` / `PROPOSAL_INVITATION` email (configured on Production with 2 addresses; not yet set on Practice).
+  - `app/services/signing.py`: `office_send_change_order_for_signature` already approves/issues the CaliSIGN request and enforces Change Order production consent (`ensure_brayman_change_order_consent_version`).
+  - `app/project_controls/pdf.py`: approved PR #37 Change Order PDF layout (`"Change Order"` page header + `"Brayman Construction Co. Inc."`, untouched).
+- **What was added:**
+  - `app/models/transactional_message.py` & `app/services/transactional_email.py` & `app/templates/emails/co_review_notice.html`: `CO_REVIEW_NOTICE` plain, click-by-click iPhone review-and-send email linking straight to `/co-review/<token>`.
+  - `app/services/change_order_review.py` & `app/routes/co_review_link.py` & `app/templates/project_controls/change_orders/mobile_review.html`: passwordless, signed-token mobile review page (`/co-review/<token>` + `/pdf` + `/send`), `"Confirm this is ready to send to [client]"` warning checkbox, and one primary `Approve & Send to Customer` / `Send to Customer` button delegating directly to `update_change_order_status` + `office_send_change_order_for_signature`.
+  - `app/project_controls/routes.py` & `app/templates/project_controls/change_orders/detail.html`: auto-sends `CO_REVIEW_NOTICE` on Change Order generation (manual or from estimate version) and adds an `Email Review Link to Ben` button.
+  - `app/templates/signing/_calisign_office.html`: surfaces active CC addresses and adds the `"Confirm this is ready to send to [client]"` warning checkbox on the office send form.
+- **Next:** Review PR, then on Joel's go-ahead merge and deploy Practice first (configure `OUTGOING_DOCUMENT_CC` on Practice if testing live CC), then Production only on Joel's explicit instruction.
+
+## ★ PREVIOUS — 14 Dec 2026 (Per-Estimate Proposal Scope, 30-Day Validity & Bundled Logo Fallback — Deployed)
 
 - **Branch:** `devin/1797288208-proposal-scope-and-logo-fallback` (`0` new Alembic migrations).
 - **What changed:**

@@ -297,7 +297,7 @@ def create_change_order_route():
                 next_view=next_view,
             )
 
-        flash("Change order created.", "success")
+        flash("Change order created. Add line items, then set status to Pending Approval or click 'Email Review Link to Ben'.", "success")
         detail_kwargs = {"id": change_order.id}
         if next_view == "hub":
             detail_kwargs["next"] = "hub"
@@ -385,7 +385,27 @@ def create_from_estimate_version(estimate_id, version_id):
                 version=version,
             )
 
-        flash("Change order created from estimate version.", "success")
+        if change_order.status == "Pending Approval" and change_order.items:
+            from flask_login import current_user
+            from app.services.change_order_review import send_change_order_review_notice_result
+
+            notice = send_change_order_review_notice_result(
+                change_order,
+                creator_user_id=getattr(current_user, "id", None),
+                creator_email=getattr(current_user, "email", None),
+            )
+            if notice.sent:
+                flash(
+                    f"Change order created from estimate version and review link emailed to {notice.recipient_email}.",
+                    "success",
+                )
+            else:
+                flash(
+                    f"Change order created from estimate version, but Ben was NOT emailed ({notice.error}). Use 'Email Review Link to Ben' to retry.",
+                    "error",
+                )
+        else:
+            flash("Change order created from estimate version.", "success")
         return redirect(
             url_for("project_controls.view_change_order", id=change_order.id)
         )
@@ -480,6 +500,36 @@ def view_change_order(id):
     )
 
 
+def _flash_pending_approval_review_notice(change_order, *, previous_status, base_message):
+    if change_order.status != "Pending Approval" or previous_status == "Pending Approval":
+        flash(base_message, "success")
+        return
+    if not change_order.items:
+        flash(
+            f'{base_message} Ben was NOT emailed because there are no line items yet. Add line items and click "Email Review Link to Ben".',
+            "error",
+        )
+        return
+    from flask_login import current_user
+    from app.services.change_order_review import send_change_order_review_notice_result
+
+    notice = send_change_order_review_notice_result(
+        change_order,
+        creator_user_id=getattr(current_user, "id", None),
+        creator_email=getattr(current_user, "email", None),
+    )
+    if notice.sent:
+        flash(
+            f"{base_message} Review link emailed to {notice.recipient_email}.",
+            "success",
+        )
+    else:
+        flash(
+            f'{base_message} Ben was NOT emailed ({notice.error}). Use "Email Review Link to Ben" to retry.',
+            "error",
+        )
+
+
 @project_controls_bp.route("/project-controls/change-orders/<int:id>/edit", methods=["GET", "POST"])
 def edit_change_order(id):
     change_order = repo.get_change_order(id)
@@ -488,6 +538,7 @@ def edit_change_order(id):
     projects = customer_projects_only(Project.query.filter_by(organization_id=get_current_organization_id())).order_by(Project.name).all()
 
     if request.method == "POST":
+        previous_status = change_order.status
         try:
             update_change_order(
                 change_order,
@@ -514,7 +565,11 @@ def edit_change_order(id):
                 lock_project=True,
                 operating_project_id=change_order.project_id,
             )
-        flash("Change order updated.", "success")
+        _flash_pending_approval_review_notice(
+            change_order,
+            previous_status=previous_status,
+            base_message="Change order updated.",
+        )
         return redirect(url_for("project_controls.view_change_order", id=change_order.id))
 
     return _render_change_order_form(
@@ -531,6 +586,7 @@ def update_status(id):
     change_order = repo.get_change_order(id)
     if change_order is None:
         abort(404)
+    previous_status = change_order.status
     try:
         update_change_order_status(
             change_order,
@@ -542,7 +598,11 @@ def update_status(id):
     except ChangeOrderServiceError as exc:
         flash(str(exc), "error")
     else:
-        flash(f'Status set to "{change_order.status}".', "success")
+        _flash_pending_approval_review_notice(
+            change_order,
+            previous_status=previous_status,
+            base_message=f'Status set to "{change_order.status}".',
+        )
     return redirect(url_for("project_controls.view_change_order", id=change_order.id))
 
 
@@ -628,6 +688,34 @@ def edit_item(id, item_id):
     return redirect(
         url_for("project_controls.view_change_order", id=change_order.id, tab="items")
     )
+
+
+@project_controls_bp.route(
+    "/project-controls/change-orders/<int:id>/send-review-notice",
+    methods=["POST"],
+)
+def send_review_notice_route(id):
+    from flask_login import current_user
+    from app.services.change_order_review import send_change_order_review_notice_result
+
+    change_order = repo.get_change_order(id)
+    if change_order is None:
+        abort(404)
+    notice = send_change_order_review_notice_result(
+        change_order,
+        creator_user_id=getattr(current_user, "id", None),
+        creator_email=getattr(current_user, "email", None),
+        reviewer_email=request.form.get("reviewer_email") or None,
+        reviewer_name=request.form.get("reviewer_name") or None,
+    )
+    if not notice.sent:
+        flash(
+            f"Ben was NOT emailed ({notice.error}). Check reviewer/email settings and retry.",
+            "error",
+        )
+    else:
+        flash(f"Review & send link emailed to {notice.recipient_email}.", "success")
+    return redirect(url_for("project_controls.view_change_order", id=change_order.id))
 
 
 @project_controls_bp.route(

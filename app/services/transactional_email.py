@@ -29,6 +29,7 @@ from app.models.transactional_message import (
     STATUS_FAILED_CONFIG,
     STATUS_LOCAL_CAPTURED,
     STATUS_SKIPPED_ALLOWLIST,
+    TEMPLATE_CO_REVIEW_NOTICE,
     TEMPLATE_DELIVERY_SCHEDULE,
     TEMPLATE_PASSWORD_RESET,
     TEMPLATE_ACCOUNT_INVITATION,
@@ -51,6 +52,7 @@ SECRET_VARIABLE_KEYS = {
     "reset_url",
     "invitation_url",
     "signing_url",
+    "review_url",
     "reset_secret",
     "invitation_secret",
 }
@@ -288,6 +290,32 @@ def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
             f"Review and Sign Document: {url}\n"
         )
         return subject, body
+    if template_id == TEMPLATE_CO_REVIEW_NOTICE:
+        url = str(variables.get("review_url") or "")
+        org = str(variables.get("organization_name") or "Brayman Construction")
+        reviewer = str(variables.get("reviewer_name") or "Ben").strip() or "Ben"
+        co_number = str(variables.get("co_number") or "Change Order").strip()
+        co_title = str(variables.get("co_title") or "").strip()
+        project = str(variables.get("project_name") or "").strip()
+        client = str(variables.get("client_name") or "the customer").strip()
+        total = str(variables.get("total_display") or "").strip()
+        subject = f"{org}: Review & Send {co_number}" + (f" ({project})" if project else "")
+        body = (
+            f"Hi {reviewer},\n\n"
+            f"A new Change Order is ready for you to check on your iPhone and send to {client}:\n"
+            f"- Change Order: {co_number}" + (f" — {co_title}" if co_title else "") + "\n"
+            + (f"- Project: {project}\n" if project else "")
+            + f"- Customer: {client}\n"
+            + (f"- Total: {total}\n" if total else "")
+            + "\nHow to review and send it (4 easy steps):\n"
+            "1. Tap the link below on your iPhone. No password is needed.\n"
+            "2. Read the scope, line items, and total (tap View PDF if you want to see the full PDF).\n"
+            "3. Check the customer's name and email address.\n"
+            f"4. Tick \"Confirm this is ready to send to {client}\" and tap Approve & Send to Customer.\n\n"
+            "CaliSIGN will email the Change Order to the customer to sign, and both you and Joel will be copied (CC'd).\n\n"
+            f"Open Change Order on iPhone: {url}\n"
+        )
+        return subject, body
     if template_id == TEMPLATE_SIGNING_COMPLETE:
         org = str(variables.get("organization_name") or "CalibraytAI")
         document = str(variables.get("document_label") or "the document")
@@ -322,6 +350,13 @@ def _calisign_templates():
 
 
 def _render_html(template_id: str, variables: Mapping[str, Any], subject: str) -> Optional[str]:
+    if template_id == TEMPLATE_CO_REVIEW_NOTICE:
+        try:
+            from flask import render_template
+
+            return render_template("emails/co_review_notice.html", v=variables, subject=subject)
+        except Exception:  # noqa: BLE001 - the text email still goes if the HTML cannot be made
+            return None
     if template_id not in _calisign_templates():
         return None
     try:

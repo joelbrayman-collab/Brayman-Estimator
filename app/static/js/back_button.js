@@ -99,6 +99,17 @@
   }
   if (!previous || !sameOrigin(previous)) return; /* the Home screen with no history: nothing to go back to */
   btn.href = previous;
+  if (fixed && sameOrigin(fixed)) {
+    btn.addEventListener("click", function (e) {
+      if (e.defaultPrevented) return;
+      var t = load(KEY, []);
+      if (Array.isArray(t) && t.length && pathOf(t[t.length - 1]) === pathOf(here)) {
+        t.pop();
+        if (t.length && pathOf(t[t.length - 1]) === pathOf(fixed)) t.pop();
+        save(KEY, t.slice(-MAX));
+      }
+    });
+  }
   var dv = document.getElementById("ds-crumb-divider"); if (dv) dv.hidden = false;
   btn.hidden = false; /* btn.hidden = false: shown whenever there is somewhere to go */
 })();

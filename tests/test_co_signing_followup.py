@@ -117,3 +117,36 @@ def test_waiting_days_on_overlay(app, sent_co):
 def test_owner_summary_counts_signing(app):
     from app.services.reminders import OWNER_KINDS
     assert "signing" in OWNER_KINDS
+
+
+def test_reminder_email_goes_to_customer_cc_office_and_rotates_link(app, sent_co, tmp_path):
+    from pathlib import Path
+
+    from app.models.signing import SigningParticipant
+
+    co, req = sent_co
+    app.config["CO_SIGNING_REMINDER_DAYS"] = 2
+    participant = next(p for p in req.participants if p.role in s.LINK_SIGNER_ROLES)
+    old_key, old_hash = participant.lookup_key, participant.token_hash
+    before = {p.name for p in Path(tmp_path).glob("*.txt")}
+    _age(req, 3)
+    assert f.send_due_reminders()["sent"] == 1
+    new_files = [p for p in Path(tmp_path).glob("*.txt") if p.name not in before]
+    assert new_files, "reminder email was not captured"
+    text = new_files[-1].read_text(encoding="utf-8")
+    assert "To: bart@example.com" in text
+    assert "Cc:" in text and "joel@brayman.ca" in text and "ben@brayman.ca" in text
+    db.session.refresh(participant)
+    assert participant.lookup_key != old_key and participant.token_hash != old_hash
+    assert old_key not in text  # the old link is not in the new email
+    assert participant.lookup_key in text  # the new link is
+    assert SigningParticipant.query.filter_by(lookup_key=old_key).first() is None
+
+
+def test_declined_request_gets_no_reminder(app, sent_co):
+    _, req = sent_co
+    app.config["CO_SIGNING_REMINDER_DAYS"] = 1
+    _age(req, 5)
+    req.status = "DECLINED"
+    db.session.commit()
+    assert f.due_requests() == []

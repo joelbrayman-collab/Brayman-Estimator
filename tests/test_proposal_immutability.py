@@ -123,6 +123,8 @@ def accepted_proposal(estimate, template):
         template=template,
         status="Draft",
     )
+    # Since 14 Dec 2026 the template's job-specific intro is no longer copied into a new proposal, so state it here.
+    update_proposal(proposal, intro_text="Intro")
     update_proposal_status(proposal, "Accepted")
     return proposal
 

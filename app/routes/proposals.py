@@ -224,7 +224,14 @@ def _customer_issue_context(proposal):
     if proposal.estimate is not None:
         rows = [{"revision": r, "status": IA.status_of(r)}
                 for r in reversed(IA.customer_estimate_revisions(proposal.estimate)) if r.proposal_id == proposal.id]
-    return {"customer_issue": status, "customer_issue_revisions": rows,
+    from flask_login import current_user as _cu
+
+    from app.services import proposal_review_flow as RF
+
+    candidates = RF.reviewer_candidates(org_id, exclude_user_id=getattr(_cu, "id", None)) \
+        if can_issue_customer_estimate(_cu, org_id) else []
+    return {"review_candidates": candidates, "review_default": RF.default_reviewer(candidates),
+            "customer_issue": status, "customer_issue_revisions": rows,
             "customer_issue_can_act": can_issue_customer_estimate(current_user, org_id),
             "customer_issue_freezable": proposal.status in IA.CUSTOMER_ESTIMATE_FREEZABLE}
 
@@ -746,6 +753,29 @@ def freeze_customer_estimate_route(id):
         db.session.rollback()
         flash(str(exc), "error")
     return redirect(url_for("proposals.view_proposal", id=proposal.id) + "#customer-issue-approval")
+
+
+@proposals_bp.route("/proposals/<int:id>/send-for-review", methods=["POST"])
+def send_proposal_for_review(id):
+    """One tap: freeze the customer estimate if needed and send it to the company's reviewer for approval."""
+    from flask_login import current_user
+
+    from app.services import proposal_review_flow as RF
+
+    _require_customer_estimate_access()
+    proposal = _get_scoped_proposal_or_404(id)
+    try:
+        issue, reviewer = RF.send_for_review(proposal, user=current_user._get_current_object(),
+                                             reviewer_email=request.form.get("reviewer_email", ""))
+        flash(f"Sent to {reviewer.name} ({reviewer.email}) for review ({issue.request.request_number}). "
+              "When they approve it, Send to Client turns on.", "success")
+    except (RF.ReviewFlowError, __import__("app.services.internal_approval", fromlist=["x"]).InternalApprovalError) as exc:
+        db.session.rollback()
+        flash(str(exc), "error")
+    except Exception as exc:  # noqa: BLE001 - a signing-engine refusal is shown, nothing half-done is kept
+        db.session.rollback()
+        flash(f"Not sent: {getattr(exc, 'code', exc)}", "error")
+    return redirect(url_for("proposals.view_proposal", id=proposal.id))
 
 
 @proposals_bp.route("/proposals/<int:id>/customer-issue/<int:revision_id>/send", methods=["POST"])

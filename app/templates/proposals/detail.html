@@ -45,6 +45,36 @@
         <a class="button button-secondary desk-print" href="{{ url_for('proposals.download_proposal_pdf', id=proposal.id) }}">{{ contractor_copy.PRINT_LABEL }}</a>
     </div>
 </header>
+{% if customer_issue_can_act and not proposal_immutable %}
+<section class="form-panel" id="proposal-quick-send" data-proposal-quick-send="true" style="margin-bottom:16px;">
+    {% if customer_issue and customer_issue.authorized %}
+    <p><strong>Approved{% if customer_issue.status and customer_issue.status.signed_by %} by {{ customer_issue.status.signed_by }}{% endif %}.</strong> It can go to the client.</p>
+    {% if send_blockers %}<p class="muted-copy" data-proposal-send-blocked="true">To send this proposal: {{ send_blockers|join(" ") }}</p>
+    {% else %}
+    <form method="post" action="{{ url_for('proposals.send_to_client', id=proposal.id) }}" class="form-actions" data-quick-client-form="true">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="client_name" value="{{ client_link.sent_to_name if client_link else proposal.client_name }}">
+        {% set _cemail = client_link.sent_to_email if client_link else (proposal.client_email or '') %}
+        {% if _cemail %}<input type="hidden" name="client_email" value="{{ _cemail }}">{% else %}<label>Client email <input type="email" name="client_email" required></label>{% endif %}
+        <input type="hidden" name="valid_days" value="30">
+        <button type="submit" class="button button-primary" data-quick-send-client="true">Send to Client{% if _cemail %} ({{ _cemail }}){% endif %}</button>
+    </form>
+    {% endif %}
+    {% elif customer_issue and customer_issue.state == "awaiting" %}
+    <p data-quick-review-state="awaiting"><strong>Out for review.</strong> Send to Client turns on when it is approved.</p>
+    <button type="button" class="button" disabled data-quick-send-client="true">Send to Client</button>
+    {% elif review_default %}
+    <form method="post" action="{{ url_for('proposals.send_proposal_for_review', id=proposal.id) }}" class="form-actions" data-quick-review-form="true">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if review_candidates|length > 1 %}
+        <label>Reviewer <select name="reviewer_email">{% for c in review_candidates %}<option value="{{ c.email }}" {% if c.email == review_default.email %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
+        {% else %}<input type="hidden" name="reviewer_email" value="{{ review_default.email }}">{% endif %}
+        <button type="submit" class="button button-primary" data-quick-send-review="true">Send to {{ review_default.name }} for Review</button>
+        <button type="button" class="button" disabled data-quick-send-client="true" title="Turns on once the reviewer approves">Send to Client</button>
+    </form>
+    {% else %}
+    <p class="muted-copy">Add another office team member to your company to send proposals for review.</p>
+    {% endif %}
 <dl class="ph-meta prop-meta" aria-label="Proposal details">
     <div><dt>Status</dt><dd><span class="status">{{ proposal.status }}</span></dd></div>
     <div><dt>Template</dt><dd>{{ proposal.proposal_template.name }}</dd></div>
@@ -94,6 +124,8 @@
 </section>
 {% endif %}
 <div data-prop-tab="approvals">
+</section>
+{% endif %}
 {% include "proposals/partials/customer_issue_approval.html" %}
 {% include "proposals/partials/office_client_flow.html" %}
 </div>

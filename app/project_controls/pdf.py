@@ -96,6 +96,9 @@ def _customer_line_prices(change_order) -> bool:
     return Decimal(str(change_order.markup_percent or 0)) == 0 and Decimal(str(change_order.markup or 0)) == 0
 
 
+POWERED_BY_LINE = "Powered by CalibraytAI"
+
+
 def generate_change_order_pdf(change_order) -> BytesIO:
     styles_base = getSampleStyleSheet()
     primary = colors.HexColor(DEFAULT_PRIMARY)
@@ -396,6 +399,8 @@ def generate_change_order_pdf(change_order) -> BytesIO:
         canvas.drawString(0.7 * inch, 0.4 * inch, change_order.number or "")
         canvas.drawCentredString(letter[0] / 2, 0.4 * inch, f"Page {doc_.page}")
         canvas.drawRightString(letter[0] - 0.7 * inch, 0.4 * inch, COMPANY_NAME)
+        canvas.setFont("Helvetica", 7)
+        canvas.drawCentredString(letter[0] / 2, 0.24 * inch, POWERED_BY_LINE)
         canvas.restoreState()
 
     doc.build(story, onFirstPage=_header_footer, onLaterPages=_header_footer)

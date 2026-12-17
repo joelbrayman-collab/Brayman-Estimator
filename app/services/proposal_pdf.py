@@ -696,6 +696,8 @@ def generate_proposal_pdf(proposal, *, valid_until=None, invariant: bool = False
         canvas.drawString(0.7 * inch, 0.4 * inch, left)
         canvas.drawCentredString(letter[0] / 2, 0.4 * inch, page_label)
         canvas.drawRightString(letter[0] - 0.7 * inch, 0.4 * inch, right)
+        canvas.setFont("Helvetica", 7)
+        canvas.drawCentredString(letter[0] / 2, 0.24 * inch, "Powered by CalibraytAI")
         canvas.restoreState()
 
     doc.build(story, onFirstPage=_add_page_number, onLaterPages=_add_page_number)

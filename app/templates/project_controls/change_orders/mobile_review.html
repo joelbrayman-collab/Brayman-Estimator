@@ -274,7 +274,7 @@
       <form method="post" action="{{ url_for('co_review_link.send_change_order', token=token) }}" data-co-mobile-send-form="true">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="review_fingerprint" value="{{ review_fingerprint }}">
-        <input type="hidden" name="expiry_days" value="7">
+        <input type="hidden" name="expiry_days" value="14">
         <h2>Send to Customer (CaliSIGN)</h2>
         <label class="field">Customer Name *{% if signer_name_locked %} (on file){% endif %}
           <input type="text" name="signer_name" value="{{ signer.name }}" required autocomplete="name"{% if signer_name_locked %} readonly{% endif %}>

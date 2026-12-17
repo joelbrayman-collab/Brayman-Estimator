@@ -84,6 +84,8 @@ def test_no_reminder_after_signed_or_voided_or_expired(app, sent_co):
 def test_extend_expiry_open_request_only(app, sent_co, monkeypatch):
     co, req = sent_co
     monkeypatch.setattr(s, "_require_active_membership", lambda *a, **k: None)
+    req.expires_at = datetime.utcnow() + timedelta(days=2)  # about to lapse
+    db.session.commit()
     before = req.expires_at
     f.extend_expiry(req.id, organization_id=req.organization_id, actor_user_id=1,
                     actor_identifier="joel@brayman.ca", days=14)
@@ -150,3 +152,13 @@ def test_declined_request_gets_no_reminder(app, sent_co):
     req.status = "DECLINED"
     db.session.commit()
     assert f.due_requests() == []
+
+
+def test_change_order_default_expiry_is_fourteen_days_and_contracts_stay_seven():
+    from datetime import datetime, timedelta
+    from app.services.signing import CHANGE_ORDER_INVITATION_DAYS, DEFAULT_INVITATION_DAYS, default_expires_at
+
+    assert CHANGE_ORDER_INVITATION_DAYS == 14 and DEFAULT_INVITATION_DAYS == 7
+    now = datetime(2026, 12, 17, 12, 0)
+    assert default_expires_at(now=now, days=CHANGE_ORDER_INVITATION_DAYS) == now + timedelta(days=14)
+    assert default_expires_at(now=now) == now + timedelta(days=7)

@@ -38,6 +38,7 @@ from app.services.signing import (
     BLOCK_SIGNER_EMAIL_REQUIRED,
     BLOCK_SIGNER_NAME_REQUIRED,
     BLOCK_VOID_REASON_REQUIRED,
+    CHANGE_ORDER_INVITATION_DAYS,
     DEFAULT_INVITATION_DAYS,
     SigningServiceError,
     approve_signing_request,
@@ -173,13 +174,13 @@ def _store_invitation(issue) -> str:
     return url
 
 
-def _parse_expiry_days(raw) -> datetime:
+def _parse_expiry_days(raw, default: int = DEFAULT_INVITATION_DAYS) -> datetime:
     try:
-        days = int((raw or "").strip() or DEFAULT_INVITATION_DAYS)
+        days = int((raw or "").strip() or default)
     except (TypeError, ValueError):
-        days = DEFAULT_INVITATION_DAYS
+        days = default
     if days < 1 or days > 30:
-        days = DEFAULT_INVITATION_DAYS
+        days = default
     return datetime.utcnow() + timedelta(days=days)
 
 
@@ -203,7 +204,7 @@ def send_for_signature(change_order_id):
             invited_name=request.form.get("signer_name", ""),
             invited_email=request.form.get("signer_email", ""),
             countersign_required=countersign_required,
-            expires_at=_parse_expiry_days(request.form.get("expiry_days")),
+            expires_at=_parse_expiry_days(request.form.get("expiry_days"), CHANGE_ORDER_INVITATION_DAYS),
         )
     except SigningServiceError as exc:
         _flash_error(exc.code)

@@ -26,7 +26,7 @@
     {% set legacy = form.get("address") if client and not form.get("street_address") and form.get("address") else "" %}
     {% with v=form, prefix="", name_required=True, show_notes=True, legacy=legacy %}{% include "clients/_fields.html" %}{% endwith %}
     <div class="form-actions">
-        <button type="submit">Save Client</button>
+        <button type="submit" class="button-primary">Save Client</button>
         <a href="{{ return_to or url_for('clients.list_clients') }}">Cancel</a>
     </div>
 </form>

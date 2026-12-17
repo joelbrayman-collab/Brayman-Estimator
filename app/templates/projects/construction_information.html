@@ -10,7 +10,7 @@
         <h1>{% if revision %}Update construction information{% else %}Enter construction information{% endif %}</h1>
     </div>
     <div>
-        <a class="button-link" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a>
+        <a class="button-link button-plain" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a>
     </div>
 </div>
 
@@ -61,9 +61,9 @@
         <label for="level_elevation_{{ loop.index0 }}">Elevation{% if elevation_unit %} ({{ elevation_unit }}){% endif %}</label>
         <input id="level_elevation_{{ loop.index0 }}" name="level_elevation_{{ loop.index0 }}" inputmode="decimal" value="{{ row.elevation }}">
         <p>{% if row.name and not row.elevation %}Missing facts: Elevation{% else %}Missing facts: None{% endif %}</p>
-        <button type="submit" name="form_action" value="remove_level_{{ loop.index0 }}">Remove this level</button>
+        <button type="submit" name="form_action" value="remove_level_{{ loop.index0 }}" class="button-destructive">Remove this level</button>
         {% endfor %}
-        <p><button type="submit" name="form_action" value="add_level">Add a level</button></p>
+        <p><button type="submit" name="form_action" value="add_level" class="button-primary">Add a level</button></p>
         <h2>Members</h2>
         <p class="muted-copy">Add a group for each different role, size, or length. A second group stays separate even when those facts match. A count is the number of members in that group.</p>
         <table>
@@ -103,12 +103,12 @@
                     </td>
                     <td><input name="member_count_{{ loop.index0 }}" inputmode="numeric" value="{{ row.count }}"></td>
                     <td>{% if row.role and not row.length %}Length{% else %}None{% endif %}</td>
-                    <td><button type="submit" name="form_action" value="remove_member_{{ loop.index0 }}">Remove this group</button></td>
+                    <td><button type="submit" name="form_action" value="remove_member_{{ loop.index0 }}" class="button-destructive">Remove this group</button></td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
-        <p><button type="submit" name="form_action" value="add_member">Add a member group</button></p>
+        <p><button type="submit" name="form_action" value="add_member" class="button-primary">Add a member group</button></p>
         <h2>Supports</h2>
         <table>
             <thead>

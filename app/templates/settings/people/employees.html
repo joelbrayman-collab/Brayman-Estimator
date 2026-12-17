@@ -54,7 +54,7 @@
         <label>WSIB rate per $100<input name="wsib_rate_per_100" inputmode="decimal" value="{{ '%.2f'|format(wsib.rate|float) }}" required></label>
         <label>Rate class<input name="wsib_class_label" maxlength="120" value="{{ wsib.label }}"></label>
       </div>
-      <div class="ts-actions"><button type="submit" class="button">Save the company WSIB rate</button></div>
+      <div class="ts-actions"><button type="submit" class="button button-primary">Save the company WSIB rate</button></div>
     </form>
   {% endcall %}
   {% call ts.details("More", "ts-employees-more") %}

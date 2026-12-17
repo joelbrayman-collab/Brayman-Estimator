@@ -10,7 +10,7 @@
         <h1>{{ page.engine_name }}{% if page.variant_name %} — {{ page.variant_name }}{% endif %}</h1>
     </div>
     <div>
-        <a class="button-link" href="{{ url_for('estimates.calculation_review', id=estimate.id, version_id=version.id, intake_id=intake.id) }}">Back to quantities</a>
+        <a class="button-link button-plain" href="{{ url_for('estimates.calculation_review', id=estimate.id, version_id=version.id, intake_id=intake.id) }}">Back to quantities</a>
     </div>
 </div>
 

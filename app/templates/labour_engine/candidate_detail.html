@@ -10,7 +10,7 @@
         <h1>Candidate {{ candidate.id }} — {{ contractor_copy.office_status_label(candidate.state) }}</h1>
         <p>{{ contractor_copy.office_status_label(candidate.standard_kind) }} · {{ contractor_copy.office_status_label(candidate.evidence_class) }}</p>
     </div>
-    <a class="button-link" href="{{ url_for('labour_engine.list_candidates') }}">Back</a>
+    <a class="button-link button-plain" href="{{ url_for('labour_engine.list_candidates') }}">Back</a>
 </div>
 
 <table class="data-table">
@@ -53,7 +53,7 @@
         <textarea name="review_notes" rows="3"></textarea>
     </label>
     <div class="form-actions">
-        <button type="submit">Apply transition</button>
+        <button type="submit" class="button-primary">Apply transition</button>
     </div>
 </form>
 {% endif %}

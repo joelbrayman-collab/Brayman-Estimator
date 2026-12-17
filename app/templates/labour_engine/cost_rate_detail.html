@@ -10,7 +10,7 @@
         <h1>v{{ standard.version_number }} — {{ standard.rate_per_man_hour }} {{ standard.currency }}/hour</h1>
         <p>{{ contractor_copy.office_status_label(standard.evidence_class) }} · {{ contractor_copy.office_status_label(standard.approval_status) }}</p>
     </div>
-    <a class="button-link" href="{{ url_for('labour_engine.list_cost_rates') }}">Back</a>
+    <a class="button-link button-plain" href="{{ url_for('labour_engine.list_cost_rates') }}">Back</a>
 </div>
 
 <table class="data-table">

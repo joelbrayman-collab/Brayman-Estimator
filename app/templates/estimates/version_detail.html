@@ -193,7 +193,7 @@
             </label>
         </div>
         <div class="form-actions">
-            <button type="submit">Update Pricing</button>
+            <button type="submit" class="button-primary">Update Pricing</button>
         </div>
     </form>
     {% endif %}
@@ -381,7 +381,7 @@
             </label>
         </div>
         <div class="form-actions">
-            <button type="submit" {% if not costing_review.costing_ready_for_pricing %}disabled{% endif %}>Apply org pricing policy</button>
+            <button type="submit" {% if not costing_review.costing_ready_for_pricing %}disabled{% endif %} class="button-primary">Apply org pricing policy</button>
         </div>
     </form>
     {% endif %}
@@ -402,7 +402,7 @@
             </label>
         </div>
         <div class="form-actions">
-            <button type="submit">Add Section</button>
+            <button type="submit" class="button-primary">Add Section</button>
         </div>
     </form>
 </section>
@@ -434,7 +434,7 @@
             <button type="submit">Move Down</button>
         </form>
         <form method="post" action="{{ url_for('estimates.delete_section_route', id=estimate.id, version_id=version.id, section_id=section.id) }}" style="display:inline;" onsubmit="return confirm('Delete this section and its line items?');">
-            <button type="submit">Delete Section</button>
+            <button type="submit" class="button-destructive">Delete Section</button>
         </form>
     </div>
 
@@ -450,7 +450,7 @@
             </label>
         </div>
         <div class="form-actions">
-            <button type="submit">Save Section</button>
+            <button type="submit" class="button-primary">Save Section</button>
         </div>
     </form>
     {% endif %}
@@ -521,7 +521,7 @@
                         <button type="submit">Down</button>
                     </form>
                     <form method="post" action="{{ url_for('estimates.delete_line_item_route', id=estimate.id, version_id=version.id, section_id=section.id, item_id=item.id) }}" style="display:inline;">
-                        <button type="submit">Delete</button>
+                        <button type="submit" class="button-destructive">Delete</button>
                     </form>
                 </td>
                 {% endif %}
@@ -556,7 +556,7 @@
                 <label>Waste % <input type="number" name="waste_percent" value="0" step="0.01" min="0"></label>
                 <label>Notes <input type="text" name="notes"></label>
             </div>
-            <div class="form-actions"><button type="submit">Add Cost Item</button></div>
+            <div class="form-actions"><button type="submit" class="button-primary">Add Cost Item</button></div>
         </form>
 
         <h3>Add Assembly</h3>
@@ -576,7 +576,7 @@
                 <label>Waste % <input type="number" name="waste_percent" value="0" step="0.01" min="0"></label>
                 <label>Notes <input type="text" name="notes"></label>
             </div>
-            <div class="form-actions"><button type="submit">Add Assembly</button></div>
+            <div class="form-actions"><button type="submit" class="button-primary">Add Assembly</button></div>
         </form>
 
         <h3>Add Custom / Allowance</h3>
@@ -598,7 +598,7 @@
                 <label>Markup % <input type="number" name="markup_percent" value="0" step="0.01" min="0"></label>
                 <label>Notes <input type="text" name="notes"></label>
             </div>
-            <div class="form-actions"><button type="submit">Add Line</button></div>
+            <div class="form-actions"><button type="submit" class="button-primary">Add Line</button></div>
         </form>
     </div>
     {% endif %}

@@ -1,0 +1,160 @@
+/* CalibraytAI button standard (Directive: Button Design Refinement, 16 Dec 2026).
+   One shared definition of every button. Scoped to body[data-ds="1"]; loaded AFTER the other
+   design-system files and the legacy app/feature stylesheets so nothing older restyles a button.
+   Hierarchy follows the purpose of the action, never its position:
+     .button-primary     muted gold, the principal action of a screen or form
+     (default / .button-secondary)   fine neutral border, graphite text
+     .button-plain / .button-quiet   understated text action (Back, Cancel)
+     td/.row-actions     compact horizontal text actions (Edit, View, Delete)
+     .button-destructive muted burgundy
+   32px desktop, 5px radius, 13px type, flat fills, no drop shadows, no icons. 44px on touch/phone. */
+body[data-ds="1"] {
+    --btn-h: 32px;
+    --btn-r: 5px;
+    --btn-ink: #2b2b2b;
+    --btn-line: #d6d3cb;
+    --btn-hover: #f1f0ec;
+    --btn-gold: #c79a2b;
+    --btn-gold-hover: #b98d22;
+    --btn-gold-ink: #1f1a0d;
+    --btn-burgundy: #7d2a35;
+    --btn-burgundy-soft: #f6ebec;
+    --btn-burgundy-line: #dcbfc3;
+    --btn-focus: 0 0 0 2px #fff, 0 0 0 4px #7a5a10;
+}
+@media (pointer: coarse), (max-width: 767px) {
+    body[data-ds="1"] { --btn-h: 44px; }
+}
+
+/* ---- base: secondary ---- */
+body[data-ds="1"] :is(.button, a.button, .button-link, a.button-link, .button-primary, .button-secondary, .button-quiet, .button-destructive, .button-plain, button:not([class])),
+body[data-ds="1"] button:is(.button, .button-link, .button-primary, .button-secondary, .button-quiet, .button-destructive, .button-plain) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: var(--btn-h);
+    height: auto;
+    padding: 0 12px;
+    margin: 0;
+    border: 1px solid var(--btn-line);
+    border-radius: var(--btn-r);
+    background: #fff;
+    background-image: none;
+    box-shadow: none;
+    color: var(--btn-ink);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0;
+    text-decoration: none;
+    text-shadow: none;
+    white-space: nowrap;
+    cursor: pointer;
+    opacity: 1;
+    transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+}
+body[data-ds="1"] :is(.button, a.button, .button-link, a.button-link, .button-secondary, .button-quiet, button:not([class])):hover,
+body[data-ds="1"] button:is(.button, .button-link, .button-secondary, .button-quiet):hover {
+    background: var(--btn-hover);
+    border-color: #c4c0b6;
+    opacity: 1;
+}
+
+/* ---- primary: the one principal action ---- */
+body[data-ds="1"] :is(.button-primary, a.button-primary, .button.is-primary, a.button.is-primary),
+body[data-ds="1"] button.button-primary {
+    background: var(--btn-gold);
+    border-color: var(--btn-gold);
+    color: var(--btn-gold-ink);
+}
+body[data-ds="1"] :is(.button-primary, a.button-primary, .button.is-primary):hover,
+body[data-ds="1"] button.button-primary:hover {
+    background: var(--btn-gold-hover);
+    border-color: var(--btn-gold-hover);
+}
+
+/* ---- plain text actions: Back, Cancel ---- */
+body[data-ds="1"] :is(.button-plain, a.button-plain, .button-quiet, a.button-quiet),
+body[data-ds="1"] button:is(.button-plain, .button-quiet) {
+    background: transparent;
+    border-color: transparent;
+    color: var(--btn-ink);
+    padding: 0 8px;
+}
+body[data-ds="1"] :is(.button-plain, a.button-plain, .button-quiet, a.button-quiet):hover,
+body[data-ds="1"] button:is(.button-plain, .button-quiet):hover {
+    background: var(--btn-hover);
+    border-color: transparent;
+}
+
+/* ---- destructive: muted burgundy ---- */
+body[data-ds="1"] :is(.button-destructive, a.button-destructive),
+body[data-ds="1"] button.button-destructive {
+    background: #fff;
+    border-color: var(--btn-burgundy-line);
+    color: var(--btn-burgundy);
+}
+body[data-ds="1"] :is(.button-destructive, a.button-destructive):hover,
+body[data-ds="1"] button.button-destructive:hover {
+    background: var(--btn-burgundy-soft);
+    border-color: var(--btn-burgundy-line);
+}
+
+/* ---- table row actions: compact, horizontal, text only ---- */
+body[data-ds="1"] :is(td, .row-actions) :is(.button, a.button, .button-link, a.button-link, .button-secondary, .button-quiet, .button-plain, .button-destructive, button:not([class])),
+body[data-ds="1"] :is(td, .row-actions) button:is(.button, .button-link, .button-secondary, .button-quiet, .button-plain, .button-destructive) {
+    min-height: 28px;
+    padding: 0 8px;
+    background: transparent;
+    border-color: transparent;
+    font-weight: 500;
+}
+body[data-ds="1"] :is(td, .row-actions) :is(.button, a.button, .button-link, a.button-link, .button-secondary, .button-quiet, .button-plain, button:not([class])):hover,
+body[data-ds="1"] :is(td, .row-actions) button:is(.button, .button-link, .button-secondary, .button-quiet, .button-plain):hover {
+    background: var(--btn-hover);
+    border-color: transparent;
+}
+body[data-ds="1"] :is(td, .row-actions) :is(.button-destructive, a.button-destructive),
+body[data-ds="1"] :is(td, .row-actions) button.button-destructive {
+    color: var(--btn-burgundy);
+}
+body[data-ds="1"] :is(td, .row-actions) :is(.button-destructive, a.button-destructive):hover,
+body[data-ds="1"] :is(td, .row-actions) button.button-destructive:hover {
+    background: var(--btn-burgundy-soft);
+}
+/* Edit | Delete sit on one line with a hairline divider, never stacked or wrapped */
+body[data-ds="1"] td:has(> :is(a.button-link, a.button-quiet, a.button-plain, form)) { white-space: nowrap; }
+body[data-ds="1"] td > :is(a.button-link, a.button-quiet, a.button-plain, form) { display: inline-flex; vertical-align: middle; margin: 0; }
+body[data-ds="1"] td > :is(a.button-link, a.button-quiet, a.button-plain, form) + :is(a.button-link, a.button-quiet, a.button-plain, form) {
+    margin-left: 4px;
+    padding-left: 5px;
+    border-left: 1px solid var(--btn-line);
+}
+body[data-ds="1"] td > form { margin: 0; }
+
+/* ---- disabled ---- */
+body[data-ds="1"] :is(button, .button, .button-link, .button-primary, .button-secondary, .button-destructive)[disabled],
+body[data-ds="1"] :is(button, .button, .button-link, .button-primary, .button-secondary, .button-destructive)[aria-disabled="true"] {
+    background: #f4f3ef;
+    border-color: #e4e2dc;
+    color: #8a877e;
+    opacity: 1;
+    cursor: not-allowed;
+}
+
+/* ---- keyboard focus ---- */
+body[data-ds="1"] :is(.button, a.button, .button-link, a.button-link, .button-primary, .button-secondary, .button-quiet, .button-destructive, .button-plain, button:not([class])):focus-visible,
+body[data-ds="1"] button:is(.button, .button-link, .button-primary, .button-secondary, .button-quiet, .button-destructive, .button-plain):focus-visible {
+    outline: none;
+    box-shadow: var(--btn-focus);
+}
+
+/* ---- touch and phone: 44px targets, row actions included ---- */
+@media (pointer: coarse), (max-width: 767px) {
+    body[data-ds="1"] :is(td, .row-actions) :is(.button, a.button, .button-link, a.button-link, .button-secondary, .button-quiet, .button-plain, .button-destructive, button:not([class])),
+    body[data-ds="1"] :is(td, .row-actions) button:is(.button, .button-link, .button-secondary, .button-quiet, .button-plain, .button-destructive) {
+        min-height: 44px;
+    }
+}

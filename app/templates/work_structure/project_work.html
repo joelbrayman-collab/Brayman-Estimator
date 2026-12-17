@@ -74,7 +74,7 @@
             </label>
         </div>
         <div class="form-actions">
-            <button type="submit">Record extra work</button>
+            <button type="submit" class="button-primary">Record extra work</button>
         </div>
     </form>
 </article>
@@ -115,12 +115,12 @@
             <input type="number" name="sort_order" value="{{ element.sort_order }}" required>
         </label>
         <div class="form-actions">
-            <button type="submit">Update order</button>
+            <button type="submit" class="button-primary">Update order</button>
         </div>
     </form>
     <form method="post" action="{{ url_for('work_structure.retire_element', element_id=element.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit">Retire work item</button>
+        <button type="submit" class="button-destructive">Retire work item</button>
     </form>
     {% endif %}
 
@@ -161,7 +161,7 @@
                     </form>
                     <form method="post" action="{{ url_for('work_structure.retire_activity', activity_id=activity.id) }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit">Retire</button>
+                        <button type="submit" class="button-destructive">Retire</button>
                     </form>
                     {% if activity.scope_origin == 'ORIGINAL' %}
                     <form method="post" action="{{ url_for('work_structure.add_scope_delta', activity_id=activity.id) }}" class="form-grid">
@@ -266,7 +266,7 @@
             </label>
         </div>
         <div class="form-actions">
-            <button type="submit">Add change order activity</button>
+            <button type="submit" class="button-primary">Add change order activity</button>
         </div>
     </form>
     {% endif %}
@@ -328,7 +328,7 @@
             </label>
         </div>
         <div class="form-actions">
-            <button type="submit">Add change order work item</button>
+            <button type="submit" class="button-primary">Add change order work item</button>
         </div>
     </form>
 </article>

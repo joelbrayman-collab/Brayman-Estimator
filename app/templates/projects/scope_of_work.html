@@ -12,7 +12,7 @@
     <div class="scope-heading-actions">
         <a class="button-link" href="{{ url_for('projects.project_setup', id=project.id) }}">Return to setup</a>
         <a class="button-link" href="{{ url_for('plan_intelligence.list_plans', project_id=project.id) }}">Drawings</a>
-        <a class="button-link" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a>
+        <a class="button-link button-plain" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a>
     </div>
 </div>
 
@@ -40,7 +40,7 @@
                 <td>
                     <form method="post" action="{{ url_for('projects.retire_scope_of_work', id=project.id, package_id=package.id) }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit">Remove from scope</button>
+                        <button type="submit" class="button-destructive">Remove from scope</button>
                     </form>
                 </td>
             </tr>
@@ -75,7 +75,7 @@
             </select>
         </label>
         <div class="form-actions">
-            <button type="submit">Add work</button>
+            <button type="submit" class="button-primary">Add work</button>
         </div>
     </form>
     {% else %}

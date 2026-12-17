@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/walkthrough.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css', v='ds-1') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/standalone-ds.css', v='ds-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/buttons.css', v='ds-1') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 </head>
 <body class="walk-body" data-walkthrough-page="{% if responded %}received{% else %}form{% endif %}" data-ds="1">

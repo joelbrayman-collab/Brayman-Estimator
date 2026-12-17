@@ -21,7 +21,7 @@
   <form method="post" action="{{ url_for('time_entry.setup_company_time') }}" class="acct-actions">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <p class="muted-copy">Crew need somewhere to put shop, yard, equipment and safety-meeting time that is not a customer's job.</p>
-    <button type="submit">Set up Shop / Company Work</button>
+    <button type="submit" class="button-primary">Set up Shop / Company Work</button>
   </form>
   {% endif %}
 </div>

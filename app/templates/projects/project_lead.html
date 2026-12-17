@@ -11,7 +11,7 @@
         <p class="muted-copy">Optional. The person who looks after this job, chosen from your company's people. It is a name on the project only: it gives no access, and it does not assign anyone to scheduled work or to appointments.</p>
     </div>
     <div>
-        <a class="button-link" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a>
+        <a class="button-link button-plain" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a>
     </div>
 </div>
 
@@ -30,7 +30,7 @@
     </label>
     <p class="muted-copy">Only active people of this company are listed (People &amp; Access).</p>
     <p style="margin-top: 16px;">
-        <button type="submit" data-save-project-lead>Save Project Lead</button>
+        <button type="submit" data-save-project-lead class="button-primary">Save Project Lead</button>
     </p>
 </form>
 {% endblock %}

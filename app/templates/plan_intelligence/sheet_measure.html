@@ -118,7 +118,7 @@
 
                     <div style="display: flex; gap: 8px;">
                         <button type="button" id="btn-start-2pt-cal" class="button" style="font-size: 0.85rem; padding: 6px 12px;">Pick 2 Points</button>
-                        <button type="submit" id="btn-save-2pt-cal" class="button" style="font-size: 0.85rem; padding: 6px 12px; background: #059669;" disabled>Save Calibration</button>
+                        <button type="submit" id="btn-save-2pt-cal" class="button button-primary" style="font-size: 0.85rem; padding: 6px 12px; background: #059669;" disabled>Save Calibration</button>
                     </div>
                 </form>
             </div>
@@ -146,7 +146,7 @@
                         </label>
                     </div>
 
-                    <button type="submit" class="button" style="font-size: 0.85rem; padding: 6px 12px;">Apply Preset Scale</button>
+                    <button type="submit" class="button button-primary" style="font-size: 0.85rem; padding: 6px 12px;">Apply Preset Scale</button>
                 </form>
             </div>
 
@@ -175,12 +175,12 @@
                         <div style="display: flex; gap: 6px;">
                             {% if not c.is_confirmed and not c.is_void %}
                             <form method="post" action="{{ url_for('plan_intelligence.confirm_calibration_action', project_id=project.id, sheet_id=sheet.id, calibration_id=c.id) }}" style="display:inline;">
-                                <button type="submit" style="background: none; border: none; color: #059669; cursor: pointer; font-size: 0.78rem;">Confirm</button>
+                                <button type="submit" style="background: none; border: none; color: #059669; cursor: pointer; font-size: 0.78rem;" class="button-primary">Confirm</button>
                             </form>
                             {% endif %}
                             {% if not c.is_void %}
                             <form method="post" action="{{ url_for('plan_intelligence.void_calibration_action', project_id=project.id, sheet_id=sheet.id, calibration_id=c.id) }}" style="display:inline;">
-                                <button type="submit" style="background: none; border: none; color: #dc2626; cursor: pointer; font-size: 0.78rem;">Void</button>
+                                <button type="submit" style="background: none; border: none; color: #dc2626; cursor: pointer; font-size: 0.78rem;" class="button-destructive">Void</button>
                             </form>
                             {% endif %}
                         </div>
@@ -217,7 +217,7 @@
                 </div>
 
                 <div style="display: flex; gap: 8px;">
-                    <button type="submit" id="btn-save-measurement" class="button" style="font-size: 0.85rem; padding: 6px 12px; flex: 1;" disabled>Save Measurement</button>
+                    <button type="submit" id="btn-save-measurement" class="button button-primary" style="font-size: 0.85rem; padding: 6px 12px; flex: 1;" disabled>Save Measurement</button>
                     <button type="button" id="btn-clear-measurement" class="button-link" style="font-size: 0.85rem; padding: 6px 10px;">Clear</button>
                 </div>
             </form>
@@ -242,7 +242,7 @@
                         <span class="muted-copy" style="font-size: 0.75rem;">Type: {{ m.measurement_type }}</span>
                     </div>
                     <form method="post" action="{{ url_for('plan_intelligence.void_measurement_action', project_id=project.id, sheet_id=sheet.id, measurement_id=m.id) }}">
-                        <button type="submit" style="background: none; border: none; color: #dc2626; cursor: pointer; font-size: 0.78rem;">Void</button>
+                        <button type="submit" style="background: none; border: none; color: #dc2626; cursor: pointer; font-size: 0.78rem;" class="button-destructive">Void</button>
                     </form>
                 </li>
                 {% endfor %}

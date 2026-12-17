@@ -55,3 +55,24 @@ def test_proposal_preview_carries_powered_by_footer(env):
     app, c, users = env
     _project, _guided, proposal = _rev10_job(c, "Synthetic footer job")
     assert "Powered by CalibraytAI" in c["owner"].get(f"/proposals/{proposal.id}/preview")
+
+
+def test_send_to_client_after_review_copies_joel_and_ben(env):
+    """End to end through the new buttons: reviewer signs, Send to Client emails the client with the office copied."""
+    import glob
+    import os
+
+    app, c, users = env
+    _project, _guided, proposal = _rev10_job(c, "Synthetic cc job")
+    staff = users["staff"]
+    app.config["OUTGOING_DOCUMENT_CC"] = "ben.synthetic@example.test, joel.synthetic@example.test"
+    c["owner"].post(f"/proposals/{proposal.id}/send-for-review", data={"reviewer_email": staff.email})
+    _sign(c, _link(_mail(app)[0]), name=staff.display_name)
+    c["owner"].post(f"/proposals/{proposal.id}/send-to-client",
+                    data={"client_name": "Casey Synthetic", "client_email": "casey.synthetic@example.test",
+                          "valid_days": "30"})
+    files = sorted(glob.glob(os.path.join(app.config["MAIL_CAPTURE_ROOT"], "*-PROPOSAL_INVITATION.txt")))
+    assert files, "no client proposal email was captured"
+    text = open(files[-1], encoding="utf-8").read()
+    assert "casey.synthetic@example.test" in text
+    assert "ben.synthetic@example.test" in text and "joel.synthetic@example.test" in text

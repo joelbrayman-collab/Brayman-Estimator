@@ -202,3 +202,10 @@
     .proposal-pricing-table td.proposal-line-description { display: block; text-align: left; font-weight: 600; }
     .proposal-pricing-table td.proposal-line-description::before { content: none; }
 }
+
+.proposal-powered-by {
+  margin-top: 28px;
+  text-align: center;
+  font-size: 11px;
+  color: #6b7280;
+}

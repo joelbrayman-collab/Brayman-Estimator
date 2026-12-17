@@ -62,3 +62,18 @@ def sync_projects():
 
     summary = sync_all()
     click.echo(" ".join(f"{k}={v}" for k, v in sorted(summary.items())))
+
+
+@click.group("co-signing")
+def co_signing_cli():
+    """Follow-up on change orders waiting for a customer signature."""
+
+
+@co_signing_cli.command("send-reminders")
+@with_appcontext
+def send_reminders():
+    """Remind customers whose change order is still unsigned (does nothing unless CO_SIGNING_REMINDER_DAYS is set)."""
+    from app.services.co_signing_followup import send_due_reminders
+
+    summary = send_due_reminders()
+    click.echo(" ".join(f"{k}={v}" for k, v in sorted(summary.items())))

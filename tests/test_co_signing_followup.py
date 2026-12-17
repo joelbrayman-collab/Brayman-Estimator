@@ -1,0 +1,152 @@
+"""Follow-up for unsigned change orders: reminders (off by default), extend expiry, waiting days, owner summary."""
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
+import pytest
+
+from app import db
+from app.models.signing import EVENT_RESENT, SigningRequest
+from app.project_controls.models import ChangeOrder
+from app.project_controls.services import add_change_order_item
+from app.services import co_signing_followup as f
+from app.services import signing as s
+from app.services.change_order_meta import list_change_order_history
+from tests.test_change_order_review_workflow import _make_client_and_project, app, client  # noqa: F401
+
+
+@pytest.fixture
+def sent_co(app, client, tmp_path):
+    app.config["MAIL_CAPTURE_ROOT"] = str(tmp_path)
+    app.config["OUTGOING_DOCUMENT_CC"] = "joel@brayman.ca, ben@brayman.ca"
+    app.config["CHANGE_ORDER_REVIEWER_EMAIL"] = "ben@brayman.ca"
+    app.config["CHANGE_ORDER_REVIEWER_NAME"] = "Ben"
+    _, project = _make_client_and_project()
+    client.post("/project-controls/change-orders/new", data={
+        "project_id": str(project.id), "title": "Add door", "description": "d", "reason": "r",
+        "status": "Draft", "tax_percent": "13.00"}, follow_redirects=True)
+    co = ChangeOrder.query.order_by(ChangeOrder.id.desc()).first()
+    add_change_order_item(co, description="Door", quantity=1, unit="ls", unit_price=1250)
+    client.post(f"/project-controls/change-orders/{co.id}/status", data={"status": "Pending Approval"},
+                follow_redirects=True)
+    from app.services.change_order_review import build_review_token, change_order_review_fingerprint
+    from pathlib import Path
+    text = sorted(Path(tmp_path).glob("*.txt"))[-1].read_text(encoding="utf-8")
+    path = "/co-review/" + text.split("/co-review/", 1)[1].split()[0]
+    fp = change_order_review_fingerprint(co, on_file_signer_name="Bart Geleynse", on_file_signer_email="bart@example.com")
+    r = app.test_client().post(f"{path}/send", data={"confirm_ready": "yes", "review_fingerprint": fp})
+    assert r.status_code == 200
+    req = SigningRequest.query.order_by(SigningRequest.id.desc()).first()
+    assert req.status == "SENT"
+    return co, req
+
+
+def _age(req, days):
+    req.created_at = datetime.utcnow() - timedelta(days=days)
+    for e in req.events:
+        e.created_at = e.created_at - timedelta(days=days)
+    db.session.commit()
+
+
+def test_reminders_are_off_by_default(app, sent_co):
+    _, req = sent_co
+    _age(req, 10)
+    assert f.send_due_reminders()["off"] is True
+    assert f.due_requests() == []
+    assert not [e for e in req.events if e.event_type == EVENT_RESENT]
+
+
+def test_reminder_sent_once_per_interval_and_audited(app, sent_co):
+    co, req = sent_co
+    app.config["CO_SIGNING_REMINDER_DAYS"] = 2
+    assert f.due_requests() == []  # just sent
+    _age(req, 3)
+    summary = f.send_due_reminders()
+    assert summary["sent"] == 1
+    assert len([e for e in req.events if e.event_type == EVENT_RESENT]) == 1
+    assert f.send_due_reminders()["sent"] == 0  # not again straight away
+    assert any(h["action"] == f.ACTION_REMINDER for h in list_change_order_history(co))
+
+
+def test_no_reminder_after_signed_or_voided_or_expired(app, sent_co):
+    _, req = sent_co
+    app.config["CO_SIGNING_REMINDER_DAYS"] = 1
+    _age(req, 5)
+    req.expires_at = datetime.utcnow() - timedelta(hours=1)
+    db.session.commit()
+    assert f.due_requests() == []
+    req.expires_at = datetime.utcnow() + timedelta(days=3)
+    req.status = "VOIDED"
+    db.session.commit()
+    assert f.due_requests() == []
+
+
+def test_extend_expiry_open_request_only(app, sent_co, monkeypatch):
+    co, req = sent_co
+    monkeypatch.setattr(s, "_require_active_membership", lambda *a, **k: None)
+    before = req.expires_at
+    f.extend_expiry(req.id, organization_id=req.organization_id, actor_user_id=1,
+                    actor_identifier="joel@brayman.ca", days=14)
+    db.session.refresh(req)
+    assert req.expires_at > before + timedelta(days=5)
+    assert any(h["action"] == f.ACTION_EXTENDED for h in list_change_order_history(co))
+    with pytest.raises(f.ExtendError):
+        f.extend_expiry(req.id, organization_id=req.organization_id, actor_user_id=1,
+                        actor_identifier="x", days=0)
+    req.status = "SIGNED"
+    db.session.commit()
+    with pytest.raises(f.ExtendError):
+        f.extend_expiry(req.id, organization_id=req.organization_id, actor_user_id=1,
+                        actor_identifier="x", days=7)
+
+
+def test_expired_request_can_be_sent_again(app, sent_co):
+    co, req = sent_co
+    req.status = "EXPIRED"
+    db.session.commit()
+    overlay = s.overlay_for_change_order(co.id, req.organization_id)
+    assert overlay.can_send is True
+
+
+def test_waiting_days_on_overlay(app, sent_co):
+    co, req = sent_co
+    _age(req, 4)
+    assert s.overlay_for_change_order(co.id, req.organization_id).waiting_days == 4
+
+
+def test_owner_summary_counts_signing(app):
+    from app.services.reminders import OWNER_KINDS
+    assert "signing" in OWNER_KINDS
+
+
+def test_reminder_email_goes_to_customer_cc_office_and_rotates_link(app, sent_co, tmp_path):
+    from pathlib import Path
+
+    from app.models.signing import SigningParticipant
+
+    co, req = sent_co
+    app.config["CO_SIGNING_REMINDER_DAYS"] = 2
+    participant = next(p for p in req.participants if p.role in s.LINK_SIGNER_ROLES)
+    old_key, old_hash = participant.lookup_key, participant.token_hash
+    before = {p.name for p in Path(tmp_path).glob("*.txt")}
+    _age(req, 3)
+    assert f.send_due_reminders()["sent"] == 1
+    new_files = [p for p in Path(tmp_path).glob("*.txt") if p.name not in before]
+    assert new_files, "reminder email was not captured"
+    text = new_files[-1].read_text(encoding="utf-8")
+    assert "To: bart@example.com" in text
+    assert "Cc:" in text and "joel@brayman.ca" in text and "ben@brayman.ca" in text
+    db.session.refresh(participant)
+    assert participant.lookup_key != old_key and participant.token_hash != old_hash
+    assert old_key not in text  # the old link is not in the new email
+    assert participant.lookup_key in text  # the new link is
+    assert SigningParticipant.query.filter_by(lookup_key=old_key).first() is None
+
+
+def test_declined_request_gets_no_reminder(app, sent_co):
+    _, req = sent_co
+    app.config["CO_SIGNING_REMINDER_DAYS"] = 1
+    _age(req, 5)
+    req.status = "DECLINED"
+    db.session.commit()
+    assert f.due_requests() == []

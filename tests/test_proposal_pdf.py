@@ -354,3 +354,14 @@ def test_sanitize_pdf_filename_is_safe(proposal):
     assert ":" not in name
     assert "*" not in name
     assert name.startswith("PROP-2026-0001-")
+
+
+def test_pdf_has_powered_by_footer_on_every_page(proposal):
+    from io import BytesIO
+
+    from pypdf import PdfReader
+
+    reader = PdfReader(BytesIO(generate_proposal_pdf(proposal).getvalue()))
+    assert len(reader.pages) >= 1
+    for page in reader.pages:
+        assert "Powered by CalibraytAI" in (page.extract_text() or "")

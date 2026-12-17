@@ -359,9 +359,9 @@ def send_change_order(token):
     confirmed_ready = (request.form.get("confirm_ready") or "").strip().lower() in {"1", "yes", "on", "true"}
     expected_fingerprint = (request.form.get("review_fingerprint") or "").strip() or None
     try:
-        expiry_days = int(request.form.get("expiry_days") or 7)
+        expiry_days = int(request.form.get("expiry_days") or 14)
     except (TypeError, ValueError):
-        expiry_days = 7
+        expiry_days = 14
 
     try:
         issued = approve_and_send_change_order_via_review_link(

@@ -547,7 +547,7 @@ def approve_and_send_change_order_via_review_link(
     expected_fingerprint: Optional[str] = None,
     on_file_signer_name: str = "",
     on_file_signer_email: str = "",
-    expiry_days: int = 7,
+    expiry_days: int = 14,
 ):
     """Approve the Change Order (if Draft/Pending Approval) and send via existing CaliSIGN flow."""
     change_order = get_change_order(change_order_id, organization_id=organization_id)
@@ -630,7 +630,7 @@ def approve_and_send_change_order_via_review_link(
         except ChangeOrderServiceError as exc:
             raise ChangeOrderReviewError(str(exc)) from exc
 
-    days = max(1, min(30, int(expiry_days or 7)))
+    days = max(1, min(30, int(expiry_days or 14)))
     try:
         issued = office_send_change_order_for_signature(
             change_order.id,

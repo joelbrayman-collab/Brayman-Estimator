@@ -98,6 +98,8 @@ from app.models.transactional_message import TEMPLATE_SIGNING_INVITATION, TEMPLA
 
 PROTECTED_ESTIMATE_NUMBER = "EST-2026-0019"
 DEFAULT_INVITATION_DAYS = 7
+# Joel, 17 Dec 2026: a change order is open for 14 days (contracts and approvals stay at 7).
+CHANGE_ORDER_INVITATION_DAYS = 14
 PDF_MEDIA_TYPE = "application/pdf"
 ORG_COUNTERSIGN_NAME = "Brayman Construction Inc. countersign (foundation)"
 ORG_COUNTERSIGN_EMAIL = "signing-countersign@brayman.invalid"
@@ -192,8 +194,8 @@ class SigningServiceError(ValueError):
         self.code = code
 
 
-def default_expires_at(*, now: Optional[datetime] = None) -> datetime:
-    return (now or datetime.utcnow()) + timedelta(days=DEFAULT_INVITATION_DAYS)
+def default_expires_at(*, now: Optional[datetime] = None, days: Optional[int] = None) -> datetime:
+    return (now or datetime.utcnow()) + timedelta(days=days if days is not None else DEFAULT_INVITATION_DAYS)
 
 
 def ensure_synthetic_consent_version() -> SigningConsentVersion:
@@ -1669,7 +1671,7 @@ def office_send_change_order_for_signature(
         consent_version_id=consent.id,
         countersign_required=countersign_required,
         authority_class=authority,
-        expires_at=expires_at if expires_at is not None else default_expires_at(),
+        expires_at=expires_at if expires_at is not None else default_expires_at(days=CHANGE_ORDER_INVITATION_DAYS),
     )
     approved = approve_signing_request(
         created.id,

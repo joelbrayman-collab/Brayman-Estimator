@@ -111,7 +111,8 @@ def test_mi_a_frozen_date_is_capped_at_what_a_link_can_carry(env):
 def test_mi_a_lapsed_date_is_not_authorized_before_sending(env, monkeypatch):
     app, c, _users = env
     _project, _guided, proposal = _rev10_job(c, "Synthetic m-i lapsed job")
-    rev = _approved(app, c, proposal)  # no validity date: frozen with today + 30
+    _set_validity(proposal, None)  # no validity date of its own (new proposals default to 30 days since 14 Dec 2026)
+    rev = _approved(app, c, proposal)  # frozen with today + 30
     assert IA.revision_validity(rev) == local_today() + timedelta(days=30)
     from app.services import local_time
 

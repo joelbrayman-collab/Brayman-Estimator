@@ -36,7 +36,11 @@ def _valid_until_on_page(html):
 
 def test_client_page_shows_the_link_expiry_as_valid_until(app, client):
     _user, _project, proposal, sent = _sent("EST-VU-1")
-    assert proposal.valid_until is None
+    # Since 14 Dec 2026 a new proposal states a 30-day validity of its own. This test is about a proposal with NO
+    # stated date, where the link's expiry is the date the client reads, so clear it.
+    assert proposal.valid_until == date.today() + timedelta(days=30)
+    proposal.valid_until = None
+    db.session.commit()
     link = db.session.get(ProposalClientLink, sent.link.id)
     day = _day_ahead()
     link.expires_at = datetime.combine(day, time(18, 0))  # 1 p.m. in Ottawa (2 p.m. in summer) that day
@@ -52,6 +56,8 @@ def test_client_page_shows_the_link_expiry_as_valid_until(app, client):
 
 def test_single_digit_days_have_no_leading_zero_on_the_page_and_in_the_pdf(app, client):
     _user, _project, proposal, sent = _sent("EST-VU-9")
+    proposal.valid_until = None  # the 30-day default would cap the date the client reads (earlier of the two)
+    db.session.commit()
     link = db.session.get(ProposalClientLink, sent.link.id)
     day = date(2037, 1, 8)
     link.expires_at = datetime.combine(day, time(18, 0))
@@ -80,3 +86,13 @@ def test_an_earlier_validity_date_stated_on_the_proposal_is_what_the_client_read
     db.session.commit()
     stamp, _text = _valid_until_on_page(client.get(sent.path).get_data(as_text=True))
     assert stamp == _day_ahead(10).isoformat()
+
+
+def test_default_thirty_day_validity_caps_a_longer_link(app, client):
+    """New rule (14 Dec 2026): the client reads the EARLIER of the proposal's own 30-day date and the link's expiry."""
+    _user, _project, proposal, sent = _sent("EST-VU-CAP")
+    link = db.session.get(ProposalClientLink, sent.link.id)
+    link.expires_at = datetime.combine(date.today() + timedelta(days=80), time(18, 0))
+    db.session.commit()
+    stamp, text = _valid_until_on_page(client.get(sent.path).get_data(as_text=True))
+    assert stamp == (date.today() + timedelta(days=30)).isoformat()

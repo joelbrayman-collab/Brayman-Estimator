@@ -50,7 +50,7 @@ from app.services.local_time import local_now
 DAY_NAMES = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 OWNER_KINDS = {"time": "time to approve or check", "materials": "material request", "extra_work": "extra work or "
                "change order", "deliveries": "delivery item", "quotes": "supplier price", "receipts": "receipt item",
-               "quickbooks": "QuickBooks item", "tasks": "job problem or task", "schedule": "schedule conflict"}
+               "quickbooks": "QuickBooks item", "signing": "document waiting on a signature", "tasks": "job problem or task", "schedule": "schedule conflict"}
 
 
 class ReminderError(FieldOperationError):

@@ -307,6 +307,30 @@ def resend(request_id):
     return _redirect_for_request(request_id, organization_id)
 
 
+@signing_office_bp.route("/signing-requests/<int:request_id>/extend", methods=["POST"])
+def extend(request_id):
+    from app.services.co_signing_followup import ExtendError, extend_expiry
+
+    organization_id = _organization_id()
+    _actor_kind, actor_user_id, actor_identifier = _actor()
+    try:
+        extend_expiry(
+            request_id,
+            organization_id=organization_id,
+            actor_user_id=actor_user_id,
+            actor_identifier=actor_identifier,
+            days=request.form.get("days", ""),
+        )
+    except ExtendError as exc:
+        flash(str(exc), "error")
+        return _redirect_for_request(request_id, organization_id)
+    except SigningServiceError as exc:
+        _flash_error(exc.code)
+        return _redirect_for_request(request_id, organization_id)
+    flash("The signing deadline was extended and the customer was sent a new link.", "success")
+    return _redirect_for_request(request_id, organization_id)
+
+
 @signing_office_bp.route("/signing-requests/<int:request_id>/void", methods=["POST"])
 def void(request_id):
     organization_id = _organization_id()

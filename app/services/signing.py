@@ -1555,6 +1555,13 @@ class ChangeOrderSigningOverlay(NamedTuple):
     can_execute: bool
     can_download_executed: bool
     email_delivery_label: Optional[str] = None
+    waiting_days: Optional[int] = None
+
+
+def _waiting_days(request):
+    from app.services.co_signing_followup import waiting_days
+
+    return waiting_days(request)
 
 
 def hub_signing_label(status: Optional[str]) -> str:
@@ -1617,6 +1624,7 @@ def overlay_for_change_order(
         can_execute=status == STATUS_SIGNED and not bool(active.countersign_required),
         can_download_executed=status == STATUS_EXECUTED,
         email_delivery_label=office_delivery_label_for_request(active),
+        waiting_days=_waiting_days(active),
     )
 
 

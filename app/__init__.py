@@ -741,10 +741,11 @@ def create_app(config=None):
     # The Magnificent Seven everyday operations (25 Oct 2026): office working screens, end-of-day reminders and
     # QuickBooks Online receipt transfers ("flask reminders send-due", "flask quickbooks-online send-waiting").
     from app.routes.operations import operations_bp
-    from app.cli.operations import quickbooks_online_cli, reminders_cli
+    from app.cli.operations import co_signing_cli, quickbooks_online_cli, reminders_cli
 
     app.register_blueprint(operations_bp)
     app.cli.add_command(reminders_cli)
+    app.cli.add_command(co_signing_cli)
     app.cli.add_command(quickbooks_online_cli)
     # Sign-in reliability (26 Oct 2026): "flask email status" and "flask email test-delivery --to ...".
     from app.cli.email_delivery import email_cli

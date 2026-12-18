@@ -297,8 +297,13 @@ def test_an_interrupted_gate_is_marked_interrupted_and_sealed(tmp_path):
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env,
                             start_new_session=True)
     deadline = time.time() + 20
-    while time.time() < deadline and not list((gen / "runs").glob("vd1-*/status.txt")):
+    # status.txt is created before the gate installs its INT/EXIT traps; the STARTED line is written after them.
+    # Wait for STARTED so the interrupt always meets the trap, however loaded the machine is.
+    def _started():
+        return any("STARTED" in f.read_text() for f in (gen / "runs").glob("vd1-*/status.txt"))
+    while time.time() < deadline and not _started():
         time.sleep(0.2)
+    assert _started(), "the gate never reached STARTED"
     time.sleep(0.5)
     os.killpg(proc.pid, signal.SIGINT)
     out, _ = proc.communicate(timeout=30)

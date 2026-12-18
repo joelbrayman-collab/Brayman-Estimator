@@ -266,7 +266,10 @@ test("the contractor estimates a footing job from sign-in to an issued proposal"
     await submit(page.getByRole("button", { name: "Send proposal to client" }));
     assert.match(await flash(), /Proposal sent to/);
     const clientLink = await page.locator("[data-proposal-link-url]").inputValue();
-    const proposalText = await page.locator("main").innerText();
+    // The proposal document is shown in an embedded preview frame (since the proposal page layout change),
+    // so the total is read from the frame's own content, not from the page text around it.
+    const frame = page.frameLocator("iframe.prop-viewer-frame");
+    const proposalText = await frame.locator("body").innerText();
     assert.ok(proposalText.includes("3546.54") || proposalText.includes("3,546.54"), "proposal total");
 
     // The job's documents page now offers the customer proposal.

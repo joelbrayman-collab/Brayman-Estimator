@@ -80,7 +80,10 @@ EXPECTED_EXEMPT_ENDPOINT_LITERALS = {
 # supplier_quote_link. added 20 Oct 2026 (Supplier PRO Desk): a supplier's walk-in customer opens and answers
 # an issued quotation. The secret in the address is the only credential; a wrong, replaced or expired link
 # gets 410 (tests/test_supplier_pro_desk.py). It shows one frozen quotation and records one answer.
-EXPECTED_EXEMPT_PREFIXES = {"sign.", "proposal_link.", "walkthrough.", "decision_tools.", "supplier_quote_link.",
+# co_review_link. added 14-17 Dec 2026 (Ben's phone review of a change order, PRs #38/#40): every route needs the
+# signed, timed review token in the address; a wrong or expired token is 404 and nothing is shown or changed
+# (tests/test_change_order_review_workflow.py).
+EXPECTED_EXEMPT_PREFIXES = {"co_review_link.", "sign.", "proposal_link.", "walkthrough.", "decision_tools.", "supplier_quote_link.",
                             "training.",  # training.: own guard, 404 off the training site (21 Oct 2026)
                             # identity_api.: server-to-server from the Training Centre; 404 unless IDENTITY_CLIENTS is
                             # set, 401 without that site's credentials (tests/test_one_identity.py) (26 Oct 2026)
@@ -117,6 +120,16 @@ EXPECTED_PUBLIC_ENDPOINTS = {
     "supplier_quote_link.answer",
     "walkthrough.form",
     "walkthrough.submit",
+    "walkthrough.brand_logo",  # the company logo on the walkthrough page; resolves the same one-use credential
+    # Ben's phone review of a change order (14-17 Dec 2026): the signed timed token is the only credential.
+    "co_review_link.review_change_order",
+    "co_review_link.download_review_pdf",
+    "co_review_link.update_review_details",
+    "co_review_link.toggle_review_receipts",
+    "co_review_link.add_review_item",
+    "co_review_link.edit_review_item",
+    "co_review_link.delete_review_item",
+    "co_review_link.send_change_order",
     "decision_tools.decision_tools_index",
     "decision_tools.employment_vs_entrepreneurship",
     "decision_tools.calculate_assessment",
@@ -343,6 +356,7 @@ def test_people_access_pages_are_registered_and_never_public(app):
 # FIELD_ONLY (app/services/access_domains.py set_field_only) reaches only these endpoints besides the
 # public ones above. Frozen: widening what crew can open must be a deliberate change here.
 EXPECTED_FIELD_ONLY_ENDPOINTS = {
+    "settings.current_brand_logo",  # the contractor brand logo in the Field header (org-scoped, no commercial data)
     "field.field_root",
     "field.today",
     "field.print_today",

@@ -265,8 +265,13 @@ def _seed(
         estimate=estimate,
         version=version,
         template=template,
-        status=proposal_status,
+        status="Draft",
     )
+    # Since 14 Dec 2026 a new proposal no longer copies the template's job-specific intro, so state it here,
+    # while the proposal is still editable, then take it to the status the test needs.
+    update_proposal(proposal, intro_text="Thank you for the opportunity.")
+    if proposal_status != "Draft":
+        update_proposal_status(proposal, proposal_status)
     db.session.commit()
     return {
         "project": project,

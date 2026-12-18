@@ -116,6 +116,36 @@
         </p>
         {% endif %}
     </div>
+    <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2ddd4;" data-co-extra-pdfs="true">
+        <p class="eyebrow">Attached PDFs (customer PDF &amp; CaliSIGN package)</p>
+        {% if extra_pdfs %}
+        <ul style="margin:6px 0; padding-left:18px;">
+            {% for att in extra_pdfs %}
+            <li>
+                <a href="{{ url_for('project_controls.view_change_order_attachment', id=change_order.id, attachment_id=att.id) }}" target="_blank" rel="noopener">{{ att.filename }}</a>
+                <span class="muted-copy">({{ att.pages }} page{{ '' if att.pages == 1 else 's' }})</span>
+                {% if not co_sent_locked %}
+                <form method="post" action="{{ url_for('project_controls.remove_change_order_attachment', id=change_order.id, attachment_id=att.id) }}" style="display:inline;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="button-link" onclick="return window.confirm('Remove this PDF from the Change Order?');">Remove</button>
+                </form>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="muted-copy" style="margin:4px 0;">None. Attach a PDF (for example a window description) and it is added after the change order pages.</p>
+        {% endif %}
+        {% if not co_sent_locked %}
+        <form method="post" action="{{ url_for('project_controls.add_change_order_attachment', id=change_order.id) }}" enctype="multipart/form-data" class="form-actions" style="align-items:center;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="file" name="attachment" accept="application/pdf,.pdf" required>
+            <button type="submit" class="button-link">Attach PDF</button>
+        </form>
+        {% else %}
+        <p class="muted-copy">Locked after send.</p>
+        {% endif %}
+    </div>
 </section>
 
 {% from "signing/_calisign_office.html" import calisign_office_panel %}

@@ -23,6 +23,10 @@ from app import db
 
 _ORG_SAFE_RE = re.compile(r"^[A-Za-z0-9._-]{1,50}$")
 _MEMORY_STORE: dict[tuple[int, str, int], dict[str, Any]] = {}
+_MEMORY_FILES: dict[tuple[int, str, int, str], bytes] = {}
+
+MAX_EXTRA_PDFS = 5
+MAX_EXTRA_PDF_BYTES = 10 * 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -57,6 +61,7 @@ def _default_meta() -> dict[str, Any]:
     return {
         "include_receipts_and_invoices": False,
         "history": [],
+        "attachments": [],
     }
 
 
@@ -78,6 +83,7 @@ def _read_meta(organization_id: str, change_order_id: int) -> dict[str, Any]:
         return {
             "include_receipts_and_invoices": bool(data.get("include_receipts_and_invoices", False)),
             "history": list(data.get("history") or []),
+            "attachments": list(data.get("attachments") or []),
         }
     except Exception:
         current_app.logger.warning("Could not read CO metadata file %s", path, exc_info=True)
@@ -88,6 +94,7 @@ def _write_meta(organization_id: str, change_order_id: int, data: dict[str, Any]
     payload = {
         "include_receipts_and_invoices": bool(data.get("include_receipts_and_invoices", False)),
         "history": list(data.get("history") or []),
+        "attachments": list(data.get("attachments") or []),
     }
     if _is_memory_db():
         key = (id(db.engine), str(organization_id), int(change_order_id))
@@ -107,6 +114,101 @@ def _write_meta(organization_id: str, change_order_id: int, data: dict[str, Any]
         if os.path.exists(tmp_name):
             os.unlink(tmp_name)
         raise
+
+
+# ---- Extra PDFs attached to one change order (Joel, 18 Dec 2026): e.g. a window description. ----
+# Zero migration: the file lives beside the CO's metadata file and is appended to the CO PDF, so it is part of
+# what CaliSIGN freezes and the customer signs.
+
+class ExtraPdfError(ValueError):
+    pass
+
+
+def _extra_dir(organization_id: str, change_order_id: int) -> Path:
+    return _meta_path(organization_id, change_order_id).parent / f"co_{int(change_order_id)}_files"
+
+
+def list_extra_pdfs(change_order) -> list[dict[str, Any]]:
+    if change_order is None or change_order.id is None:
+        return []
+    return list(_read_meta(change_order.organization_id, change_order.id).get("attachments") or [])
+
+
+def extra_pdf_bytes(change_order, attachment_id: str) -> Optional[bytes]:
+    if not re.fullmatch(r"[0-9a-f]{32}", str(attachment_id or "")):
+        return None
+    if not any(a.get("id") == attachment_id for a in list_extra_pdfs(change_order)):
+        return None
+    if _is_memory_db():
+        return _MEMORY_FILES.get((id(db.engine), str(change_order.organization_id), int(change_order.id), attachment_id))
+    path = _extra_dir(change_order.organization_id, change_order.id) / f"{attachment_id}.pdf"
+    return path.read_bytes() if path.is_file() else None
+
+
+def add_extra_pdf(change_order, *, filename: str, data: bytes, actor: str) -> dict[str, Any]:
+    import hashlib
+    import uuid
+
+    from pypdf import PdfReader
+
+    if not data or not data.startswith(b"%PDF"):
+        raise ExtraPdfError("That file is not a PDF. Please choose a PDF.")
+    if len(data) > MAX_EXTRA_PDF_BYTES:
+        raise ExtraPdfError("That PDF is larger than 10 MB. Please use a smaller file.")
+    try:
+        reader = PdfReader(io.BytesIO(data))
+        if reader.is_encrypted and not reader.decrypt(""):
+            raise ExtraPdfError("That PDF is password-protected. Please remove the password and try again.")
+        pages = len(reader.pages)
+    except ExtraPdfError:
+        raise
+    except Exception as exc:
+        raise ExtraPdfError("That PDF could not be read. Please check the file and try again.") from exc
+    if pages < 1:
+        raise ExtraPdfError("That PDF has no pages.")
+    meta = _read_meta(change_order.organization_id, change_order.id)
+    if len(meta["attachments"]) >= MAX_EXTRA_PDFS:
+        raise ExtraPdfError(f"A change order can carry up to {MAX_EXTRA_PDFS} attached PDFs.")
+    clean = re.sub(r"[^A-Za-z0-9 ._()-]", "_", (filename or "attachment.pdf").rsplit("/", 1)[-1])[:120] or "attachment.pdf"
+    if not clean.lower().endswith(".pdf"):
+        clean += ".pdf"
+    att_id = uuid.uuid4().hex
+    entry = {"id": att_id, "filename": clean, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data),
+             "pages": pages, "added_by": (actor or "Unknown").strip() or "Unknown",
+             "added_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")}
+    if _is_memory_db():
+        _MEMORY_FILES[(id(db.engine), str(change_order.organization_id), int(change_order.id), att_id)] = data
+    else:
+        folder = _extra_dir(change_order.organization_id, change_order.id)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / f"{att_id}.pdf").write_bytes(data)
+    meta["attachments"].append(entry)
+    _write_meta(change_order.organization_id, change_order.id, meta)
+    record_change_order_history(change_order, actor=actor, action="attach_pdf",
+                                summary=f"Attached PDF '{clean}' ({pages} page{'s' if pages != 1 else ''}) to the customer package",
+                                changes=[{"field": "Attached PDF", "before": "", "after": clean}])
+    return entry
+
+
+def remove_extra_pdf(change_order, attachment_id: str, *, actor: str) -> bool:
+    meta = _read_meta(change_order.organization_id, change_order.id)
+    keep = [a for a in meta["attachments"] if a.get("id") != attachment_id]
+    if len(keep) == len(meta["attachments"]):
+        return False
+    gone = next(a for a in meta["attachments"] if a.get("id") == attachment_id)
+    meta["attachments"] = keep
+    _write_meta(change_order.organization_id, change_order.id, meta)
+    if _is_memory_db():
+        _MEMORY_FILES.pop((id(db.engine), str(change_order.organization_id), int(change_order.id), attachment_id), None)
+    else:
+        try:
+            (_extra_dir(change_order.organization_id, change_order.id) / f"{attachment_id}.pdf").unlink()
+        except OSError:
+            pass
+    record_change_order_history(change_order, actor=actor, action="remove_pdf",
+                                summary=f"Removed attached PDF '{gone.get('filename')}'",
+                                changes=[{"field": "Attached PDF", "before": str(gone.get("filename")), "after": ""}])
+    return True
 
 
 def get_include_receipts_and_invoices(change_order) -> bool:
@@ -373,11 +475,10 @@ def _image_attachment_to_pdf_bytes(att: SupportingAttachment, change_order_numbe
 
 def append_supporting_invoices_to_pdf(base_pdf_bytes: bytes, change_order) -> bytes:
     """When include_receipts_and_invoices is ON, append project supplier invoices/receipts to the CO PDF."""
-    if not get_include_receipts_and_invoices(change_order):
-        return base_pdf_bytes
-
-    attachments = list_project_supporting_invoices_and_receipts(change_order)
-    if not attachments:
+    extras = list_extra_pdfs(change_order)
+    include_receipts = get_include_receipts_and_invoices(change_order)
+    attachments = list_project_supporting_invoices_and_receipts(change_order) if include_receipts else []
+    if not extras and not attachments:
         return base_pdf_bytes
 
     from pypdf import PdfReader, PdfWriter
@@ -388,6 +489,15 @@ def append_supporting_invoices_to_pdf(base_pdf_bytes: bytes, change_order) -> by
         writer.add_page(page)
 
     co_num = getattr(change_order, "number", "") or "Change Order"
+    for extra in extras:  # the PDFs Joel chose for this change order come first, then receipts and invoices
+        raw = extra_pdf_bytes(change_order, extra.get("id"))
+        if raw is None:
+            raise ValueError(f"Attached PDF '{extra.get('filename')}' could not be found. Please attach it again before sending.")
+        extra_reader = PdfReader(io.BytesIO(raw))
+        if extra_reader.is_encrypted:
+            extra_reader.decrypt("")
+        for page in extra_reader.pages:
+            writer.add_page(page)
     for att in attachments:
         try:
             if att.media_type == "application/pdf":

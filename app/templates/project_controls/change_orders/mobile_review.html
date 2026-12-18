@@ -158,6 +158,12 @@
         <strong>Supplier invoices &amp; receipts included:</strong> Attached to this Change Order PDF and CaliSIGN package.
       </div>
       {% endif %}
+      {% if extra_pdfs %}
+      <div class="banner banner-warn" data-co-extra-pdfs-note="true">
+        <strong>Attached PDF{{ '' if extra_pdfs|length == 1 else 's' }}:</strong>
+        {% for att in extra_pdfs %}{{ att.filename }}{% if not loop.last %}, {% endif %}{% endfor %} — added after the change order pages in the customer PDF and CaliSIGN package.
+      </div>
+      {% endif %}
       {% endif %}
 
       <h2>Line Items</h2>

@@ -300,9 +300,15 @@ def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
         client = str(variables.get("client_name") or "the customer").strip()
         total = str(variables.get("total_display") or "").strip()
         subject = f"{org}: Review & Send {co_number}" + (f" ({project})" if project else "")
+        reminder_days = variables.get("reminder_days")
+        if reminder_days is not None:
+            subject = f"Reminder: {subject}"
         body = (
             f"Hi {reviewer},\n\n"
-            f"A new Change Order is ready for you to check on your iPhone and send to {client}:\n"
+            + (f"Reminder: this Change Order has been waiting {int(reminder_days)} day(s) for your review and approval. "
+               "You will get this reminder every 2 days until it is approved and sent.\n\n"
+               if reminder_days is not None else "")
+            + f"A new Change Order is ready for you to check on your iPhone and send to {client}:\n"
             f"- Change Order: {co_number}" + (f" — {co_title}" if co_title else "") + "\n"
             + (f"- Project: {project}\n" if project else "")
             + f"- Customer: {client}\n"

@@ -900,3 +900,26 @@ def download_change_order_pdf(id):
         as_attachment=True,
         download_name=sanitize_change_order_filename(change_order),
     )
+
+
+@project_controls_bp.route(
+    "/project-controls/change-orders/<int:id>/review-hold",
+    methods=["POST"],
+)
+def change_order_review_hold(id):
+    """Put a change order that is emailed to the reviewer on hold (or take it off hold)."""
+    from flask_login import current_user
+    from app.services.change_order_meta import set_review_hold
+
+    change_order = repo.get_change_order(id)
+    if change_order is None:
+        abort(404)
+    held = (request.form.get("held") or "").strip().lower() in ("1", "true", "yes", "on")
+    actor = getattr(current_user, "name", None) or getattr(current_user, "email", None) or "Office"
+    set_review_hold(change_order, held, actor=str(actor))
+    flash(
+        "On hold: no reminders to Ben and no red flag until you take it off hold." if held
+        else "Off hold: Ben is waited on and reminded every 2 days again.",
+        "success",
+    )
+    return redirect(url_for("project_controls.view_change_order", id=change_order.id))

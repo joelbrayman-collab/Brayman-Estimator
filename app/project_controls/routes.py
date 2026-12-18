@@ -479,6 +479,7 @@ def view_change_order(id):
     from app.services.change_order_meta import (
         count_project_supporting_invoices_and_receipts,
         get_include_receipts_and_invoices,
+        list_extra_pdfs,
         list_change_order_history,
     )
     from app.services.change_order_review import (
@@ -503,6 +504,7 @@ def view_change_order(id):
         approved_internal_cost_frozen=change_order.status in ("Approved", "Invoiced"),
         include_receipts=get_include_receipts_and_invoices(change_order),
         supporting_count=count_project_supporting_invoices_and_receipts(change_order),
+        extra_pdfs=list_extra_pdfs(change_order),
         co_history=list_change_order_history(change_order),
         co_sent_locked=is_change_order_sent(change_order.id, organization_id),
         review_status=change_order_review_status_summary(
@@ -791,6 +793,71 @@ def toggle_change_order_receipts(id):
     else:
         flash("Supplier receipts and invoices will NOT be attached to this Change Order.", "success")
     return redirect(url_for("project_controls.view_change_order", id=change_order.id))
+
+
+@project_controls_bp.route("/project-controls/change-orders/<int:id>/attachments", methods=["POST"])
+def add_change_order_attachment(id):
+    from flask_login import current_user
+    from app.services.change_order_meta import ExtraPdfError, add_extra_pdf
+    from app.services.change_order_review import is_change_order_sent
+    from app.services.work_scope import actor_name
+
+    change_order = repo.get_change_order(id)
+    if change_order is None:
+        abort(404)
+    organization_id = getattr(g, "organization_id", None) or get_current_organization_id()
+    back = redirect(url_for("project_controls.view_change_order", id=change_order.id))
+    if is_change_order_sent(change_order.id, organization_id):
+        flash("This change order has already been sent; attachments are locked.", "error")
+        return back
+    upload = request.files.get("attachment")
+    if upload is None or not upload.filename:
+        flash("Choose a PDF to attach.", "error")
+        return back
+    try:
+        entry = add_extra_pdf(change_order, filename=upload.filename, data=upload.read(MAX_EXTRA_READ + 1),
+                              actor=actor_name(current_user))
+    except ExtraPdfError as exc:
+        flash(str(exc), "error")
+        return back
+    flash(f"'{entry['filename']}' will be attached to this Change Order PDF and CaliSIGN package.", "success")
+    return back
+
+
+@project_controls_bp.route("/project-controls/change-orders/<int:id>/attachments/<attachment_id>/remove", methods=["POST"])
+def remove_change_order_attachment(id, attachment_id):
+    from flask_login import current_user
+    from app.services.change_order_meta import remove_extra_pdf
+    from app.services.change_order_review import is_change_order_sent
+    from app.services.work_scope import actor_name
+
+    change_order = repo.get_change_order(id)
+    if change_order is None:
+        abort(404)
+    organization_id = getattr(g, "organization_id", None) or get_current_organization_id()
+    if is_change_order_sent(change_order.id, organization_id):
+        flash("This change order has already been sent; attachments are locked.", "error")
+    elif remove_extra_pdf(change_order, attachment_id, actor=actor_name(current_user)):
+        flash("Attached PDF removed.", "success")
+    return redirect(url_for("project_controls.view_change_order", id=change_order.id))
+
+
+@project_controls_bp.route("/project-controls/change-orders/<int:id>/attachments/<attachment_id>")
+def view_change_order_attachment(id, attachment_id):
+    from io import BytesIO
+    from app.services.change_order_meta import extra_pdf_bytes, list_extra_pdfs
+
+    change_order = repo.get_change_order(id)
+    if change_order is None:
+        abort(404)
+    raw = extra_pdf_bytes(change_order, attachment_id)
+    if raw is None:
+        abort(404)
+    name = next((a["filename"] for a in list_extra_pdfs(change_order) if a.get("id") == attachment_id), "attachment.pdf")
+    return send_file(BytesIO(raw), mimetype="application/pdf", download_name=name)
+
+
+MAX_EXTRA_READ = 10 * 1024 * 1024
 
 
 @project_controls_bp.route("/project-controls/change-orders/<int:id>/pdf")

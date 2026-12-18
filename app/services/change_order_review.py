@@ -175,6 +175,9 @@ def change_order_review_fingerprint(
             f"{att.source_kind}:{att.sha256}:{len(att.data)}"
             for att in list_project_supporting_invoices_and_receipts(change_order)
         )
+    from app.services.change_order_meta import list_extra_pdfs
+
+    attachments_sig += "|extra:" + ",".join(a.get("sha256", "") for a in list_extra_pdfs(change_order))
     raw = "||".join(
         [
             str(change_order.id),

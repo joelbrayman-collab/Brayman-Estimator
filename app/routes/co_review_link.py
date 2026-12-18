@@ -25,6 +25,7 @@ from app.services.calisign import client_signer_prefill
 from app.services.change_order_meta import (
     count_project_supporting_invoices_and_receipts,
     get_include_receipts_and_invoices,
+    list_extra_pdfs,
 )
 from app.services.change_order_review import (
     REVIEWABLE_STATUSES,
@@ -131,6 +132,7 @@ def _render_review_page(
         can_edit=can_edit,
         include_receipts=include_receipts,
         supporting_count=supporting_count,
+        extra_pdfs=list_extra_pdfs(change_order),
         error=error,
         saved_notice=saved_notice,
         sent_ok=sent_ok,

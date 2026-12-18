@@ -215,7 +215,8 @@ test("one synthetic job from estimate to a closed project, office, customer, sup
     const proposalLink = (await page.locator("[data-proposal-link-url]").inputValue()).replace(/^https?:\/\/[^/]+/, base);
     // The job has only the structured job location: the proposal carries it (as the contract and PO do).
     const JOB_ADDRESS = "12 Synthetic Concession, Merrickville, Ontario K0G 1N0";
-    assert.match(await ben.main(), new RegExp(JOB_ADDRESS));
+    // The proposal document is shown in an embedded preview frame, so read the address from the frame.
+    assert.match(await page.frameLocator("iframe.prop-viewer-frame").locator("body").innerText(), new RegExp(JOB_ADDRESS));
     const stage = async () => { await ben.go(hubUrl); return (await ben.main()).match(/Project stage\s+([^\n]+)/i)[1].trim(); };
     assert.equal(await stage(), "Proposal Sent");
 
@@ -247,6 +248,8 @@ test("one synthetic job from estimate to a closed project, office, customer, sup
     if (!(await sendContract.isVisible())) await page.locator("[data-calisign-send-open]").first().click();
     assert.equal(await sendContract.locator("[name=signer_name]").inputValue(), "E2E Lifecycle Client");
     await sendContract.locator("[name=signer_email]").fill("e2e.lifecycle.client@example.invalid");
+    // The office must tick the "Confirm this is ready to send" box before anything goes to the client.
+    await sendContract.locator("[name=confirm_ready]").check();
     await ben.submit(sendContract.getByRole("button", { name: "Send for E-Signature" }));
     assert.match(await ben.flash(), /Invitation issued/);
     const signLink = (await page.locator("[data-signing-invitation]").inputValue()).replace(/^https?:\/\/[^/]+/, base);
@@ -605,6 +608,7 @@ test("one synthetic job from estimate to a closed project, office, customer, sup
     if (!(await coSend.isVisible())) await page.locator("[data-calisign-send-open]").first().click();
     await coSend.locator("[name=signer_name]").fill("E2E Lifecycle Client");
     await coSend.locator("[name=signer_email]").fill("e2e.lifecycle.client@example.invalid");
+    await coSend.locator("[name=confirm_ready]").check();
     await ben.submit(coSend.getByRole("button", { name: "Send for E-Signature" }));
     assert.match(await ben.flash(), /Invitation issued/);
     const coLink = (await page.locator("[data-signing-invitation]").inputValue()).replace(/^https?:\/\/[^/]+/, base);

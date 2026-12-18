@@ -186,6 +186,10 @@ NOT_GOVERNED = {
     # 2 Nov 2026 (Joel): the Internal Project Financial Summary is an internal contractor document, explicitly not one
     # of the governed DOCX Approved Masters (families 01-08); its layout is the one Joel approved that day.
     "internal_financial_summary.py": "internal Internal Project Financial Summary (landscape; not an Approved Master)",
+    # 14-18 Dec 2026. Turns a supplier receipt photo into a page and merges the supplier's own invoice, receipt and
+    # any PDF Joel attaches (for example a window description) after the change order pages. It lays out nothing of
+    # its own that is a governed type; the change order itself is rendered by app/project_controls/pdf.py.
+    "change_order_meta.py": "supporting invoices, receipts and attached PDFs appended to a change order PDF",
 }
 
 

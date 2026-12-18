@@ -62,6 +62,7 @@ def _default_meta() -> dict[str, Any]:
         "include_receipts_and_invoices": False,
         "history": [],
         "attachments": [],
+        "review_hold": None,
     }
 
 
@@ -84,6 +85,7 @@ def _read_meta(organization_id: str, change_order_id: int) -> dict[str, Any]:
             "include_receipts_and_invoices": bool(data.get("include_receipts_and_invoices", False)),
             "history": list(data.get("history") or []),
             "attachments": list(data.get("attachments") or []),
+            "review_hold": data.get("review_hold") if isinstance(data.get("review_hold"), dict) else None,
         }
     except Exception:
         current_app.logger.warning("Could not read CO metadata file %s", path, exc_info=True)
@@ -95,6 +97,7 @@ def _write_meta(organization_id: str, change_order_id: int, data: dict[str, Any]
         "include_receipts_and_invoices": bool(data.get("include_receipts_and_invoices", False)),
         "history": list(data.get("history") or []),
         "attachments": list(data.get("attachments") or []),
+        "review_hold": data.get("review_hold") if isinstance(data.get("review_hold"), dict) else None,
     }
     if _is_memory_db():
         key = (id(db.engine), str(organization_id), int(change_order_id))
@@ -209,6 +212,35 @@ def remove_extra_pdf(change_order, attachment_id: str, *, actor: str) -> bool:
                                 summary=f"Removed attached PDF '{gone.get('filename')}'",
                                 changes=[{"field": "Attached PDF", "before": str(gone.get("filename")), "after": ""}])
     return True
+
+
+# ---- Review hold (Joel, 18 Dec 2026): "on hold" stops the 2-day reminders to the reviewer and the red Needs
+# Attention item for a change order that is emailed to Ben but deliberately not ready (zero migration). ----
+
+def get_review_hold(change_order) -> Optional[dict[str, Any]]:
+    if change_order is None or change_order.id is None:
+        return None
+    hold = _read_meta(change_order.organization_id, change_order.id).get("review_hold")
+    return dict(hold) if isinstance(hold, dict) and hold.get("held") else None
+
+
+def set_review_hold(change_order, held: bool, *, actor: str, note: str = "") -> bool:
+    meta = _read_meta(change_order.organization_id, change_order.id)
+    was = bool(isinstance(meta.get("review_hold"), dict) and meta["review_hold"].get("held"))
+    held = bool(held)
+    if was == held:
+        return held
+    now_text = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    who = (actor or "Unknown").strip() or "Unknown"
+    meta["review_hold"] = {"held": True, "by": who, "at": now_text, "note": (note or "").strip()[:300]} if held else None
+    meta["history"].append({
+        "timestamp": now_text, "actor": who, "action": "review_hold" if held else "review_hold_released",
+        "summary": ("Put on hold: no reminders to the reviewer until it is taken off hold"
+                    if held else "Taken off hold: the reviewer is waited on and reminded again"),
+        "changes": [{"field": "On hold", "before": "Yes" if was else "No", "after": "Yes" if held else "No"}],
+    })
+    _write_meta(change_order.organization_id, change_order.id, meta)
+    return held
 
 
 def get_include_receipts_and_invoices(change_order) -> bool:

@@ -69,6 +69,21 @@ def co_signing_cli():
     """Follow-up on change orders waiting for a customer signature."""
 
 
+@click.group("co-review")
+def co_review_cli():
+    """Follow-up on change orders emailed to the reviewer (Ben) and not yet approved."""
+
+
+@co_review_cli.command("send-reminders")
+@with_appcontext
+def send_review_reminders():
+    """Email the reviewer again for every change order still waiting on him (every CO_REVIEW_REMINDER_DAYS, default 2)."""
+    from app.services.change_order_review import send_due_review_reminders
+
+    summary = send_due_review_reminders()
+    click.echo(" ".join(f"{k}={v}" for k, v in sorted(summary.items())))
+
+
 @co_signing_cli.command("send-reminders")
 @with_appcontext
 def send_reminders():

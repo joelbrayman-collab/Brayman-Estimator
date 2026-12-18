@@ -9,7 +9,10 @@ Zero schema migrations: signed timed tokens carry the review link scope.
 from __future__ import annotations
 
 import hashlib
+import logging
 import os
+import threading
+import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Optional
@@ -62,6 +65,37 @@ RELATED_CHANGE_ORDER_REVIEW = "change_order_review"
 REVIEWABLE_STATUSES = frozenset({"Draft", "Pending Approval", "Approved"})
 EDITABLE_REVIEW_STATUSES = frozenset({"Draft", "Pending Approval"})
 SENT_SIGNING_STATUSES = frozenset({"SENT", "SIGNED", "EXECUTED"})
+# Joel, 18 Dec 2026: a change order emailed to Ben is "waiting for Ben" until he approves and sends it. Ben is emailed
+# again every 2 days (CO_REVIEW_REMINDER_DAYS; 0 turns it off), and from the second day it is red in Needs Attention.
+REVIEW_REMINDER_DAYS_DEFAULT = 2
+REVIEW_RED_AFTER_DAYS = 2
+
+
+def review_reminder_days() -> int:
+    raw = current_app.config.get("CO_REVIEW_REMINDER_DAYS")
+    if raw in (None, ""):
+        raw = os.environ.get("CO_REVIEW_REMINDER_DAYS", REVIEW_REMINDER_DAYS_DEFAULT)
+    try:
+        return max(0, int(raw))
+    except (TypeError, ValueError):
+        return REVIEW_REMINDER_DAYS_DEFAULT
+
+
+@dataclass(frozen=True)
+class ReviewWaiting:
+    """A change order that was emailed to the reviewer and has not been approved and sent yet."""
+
+    change_order_id: int
+    first_sent_at: datetime
+    last_sent_at: datetime
+    reviewer_email: str
+    email_count: int
+    days_waiting: int
+    hold: Optional[dict]
+
+    @property
+    def red(self) -> bool:
+        return self.hold is None and self.days_waiting >= REVIEW_RED_AFTER_DAYS
 
 
 @dataclass(frozen=True)
@@ -277,6 +311,7 @@ def send_change_order_review_notice_result(
     sender_name: Optional[str] = None,
     reviewer_email: Optional[str] = None,
     reviewer_name: Optional[str] = None,
+    reminder_days_waiting: Optional[int] = None,
 ) -> ReviewNoticeResult:
     """Email the plain, click-by-click iPhone review-and-send notice and report exact outcome."""
     target_email, target_name = resolve_reviewer(
@@ -313,6 +348,8 @@ def send_change_order_review_notice_result(
         "review_url": public_review_url(token),
         "asset_base": asset_base,
     }
+    if reminder_days_waiting is not None:
+        variables["reminder_days"] = int(reminder_days_waiting)
     try:
         msg = send_transactional_message(
             TEMPLATE_CO_REVIEW_NOTICE,
@@ -359,11 +396,18 @@ def send_change_order_review_notice_result(
         creator_user_id=creator_user_id,
         creator_email=creator_email,
     )
+    if reminder_days_waiting is not None:
+        action = "review_reminder"
+        summary = (f"Reminder emailed to {target_name}: waiting {int(reminder_days_waiting)} day(s) "
+                   "for review and approval")
+    else:
+        action = "resent_for_review" if is_resend else "sent_for_review"
+        summary = f"{'Resent' if is_resend else 'Sent'} to {target_name} for Review"
     record_change_order_history(
         change_order,
         actor=actor,
-        action="resent_for_review" if is_resend else "sent_for_review",
-        summary=f"{'Resent' if is_resend else 'Sent'} to {target_name} for Review",
+        action=action,
+        summary=summary,
         changes=[
             {"field": "Reviewer", "before": "", "after": f"{target_name} ({target_email})"},
         ],
@@ -373,6 +417,61 @@ def send_change_order_review_notice_result(
         recipient_email=target_email,
         message=msg,
         error=None,
+    )
+
+
+def _review_messages(change_order_id: int):
+    return (
+        TransactionalMessage.query.filter(
+            TransactionalMessage.template_id == TEMPLATE_CO_REVIEW_NOTICE,
+            TransactionalMessage.related_type == RELATED_CHANGE_ORDER_REVIEW,
+            TransactionalMessage.related_id == str(change_order_id),
+            TransactionalMessage.status.in_((STATUS_ACCEPTED, STATUS_LOCAL_CAPTURED)),
+        )
+        .order_by(TransactionalMessage.id.asc())
+        .all()
+    )
+
+
+def review_notice_change_order_ids() -> set:
+    rows = (
+        db.session.query(TransactionalMessage.related_id)
+        .filter(
+            TransactionalMessage.template_id == TEMPLATE_CO_REVIEW_NOTICE,
+            TransactionalMessage.related_type == RELATED_CHANGE_ORDER_REVIEW,
+            TransactionalMessage.status.in_((STATUS_ACCEPTED, STATUS_LOCAL_CAPTURED)),
+        )
+        .distinct()
+        .all()
+    )
+    return {int(r[0]) for r in rows if str(r[0]).isdigit()}
+
+
+def review_waiting(change_order, organization_id: str, *, now: Optional[datetime] = None,
+                   signing_overlay=None) -> Optional[ReviewWaiting]:
+    """Is this change order still waiting for the reviewer? None once it is sent to the customer, closed or never emailed."""
+    from app.services.change_order_meta import get_review_hold
+
+    if change_order is None or change_order.id is None or change_order.status not in REVIEWABLE_STATUSES:
+        return None
+    messages = _review_messages(change_order.id)
+    if not messages:
+        return None
+    overlay = signing_overlay or overlay_for_change_order(change_order.id, organization_id)
+    if overlay.request_id is not None and overlay.request_status in SENT_SIGNING_STATUSES:
+        return None
+    first, last = messages[0], messages[-1]
+    first_at = first.created_at or datetime.utcnow()
+    last_at = last.created_at or first_at
+    days = max(0, ((now or datetime.utcnow()) - first_at).days)
+    return ReviewWaiting(
+        change_order_id=change_order.id,
+        first_sent_at=first_at,
+        last_sent_at=last_at,
+        reviewer_email=(last.to_email or "").strip(),
+        email_count=len(messages),
+        days_waiting=days,
+        hold=get_review_hold(change_order),
     )
 
 
@@ -438,16 +537,8 @@ def change_order_review_status_summary(
             "detail": "",
         }
 
-    review_msgs = (
-        TransactionalMessage.query.filter(
-            TransactionalMessage.template_id == TEMPLATE_CO_REVIEW_NOTICE,
-            TransactionalMessage.related_type == RELATED_CHANGE_ORDER_REVIEW,
-            TransactionalMessage.related_id == str(change_order.id),
-            TransactionalMessage.status.in_((STATUS_ACCEPTED, STATUS_LOCAL_CAPTURED)),
-        )
-        .order_by(TransactionalMessage.id.asc())
-        .all()
-    )
+    waiting = review_waiting(change_order, organization_id, signing_overlay=overlay)
+    review_msgs = _review_messages(change_order.id)
     if not review_msgs:
         return None
 
@@ -463,12 +554,32 @@ def change_order_review_status_summary(
             break
 
     time_str = _format_eastern_timestamp(getattr(latest_msg, "created_at", None))
-    label = f"{'Resent' if is_resend else 'Sent'} to {reviewer_name} for Review"
-    detail_parts = [p for p in [time_str, f"by {sent_by}" if sent_by else ""] if p]
+    interval = review_reminder_days()
+    if waiting is not None and waiting.hold is not None:
+        who = (waiting.hold.get("by") or "").strip()
+        return {
+            "state": "on_hold",
+            "label": f"On hold: not waiting for {reviewer_name}",
+            "detail": "no reminders" + (f" · held by {who}" if who else ""),
+            "held": True,
+            "red": False,
+            "can_hold": True,
+        }
+    label = f"{'Re-emailed' if is_resend else 'Emailed'} to {reviewer_name} for Review and Approval - waiting for {reviewer_name}"
+    days = waiting.days_waiting if waiting is not None else 0
+    detail_parts = [
+        f"emailed {time_str}" if time_str else "",
+        f"by {sent_by}" if sent_by else "",
+        f"waiting {days} day{'s' if days != 1 else ''}" if days >= 1 else "",
+        f"reminder every {interval} days until done" if interval > 0 else "",
+    ]
     return {
         "state": "resent_to_ben" if is_resend else "sent_to_ben",
         "label": label,
-        "detail": " · ".join(detail_parts),
+        "detail": " · ".join(p for p in detail_parts if p),
+        "held": False,
+        "red": bool(waiting is not None and waiting.red),
+        "can_hold": waiting is not None,
     }
 
 
@@ -908,3 +1019,82 @@ def toggle_include_receipts_via_review_link(
         bool(enabled),
         actor=_review_actor_label(reviewer_name),
     )
+
+
+def send_due_review_reminders(*, now: Optional[datetime] = None, organization_id: Optional[str] = None) -> dict:
+    """Email the reviewer again for every change order still waiting for him, once per interval. Safe to run often."""
+    summary = {"sent": 0, "failed": 0, "held": 0, "off": review_reminder_days() <= 0}
+    interval = review_reminder_days()
+    if interval <= 0:
+        return summary
+    now = now or datetime.utcnow()
+    ids = review_notice_change_order_ids()
+    for co_id in sorted(ids):
+        change_order = _change_order_by_id(co_id, organization_id)
+        if change_order is None:
+            continue
+        waiting = review_waiting(change_order, change_order.organization_id, now=now)
+        if waiting is None:
+            continue
+        if waiting.hold is not None:
+            summary["held"] += 1
+            continue
+        if now - waiting.last_sent_at < timedelta(days=interval):
+            continue
+        result = send_change_order_review_notice_result(
+            change_order,
+            sender_name="CalibraytAI (automatic)",
+            reviewer_email=waiting.reviewer_email or None,
+            reminder_days_waiting=waiting.days_waiting,
+        )
+        summary["sent" if result.sent else "failed"] += 1
+    return summary
+
+
+def _change_order_by_id(change_order_id: int, organization_id: Optional[str]):
+    from app.project_controls.models import ChangeOrder
+
+    row = db.session.get(ChangeOrder, change_order_id)
+    if row is None or (organization_id and row.organization_id != organization_id):
+        return None
+    return row
+
+
+# ------------------------------------------------------------------ background reminder sweeper
+_reminder_lock = threading.Lock()
+_reminder_started = False
+
+
+def start_reminder_sweeper(app) -> bool:
+    """One daemon thread per web process that checks hourly for change orders still waiting on the reviewer.
+    Off in tests; on when CO_REMINDERS_AUTORUN is 1/on/true/yes. (A Render cron job cannot be used: the SQLite
+    database lives on the web service's disk.)"""
+    global _reminder_started
+    setting = str(app.config.get("CO_REMINDERS_AUTORUN") or os.environ.get("CO_REMINDERS_AUTORUN") or "").strip().lower()
+    if app.config.get("TESTING") or setting not in ("1", "on", "true", "yes"):
+        return False
+    with _reminder_lock:
+        if _reminder_started:
+            return False
+        _reminder_started = True
+    try:
+        interval = max(60, int(app.config.get("CO_REMINDERS_CHECK_SECONDS") or os.environ.get("CO_REMINDERS_CHECK_SECONDS") or 3600))
+    except (TypeError, ValueError):
+        interval = 3600
+
+    def run():
+        time.sleep(60)
+        while True:
+            try:
+                with app.app_context():
+                    send_due_review_reminders()
+                    from app.services import co_signing_followup
+
+                    co_signing_followup.send_due_reminders()
+                    db.session.remove()
+            except Exception:
+                logging.getLogger(__name__).exception("change-order reminder sweeper")
+            time.sleep(interval)
+
+    threading.Thread(target=run, name="co-reminders", daemon=True).start()
+    return True

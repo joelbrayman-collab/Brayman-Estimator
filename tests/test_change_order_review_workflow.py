@@ -707,7 +707,7 @@ def test_persistent_review_status_history_entries_and_fixed_back_link(app, clien
     client.post(f"/project-controls/change-orders/{co.id}/send-review-notice", follow_redirects=False)
     after_first = client.get(f"/project-controls/change-orders/{co.id}").get_data(as_text=True)
     assert 'data-co-review-status="sent_to_ben"' in after_first
-    assert "Sent to Ben for Review" in after_first
+    assert "Emailed to Ben for Review and Approval - waiting for Ben" in after_first
     hist_first = client.get(f"/project-controls/change-orders/{co.id}?tab=history").get_data(as_text=True)
     assert "Sent to Ben for Review" in hist_first
 
@@ -715,7 +715,7 @@ def test_persistent_review_status_history_entries_and_fixed_back_link(app, clien
     client.post(f"/project-controls/change-orders/{co.id}/send-review-notice", follow_redirects=False)
     after_resend = client.get(f"/project-controls/change-orders/{co.id}").get_data(as_text=True)
     assert 'data-co-review-status="resent_to_ben"' in after_resend
-    assert "Resent to Ben for Review" in after_resend
+    assert "Re-emailed to Ben for Review and Approval - waiting for Ben" in after_resend
     hist_resend = client.get(f"/project-controls/change-orders/{co.id}?tab=history").get_data(as_text=True)
     assert "Resent to Ben for Review" in hist_resend
 

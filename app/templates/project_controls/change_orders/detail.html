@@ -28,15 +28,31 @@
 </div>
 
 {% if review_status %}
+{% set rs = review_status %}
+{% set rs_waiting = rs.state in ('sent_to_ben', 'resent_to_ben') %}
+{% set rs_red = rs.get('red') %}
 <section class="form-panel"
-         data-co-review-status="{{ review_status.state }}"
-         style="margin-bottom: 16px; padding: 12px 16px; border-left: 4px solid {{ '#b45309' if review_status.state == 'send_failed' else ('#1f7a45' if review_status.state == 'sent_to_customer' else '#1d4ed8') }}; background: {{ '#fffbeb' if review_status.state == 'send_failed' else ('#edf9f0' if review_status.state == 'sent_to_customer' else '#eef4ff') }};">
-    <p style="margin: 0; font-weight: 700; color: {{ '#92400e' if review_status.state == 'send_failed' else ('#14532d' if review_status.state == 'sent_to_customer' else '#1e3a8a') }};">
-        {{ review_status.label }}
-        {% if review_status.detail %}
-        <span style="font-weight: 400; color: #334155;"> — {{ review_status.detail }}</span>
+         data-co-review-status="{{ rs.state }}"
+         {% if rs_red %}data-co-review-overdue="1"{% endif %}
+         style="margin-bottom: 16px; padding: 12px 16px; border-left: 4px solid {{ '#b45309' if rs.state == 'send_failed' else ('#1f7a45' if rs.state == 'sent_to_customer' else ('#b42318' if rs_red else ('#64748b' if rs.state == 'on_hold' else '#1d4ed8'))) }}; background: {{ '#fffbeb' if rs.state == 'send_failed' else ('#edf9f0' if rs.state == 'sent_to_customer' else ('#fef3f2' if rs_red else ('#f1f5f9' if rs.state == 'on_hold' else '#eef4ff'))) }};">
+    <p style="margin: 0; font-weight: 700; color: {{ '#92400e' if rs.state == 'send_failed' else ('#14532d' if rs.state == 'sent_to_customer' else ('#b42318' if rs_red else ('#334155' if rs.state == 'on_hold' else '#1e3a8a'))) }};">
+        {{ rs.label }}
+        {% if rs.detail %}
+        <span style="font-weight: 400; color: #334155;"> — {{ rs.detail }}</span>
         {% endif %}
     </p>
+    {% if rs.get('can_hold') %}
+    <form method="post" action="{{ url_for('project_controls.change_order_review_hold', id=change_order.id) }}" style="margin: 8px 0 0;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if rs.state == 'on_hold' %}
+        <input type="hidden" name="held" value="0">
+        <button class="button-link" type="submit" data-co-review-hold-toggle="release">Take off hold (wait for Ben and send reminders again)</button>
+        {% else %}
+        <input type="hidden" name="held" value="1">
+        <button class="button-link" type="submit" data-co-review-hold-toggle="hold">Put on hold (no reminders, not red)</button>
+        {% endif %}
+    </form>
+    {% endif %}
 </section>
 {% endif %}
 

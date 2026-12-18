@@ -1102,6 +1102,56 @@ def _calisign(ctx):
     return items
 
 
+@attention_provider("co_review_waiting", "signing",
+                    title="Change orders emailed to the reviewer and waiting for his review and approval")
+def _co_review_waiting(ctx):
+    """Joel, 18 Dec 2026: a change order emailed to Ben stays in Needs Attention until he approves and sends it, and is
+    red once it has waited 2 days. A change order put on hold is left out (and gets no reminders)."""
+    from app.project_controls.models import ChangeOrder
+    from app.services.change_order_review import REVIEW_RED_AFTER_DAYS, review_waiting
+
+    ids = _co_review_ids()
+    items = []
+    viewer_email = (getattr(ctx.viewer, "email", "") or "").strip().lower()
+    for co_id in sorted(ids):
+        change_order = db.session.get(ChangeOrder, co_id)
+        if change_order is None or change_order.organization_id != ctx.org:
+            continue
+        if ctx.project_id is not None and change_order.project_id != ctx.project_id:
+            continue
+        project = ctx.projects.get(change_order.project_id)
+        if not _open(project):
+            continue
+        waiting = review_waiting(change_order, ctx.org)
+        if waiting is None or waiting.hold is not None:
+            continue
+        mine = bool(viewer_email) and viewer_email == waiting.reviewer_email.strip().lower()
+        number = change_order.number or f"CO-{change_order.id}"
+        days = waiting.days_waiting
+        red = days >= REVIEW_RED_AFTER_DAYS
+        who = "you" if mine else "Ben"
+        items.append(_item(
+            "signing",
+            f"Change order {number} waiting for " + ("your" if mine else "Ben's") + " review and approval",
+            _label(project),
+            f"Emailed for review and approval, waiting for {who}" + (f" ({days} days)" if days >= 2 else ""),
+            ("Emailed " + _day(local_date(waiting.first_sent_at))) if waiting.first_sent_at else "",
+            _link("project_controls.view_change_order", id=change_order.id),
+            "Review and approve" if mine else "Open",
+            urgency="overdue" if red else "today",
+            sort_date=local_date(waiting.first_sent_at) if waiting.first_sent_at else None,
+            project_id=change_order.project_id,
+            waiting_on=WAITING_ON_YOU if mine else WAITING_ON_OTHERS,
+        ))
+    return items
+
+
+def _co_review_ids():
+    from app.services.change_order_review import review_notice_change_order_ids
+
+    return review_notice_change_order_ids()
+
+
 @attention_provider("supplier_calisign_awaiting", "signing", SCOPE_SUPPLIER,
                     title="Supplier Hub: purchase orders and delivery changes waiting for the store's CaliSIGN signature")
 def _supplier_calisign(ctx):

@@ -154,7 +154,7 @@ def test_a_group_with_only_ben_never_becomes_a_ben_only_chat(app, client):
     login_office_user(other)
     page = _html(other.post(f"/signing-requests/{request.id}/link", follow_redirects=True))
     assert 'data-calisign-sms=""' in page and 'href="#"' in page
-    assert 'data-calisign-default-group="6135550100"' in page, "the group still joins once the customer's number is there"
+    assert [p["number"] for p in _default_people(page)] == ["6135550100"], "the group still joins once the customer's number is there"
 
 
 def test_text_stays_off_until_the_group_is_confirmed(app, client):
@@ -167,3 +167,39 @@ def test_text_stays_off_until_the_group_is_confirmed(app, client):
     assert 'aria-disabled="true"' in tag and 'data-calisign-needs-confirm="true"' in tag and 'href="#"' in tag
     assert "Robin Synthetic Owner (customer)" not in page, "the list is drawn by the page script from the numbers shown"
     assert 'data-calisign-my-name="' in page, "your own name is shown in the list as the sender"
+
+
+COMPANY_GROUP = "Joel Brayman=(613) 867-6928, Ben Brayman=613 668 5921"
+
+
+def _default_people(page: str) -> list:
+    import json
+
+    raw = re.search(r"data-calisign-default-people='([^']*)'", page).group(1)
+    return json.loads(unescape(raw))
+
+
+def test_company_group_leaves_out_whoever_is_sending(app):
+    from app.services.calisign import sms_default_people, sms_recipients
+
+    app.config["CO_TEXT_GROUP_NUMBERS"] = COMPANY_GROUP
+    with app.test_request_context():
+        assert [p["name"] for p in sms_default_people("Ben Brayman")] == ["Joel Brayman"]
+        assert [p["name"] for p in sms_default_people("Joel Brayman")] == ["Ben Brayman"]
+        assert [p["name"] for p in sms_default_people("Joel")] == ["Ben Brayman"], "a one-word name is the entry's first name"
+        assert [p["name"] for p in sms_default_people("Ben Smith")] == ["Joel Brayman", "Ben Brayman"], "a different Ben is not skipped"
+        assert [p["name"] for p in sms_default_people("Office Test User")] == ["Joel Brayman", "Ben Brayman"]
+        assert sms_recipients("613 555 0142", sender_name="Ben Brayman") == "6135550142,6138676928"
+        assert sms_recipients("613 555 0142", sender_name="Joel Brayman") == "6135550142,6136685921"
+
+
+def test_the_page_carries_the_company_group_for_the_logged_in_sender(app, client):
+    change_order, request, _old = _sent_co(app, client)
+    change_order.project.client.phone = "613 555 0142"
+    db.session.commit()
+    app.config["CO_TEXT_GROUP_NUMBERS"] = COMPANY_GROUP
+    page = _html(client.post(f"/signing-requests/{request.id}/link", follow_redirects=True))
+    people = _default_people(page)
+    assert [p["name"] for p in people] == ["Joel Brayman", "Ben Brayman"], "the test user is neither, so both are in"
+    href = unquote(unescape(re.search(r'data-calisign-sms="(sms:[^"]*)"', page).group(1)))
+    assert href.startswith("sms:6135550142,6138676928,6136685921?&body=")

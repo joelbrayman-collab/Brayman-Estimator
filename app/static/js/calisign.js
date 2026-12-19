@@ -77,9 +77,10 @@
     function members() {
       var first = numbers(customer ? customer.value : "");
       var all = first.slice();
-      var defaults = numbers(link.getAttribute("data-calisign-default-group") || "");
+      var defaults = [];
+      try { defaults = JSON.parse(link.getAttribute("data-calisign-default-people") || "[]"); } catch (e) {}
       people.forEach(function (p) { if (all.indexOf(p.number) < 0) all.push(p.number); });
-      defaults.forEach(function (n) { if (all.indexOf(n) < 0) all.push(n); });
+      defaults.forEach(function (d) { if (all.indexOf(d.number) < 0) all.push(d.number); });
       return { first: first, all: all, defaults: defaults };
     }
     function render() {
@@ -87,7 +88,7 @@
       list.textContent = "";
       row(customerName + " (customer)", m.first.length ? pretty(m.first[0]) : "NUMBER MISSING", null);
       people.forEach(function (p, i) { row(p.name || "Added", pretty(p.number), i); });
-      m.defaults.forEach(function (n) { if (!people.some(function (p) { return p.number === n; })) row("Company default", pretty(n), null); });
+      m.defaults.forEach(function (d) { if (!people.some(function (p) { return p.number === d.number; })) row((d.name || "Company group") + " (company group)", pretty(d.number), null); });
       if (myName) row(myName + " (you, sending)", "added automatically by Messages", null);
       var ok = m.first.length > 0;
       if (warning) warning.hidden = ok;

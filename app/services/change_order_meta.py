@@ -27,6 +27,11 @@ _MEMORY_FILES: dict[tuple[int, str, int, str], bytes] = {}
 
 MAX_EXTRA_PDFS = 5
 MAX_EXTRA_PDF_BYTES = 10 * 1024 * 1024
+# Photos and screenshots (Joel, 19 Dec 2026): taken as they are and made into a small PDF page here, so a phone photo
+# of a door is a few hundred KB in the customer package instead of a 15 MB PDF.
+MAX_EXTRA_IMAGE_BYTES = 40 * 1024 * 1024
+IMAGE_MAX_LONG_EDGE_PX = 1800
+IMAGE_JPEG_QUALITY = 78
 
 
 @dataclass(frozen=True)
@@ -148,14 +153,71 @@ def extra_pdf_bytes(change_order, attachment_id: str) -> Optional[bytes]:
     return path.read_bytes() if path.is_file() else None
 
 
+def _looks_like_image(data: bytes) -> bool:
+    return bool(data) and (data.startswith(b"\x89PNG\r\n\x1a\n") or data.startswith(b"\xff\xd8\xff")
+                          or (data[:4] == b"RIFF" and data[8:12] == b"WEBP"))
+
+
+def image_to_pdf_bytes(data: bytes, title: str) -> bytes:
+    """One small Letter page holding the picture: rotated upright, shrunk to 1800 px, recompressed as JPEG."""
+    from PIL import Image, ImageOps
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import letter
+    from reportlab.lib.units import inch
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen import canvas as rl_canvas
+
+    try:
+        img = Image.open(io.BytesIO(data))
+        img = ImageOps.exif_transpose(img)
+        if img.mode in ("RGBA", "LA", "P"):
+            img = img.convert("RGBA")
+            flat = Image.new("RGB", img.size, (255, 255, 255))
+            flat.paste(img, mask=img.split()[-1])
+            img = flat
+        else:
+            img = img.convert("RGB")
+        img.thumbnail((IMAGE_MAX_LONG_EDGE_PX, IMAGE_MAX_LONG_EDGE_PX))
+    except Exception as exc:
+        raise ExtraPdfError("That picture could not be read. Please try a PNG or JPEG.") from exc
+    jpeg = io.BytesIO()
+    img.save(jpeg, "JPEG", quality=IMAGE_JPEG_QUALITY, optimize=True)
+    jpeg.seek(0)
+    page_w, page_h = letter
+    margin = 0.6 * inch
+    buf = io.BytesIO()
+    c = rl_canvas.Canvas(buf, pagesize=letter)
+    c.setFont("Helvetica", 9)
+    c.setFillColor(colors.HexColor("#555555"))
+    c.drawString(margin, page_h - 0.5 * inch, (title or "Picture")[:110])
+    c.setStrokeColor(colors.HexColor("#c79a2b"))
+    c.setLineWidth(1.0)
+    c.line(margin, page_h - 0.58 * inch, page_w - margin, page_h - 0.58 * inch)
+    reader = ImageReader(jpeg)
+    iw, ih = reader.getSize()
+    max_w, max_h = page_w - 2 * margin, page_h - 1.5 * inch
+    scale = min(max_w / max(iw, 1), max_h / max(ih, 1))
+    dw, dh = iw * scale, ih * scale
+    c.drawImage(reader, (page_w - dw) / 2, page_h - 0.8 * inch - dh, width=dw, height=dh)
+    c.showPage()
+    c.save()
+    return buf.getvalue()
+
+
 def add_extra_pdf(change_order, *, filename: str, data: bytes, actor: str) -> dict[str, Any]:
     import hashlib
     import uuid
 
     from pypdf import PdfReader
 
+    if data and not data.startswith(b"%PDF") and _looks_like_image(data):
+        if len(data) > MAX_EXTRA_IMAGE_BYTES:
+            raise ExtraPdfError("That picture is larger than 40 MB. Please use a smaller one.")
+        stem = re.sub(r"\.(png|jpe?g|webp)$", "", (filename or "picture").rsplit("/", 1)[-1], flags=re.I) or "picture"
+        data = image_to_pdf_bytes(data, stem)
+        filename = f"{stem}.pdf"
     if not data or not data.startswith(b"%PDF"):
-        raise ExtraPdfError("That file is not a PDF. Please choose a PDF.")
+        raise ExtraPdfError("That file is not a PDF or a picture. Please choose a PDF, PNG or JPEG.")
     if len(data) > MAX_EXTRA_PDF_BYTES:
         raise ExtraPdfError("That PDF is larger than 10 MB. Please use a smaller file.")
     try:

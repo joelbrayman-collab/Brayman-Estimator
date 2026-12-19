@@ -150,13 +150,13 @@
             {% endfor %}
         </ul>
         {% else %}
-        <p class="muted-copy" style="margin:4px 0;">None. Attach a PDF (for example a window description) and it is added after the change order pages.</p>
+        <p class="muted-copy" style="margin:4px 0;">None. Attach a PDF or a picture (PNG, JPEG, screenshot) and it is added after the change order pages. Pictures are shrunk automatically so the package stays small.</p>
         {% endif %}
         {% if not co_sent_locked %}
         <form method="post" action="{{ url_for('project_controls.add_change_order_attachment', id=change_order.id) }}" enctype="multipart/form-data" class="form-actions" style="align-items:center;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="file" name="attachment" accept="application/pdf,.pdf" required>
-            <button type="submit" class="button-link">Attach PDF</button>
+            <input type="file" name="attachment" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" required>
+            <button type="submit" class="button-link">Attach PDF or picture</button>
         </form>
         {% else %}
         <p class="muted-copy">Locked after send.</p>

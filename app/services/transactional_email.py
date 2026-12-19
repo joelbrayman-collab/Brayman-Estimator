@@ -30,6 +30,7 @@ from app.models.transactional_message import (
     STATUS_LOCAL_CAPTURED,
     STATUS_SKIPPED_ALLOWLIST,
     TEMPLATE_CO_REVIEW_NOTICE,
+    TEMPLATE_SIGNING_ALERT,
     TEMPLATE_DELIVERY_SCHEDULE,
     TEMPLATE_PASSWORD_RESET,
     TEMPLATE_ACCOUNT_INVITATION,
@@ -288,6 +289,33 @@ def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
             + (f"{reason}\n" if reason else "") + "\n"
             "Sign in to the Supplier Hub to review the document and sign it (CaliSIGN by CalibraytAI).\n"
             f"Review and Sign Document: {url}\n"
+        )
+        return subject, body
+    if template_id == TEMPLATE_SIGNING_ALERT:
+        org = str(variables.get("organization_name") or "Brayman Construction")
+        document = str(variables.get("document_label") or "the document")
+        signer = str(variables.get("signer_name") or "The customer").strip() or "The customer"
+        project = str(variables.get("project_name") or "").strip()
+        declined = str(variables.get("outcome") or "") == "declined"
+        needs_countersign = bool(variables.get("needs_countersignature"))
+        url = str(variables.get("record_url") or "")
+        if declined:
+            subject = f"{org}: {signer} DECLINED {document}"
+            lead = f"{signer} declined to sign {document}."
+            nxt = "Nothing was signed. Open it to see the history and decide what to do."
+        elif needs_countersign:
+            subject = f"{org}: {signer} signed {document} - your countersignature is needed"
+            lead = f"{signer} signed {document}."
+            nxt = "It is not final until Brayman countersigns. Open it and press Countersign & Execute."
+        else:
+            subject = f"{org}: {signer} signed {document}"
+            lead = f"{signer} signed {document}, and it is complete."
+            nxt = "The signed copy is kept on the record and can be downloaded there."
+        body = (
+            f"{lead}\n"
+            + (f"Project: {project}\n" if project else "")
+            + f"\n{nxt}\n"
+            + (f"Open it: {url}\n" if url else "")
         )
         return subject, body
     if template_id == TEMPLATE_CO_REVIEW_NOTICE:

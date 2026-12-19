@@ -91,6 +91,7 @@ from app.services.signing_docx_pdf import DocxPdfConversionError, convert_docx_t
 from app.services.signing_executed_pdf import assemble_executed_pdf
 from app.services.signing_mail import (
     office_delivery_label_for_request,
+    send_signing_alert,
     send_signing_complete_message,
     send_signing_invitation_message,
 )
@@ -1147,6 +1148,7 @@ def accept_and_sign(
     if request.status == STATUS_EXECUTED:
         _after_executed(request)
         send_signing_complete_message(request)
+    send_signing_alert(request, "signed")
     return request
 
 
@@ -1515,6 +1517,7 @@ def decline_signing_request(
         artifact_sha256=request.frozen_artifact.sha256,
     )
     db.session.commit()
+    send_signing_alert(request, "declined")
     return request
 
 

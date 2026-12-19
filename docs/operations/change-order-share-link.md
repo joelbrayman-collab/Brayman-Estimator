@@ -19,3 +19,12 @@ have to wait for it.
 Code: `resend_customer_invitation(..., send_email=False)`, route `signing_office.share_link`
 (`POST /signing-requests/<id>/link`), `calisign_sms_recipients`, `app/static/js/calisign.js`.
 Tests: `tests/test_co_share_link.py`.
+
+## Office alert when a customer signs or declines (19 Dec 2026)
+
+When a customer signs (or declines) a change order or contract, the office is emailed straight away: "<customer> signed
+<document> - your countersignature is needed" (or "DECLINED"), with a link to the record. Recipients: `CO_SIGNING_ALERT_EMAILS`
+(optional), the company's document-copy list (`OUTGOING_DOCUMENT_CC`) and the change-order reviewer, duplicates dropped, so
+Joel and Ben both get it with no new setting. A failing mail service never undoes the signature. Text alerts will use the
+existing text-message service (`app/services/text_messages.py`) once Twilio is connected and the person has consented.
+Code: `send_signing_alert`, `signing_alert_recipients` in `app/services/signing_mail.py`. Tests: `tests/test_signing_alert.py`.

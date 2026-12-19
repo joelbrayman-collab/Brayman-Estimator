@@ -40,7 +40,12 @@
     var link = scope.querySelector("[data-calisign-text]");
     var customer = scope.querySelector("[data-calisign-customer-phone]");
     var warning = scope.querySelector("[data-calisign-phone-warning]");
-    var KEY = "calisignGroupNumbers";
+    var nameBox = scope.querySelector("[data-calisign-group-name]");
+    var addButton = scope.querySelector("[data-calisign-group-add]");
+    var chips = scope.querySelector("[data-calisign-chips]");
+    var summary = scope.querySelector("[data-calisign-summary]");
+    var KEY = "calisignGroupPeople";
+    var people = [];
     function numbers(raw) {
       var out = [];
       String(raw || "").split(/[,;\n]+/).forEach(function (piece) {
@@ -49,10 +54,26 @@
       });
       return out;
     }
+    function pretty(n) { var d = n.replace(/[^0-9]/g, ""); return d.length === 10 ? d.slice(0, 3) + " " + d.slice(3, 6) + " " + d.slice(6) : n; }
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(people)); } catch (e) {} }
+    function drawChips() {
+      chips.textContent = "";
+      people.forEach(function (person, index) {
+        var li = document.createElement("li");
+        li.className = "calisign-chip-person";
+        li.appendChild(document.createTextNode((person.name ? person.name + " " : "") + pretty(person.number) + " "));
+        var x = document.createElement("button");
+        x.type = "button"; x.textContent = "x"; x.setAttribute("aria-label", "Remove " + (person.name || person.number));
+        x.addEventListener("click", function () { people.splice(index, 1); save(); drawChips(); rebuild(); });
+        li.appendChild(x);
+        chips.appendChild(li);
+      });
+    }
     function rebuild() {
       var first = numbers(customer ? customer.value : "");
       var all = first.slice();
-      numbers(input.value + "," + (link.getAttribute("data-calisign-default-group") || "")).forEach(function (n) { if (all.indexOf(n) < 0) all.push(n); });
+      people.forEach(function (p) { if (all.indexOf(p.number) < 0) all.push(p.number); });
+      numbers(link.getAttribute("data-calisign-default-group") || "").forEach(function (n) { if (all.indexOf(n) < 0) all.push(n); });
       var ok = first.length > 0;
       link.classList.toggle("is-disabled", !ok);
       if (ok) { link.removeAttribute("aria-disabled"); link.removeAttribute("data-calisign-needs-phone"); }
@@ -64,12 +85,31 @@
       var body = link.getAttribute("data-calisign-body");
       link.setAttribute("href", !ok ? "#" : apple ? "sms://open?addresses=" + all.join(",") + "/&body=" + body : "sms:" + all.join(",") + "?&body=" + body);
       link.setAttribute("data-calisign-recipients", all.join(","));
+      if (summary) {
+        var names = people.map(function (p) { return (p.name || pretty(p.number)); });
+        summary.textContent = ok ? "This text goes to: the customer (" + pretty(first[0]) + ")" + (names.length ? ", " + names.join(", ") : "") + "." : "";
+      }
     }
-    link.addEventListener("click", function (event) { if (link.getAttribute("aria-disabled") === "true") event.preventDefault(); });
-    try { var saved = localStorage.getItem(KEY); if (saved) input.value = saved; } catch (e) {}
-    input.addEventListener("input", function () { try { localStorage.setItem(KEY, input.value); } catch (e) {} rebuild(); });
+    function add() {
+      var list = numbers(input.value);
+      if (!list.length) { input.focus(); return; }
+      list.forEach(function (n) {
+        var exists = people.some(function (p) { return p.number === n; });
+        if (!exists) people.push({ name: (nameBox && list.length === 1 ? nameBox.value.trim() : ""), number: n });
+      });
+      input.value = ""; if (nameBox) nameBox.value = "";
+      save(); drawChips(); rebuild();
+    }
+    // A number typed but not yet added is added when Text is pressed, so it is never silently left out.
+    link.addEventListener("click", function (event) {
+      if (numbers(input.value).length) add();
+      if (link.getAttribute("aria-disabled") === "true") event.preventDefault();
+    });
+    try { var saved = JSON.parse(localStorage.getItem(KEY) || "[]"); if (Array.isArray(saved)) people = saved.filter(function (p) { return p && p.number; }); } catch (e) {}
+    if (addButton) addButton.addEventListener("click", add);
+    [input, nameBox].forEach(function (box) { if (box) box.addEventListener("keydown", function (event) { if (event.key === "Enter") { event.preventDefault(); add(); } }); });
     if (customer) customer.addEventListener("input", rebuild);
-    rebuild();
+    drawChips(); rebuild();
   });
   document.querySelectorAll("[data-calisign-name]").forEach(function (input) {
     var scope = input.closest("[data-calisign-adopt]") || document;

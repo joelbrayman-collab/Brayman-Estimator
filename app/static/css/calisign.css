@@ -89,3 +89,10 @@
 .calisign-warn { display: grid; gap: 6px; padding: 12px; border: 1px solid #b42318; border-radius: 10px; background: #fff4f2; color: #7a1a12; }
 .calisign-warn strong { font-size: 0.95rem; }
 .calisign-btn.is-disabled { opacity: 0.45; cursor: not-allowed; pointer-events: auto; }
+.calisign-group { display: grid; gap: 6px; }
+.calisign-group-title { font-size: 0.88rem; font-weight: 600; }
+.calisign-group-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.calisign-group-row input { min-height: 40px; padding: 6px 10px; border: 1px solid #c5ccd6; border-radius: 8px; font: inherit; flex: 1 1 140px; }
+.calisign-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.calisign-chip-person { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #e8eef7; font-size: 0.88rem; }
+.calisign-chip-person button { border: 0; background: transparent; cursor: pointer; font-weight: 700; }

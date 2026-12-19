@@ -73,13 +73,28 @@ _FAILURE_REASONS = {
 }
 
 
+# What the mail service's own error numbers mean (office staff only; never shown to customers).
+_MAIL_SERVICE_CODES = {
+    "300": "the email address is not valid",
+    "400": "the sending address is not set up with the mail service",
+    "401": "the sending address has not been confirmed with the mail service",
+    "405": "the mail service account is not allowed to send right now",
+    "406": "this address is blocked at the mail service after an earlier bounce or spam complaint",
+}
+
+
 def delivery_failure_reason(row) -> str:
     """Plain reason a message was not sent, from its error code (empty when delivered or unknown)."""
     code = (getattr(row, "error_code", "") or "").strip()
     if code in _FAILURE_REASONS:
         return _FAILURE_REASONS[code]
     if code.startswith("POSTMARK_"):
-        return "the mail service refused it"
+        number = code.replace("POSTMARK_HTTP_", "").replace("POSTMARK_", "")
+        meaning = _MAIL_SERVICE_CODES.get(number)
+        base = "the mail service refused it"
+        if number.isdigit():
+            return f"{base}, code {number}" + (f": {meaning}" if meaning else "")
+        return base
     return ""  # never show a raw provider code to the office
 
 

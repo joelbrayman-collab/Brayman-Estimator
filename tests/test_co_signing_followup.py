@@ -201,3 +201,15 @@ def test_undelivered_reminder_is_recorded_as_failed_shows_the_reason_and_is_retr
         e.created_at = e.created_at - timedelta(hours=f.RETRY_UNDELIVERED_HOURS + 1)
     db.session.commit()
     assert f.send_due_reminders()["sent"] == 1
+
+
+def test_office_sees_the_mail_service_error_number_and_its_meaning(app):
+    from types import SimpleNamespace
+
+    from app.services.signing_mail import delivery_failure_reason
+
+    assert "code 406" in delivery_failure_reason(SimpleNamespace(error_code="POSTMARK_406"))
+    assert "blocked at the mail service" in delivery_failure_reason(SimpleNamespace(error_code="POSTMARK_406"))
+    assert delivery_failure_reason(SimpleNamespace(error_code="POSTMARK_HTTP_500")) == "the mail service refused it, code 500"
+    assert delivery_failure_reason(SimpleNamespace(error_code="POSTMARK_TRANSPORT")).startswith("the mail service could not")
+    assert delivery_failure_reason(SimpleNamespace(error_code="FAKE_FAIL")) == ""

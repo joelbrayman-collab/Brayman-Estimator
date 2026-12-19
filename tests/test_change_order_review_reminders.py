@@ -219,3 +219,41 @@ def test_cli_sends_due_reminders(app):
     result = app.test_cli_runner().invoke(args=["co-review", "send-reminders"])
     assert result.exit_code == 0, result.output
     assert "sent=1" in result.output
+
+
+def test_office_can_approve_and_send_without_ben(app):
+    """Joel, 19 Dec 2026: if Ben is in the field and asks the office to send it, Ben cannot be a blocker."""
+    from app.services.change_order_review import is_change_order_sent
+
+    user = _user()
+    customer = Client(name="Allen Jacques", email="allen@example.com", organization_id=ORG)
+    db.session.add(customer)
+    db.session.flush()
+    project = Project(name="Jacques Garage", client_id=customer.id, organization_id=ORG)
+    db.session.add(project)
+    db.session.commit()
+    co = create_change_order(project=project, title="Window upgrade", tax_percent=13)
+    add_change_order_item(co, description="Windows", quantity=1, unit="ls", unit_price=3515.35)
+    client = app.test_client()
+    with client.session_transaction() as sess:
+        sess["_user_id"] = str(user.id)
+        sess["_fresh"] = True
+    page = client.get(f"/project-controls/change-orders/{co.id}").get_data(as_text=True)
+    assert 'data-co-office-send="true"' in page and "Approve and send to customer" in page
+    assert 'value="allen@example.com"' in page
+    # refused without the confirm tick
+    r = client.post(f"/project-controls/change-orders/{co.id}/approve-and-send",
+                    data={"signer_name": "Allen Jacques", "signer_email": "allen@example.com"}, follow_redirects=True)
+    assert "Confirm this is ready to send" in r.get_data(as_text=True)
+    assert not is_change_order_sent(co.id, ORG)
+    r = client.post(f"/project-controls/change-orders/{co.id}/approve-and-send",
+                    data={"signer_name": "Allen Jacques", "signer_email": "allen@example.com",
+                          "confirm_ready": "yes", "expiry_days": "14"}, follow_redirects=True)
+    html = r.get_data(as_text=True)
+    assert "Approved and sent to Allen Jacques" in html
+    db.session.refresh(co)
+    assert co.status == "Approved" and is_change_order_sent(co.id, ORG)
+    assert any(h["action"] == "approve_and_send" and "office page" in h["actor"] for h in list_change_order_history(co))
+    # the panel is gone once it is sent, and no review email to Ben was needed
+    assert 'data-co-office-send="true"' not in html
+    assert _review_mail_count(co) == 0

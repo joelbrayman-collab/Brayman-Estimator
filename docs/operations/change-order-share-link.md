@@ -28,3 +28,8 @@ When a customer signs (or declines) a change order or contract, the office is em
 Joel and Ben both get it with no new setting. A failing mail service never undoes the signature. Text alerts will use the
 existing text-message service (`app/services/text_messages.py`) once Twilio is connected and the person has consented.
 Code: `send_signing_alert`, `signing_alert_recipients` in `app/services/signing_mail.py`. Tests: `tests/test_signing_alert.py`.
+
+## Group text format (19 Dec 2026)
+Apple Messages (iPhone, iPad, Mac) drops every number after the first in `sms:a,b`, so Ben vanished from the chat. The page
+now builds `sms://open?addresses=a,b/&body=...` on Apple devices and the standard `sms:a,b?&body=` elsewhere
+(`app/static/js/calisign.js`). The customer's number is always first and the Text button stays off until it is filled in.

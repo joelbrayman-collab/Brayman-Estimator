@@ -36,3 +36,9 @@ now builds `sms://open?addresses=a,b/&body=...` on Apple devices and the standar
 
 People are added with a name and number and **Add this number** (or Enter); each shows as a chip with an x to remove it, and a
 "This text goes to:" line lists everyone. A number typed but not yet added is added when Text is pressed.
+
+## Confirm the group before any text (19 Dec 2026, Joel)
+The panel shows **Group chat members**: the customer (name and number), everyone added, and the sender ("you, sending";
+Messages adds the sender, so their number is not put in the link). **Text it (group)** stays off until **Confirm group** is
+pressed. Any change (the customer's number, adding or removing someone) cancels the confirmation. A number typed but not
+yet added is added to the list when Confirm is pressed, and the group is NOT confirmed until the list has been seen.

@@ -56,6 +56,22 @@
 </section>
 {% endif %}
 
+{% if not co_sent_locked and change_order.status in ('Draft', 'Pending Approval', 'Approved') and signing_overlay.request_status not in ('SENT', 'SIGNED', 'EXECUTED') %}
+{% set _sp = signer_prefill or calisign_client_prefill(change_order.project) %}
+<section class="form-panel" data-co-office-send="true" style="margin-bottom: 16px; padding: 14px 16px; border-left: 4px solid #c79a2b;">
+    <h2 style="margin: 0 0 4px; font-size: 1.05rem;">Send to customer now</h2>
+    <p class="muted-copy" style="margin: 0 0 10px;">You do not need Ben. This approves the change order and sends it to the customer for signature in one step (Ben is not asked).</p>
+    <form method="post" action="{{ url_for('project_controls.approve_and_send_change_order', id=change_order.id) }}" class="form-actions" style="align-items: flex-end; gap: 12px; flex-wrap: wrap;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Customer name <input type="text" name="signer_name" required value="{{ _sp.name if _sp else '' }}"></label>
+        <label>Customer email <input type="email" name="signer_email" required value="{{ _sp.email if _sp else '' }}"></label>
+        <label>Valid for (days) <input type="number" name="expiry_days" value="14" min="1" max="30" style="width: 5em;"></label>
+        <label style="display: flex; gap: 6px; align-items: center;"><input type="checkbox" name="confirm_ready" value="yes" required> Confirm this is ready to send to {{ (_sp.name if _sp and _sp.name else 'the customer') }}</label>
+        <button type="submit" class="button-link" data-co-office-send-submit>Approve and send to customer</button>
+    </form>
+</section>
+{% endif %}
+
 <section class="form-panel" style="margin-bottom: 20px;">
     <div class="form-grid">
         <div>

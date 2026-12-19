@@ -665,8 +665,12 @@ def approve_and_send_change_order_via_review_link(
     on_file_signer_name: str = "",
     on_file_signer_email: str = "",
     expiry_days: int = 14,
+    channel: str = "mobile review",
 ):
-    """Approve the Change Order (if Draft/Pending Approval) and send via existing CaliSIGN flow."""
+    """Approve the Change Order (if Draft/Pending Approval) and send via existing CaliSIGN flow.
+
+    ``channel`` says where the person pressed Send: Ben's review link ("mobile review") or the office page
+    ("office page", Joel 19 Dec 2026: Ben must never be a blocker)."""
     change_order = get_change_order(change_order_id, organization_id=organization_id)
     if change_order is None:
         raise ChangeOrderReviewError("Change Order not found.")
@@ -724,9 +728,9 @@ def approve_and_send_change_order_via_review_link(
     )
     actor_label = (reviewer_name or "Ben").strip()
     if reviewer_email:
-        actor_identifier = f"{actor_label} ({reviewer_email}) [mobile review]"
+        actor_identifier = f"{actor_label} ({reviewer_email}) [{channel}]"
     else:
-        actor_identifier = f"{actor_label} [mobile review]"
+        actor_identifier = f"{actor_label} [{channel}]"
 
     previous_status = change_order.status
     previous_approved_date = change_order.approved_date
@@ -768,7 +772,7 @@ def approve_and_send_change_order_via_review_link(
 
     record_change_order_history(
         change_order,
-        actor=f"{actor_label} (via review link)",
+        actor=f"{actor_label} (via {'review link' if channel == 'mobile review' else channel})",
         action="approve_and_send",
         summary=f"Approved and sent to {resolved_signer_name} ({resolved_signer_email}) via CaliSIGN",
         changes=[

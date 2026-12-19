@@ -923,3 +923,59 @@ def change_order_review_hold(id):
         "success",
     )
     return redirect(url_for("project_controls.view_change_order", id=change_order.id))
+
+
+@project_controls_bp.route("/project-controls/change-orders/<int:id>/approve-and-send", methods=["POST"])
+def approve_and_send_change_order(id):
+    """Office page: approve the change order and send it to the customer for signature in one step.
+
+    Joel, 19 Dec 2026: if Ben is in the field and asks the office to send it, Ben cannot be a blocker. Same
+    safeguards as Ben's review link: customer on file, 'confirm ready' tick, nothing already sent."""
+    from flask import session
+    from flask_login import current_user
+    from app.services.change_order_review import (
+        ChangeOrderReviewError,
+        approve_and_send_change_order_via_review_link,
+    )
+    from app.services.work_scope import actor_name
+    from app.models.transactional_message import STATUS_ACCEPTED, STATUS_LOCAL_CAPTURED
+
+    change_order = repo.get_change_order(id)
+    if change_order is None:
+        abort(404)
+    organization_id = getattr(g, "organization_id", None) or get_current_organization_id()
+    back = redirect(url_for("project_controls.view_change_order", id=change_order.id))
+    from app.services.calisign import client_signer_prefill
+
+    prefill = _signer_prefill(change_order, organization_id) or client_signer_prefill(change_order.project) or {}
+    signer_name = (request.form.get("signer_name") or prefill.get("name") or "").strip()
+    signer_email = (request.form.get("signer_email") or prefill.get("email") or "").strip()
+    try:
+        expiry_days = int(request.form.get("expiry_days") or 14)
+    except (TypeError, ValueError):
+        expiry_days = 14
+    try:
+        issued = approve_and_send_change_order_via_review_link(
+            change_order.id,
+            organization_id=organization_id,
+            reviewer_name=actor_name(current_user),
+            reviewer_email=getattr(current_user, "email", "") or "",
+            creator_user_id=getattr(current_user, "id", None),
+            signer_name=signer_name,
+            signer_email=signer_email,
+            confirmed_ready=(request.form.get("confirm_ready") or "").strip().lower() in {"1", "yes", "on", "true"},
+            expiry_days=expiry_days,
+            channel="office page",
+        )
+    except ChangeOrderReviewError as exc:
+        flash(str(exc), "error")
+        return back
+    session["signing_invitation_request_id"] = issued.request.id
+    session["signing_invitation_url"] = request.host_url.rstrip("/") + issued.path
+    mail = getattr(issued, "mail_message", None)
+    if getattr(mail, "status", None) in {STATUS_ACCEPTED, STATUS_LOCAL_CAPTURED}:
+        flash(f"Approved and sent to {signer_name} ({signer_email}) for signature.", "success")
+    else:
+        flash("Approved. The signing link was created but the email was NOT delivered. "
+              "See the Email line below, or copy the link and send it yourself.", "error")
+    return back

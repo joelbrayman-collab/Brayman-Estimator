@@ -103,3 +103,67 @@ def test_caliSIGN_frozen_package_carries_the_attached_pdf(app):
     frozen = PdfReader(BytesIO(retrieve_frozen_artifact_bytes(artifact)))
     assert len(frozen.pages) == 2
     assert "SIGNEDSPEC page 1" in frozen.pages[1].extract_text()
+
+
+def _photo(fmt="JPEG", size=(4032, 3024), exif_orientation=None) -> bytes:
+    """A noisy phone-sized picture: big when saved as a high-quality file."""
+    import os
+
+    from PIL import Image
+
+    img = Image.frombytes("RGB", (size[0] // 4, size[1] // 4), os.urandom(size[0] // 4 * size[1] // 4 * 3)).resize(size)
+    buf = BytesIO()
+    kwargs = {}
+    if fmt == "JPEG":
+        kwargs["quality"] = 98
+        if exif_orientation:
+            exif = Image.Exif()
+            exif[0x0112] = exif_orientation
+            kwargs["exif"] = exif
+    img.save(buf, fmt, **kwargs)
+    return buf.getvalue()
+
+
+def test_a_phone_photo_becomes_a_small_one_page_pdf(app):
+    co = _co()
+    photo = _photo()
+    assert len(photo) > 5 * 1024 * 1024
+    entry = M.add_extra_pdf(co, filename="IMG_4021.JPG", data=photo, actor="Joel")
+    assert entry["filename"] == "IMG_4021.pdf" and entry["pages"] == 1
+    assert entry["bytes"] < 2 * 1024 * 1024 and entry["bytes"] < len(photo) / 3  # random noise is the worst case
+    reader = PdfReader(BytesIO(generate_change_order_pdf(co).getvalue()))
+    assert len(reader.pages) == 2 and "IMG_4021" in reader.pages[1].extract_text()
+    assert any("IMG_4021.pdf" in h["summary"] for h in M.list_change_order_history(co))
+
+
+def test_png_screenshots_with_transparency_and_sideways_photos_are_accepted(app):
+    from PIL import Image
+
+    co = _co()
+    buf = BytesIO()
+    Image.new("RGBA", (800, 600), (0, 0, 0, 0)).save(buf, "PNG")
+    assert M.add_extra_pdf(co, filename="Screen Shot.png", data=buf.getvalue(), actor="Joel")["pages"] == 1
+    assert M.add_extra_pdf(co, filename="side.jpeg", data=_photo(size=(1200, 800), exif_orientation=6), actor="Joel")["pages"] == 1
+
+
+def test_an_unreadable_picture_is_refused_with_plain_words(app):
+    co = _co()
+    with pytest.raises(M.ExtraPdfError) as err:
+        M.add_extra_pdf(co, filename="bad.jpg", data=b"\xff\xd8\xff" + b"garbage", actor="Joel")
+    assert "could not be read" in str(err.value)
+    assert M.list_extra_pdfs(co) == []
+
+
+def test_office_can_attach_a_jpeg_and_it_is_in_the_signing_package(app, client):
+    from app.services.signing import freeze_change_order_pdf, retrieve_frozen_artifact_bytes
+
+    co = _co()
+    resp = client.post(f"/project-controls/change-orders/{co.id}/attachments",
+                       data={"attachment": (BytesIO(_photo(size=(1600, 1200))), "Door.jpg")},
+                       content_type="multipart/form-data", follow_redirects=True)
+    assert resp.status_code == 200 and "will be attached" in resp.get_data(as_text=True)
+    assert M.list_extra_pdfs(co)[0]["filename"] == "Door.pdf"
+    co.status = "Approved"
+    db.session.commit()
+    artifact = freeze_change_order_pdf(co, co.project.organization_id)
+    assert len(PdfReader(BytesIO(retrieve_frozen_artifact_bytes(artifact))).pages) == 2

@@ -812,7 +812,7 @@ def add_change_order_attachment(id):
         return back
     upload = request.files.get("attachment")
     if upload is None or not upload.filename:
-        flash("Choose a PDF to attach.", "error")
+        flash("Choose a PDF or a picture to attach.", "error")
         return back
     try:
         entry = add_extra_pdf(change_order, filename=upload.filename, data=upload.read(MAX_EXTRA_READ + 1),
@@ -857,7 +857,7 @@ def view_change_order_attachment(id, attachment_id):
     return send_file(BytesIO(raw), mimetype="application/pdf", download_name=name)
 
 
-MAX_EXTRA_READ = 10 * 1024 * 1024
+MAX_EXTRA_READ = 40 * 1024 * 1024
 
 
 @project_controls_bp.route("/project-controls/change-orders/<int:id>/pdf")

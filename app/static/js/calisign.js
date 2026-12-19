@@ -58,7 +58,12 @@
       if (ok) { link.removeAttribute("aria-disabled"); link.removeAttribute("data-calisign-needs-phone"); }
       else { link.setAttribute("aria-disabled", "true"); link.setAttribute("data-calisign-needs-phone", "true"); }
       if (warning) warning.hidden = ok;
-      link.setAttribute("href", ok ? "sms:" + all.join(",") + "?&body=" + link.getAttribute("data-calisign-body") : "#");
+      // Apple's Messages (iPhone, iPad, Mac) keeps only the first number of "sms:a,b"; it needs sms://open?addresses=a,b.
+      // Android takes the standard comma form.
+      var apple = /iPhone|iPad|iPod|Macintosh|Mac OS X/.test(navigator.userAgent || "") || String(navigator.platform || "").indexOf("Mac") === 0;
+      var body = link.getAttribute("data-calisign-body");
+      link.setAttribute("href", !ok ? "#" : apple ? "sms://open?addresses=" + all.join(",") + "/&body=" + body : "sms:" + all.join(",") + "?&body=" + body);
+      link.setAttribute("data-calisign-recipients", all.join(","));
     }
     link.addEventListener("click", function (event) { if (link.getAttribute("aria-disabled") === "true") event.preventDefault(); });
     try { var saved = localStorage.getItem(KEY); if (saved) input.value = saved; } catch (e) {}

@@ -189,21 +189,57 @@ def company_name(organization_id: Optional[str] = None) -> str:
         return "Your company"
 
 
-def sms_recipients(client_phone: str = "", extra: str = "", include_default: bool = True) -> str:
-    """The numbers for one group text, joined for an sms: link: the customer first, then the company's default
-    group (CO_TEXT_GROUP_NUMBERS: the approver, Ben, the boss), duplicates dropped. Anything that is not a phone
-    number is ignored, so nothing typed into the box can change the link's shape."""
+def _phone_digits(text: str) -> str:
     import re
+
+    digits = re.sub(r"[^0-9+]", "", text or "")
+    return digits if sum(ch.isdigit() for ch in digits) >= 7 else ""
+
+
+def _same_person(sender_name: str, entry_name: str) -> bool:
+    """True when the logged-in user is this company-group entry: the same full name, or a one-word user name that is the
+    entry's first name. Never a looser match, so an unrelated 'Ben' is not left out of the group."""
+    a = " ".join((sender_name or "").lower().split())
+    b = " ".join((entry_name or "").lower().split())
+    if not a or not b:
+        return False
+    return a == b or (" " not in a and a == b.split(" ")[0])
+
+
+def sms_default_people(sender_name: str = "") -> list[dict]:
+    """The company's standing group for signing texts (CO_TEXT_GROUP_NUMBERS), as [{name, number}]. Entries look like
+    "Joel Brayman=613 867 6928, Ben Brayman=613 668 5921"; a bare number is allowed. Whoever is sending is left out of
+    their own text (Messages adds the sender), so Joel sending includes Ben, and Ben sending includes Joel."""
+    import os
 
     from flask import current_app
 
-    import os
+    raw = str(current_app.config.get("CO_TEXT_GROUP_NUMBERS") or os.environ.get("CO_TEXT_GROUP_NUMBERS") or "")
+    people: list[dict] = []
+    for piece in raw.replace(";", ",").replace("\n", ",").split(","):
+        name, _, number = piece.rpartition("=") if "=" in piece else ("", "", piece)
+        digits = _phone_digits(number)
+        if not digits or any(p["number"] == digits for p in people):
+            continue
+        if name.strip() and _same_person(sender_name, name):
+            continue
+        people.append({"name": name.strip(), "number": digits})
+    return people
 
-    default_group = str(current_app.config.get("CO_TEXT_GROUP_NUMBERS") or os.environ.get("CO_TEXT_GROUP_NUMBERS") or "")
-    raw = ",".join([client_phone or "", extra or "", default_group if include_default else ""])
+
+def sms_recipients(client_phone: str = "", extra: str = "", include_default: bool = True, sender_name: str = "") -> str:
+    """The numbers for one group text, joined for an sms: link: the customer first, then anyone added, then the company's
+    standing group (without the sender), duplicates dropped. Anything that is not a phone number is ignored, so nothing
+    typed into a box can change the link's shape."""
+    import re
+
     numbers: list[str] = []
-    for piece in re.split(r"[,;\n]+", raw):
-        digits = re.sub(r"[^0-9+]", "", piece)
-        if sum(ch.isdigit() for ch in digits) >= 7 and digits not in numbers:
+    for piece in [client_phone or "", *re.split(r"[,;\n]+", extra or "")]:
+        digits = _phone_digits(piece)
+        if digits and digits not in numbers:
             numbers.append(digits)
+    if include_default:
+        for person in sms_default_people(sender_name):
+            if person["number"] not in numbers:
+                numbers.append(person["number"])
     return ",".join(numbers)

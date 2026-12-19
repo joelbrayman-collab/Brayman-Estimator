@@ -42,3 +42,10 @@ The panel shows **Group chat members**: the customer (name and number), everyone
 Messages adds the sender, so their number is not put in the link). **Text it (group)** stays off until **Confirm group** is
 pressed. Any change (the customer's number, adding or removing someone) cancels the confirmation. A number typed but not
 yet added is added to the list when Confirm is pressed, and the group is NOT confirmed until the list has been seen.
+
+## Company group list (19 Dec 2026)
+`CO_TEXT_GROUP_NUMBERS` is the company's standing group for signing texts, written `Name=number` and comma-separated, for
+example `Joel Brayman=613 867 6928, Ben Brayman=613 668 5921`. Whoever is logged in is left out of their own text (Messages adds the
+sender): Joel sending includes Ben, Ben sending includes Joel. A sender matches an entry by the same full name, or a one-word
+user name equal to the entry's first name; nothing looser. Each member is listed (as "company group") in the Group chat
+members box before the group is confirmed. Code: `sms_default_people`, `sms_recipients` in `app/services/calisign.py`.

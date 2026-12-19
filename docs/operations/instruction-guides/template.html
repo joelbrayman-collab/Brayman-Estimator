@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{GUIDE TITLE}}</title>
+<meta name="claude:search" content="{{ONE-SENTENCE DESCRIPTION OF WHAT THIS TEACHES AND WHO IT IS FOR}}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#1f3a5f;--gold:#c79a2b;--paper:#f5f2ea;--card:#fff;--ink:#1b2433;--muted:#5a6679;--line:#e1dccf;--ok:#2f7d4f;--warn:#b3481f;
+--display:"Archivo","Helvetica Neue",Arial,sans-serif;--body:"Source Sans 3","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}html{color-scheme:light}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 18px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px}
+.mast{background:var(--navy);color:#fff;padding:34px 0 0}
+.mast .wrap{display:flex;flex-direction:column;gap:26px}
+.logo{width:250px;height:auto;display:block}
+.mast h1{font-size:clamp(30px,5.4vw,46px);line-height:1.08;font-weight:800;letter-spacing:-.01em;max-width:20ch}
+.mast h1 em{font-style:normal;color:var(--gold)}
+.lead{margin:0;font-size:20px;max-width:58ch;color:#dbe3ef}
+.facts{display:flex;flex-wrap:wrap;gap:10px 28px;font-size:15px;color:#c5d0e2;padding-bottom:26px}
+.facts b{color:#fff;font-weight:600}
+.goldrule{height:6px;background:linear-gradient(90deg,var(--gold),#f3d57c 50%,var(--gold))}
+.prog{position:sticky;top:0;z-index:5;background:rgba(245,242,234,.96);border-bottom:1px solid var(--line)}
+.prog .wrap{display:flex;align-items:center;gap:16px;padding-top:12px;padding-bottom:12px}
+.bar{flex:1;height:10px;border-radius:99px;background:#e6e0d0;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#e6bf5a);transition:width .3s}
+.prog span{font:700 14px var(--display);color:var(--navy);white-space:nowrap}
+.what{margin:30px 0 8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 22px 18px}
+.what h2{font-size:22px;color:var(--navy)}.what p{margin:8px 0 10px;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tile{border-left:4px solid var(--gold);background:#faf7ee;padding:10px 14px;border-radius:0 8px 8px 0}
+.tile small{display:block;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.tile strong{font:800 22px var(--display);color:var(--navy)}
+.step{display:grid;grid-template-columns:64px 1fr;gap:0 18px;margin:26px 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 22px 22px;box-shadow:0 10px 28px -18px rgba(31,58,95,.35)}
+.num{font:800 56px/1 var(--display);color:var(--gold);letter-spacing:-.03em}
+.step h2{font-size:26px;line-height:1.15;color:var(--navy);margin:4px 0 6px}
+.why{margin:0 0 14px;color:var(--muted)}
+.step ol,.step ul{margin:0 0 16px;padding-left:22px}.step li{margin:6px 0}.step li::marker{color:var(--gold);font-weight:700}
+.go{display:inline-flex;align-items:center;gap:10px;background:var(--gold);color:#1b1500;font:700 17px var(--display);text-decoration:none;padding:13px 20px;border-radius:10px;box-shadow:0 2px 0 #9b7616}
+.go svg{width:18px;height:18px}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:4px}
+.done{display:flex;align-items:center;gap:10px;margin-top:18px;padding-top:14px;border-top:1px dashed var(--line);font-weight:600;color:var(--navy);cursor:pointer}
+.done input{width:24px;height:24px;accent-color:var(--ok)}
+.step.is-done{border-color:#b9d8c4;background:#fbfefc}.step.is-done .num{color:var(--ok)}
+.note{background:#fff7e0;border:1px solid #efd88f;border-radius:10px;padding:10px 14px;margin:0 0 14px;font-size:16px}
+.stop{background:#fdeee8;border:1px solid #f0c0ac;border-radius:10px;padding:10px 14px;margin:14px 0;font-size:16px}.stop b{color:var(--warn)}
+.mock{position:relative;background:#fff;border:1px solid #d9dde5;border-radius:12px;padding:18px;margin:10px 0 16px;font:15px/1.4 var(--body);box-shadow:inset 0 0 0 4px #f4f6fa}
+.cap{position:absolute;top:-11px;left:14px;background:var(--navy);color:#fff;font:700 11px var(--display);letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:99px}
+.redbox{background:#fdeee8;border:1px solid #f0c0ac;border-radius:8px;padding:8px 12px;margin-bottom:10px;color:#7a2a0e}
+.mbtn{display:inline-block;background:var(--navy);color:#fff;font-weight:700;border-radius:8px;padding:9px 14px}
+.mbtn.g{background:var(--gold);color:#1b1500}
+.mbtn.off{background:#d5d9e0;color:#6b7686}
+.mem{list-style:none;padding:0;margin:0 0 12px}
+.mem li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #eceef2;margin:0}
+.mem small{color:#6b7686}
+.flow{display:grid;gap:12px;margin:8px 0 16px}
+.flow div{display:flex;gap:12px;background:#faf7ee;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.flow b{color:var(--navy)}
+.pin{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font:800 14px var(--display)}
+.finish{margin:34px 0 60px;background:var(--navy);color:#fff;border-radius:16px;padding:28px 24px;border-top:6px solid var(--gold)}
+.finish h2{font-size:28px}.finish p{margin:6px 0 0;color:#dbe3ef}.finish.hide{display:none}
+footer{padding:0 0 44px;text-align:center;color:var(--muted);font-size:14px}
+@media (max-width:560px){.step{grid-template-columns:1fr;padding:20px 16px}.num{font-size:44px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="wrap">
+    <img class="logo" src="../logo/brayman-construction-logo-dark.png" alt="Brayman Construction Co.">
+    <h1>{{HEADLINE with one <em>gold</em> phrase}}</h1>
+    <p class="lead">{{NAME}}, this takes about {{N}} minutes. Every step has a button that opens the exact screen.</p>
+    <div class="facts"><span><b>{{LABEL}}</b> {{VALUE}}</span><span><b>{{LABEL}}</b> {{VALUE}}</span></div>
+  </div>
+  <div class="goldrule"></div>
+</header>
+
+<div class="prog" role="status" aria-live="polite">
+  <div class="wrap"><div class="bar" aria-hidden="true"><i id="barfill"></i></div><span id="proglabel">0 of {{N}} steps done</span></div>
+</div>
+
+<main class="wrap">
+<section class="what"><h2>{{WHAT IS GOING ON}}</h2><p>{{2-3 plain sentences: why this guide exists}}</p>
+<div class="tiles"><div class="tile"><small>{{LABEL}}</small><strong>{{VALUE}}</strong></div></div></section>
+
+<!-- Repeat one STEP block per step. Keep data-step and data-done numbers in sequence. -->
+<section class="step" id="s1" data-step="1"><div class="num" aria-hidden="true">1</div><div>
+  <h2>{{Step title: a short action}}</h2>
+  <p class="why">{{One line on why this step matters}}</p>
+  <ol><li>{{Click-by-click instruction using the real button names}}</li></ol>
+  <!-- Optional picture of the screen: -->
+  <div class="mock"><span class="cap">What you will see</span>{{simple HTML copy of the screen}}</div>
+  <p class="note">{{Helpful tip}}</p>
+  <div class="stop"><b>Stop if {{something looks wrong}}.</b> Take a screenshot and text it to {{who}}.</div>
+  <div class="row"><a class="go" href="{{REAL URL}}" target="_blank" rel="noopener">{{Take me there}} <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h11M10 5l5 5-5 5"/></svg></a></div>
+  <label class="done"><input type="checkbox" data-done="1"> {{I did it}}</label>
+</div></section>
+
+<section class="finish hide" id="finish" aria-live="polite"><h2>That's it. Nice work.</h2><p>{{What to tell the owner when done}}</p></section>
+</main>
+<footer class="wrap">Brayman Construction Co. &middot; {{Subject}}</footer>
+<script>
+(function(){
+  var KEY='{{UNIQUE-PROGRESS-KEY}}',boxes=[].slice.call(document.querySelectorAll('input[data-done]')),saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+  function update(){
+    var n=0;boxes.forEach(function(b){b.closest('.step').classList.toggle('is-done',b.checked);if(b.checked)n++});
+    document.getElementById('barfill').style.width=(n/boxes.length*100)+'%';
+    document.getElementById('proglabel').textContent=n+' of '+boxes.length+' steps done';
+    document.getElementById('finish').classList.toggle('hide',n!==boxes.length);
+    var s={};boxes.forEach(function(b){s[b.dataset.done]=b.checked});
+    try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}
+  }
+  boxes.forEach(function(b){b.checked=!!saved[b.dataset.done];b.addEventListener('change',update)});
+  update();
+})();
+</script>
+</body>
+</html>

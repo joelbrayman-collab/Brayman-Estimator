@@ -27,6 +27,8 @@ from app.models.signing import (
 )
 
 ACTION_REMINDER = "signing_reminder"
+ACTION_REMINDER_FAILED = "signing_reminder_failed"
+RETRY_UNDELIVERED_HOURS = 6
 ACTION_EXTENDED = "signing_expiry_extended"
 MAX_EXTEND_DAYS = 60
 
@@ -64,6 +66,13 @@ def _last_contact(request: SigningRequest, change_order) -> datetime:
         if event.event_type == EVENT_RESENT and event.created_at and event.created_at > last:
             last = event.created_at
     return last
+
+
+def _last_email_undelivered(request: SigningRequest) -> bool:
+    from app.services.signing_mail import latest_signing_message, message_was_delivered
+
+    row = latest_signing_message(request.id)
+    return row is None or not message_was_delivered(row)
 
 
 def _reissue_link(request: SigningRequest, *, actor_identifier: str, actor_kind: str):
@@ -108,7 +117,11 @@ def due_requests(*, now: Optional[datetime] = None, organization_id: Optional[st
         change_order = _co_for(req)
         if change_order is None:
             continue
-        if now - _last_contact(req, change_order) >= timedelta(days=interval):
+        gap = now - _last_contact(req, change_order)
+        if gap >= timedelta(days=interval):
+            due.append(req)
+        elif gap >= timedelta(hours=RETRY_UNDELIVERED_HOURS) and _last_email_undelivered(req):
+            # The customer never got the last email: try again instead of waiting another interval.
             due.append(req)
     return due
 
@@ -127,14 +140,23 @@ def send_due_reminders(*, now: Optional[datetime] = None, organization_id: Optio
             db.session.rollback()
             summary["failed"] += 1
             continue
+        from app.services.signing_mail import delivery_failure_reason, message_was_delivered
+
+        delivered = message_was_delivered(message)
+        days = waiting_days(req, now=now)
+        if delivered:
+            text = f"Reminder sent to the customer; waiting {days} day(s) for signature."
+        else:
+            reason = delivery_failure_reason(message) if message is not None else ""
+            text = (f"Reminder NOT delivered to the customer ({reason or 'email not sent'}); "
+                    f"waiting {days} day(s) for signature. It will be tried again.")
         record_change_order_history(
             change_order,
             actor="CalibraytAI (automatic)",
-            action=ACTION_REMINDER,
-            summary=f"Reminder sent to the customer; waiting {waiting_days(req, now=now)} day(s) for signature."
-            + ("" if message is not None else " The email could not be sent."),
+            action=ACTION_REMINDER if delivered else ACTION_REMINDER_FAILED,
+            summary=text,
         )
-        summary["sent" if message is not None else "failed"] += 1
+        summary["sent" if delivered else "failed"] += 1
     return summary
 
 

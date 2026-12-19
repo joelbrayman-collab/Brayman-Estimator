@@ -162,3 +162,42 @@ def test_change_order_default_expiry_is_fourteen_days_and_contracts_stay_seven()
     now = datetime(2026, 12, 17, 12, 0)
     assert default_expires_at(now=now, days=CHANGE_ORDER_INVITATION_DAYS) == now + timedelta(days=14)
     assert default_expires_at(now=now) == now + timedelta(days=7)
+
+
+def _block_email_with_allowlist(app):
+    app.config["TRANSACTIONAL_UAT_ALLOWLIST"] = "someone-else@example.com"
+
+
+def test_undelivered_reminder_is_recorded_as_failed_shows_the_reason_and_is_retried(app, sent_co):
+    """18-19 Dec 2026: Bart never got the invitation and the 'reminder' still logged 'sent'."""
+    from app.services.change_order_review import change_order_review_status_summary
+    from app.services.signing_mail import office_delivery_label_for_request
+
+    co, req = sent_co
+    app.config["CO_SIGNING_REMINDER_DAYS"] = 2
+    _block_email_with_allowlist(app)
+    _age(req, 3)
+    summary = f.send_due_reminders()
+    assert summary["sent"] == 0 and summary["failed"] == 1
+    history = list_change_order_history(co)
+    failed = [h for h in history if h["action"] == f.ACTION_REMINDER_FAILED]
+    assert failed and "NOT delivered" in failed[0]["summary"] and "approved sending list" in failed[0]["summary"]
+    assert not [h for h in history if h["action"] == f.ACTION_REMINDER]
+    db.session.refresh(req)
+    label = office_delivery_label_for_request(req)
+    assert label.startswith("Email not sent") and "approved sending list" in label
+    banner = change_order_review_status_summary(co, co.organization_id)
+    assert banner["state"] == "send_failed" and "approved sending list" in banner["detail"]
+    # not retried straight away, but retried after the retry delay (not the 2-day interval)
+    assert f.send_due_reminders()["failed"] == 0
+    for e in req.events:
+        e.created_at = e.created_at - timedelta(hours=f.RETRY_UNDELIVERED_HOURS + 1)
+    req.created_at = req.created_at - timedelta(hours=f.RETRY_UNDELIVERED_HOURS + 1)
+    db.session.commit()
+    assert f.send_due_reminders()["failed"] == 1
+    # once the address can receive email, the next retry is a real reminder
+    app.config["TRANSACTIONAL_UAT_ALLOWLIST"] = ""
+    for e in req.events:
+        e.created_at = e.created_at - timedelta(hours=f.RETRY_UNDELIVERED_HOURS + 1)
+    db.session.commit()
+    assert f.send_due_reminders()["sent"] == 1

@@ -46,7 +46,8 @@ def test_get_link_sends_no_email_and_replaces_the_old_link(app, client):
 
 def test_link_box_has_a_copy_button_and_a_text_button_with_the_note_written(app, client):
     change_order, request, _old = _sent_co(app, client)
-    client.post(f"/project-controls/change-orders/{change_order.id}", follow_redirects=True)
+    change_order.project.client.phone = "613 555 0142"
+    db.session.commit()
     page = _html(client.post(f"/signing-requests/{request.id}/link", follow_redirects=True))
     url = _box(page)
     assert f'data-calisign-copy="{url}"' in unescape(page) or f'data-calisign-copy="{url}"' in page
@@ -126,7 +127,9 @@ def test_text_button_is_built_from_the_customers_record_for_whoever_is_logged_in
     project.client.phone = ""
     db.session.commit()
     page = _html(other.post(f"/signing-requests/{request.id}/link", follow_redirects=True))
-    assert 'href="sms:?&amp;body=' in page, "no phone on file: a blank-recipient text still opens"
+    assert 'data-calisign-needs-phone="true"' in page and 'href="#"' in page, "no phone: the Text button cannot open a chat with only the group"
+    assert "Add Robin Synthetic Owner's mobile number" in page
+    assert 'data-calisign-customer-phone="true"' in page, "the office can type the customer's number right there"
 
 
 def test_company_default_group_numbers_join_the_customer_in_one_text(app, client):
@@ -140,3 +143,15 @@ def test_company_default_group_numbers_join_the_customer_in_one_text(app, client
     href = unquote(unescape(re.search(r'data-calisign-text="true"[^>]*href="(sms:[^"]*)"', page).group(1)))
     recipients = href[len("sms:"):href.index("?")]
     assert recipients == "6135550142,+16135550100", "customer first, the boss next, duplicates and junk dropped"
+
+
+def test_a_group_with_only_ben_never_becomes_a_ben_only_chat(app, client):
+    change_order, request, _old = _sent_co(app, client)
+    change_order.project.client.phone = ""
+    db.session.commit()
+    app.config["CO_TEXT_GROUP_NUMBERS"] = "613 555 0100"
+    other = app.test_client()
+    login_office_user(other)
+    page = _html(other.post(f"/signing-requests/{request.id}/link", follow_redirects=True))
+    assert 'href="sms:' not in page.split('data-calisign-text="true"')[1].split(">")[0]
+    assert 'data-calisign-default-group="6135550100"' in page, "the group still joins once the customer's number is there"

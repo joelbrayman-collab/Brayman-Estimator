@@ -46,9 +46,17 @@
         <label class="calisign-copy">{{ overlay.signer_name or "The customer" }}'s mobile number (the text goes to them first)
             <input type="text" inputmode="tel" data-calisign-customer-phone="true" value="{{ _cust_phone }}" placeholder="613 555 0100" autocomplete="off"></label>
         <p class="calisign-note" data-calisign-phone-warning="true"{% if _has_customer %} hidden{% endif %}><strong>Add {{ overlay.signer_name or "the customer" }}'s mobile number above.</strong> Without it the text would open a chat with only the people in the group box (for example, just Ben), not with the customer.</p>
-        <label class="calisign-copy">Also in the group text (your approver, Ben, the boss): phone numbers, separated by commas
-            <input type="text" inputmode="tel" data-calisign-group-numbers="true" value="" placeholder="613 555 0100, 613 555 0101" autocomplete="off"></label>
-        <p class="calisign-note">Send this only to {{ overlay.signer_name or "the customer" }}. Anyone with the link can open the signing page. Text opens Messages with the note already written, addressed to {% if _client and _client.phone %}{{ _client.phone }}{% else %}whoever you pick{% endif %} and everyone in the group box. On an iPhone or Mac it becomes one group chat; some Android messaging apps start separate texts instead. The numbers you add are remembered on this device.</p>
+        <div class="calisign-group" data-calisign-group="true">
+            <span class="calisign-group-title">Also in the group text (your approver, Ben, the boss)</span>
+            <div class="calisign-group-row">
+                <input type="text" data-calisign-group-name="true" placeholder="Name (e.g. Ben)" autocomplete="off" aria-label="Name of the person to add">
+                <input type="text" inputmode="tel" data-calisign-group-numbers="true" value="" placeholder="613 555 0100" autocomplete="off" aria-label="Mobile number of the person to add">
+                <button type="button" class="calisign-btn" data-calisign-group-add="true">Add this number</button>
+            </div>
+            <ul class="calisign-chips" data-calisign-chips="true" aria-label="People added to the group text"></ul>
+        </div>
+        <p class="calisign-note" data-calisign-summary="true" aria-live="polite"></p>
+        <p class="calisign-note">Send this only to {{ overlay.signer_name or "the customer" }}. Anyone with the link can open the signing page. Text opens Messages with the note already written, addressed to {% if _client and _client.phone %}{{ _client.phone }}{% else %}whoever you pick{% endif %} and everyone in the group box. On an iPhone or Mac it becomes one group chat; some Android messaging apps start separate texts instead. People you add are remembered on this device and can be removed with the x.</p>
     </div>
     {% elif overlay.can_resend %}
     {% if _not_emailed %}

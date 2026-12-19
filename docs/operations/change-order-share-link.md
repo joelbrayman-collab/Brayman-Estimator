@@ -33,3 +33,6 @@ Code: `send_signing_alert`, `signing_alert_recipients` in `app/services/signing_
 Apple Messages (iPhone, iPad, Mac) drops every number after the first in `sms:a,b`, so Ben vanished from the chat. The page
 now builds `sms://open?addresses=a,b/&body=...` on Apple devices and the standard `sms:a,b?&body=` elsewhere
 (`app/static/js/calisign.js`). The customer's number is always first and the Text button stays off until it is filled in.
+
+People are added with a name and number and **Add this number** (or Enter); each shows as a chip with an x to remove it, and a
+"This text goes to:" line lists everyone. A number typed but not yet added is added when Text is pressed.

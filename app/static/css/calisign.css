@@ -82,3 +82,9 @@
 
 /* Supplier document status line. */
 .signing-line.calisign-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+
+.calisign-share { display: grid; gap: 8px; padding: 12px; border: 1px solid #c79a2b; border-radius: 10px; background: #fffaf0; }
+.calisign-share-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.calisign-share-actions .calisign-btn { min-height: 44px; text-decoration: none; display: inline-flex; align-items: center; }
+.calisign-warn { display: grid; gap: 6px; padding: 12px; border: 1px solid #b42318; border-radius: 10px; background: #fff4f2; color: #7a1a12; }
+.calisign-warn strong { font-size: 0.95rem; }

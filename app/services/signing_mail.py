@@ -64,6 +64,29 @@ def office_email_delivery_label(status: Optional[str]) -> str:
     return EMAIL_NOT_SENT
 
 
+_FAILURE_REASONS = {
+    "ALLOWLIST": "this address is not on the approved sending list",
+    "POSTMARK_CONFIG": "the mail service is not set up",
+    "SMTP_CONFIG": "the mail service is not set up",
+    "TRANSPORT_ERROR": "the mail service could not be reached",
+    "POSTMARK_TRANSPORT": "the mail service could not be reached",
+}
+
+
+def delivery_failure_reason(row) -> str:
+    """Plain reason a message was not sent, from its error code (empty when delivered or unknown)."""
+    code = (getattr(row, "error_code", "") or "").strip()
+    if code in _FAILURE_REASONS:
+        return _FAILURE_REASONS[code]
+    if code.startswith("POSTMARK_"):
+        return "the mail service refused it"
+    return ""  # never show a raw provider code to the office
+
+
+def message_was_delivered(row) -> bool:
+    return row is not None and row.status in {STATUS_ACCEPTED, STATUS_LOCAL_CAPTURED}
+
+
 def latest_signing_message(request_id: int) -> Optional[TransactionalMessage]:
     return (
         TransactionalMessage.query.filter_by(
@@ -83,7 +106,9 @@ def office_delivery_label_for_request(request: Optional[SigningRequest]) -> Opti
         if request.status in {"SENT", "EXECUTED"}:
             return EMAIL_NOT_SENT
         return None
-    return office_email_delivery_label(row.status)
+    label = office_email_delivery_label(row.status)
+    reason = delivery_failure_reason(row) if label == EMAIL_NOT_SENT else ""
+    return f"{label} ({reason})" if reason else label
 
 
 def _organization_name(organization_id: str) -> str:

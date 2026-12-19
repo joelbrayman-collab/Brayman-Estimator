@@ -522,9 +522,12 @@ def change_order_review_status_summary(
         date_str = _format_eastern_timestamp(sent_dt)
         from app.services.signing_mail import EMAIL_NOT_SENT
 
-        if overlay.request_status == "SENT" and getattr(overlay, "email_delivery_label", None) == EMAIL_NOT_SENT:
+        delivery = getattr(overlay, "email_delivery_label", None) or ""
+        if overlay.request_status == "SENT" and delivery.startswith(EMAIL_NOT_SENT):
             label = f"Customer email not sent to {client_name}"
             detail = f"Attempted by {sender}" + (f" on {date_str}" if date_str else "")
+            if "(" in delivery:
+                detail += " · " + delivery[delivery.index("(") + 1:].rstrip(")")
             return {
                 "state": "send_failed",
                 "label": label,

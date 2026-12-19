@@ -26,6 +26,7 @@ from app.models.transactional_message import (
     STATUS_FAILED_CONFIG,
     STATUS_LOCAL_CAPTURED,
     STATUS_SKIPPED_ALLOWLIST,
+    TEMPLATE_SIGNING_ALERT,
     TEMPLATE_SIGNING_COMPLETE,
     TEMPLATE_SIGNING_INVITATION,
     TEMPLATE_SIGNING_RESEND,
@@ -229,6 +230,71 @@ def send_signing_invitation_message(
         )
     except Exception:
         return None
+
+
+def signing_alert_recipients() -> list[str]:
+    """Who the office alert goes to: CO_SIGNING_ALERT_EMAILS if set, always with the change-order reviewer (Ben) and the
+    company's document-copy list (OUTGOING_DOCUMENT_CC: Joel and Ben), so both get it without any new setting."""
+    import os
+
+    from flask import current_app
+
+    from app.services.change_order_review import resolve_reviewer
+
+    raw = [
+        str(current_app.config.get("CO_SIGNING_ALERT_EMAILS") or os.environ.get("CO_SIGNING_ALERT_EMAILS") or ""),
+        str(current_app.config.get("OUTGOING_DOCUMENT_CC") or os.environ.get("OUTGOING_DOCUMENT_CC") or ""),
+    ]
+    try:
+        reviewer, _name = resolve_reviewer()
+    except Exception:  # noqa: BLE001 - the alert still goes to the rest
+        reviewer = None
+    if reviewer:
+        raw.append(reviewer)
+    seen: list[str] = []
+    for chunk in raw:
+        for part in chunk.replace(";", ",").split(","):
+            addr = part.strip().lower()
+            if "@" in addr and addr not in seen:
+                seen.append(addr)
+    return seen
+
+
+def send_signing_alert(request: SigningRequest, outcome: str) -> list[TransactionalMessage]:
+    """Tell the office, by email, when a customer signs or declines. Never raises: signing itself is already saved."""
+    from flask import url_for
+
+    if request.document_family not in ("CHANGE_ORDER", "CONTRACT"):
+        return []
+    sent: list[TransactionalMessage] = []
+    try:
+        variables = _context_variables(request)
+        variables["outcome"] = outcome
+        variables["needs_countersignature"] = bool(request.countersign_required) and outcome == "signed"
+        try:
+            if request.document_family == "CHANGE_ORDER":
+                path = url_for("project_controls.view_change_order", id=request.source_record_id)
+            else:
+                path = url_for("projects.review_contract", id=request.project_id)
+            variables["record_url"] = public_signing_url(path)
+        except Exception:  # noqa: BLE001 - no link beats no alert
+            variables["record_url"] = ""
+        for recipient in signing_alert_recipients():
+            try:
+                row = send_transactional_message(
+                    TEMPLATE_SIGNING_ALERT,
+                    recipient,
+                    variables=variables,
+                    related_type=RELATED_SIGNING_REQUEST,
+                    related_id=request.id,
+                )
+                if row is not None:
+                    sent.append(row)
+            except Exception:  # noqa: BLE001
+                continue
+    except Exception:  # noqa: BLE001
+        return sent
+    return sent
 
 
 def send_signing_complete_message(request: SigningRequest) -> Optional[TransactionalMessage]:

@@ -3,7 +3,7 @@
    presents it with the approved CaliSIGN identity (docs/branding/calisign/README.md). Every action posts to the
    existing signing_office routes. #}
 {% from "partials/calisign.html" import calisign_identifier, calisign_mark %}
-{% macro calisign_office_panel(overlay, family, source_id, send_url, document_label, document_kind, project, prefill=None, prefill_note="", invitation_url="", show_invitation=False, countersign_party="Brayman") %}
+{% macro calisign_office_panel(overlay, family, source_id, send_url, document_label, document_kind, project, prefill=None, prefill_note="", invitation_url="", show_invitation=False, countersign_party="Brayman", text_label="", text_detail="", text_sender="") %}
 {% set view = calisign_view(family, source_id) %}
 {% set fallback = calisign_client_prefill(project) %}
 {% set signer = prefill or fallback %}
@@ -31,7 +31,9 @@
     {% if show_invitation and invitation_url %}
     {% set _client = project.client if project and project.client else None %}
     {% set _signer_first = ((overlay.signer_name or (_client.name if _client else "")) or "").split(" ")[0] %}
-    {% set _text_body = "Hi" ~ (" " ~ _signer_first if _signer_first else "") ~ ", your " ~ document_label ~ " is ready to review and sign here: " ~ invitation_url %}
+    {% set _sender_first = (text_sender or "").split(" ")[0] %}
+    {% set _what = text_label or document_label %}
+    {% set _text_body = "Hi" ~ (" " ~ _signer_first if _signer_first else "") ~ ", this is " ~ (_sender_first ~ " from " if _sender_first else "") ~ calisign_company() ~ ". There is a " ~ _what ~ " that needs your approval" ~ ((": " ~ text_detail) if text_detail else "") ~ ". Please review and sign here: " ~ invitation_url %}
     <div class="calisign-share" data-calisign-share="true">
         <label class="calisign-copy">Copy invitation link for {{ overlay.signer_name or "the customer" }}
             <input type="text" readonly data-signing-invitation="true" value="{{ invitation_url }}" onclick="this.select()"></label>

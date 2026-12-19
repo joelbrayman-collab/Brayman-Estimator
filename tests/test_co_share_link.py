@@ -54,7 +54,12 @@ def test_link_box_has_a_copy_button_and_a_text_button_with_the_note_written(app,
     assert match, "a Text button is on the page"
     href = unquote(unescape(match.group(1)))
     assert "?&body=" in href
-    assert url in href and "is ready to review and sign" in href
+    assert url in href and "needs your approval" in href
+    from tests.auth_fixtures import DEFAULT_OFFICE_DISPLAY_NAME
+    first = DEFAULT_OFFICE_DISPLAY_NAME.split(" ")[0]
+    assert f"this is {first} from " in href, "the text says who is sending it (whoever is logged in), and the company"
+    assert f"There is a Change Order {change_order.number}" in href
+    assert f": {change_order.title}." in href, "the description of the change order is in the text"
     assert "Send this only to" in page
 
 

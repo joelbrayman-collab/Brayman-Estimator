@@ -27,11 +27,35 @@
     </dl>
     {% endif %}
 
+    {% set _not_emailed = overlay.email_delivery_label and overlay.email_delivery_label.startswith("Email not sent") %}
     {% if show_invitation and invitation_url %}
-    <label class="calisign-copy">Copy invitation link (for testing, or if the email does not arrive)
-        <input type="text" readonly data-signing-invitation="true" value="{{ invitation_url }}" onclick="this.select()"></label>
+    {% set _client = project.client if project and project.client else None %}
+    {% set _signer_first = ((overlay.signer_name or (_client.name if _client else "")) or "").split(" ")[0] %}
+    {% set _text_body = "Hi" ~ (" " ~ _signer_first if _signer_first else "") ~ ", your " ~ document_label ~ " is ready to review and sign here: " ~ invitation_url %}
+    <div class="calisign-share" data-calisign-share="true">
+        <label class="calisign-copy">Copy invitation link for {{ overlay.signer_name or "the customer" }}
+            <input type="text" readonly data-signing-invitation="true" value="{{ invitation_url }}" onclick="this.select()"></label>
+        <div class="calisign-share-actions">
+            <button type="button" class="calisign-btn is-primary" data-calisign-copy="{{ invitation_url }}">Copy link</button>
+            <a class="calisign-btn is-primary" data-calisign-text="true" data-calisign-body="{{ _text_body|urlencode }}" data-calisign-customer-phone="{{ _client.phone if _client and _client.phone else '' }}" href="sms:{{ calisign_sms_recipients(_client.phone if _client and _client.phone else '') }}?&amp;body={{ _text_body|urlencode }}">Text it (group)</a>
+        </div>
+        <label class="calisign-copy">Also in the group text (your approver, Ben, the boss): phone numbers, separated by commas
+            <input type="text" inputmode="tel" data-calisign-group-numbers="true" value="" placeholder="613 555 0100, 613 555 0101" autocomplete="off"></label>
+        <p class="calisign-note">Send this only to {{ overlay.signer_name or "the customer" }}. Anyone with the link can open the signing page. Text opens Messages with the note already written, addressed to {% if _client and _client.phone %}{{ _client.phone }}{% else %}whoever you pick{% endif %} and everyone in the group box. On an iPhone or Mac it becomes one group chat; some Android messaging apps start separate texts instead. The numbers you add are remembered on this device.</p>
+    </div>
     {% elif overlay.can_resend %}
-    <p class="calisign-note">The original link is not stored. Resend Invitation creates a new link and stops the old one.</p>
+    {% if _not_emailed %}
+    <div class="calisign-warn" data-calisign-email-failed="true" role="status">
+        <strong>The email did not reach the customer.</strong>
+        <span>You do not have to wait for it: get the link and send it yourself.</span>
+        <form method="post" action="{{ url_for('signing_office.share_link', request_id=overlay.request_id) }}" data-calisign-once>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="calisign-btn is-primary" data-calisign-get-link>Get link to copy or text</button>
+        </form>
+    </div>
+    {% else %}
+    <p class="calisign-note">The original link is not stored. Resend Invitation emails a new link. "Get link to copy or text" makes a new link without sending any email. Either one stops the old link.</p>
+    {% endif %}
     {% endif %}
 
     <div class="calisign-actions">
@@ -63,6 +87,12 @@
         </form>
         {% endif %}
         {% if overlay.can_resend %}
+        {% if not _not_emailed and not (show_invitation and invitation_url) %}
+        <form method="post" action="{{ url_for('signing_office.share_link', request_id=overlay.request_id) }}" data-calisign-once>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="calisign-btn" data-calisign-get-link>Get link to copy or text</button>
+        </form>
+        {% endif %}
         <form method="post" action="{{ url_for('signing_office.resend', request_id=overlay.request_id) }}" data-calisign-once>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="calisign-btn">Resend Invitation</button>

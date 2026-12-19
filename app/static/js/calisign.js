@@ -22,6 +22,40 @@
       form.querySelectorAll("button[type=submit]").forEach(function (b) { b.disabled = false; if (b.dataset.label) b.textContent = b.dataset.label; });
     });
   });
+  document.querySelectorAll("[data-calisign-copy]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var text = button.getAttribute("data-calisign-copy") || "";
+      var done = function () { button.textContent = "Copied"; setTimeout(function () { button.textContent = "Copy link"; }, 2500); };
+      var fallback = function () {
+        var box = button.closest("[data-calisign-share]").querySelector("input[data-signing-invitation]");
+        box.focus(); box.select();
+        try { if (document.execCommand("copy")) { done(); return; } } catch (e) {}
+        button.textContent = "Press Cmd+C to copy";
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, fallback); } else { fallback(); }
+    });
+  });
+  document.querySelectorAll("[data-calisign-group-numbers]").forEach(function (input) {
+    var link = input.closest("[data-calisign-share]").querySelector("[data-calisign-text]");
+    var KEY = "calisignGroupNumbers";
+    function numbers(raw) {
+      var out = [];
+      String(raw || "").split(/[,;\n]+/).forEach(function (piece) {
+        var digits = piece.replace(/[^0-9+]/g, "");
+        if (digits.replace(/[^0-9]/g, "").length >= 7 && out.indexOf(digits) < 0) out.push(digits);
+      });
+      return out;
+    }
+    function rebuild() {
+      var all = numbers(link.getAttribute("data-calisign-customer-phone") + "," + input.value);
+      var server = (link.getAttribute("href").split("?")[0] || "sms:").replace(/^sms:/, "");
+      numbers(server).forEach(function (n) { if (all.indexOf(n) < 0) all.push(n); });
+      link.setAttribute("href", "sms:" + all.join(",") + "?&body=" + link.getAttribute("data-calisign-body"));
+    }
+    try { var saved = localStorage.getItem(KEY); if (saved) input.value = saved; } catch (e) {}
+    input.addEventListener("input", function () { try { localStorage.setItem(KEY, input.value); } catch (e) {} rebuild(); });
+    rebuild();
+  });
   document.querySelectorAll("[data-calisign-name]").forEach(function (input) {
     var scope = input.closest("[data-calisign-adopt]") || document;
     var preview = scope.querySelector("[data-calisign-preview]");

@@ -263,10 +263,11 @@ def _register_office_auth(app: Flask) -> None:
     app.add_template_filter(availability_label, "availability_label")
 
     # CaliSIGN (28 Oct 2026): the status of a document's signing request, read from the signing engine's records.
-    from app.services.calisign import client_signer_prefill, company_name, office_view, supplier_status
+    from app.services.calisign import client_signer_prefill, company_name, office_view, sms_recipients, supplier_status
 
     app.add_template_global(office_view, "calisign_view")
     app.add_template_global(client_signer_prefill, "calisign_client_prefill")
+    app.add_template_global(sms_recipients, "calisign_sms_recipients")
     app.add_template_global(supplier_status, "calisign_supplier_status")
     app.add_template_global(company_name, "calisign_company")
     from app.services.change_order_review import cc_addresses_for_customer_email

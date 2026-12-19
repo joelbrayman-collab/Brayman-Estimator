@@ -187,3 +187,23 @@ def company_name(organization_id: Optional[str] = None) -> str:
         return office_company_name(organization_id) if organization_id else "Your company"
     except Exception:  # noqa: BLE001 - a label never breaks the record page
         return "Your company"
+
+
+def sms_recipients(client_phone: str = "", extra: str = "") -> str:
+    """The numbers for one group text, joined for an sms: link: the customer first, then the company's default
+    group (CO_TEXT_GROUP_NUMBERS: the approver, Ben, the boss), duplicates dropped. Anything that is not a phone
+    number is ignored, so nothing typed into the box can change the link's shape."""
+    import re
+
+    from flask import current_app
+
+    import os
+
+    default_group = str(current_app.config.get("CO_TEXT_GROUP_NUMBERS") or os.environ.get("CO_TEXT_GROUP_NUMBERS") or "")
+    raw = ",".join([client_phone or "", extra or "", default_group])
+    numbers: list[str] = []
+    for piece in re.split(r"[,;\n]+", raw):
+        digits = re.sub(r"[^0-9+]", "", piece)
+        if sum(ch.isdigit() for ch in digits) >= 7 and digits not in numbers:
+            numbers.append(digits)
+    return ",".join(numbers)

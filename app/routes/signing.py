@@ -308,6 +308,29 @@ def resend(request_id):
     return _redirect_for_request(request_id, organization_id)
 
 
+@signing_office_bp.route("/signing-requests/<int:request_id>/link", methods=["POST"])
+def share_link(request_id):
+    """A fresh signing link with no email sent: the office copies it or texts it to the customer by hand."""
+    organization_id = _organization_id()
+    actor_kind, actor_user_id, actor_identifier = _actor()
+    try:
+        issue = resend_customer_invitation(
+            request_id,
+            organization_id=organization_id,
+            actor_kind=actor_kind,
+            actor_user_id=actor_user_id,
+            actor_identifier=actor_identifier,
+            send_email=False,
+        )
+    except SigningServiceError as exc:
+        _flash_error(exc.code)
+        return _redirect_for_request(request_id, organization_id)
+    _store_invitation(issue)
+    flash("Here is a new signing link. No email was sent and the previous link no longer works. "
+          "Copy it or text it to the customer below.", "success")
+    return _redirect_for_request(request_id, organization_id)
+
+
 @signing_office_bp.route("/signing-requests/<int:request_id>/extend", methods=["POST"])
 def extend(request_id):
     from app.services.co_signing_followup import ExtendError, extend_expiry

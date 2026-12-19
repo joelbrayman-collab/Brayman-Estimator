@@ -1363,7 +1363,10 @@ def resend_customer_invitation(
     actor_kind: str,
     actor_user_id: int,
     actor_identifier: str,
+    send_email: bool = True,
 ) -> InvitationIssue:
+    """A new customer link; the old one stops. With send_email=False nothing is emailed: the office gets the link
+    to hand over itself (copy it, or text it) when the mail service cannot deliver."""
     _require_human(actor_kind, creating=False)
     user = _require_active_membership(actor_user_id, organization_id)
     request = get_signing_request(request_id, organization_id)
@@ -1382,6 +1385,8 @@ def resend_customer_invitation(
     customer.token_expires_at = request.expires_at
     customer.token_consumed_at = None
     identifier = (actor_identifier or user.email).strip() or user.email
+    if not send_email:
+        identifier = f"{identifier} (link shared by hand, no email)"
     _append_event(
         request,
         event_type=EVENT_RESENT,
@@ -1391,11 +1396,13 @@ def resend_customer_invitation(
     )
     db.session.commit()
     db.session.refresh(request)
-    message = send_signing_invitation_message(
-        request,
-        customer_signing_path(lookup_key, secret),
-        template_id=TEMPLATE_SIGNING_RESEND,
-    )
+    message = None
+    if send_email:
+        message = send_signing_invitation_message(
+            request,
+            customer_signing_path(lookup_key, secret),
+            template_id=TEMPLATE_SIGNING_RESEND,
+        )
     return InvitationIssue(
         request=request,
         path=customer_signing_path(lookup_key, secret),

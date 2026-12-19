@@ -189,7 +189,7 @@ def company_name(organization_id: Optional[str] = None) -> str:
         return "Your company"
 
 
-def sms_recipients(client_phone: str = "", extra: str = "") -> str:
+def sms_recipients(client_phone: str = "", extra: str = "", include_default: bool = True) -> str:
     """The numbers for one group text, joined for an sms: link: the customer first, then the company's default
     group (CO_TEXT_GROUP_NUMBERS: the approver, Ben, the boss), duplicates dropped. Anything that is not a phone
     number is ignored, so nothing typed into the box can change the link's shape."""
@@ -200,7 +200,7 @@ def sms_recipients(client_phone: str = "", extra: str = "") -> str:
     import os
 
     default_group = str(current_app.config.get("CO_TEXT_GROUP_NUMBERS") or os.environ.get("CO_TEXT_GROUP_NUMBERS") or "")
-    raw = ",".join([client_phone or "", extra or "", default_group])
+    raw = ",".join([client_phone or "", extra or "", default_group if include_default else ""])
     numbers: list[str] = []
     for piece in re.split(r"[,;\n]+", raw):
         digits = re.sub(r"[^0-9+]", "", piece)

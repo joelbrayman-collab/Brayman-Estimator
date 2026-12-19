@@ -88,3 +88,4 @@
 .calisign-share-actions .calisign-btn { min-height: 44px; text-decoration: none; display: inline-flex; align-items: center; }
 .calisign-warn { display: grid; gap: 6px; padding: 12px; border: 1px solid #b42318; border-radius: 10px; background: #fff4f2; color: #7a1a12; }
 .calisign-warn strong { font-size: 0.95rem; }
+.calisign-btn.is-disabled { opacity: 0.45; cursor: not-allowed; pointer-events: auto; }

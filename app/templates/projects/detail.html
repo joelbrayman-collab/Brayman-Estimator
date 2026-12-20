@@ -103,7 +103,7 @@
 <section class="ts-attention project-needs" data-ts-attention data-needs-attention aria-label="Outstanding Actions">
     <div class="ph-panel-head">
         <h2 id="outstanding-actions-title">Outstanding Actions <span class="na-count">({{ _na|length }})</span></h2>
-        {% if _ds %}<span class="ph-panel-sub">Description · Task · Responsible · Where it is at · Due</span>{% endif %}
+        
     </div>
     {% if _na %}
     <div class="na-head" aria-hidden="true"><span>Description</span><span>Task</span><span>Responsible</span><span>Where it is at</span><span>Due</span></div>
@@ -165,15 +165,21 @@
 </section>
 {% endif %}
 {% if project_document_list is defined %}
+{% set _doc_total = namespace(n=0) %}{% for g in project_document_list %}{% set _doc_total.n = _doc_total.n + g.rows|length %}{% endfor %}
 <section class="project-docs-done" data-project-document-list aria-label="Project documents">
-    <div class="ph-panel-head"><h2>Project Documents <span class="na-count">({{ project_document_list|length }})</span></h2><span class="ph-panel-sub">Everything filed on this job</span></div>
+    <div class="ph-panel-head"><h2>Project Documents <span class="na-count">({{ _doc_total.n }})</span></h2><span class="ph-panel-sub">Completed documents only</span></div>
     {% if project_document_list %}
-    <div class="docs-head" aria-hidden="true"><span>Document</span><span>Kind</span><span>Source</span><span>Added</span><span>Open</span></div>
-    <ul class="docs-list">
-        {% for d in project_document_list %}<li class="docs-row" data-project-document><span class="docs-cell" data-label="Document"><a href="{{ d.open }}">{{ d.title }}</a>{% if d.reference %}<small>{{ d.reference }}</small>{% endif %}</span><span class="docs-cell" data-label="Kind">{{ d.type }}</span><span class="docs-cell" data-label="Source">{{ d.source }}</span><time class="docs-cell" data-label="Added">{{ d.added.strftime("%b %d, %Y") if d.added else "—" }}{% if d.added_by %}<small>{{ d.added_by }}</small>{% endif %}</time><span class="docs-cell" data-label="Open"><a class="na-go" href="{{ d.open }}">View</a> &middot; <a class="na-go" href="{{ d.download }}">Download</a></span></li>{% endfor %}
-    </ul>
+    {% for g in project_document_list %}
+    <div class="docs-group" data-document-group="{{ g.heading }}">
+        <h3 class="docs-group-head">{{ g.heading }} <span class="na-count">({{ g.rows|length }})</span></h3>
+        <div class="docs-head" aria-hidden="true"><span>Document</span><span>Kind</span><span>Source</span><span>Added</span><span>Open</span></div>
+        <ul class="docs-list">
+            {% for d in g.rows %}<li class="docs-row" data-project-document><span class="docs-cell" data-label="Document"><a href="{{ d.open }}">{{ d.title }}</a>{% if d.reference %}<small>{{ d.reference }}</small>{% endif %}</span><span class="docs-cell" data-label="Kind">{{ d.type }}</span><span class="docs-cell" data-label="Source">{{ d.source }}</span><time class="docs-cell" data-label="Added">{{ d.added.strftime("%b %d, %Y") if d.added else "—" }}{% if d.added_by %}<small>{{ d.added_by }}</small>{% endif %}</time><span class="docs-cell docs-open" data-label="Open"><a class="na-go" href="{{ d.open }}">View</a><a class="na-go" href="{{ d.download }}">Download</a></span></li>{% endfor %}
+        </ul>
+    </div>
+    {% endfor %}
     {% else %}
-    <p class="na-empty">No documents are filed on this job yet.</p>
+    <p class="na-empty">No completed documents on this job yet. Anything still in progress is in Outstanding Actions above.</p>
     {% endif %}
 </section>
 {% endif %}

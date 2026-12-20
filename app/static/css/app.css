@@ -1060,6 +1060,11 @@ textarea {
 .status-sign-awaiting-signature { background: #fff3cd; }
 .status-sign-signed { background: #d1e7dd; }
 .status-sign-executed { background: #cff4fc; }
+/* Outstanding Actions "Where it is at" (20 Dec 2026): same colours as the Change Orders list pills */
+.status-tone-danger { background: #f8d7da; }
+.status-tone-ready { background: #d1e7dd; }
+.status-tone-wait { background: #cff4fc; }
+.status-tone-todo { background: #fff3cd; }
 .sign-office-check {
     display: flex;
     align-items: center;

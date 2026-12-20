@@ -11,7 +11,7 @@ from flask import url_for
 
 from app.models.documents import CONTEXT_PROJECT
 from app.services.documents.search import Filters, search
-from app.models.documents import SOURCE_GENERATED_CONTRACT
+from app.models.documents import SOURCE_GENERATED_CONTRACT, SOURCE_SIGNING_EXECUTED
 from app.services.documents.sources import SOURCE_LABELS, connect_project_lazily
 from app.services.documents.filing import subfolder_for
 from app.services.documents.types import type_label
@@ -56,6 +56,10 @@ def project_documents_list(scope, organization_id: str, project_id: int) -> list
             "type": type_label(d.document_type),
             "reference": d.reference_number or "",
             "source": SOURCE_LABELS.get(row.source_kind, "Filed document"),
+            # Same pills as the Change Orders list: green Complete, light blue Executed (a CaliSIGN signed copy).
+            "status": "Executed" if row.source_kind == SOURCE_SIGNING_EXECUTED else "Complete",
+            "status_class": ("status-sign-executed" if row.source_kind == SOURCE_SIGNING_EXECUTED
+                             else "status-co-approved"),
             "added": d.created_at,
             "added_by": d.created_by_name or "",
             "open": url_for("documents.detail", public_id=d.public_id),

@@ -23,7 +23,7 @@ def test_outstanding_actions_is_a_chart_with_five_columns(app, client):
     row = page[page.index("waiting for signature"):]
     row = row[: row.index("</li>")]
     assert 'data-label="Responsible">Customer<' in row, "waiting on the customer, not the office"
-    assert "Sent for e-signature" in row
+    assert 'class="status status-tone-wait" data-attention-stage>Sent for e-signature<' in row, "a coloured pill"
     assert 'data-label="Task"' in row and ">Open<" in row
 
 
@@ -47,6 +47,7 @@ def test_project_documents_are_grouped_under_headings_and_hold_only_finished_doc
     assert page.count("data-project-document>") == 3
     assert "/file?download=1" in page, "each document can be downloaded"
     assert "Completed documents only" in page
+    assert page.count('class="status status-co-approved" data-document-status>Complete<') == 3, "green Complete pills"
 
 
 def test_a_generated_but_unsigned_contract_is_not_listed_as_complete(app, monkeypatch):

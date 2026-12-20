@@ -189,3 +189,7 @@ body[data-ds="1"] .project-task-screen .na-item.na-row .na-go { display: block; 
   body[data-ds="1"] .project-task-screen .na-cell::before, body[data-ds="1"] .docs-cell::before { content: attr(data-label) ": "; font-size: 12px; font-weight: 600; color: var(--muted); }
   body[data-ds="1"] .project-task-screen .na-item.na-row .na-go { display: inline; }
 }
+body[data-ds="1"] .project-task-screen .na-stage .status, body[data-ds="1"] .docs-cell .status { display: inline-block; max-width: 100%; border-radius: 14px; padding: 3px 10px; font-size: 12px; font-weight: 600; line-height: 1.3; white-space: normal; color: var(--ink); }
+body[data-ds="1"] .project-task-screen .na-item.na-row .na-link .na-what a, body[data-ds="1"] .project-task-screen .na-link { text-decoration: none; }
+body[data-ds="1"] .project-task-screen .na-item.na-row .na-go { text-decoration: underline; text-underline-offset: 3px; }
+body[data-ds="1"] .project-task-screen .na-item.na-row:hover, body[data-ds="1"] .docs-row:hover { background: var(--row-hover); }

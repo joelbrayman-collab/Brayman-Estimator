@@ -97,17 +97,18 @@
 {# Needs Attention: one numbered list, each item links to the screen that resolves it. Only real findings: the job's
    attention items plus the facts already computed below (customer information, spending over budget). #}
 {% set _na = [] %}
-{% if _missing %}{% set _ = _na.append({"what": "Customer information incomplete — missing " ~ (_missing|join(", ")|lower), "context": "", "who": "", "when": "", "status": "", "action": "Complete information", "href": url_for('clients.edit_client', client_id=project.client.id, return_to='/projects/' ~ project.id), "attr": "data-customer-incomplete"}) %}{% endif %}
-{% if project_economics_visible() and project_overview and project_overview.uncovered is not none and project_overview.uncovered > 0 %}{% set _ = _na.append({"what": "Spending is over the budget with no approved change order covering it", "context": "", "who": "", "when": "", "status": "$" ~ "{:,.2f}".format(project_overview.uncovered) ~ " uncovered", "action": "Open change orders", "href": "/project-controls/change-orders", "attr": "data-glance-uncovered"}) %}{% endif %}
-{% for i in (project_attention or []) if not (_missing and "Customer information incomplete" in (i.what or "")) %}{% set _ = _na.append({"what": i.what, "context": i.status or "", "who": i.who or "", "when": i.when or "", "status": "", "action": i.action, "href": i.href, "attr": "data-attention-action"}) %}{% endfor %}
+{% if _missing %}{% set _ = _na.append({"what": "Customer information incomplete — missing " ~ (_missing|join(", ")|lower), "context": "", "who": "", "owner": "Office", "stage": "Customer details missing", "when": "", "status": "", "action": "Complete information", "href": url_for('clients.edit_client', client_id=project.client.id, return_to='/projects/' ~ project.id), "attr": "data-customer-incomplete"}) %}{% endif %}
+{% if project_economics_visible() and project_overview and project_overview.uncovered is not none and project_overview.uncovered > 0 %}{% set _ = _na.append({"what": "Spending is over the budget with no approved change order covering it", "context": "", "who": "", "owner": "Office", "stage": "$" ~ "{:,.2f}".format(project_overview.uncovered) ~ " not covered by a change order", "when": "", "status": "$" ~ "{:,.2f}".format(project_overview.uncovered) ~ " uncovered", "action": "Open change orders", "href": "/project-controls/change-orders", "attr": "data-glance-uncovered"}) %}{% endif %}
+{% for i in (project_attention or []) if not (_missing and "Customer information incomplete" in (i.what or "")) %}{% set _ = _na.append({"what": i.what, "context": i.status or "", "who": i.who or "", "owner": ("Customer" if i.waiting_on == "others" else "Office"), "stage": i.status or "", "when": i.when or "", "status": "", "action": i.action, "href": i.href, "attr": "data-attention-action"}) %}{% endfor %}
 <section class="ts-attention project-needs" data-ts-attention data-needs-attention aria-label="Outstanding Actions">
     <div class="ph-panel-head">
         <h2 id="outstanding-actions-title">Outstanding Actions <span class="na-count">({{ _na|length }})</span></h2>
-        {% if _ds %}<span class="ph-panel-sub">Task · Responsible · Due</span>{% endif %}
+        {% if _ds %}<span class="ph-panel-sub">Description · Task · Responsible · Where it is at · Due</span>{% endif %}
     </div>
     {% if _na %}
+    <div class="na-head" aria-hidden="true"><span>Description</span><span>Task</span><span>Responsible</span><span>Where it is at</span><span>Due</span></div>
     <ol class="na-numbered" data-attention-list>
-        {% for n in _na %}<li class="na-item{% if _ds and loop.first and next_step.url and n.href == next_step.url %} is-urgent{% endif %}" data-attention-number="{{ loop.index }}">{% if not _ds %}<span class="na-num">{{ loop.index }}</span>{% endif %}<a class="na-link" href="{{ n.href }}" {{ n.attr|safe }}><span class="na-what">{{ n.what }}</span>{% if n.context or n.status %}<span class="na-meta">{{ n.context or n.status }}</span>{% elif n.status and not _ds %}<span class="na-meta">{{ n.status }}</span>{% endif %}</a>{% if _ds %}<span class="na-owner" title="{{ n.who }}">{{ n.who or "—" }}</span><time class="na-due">{{ n.when or "—" }}</time>{% endif %}<a class="na-go" href="{{ n.href }}">{{ n.action }}</a></li>{% endfor %}
+        {% for n in _na %}<li class="na-item na-row{% if _ds and loop.first and next_step.url and n.href == next_step.url %} is-urgent{% endif %}" data-attention-number="{{ loop.index }}"><a class="na-link na-cell-what" data-label="Description" href="{{ n.href }}" {{ n.attr|safe }}><span class="na-what">{{ n.what }}</span></a><a class="na-go na-cell" data-label="Task" href="{{ n.href }}">{{ n.action }}</a><span class="na-owner na-cell" data-label="Responsible">{{ n.owner or "Office" }}</span><span class="na-stage na-cell" data-label="Where it is at">{{ n.stage or n.context or n.status or "—" }}</span><time class="na-due na-cell" data-label="Due">{{ n.when or "—" }}</time></li>{% endfor %}
     </ol>
     {% else %}
     <p class="na-empty">Nothing on this job is waiting on you.</p>
@@ -160,6 +161,19 @@
     <details class="glance-items" data-glance-items><summary>Work items ({{ _o["items"]|length }})</summary>
         <p class="glance-chips">{% for i in _o["items"] %}<span class="glance-chip">{{ i.name }}{% if i.hours %} &middot; {{ "%.0f"|format(i.hours) }} h{% endif %}</span>{% endfor %}</p>
     </details>
+    {% endif %}
+</section>
+{% endif %}
+{% if project_completed_documents is defined %}
+<section class="project-docs-done" data-completed-documents aria-label="Completed documents">
+    <div class="ph-panel-head"><h2>Completed Documents <span class="na-count">({{ project_completed_documents|length }})</span></h2><span class="ph-panel-sub">Signed and finished</span></div>
+    {% if project_completed_documents %}
+    <div class="docs-head" aria-hidden="true"><span>Document</span><span>Reference</span><span>Signed by</span><span>Completed</span><span>Copy</span></div>
+    <ul class="docs-list">
+        {% for d in project_completed_documents %}<li class="docs-row" data-completed-document><span class="docs-cell" data-label="Document">{% if d.href %}<a href="{{ d.href }}">{{ d.title }}</a>{% else %}{{ d.title }}{% endif %}<small>{{ d.document }}</small></span><span class="docs-cell" data-label="Reference">{{ d.reference }}</span><span class="docs-cell" data-label="Signed by">{{ d.signed_by or "—" }}</span><time class="docs-cell" data-label="Completed">{{ d.completed.strftime("%b %d, %Y") if d.completed else "—" }}</time><span class="docs-cell" data-label="Copy">{% if d.download %}<a class="na-go" href="{{ d.download }}">Download signed copy</a>{% else %}—{% endif %}</span></li>{% endfor %}
+    </ul>
+    {% else %}
+    <p class="na-empty">No documents have been signed and completed on this job yet.</p>
     {% endif %}
 </section>
 {% endif %}

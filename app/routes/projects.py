@@ -274,7 +274,14 @@ def project_task_screen_vars(project, organization_id, *, hub, records, operatin
         progress = None
     documents_url = (url_for(documents_endpoint, project_id=project.id)
                      if documents_endpoint in current_app.view_functions else None)
+    try:
+        from app.services.project_completed_documents import completed_documents
+
+        completed_docs = completed_documents(organization_id, project.id)
+    except Exception:  # the document chart never stops the project home from opening
+        completed_docs = []
     return {
+        "project_completed_documents": completed_docs,
         "project_progress": progress,
         "project_actions": {
             "documents_url": documents_url,

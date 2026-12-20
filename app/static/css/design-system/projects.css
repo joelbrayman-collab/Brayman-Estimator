@@ -141,8 +141,6 @@ body[data-ds="1"] .step-bar-next { margin: 6px 12px 8px; align-self: flex-start;
 body[data-ds="1"] .ph-intro + .ph-meta { margin-top: 0; }
 body[data-ds="1"] .ph-meta + .ds-hubtabs { margin-top: 4px; }
 @media (max-width: 1279px) {
-  body[data-ds="1"] .project-task-screen .na-owner { display: none; }
-  body[data-ds="1"] .project-task-screen .na-item { grid-template-columns: minmax(0, 1fr) 4.5rem auto; }
 }
 @media (max-width: 899px) {
   body[data-ds="1"] .ph-intro { grid-template-columns: 1fr; }
@@ -159,4 +157,25 @@ body[data-ds="1"] .ph-meta + .ds-hubtabs { margin-top: 4px; }
   body[data-ds="1"] .projects-col-name { min-width: 0; overflow-wrap: anywhere; white-space: normal; padding: 0; }
   body[data-ds="1"] .projects-col-status { padding: 0; }
   body[data-ds="1"] .projects-col-next { grid-column: 1 / -1; max-width: none; white-space: normal; font-size: 12px; color: var(--muted); padding: 0; }
+}
+
+/* Outstanding Actions and Completed Documents as charts (Joel, 20 Dec 2026) */
+body[data-ds="1"] .project-task-screen .na-head,
+body[data-ds="1"] .project-task-screen .na-item.na-row { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(7rem, 1fr) minmax(5rem, .7fr) minmax(0, 1.6fr) minmax(5rem, .8fr); align-items: center; gap: 8px 12px; padding: 0 12px; }
+body[data-ds="1"] .project-task-screen .na-head { min-height: 32px; background: var(--surface-muted); border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+body[data-ds="1"] .project-task-screen .na-item.na-row { min-height: 48px; padding-top: 6px; padding-bottom: 6px; }
+body[data-ds="1"] .project-task-screen .na-item.na-row .na-what { white-space: normal; }
+body[data-ds="1"] .project-task-screen .na-stage { font-size: 13px; color: var(--ink); }
+body[data-ds="1"] .project-task-screen .na-item.na-row .na-owner { display: block; }
+body[data-ds="1"] .project-docs-done { margin: 12px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+body[data-ds="1"] .docs-head, body[data-ds="1"] .docs-row { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(6rem, 1fr) minmax(6rem, 1fr) minmax(6rem, .9fr) minmax(8rem, 1.1fr); align-items: center; gap: 8px 12px; padding: 0 12px; }
+body[data-ds="1"] .docs-head { min-height: 32px; background: var(--surface-muted); border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+body[data-ds="1"] .docs-list { list-style: none; margin: 0; padding: 0; }
+body[data-ds="1"] .docs-row { min-height: 48px; padding-top: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: 14px; }
+body[data-ds="1"] .docs-cell small { display: block; font-size: 12px; color: var(--muted); }
+body[data-ds="1"] .docs-cell a:not(.na-go) { font-weight: 600; text-decoration: none; color: inherit; }
+@media (max-width: 899px) {
+  body[data-ds="1"] .project-task-screen .na-head, body[data-ds="1"] .docs-head { display: none; }
+  body[data-ds="1"] .project-task-screen .na-item.na-row, body[data-ds="1"] .docs-row { grid-template-columns: 1fr; gap: 2px; padding-top: 10px; padding-bottom: 10px; }
+  body[data-ds="1"] .project-task-screen .na-cell::before, body[data-ds="1"] .docs-cell::before { content: attr(data-label) ": "; font-size: 12px; color: var(--muted); }
 }

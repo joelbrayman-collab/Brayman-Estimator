@@ -164,16 +164,16 @@
     {% endif %}
 </section>
 {% endif %}
-{% if project_completed_documents is defined %}
-<section class="project-docs-done" data-completed-documents aria-label="Completed documents">
-    <div class="ph-panel-head"><h2>Completed Documents <span class="na-count">({{ project_completed_documents|length }})</span></h2><span class="ph-panel-sub">Signed and finished</span></div>
-    {% if project_completed_documents %}
-    <div class="docs-head" aria-hidden="true"><span>Document</span><span>Reference</span><span>Signed by</span><span>Completed</span><span>Copy</span></div>
+{% if project_document_list is defined %}
+<section class="project-docs-done" data-project-document-list aria-label="Project documents">
+    <div class="ph-panel-head"><h2>Project Documents <span class="na-count">({{ project_document_list|length }})</span></h2><span class="ph-panel-sub">Everything filed on this job</span></div>
+    {% if project_document_list %}
+    <div class="docs-head" aria-hidden="true"><span>Document</span><span>Kind</span><span>Source</span><span>Added</span><span>Open</span></div>
     <ul class="docs-list">
-        {% for d in project_completed_documents %}<li class="docs-row" data-completed-document><span class="docs-cell" data-label="Document">{% if d.href %}<a href="{{ d.href }}">{{ d.title }}</a>{% else %}{{ d.title }}{% endif %}<small>{{ d.document }}</small></span><span class="docs-cell" data-label="Reference">{{ d.reference }}</span><span class="docs-cell" data-label="Signed by">{{ d.signed_by or "—" }}</span><time class="docs-cell" data-label="Completed">{{ d.completed.strftime("%b %d, %Y") if d.completed else "—" }}</time><span class="docs-cell" data-label="Copy">{% if d.download %}<a class="na-go" href="{{ d.download }}">Download signed copy</a>{% else %}—{% endif %}</span></li>{% endfor %}
+        {% for d in project_document_list %}<li class="docs-row" data-project-document><span class="docs-cell" data-label="Document"><a href="{{ d.open }}">{{ d.title }}</a>{% if d.reference %}<small>{{ d.reference }}</small>{% endif %}</span><span class="docs-cell" data-label="Kind">{{ d.type }}</span><span class="docs-cell" data-label="Source">{{ d.source }}</span><time class="docs-cell" data-label="Added">{{ d.added.strftime("%b %d, %Y") if d.added else "—" }}{% if d.added_by %}<small>{{ d.added_by }}</small>{% endif %}</time><span class="docs-cell" data-label="Open"><a class="na-go" href="{{ d.open }}">View</a> &middot; <a class="na-go" href="{{ d.download }}">Download</a></span></li>{% endfor %}
     </ul>
     {% else %}
-    <p class="na-empty">No documents have been signed and completed on this job yet.</p>
+    <p class="na-empty">No documents are filed on this job yet.</p>
     {% endif %}
 </section>
 {% endif %}

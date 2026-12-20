@@ -23,3 +23,5 @@
   .cust-row-2, .cust-row-street, .cust-row-4 { grid-template-columns: minmax(0, 1fr); }
   .cust-fields input, .cust-fields select { min-height: 44px; }
 }
+.cust-same { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+.cust-same-note { font-size: 0.9rem; }

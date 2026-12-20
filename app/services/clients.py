@@ -175,3 +175,26 @@ def form_options() -> Dict:
     """What the customer fields partial needs (clients/_fields.html)."""
     return {"regions": REGIONS, "countries": COUNTRIES, "default_country": DEFAULT_COUNTRY,
             "default_province": DEFAULT_PROVINCE}
+
+
+def project_address_options(client: Optional[Client]) -> list:
+    """The job addresses of this customer's projects, in the customer form's own field names, for the
+    "Same as the project address" button (Joel, 20 Dec 2026). Projects without any address are left out."""
+    if client is None:
+        return []
+    options = []
+    for project in sorted(getattr(client, "projects", None) or [], key=lambda p: p.id or 0, reverse=True):
+        loc = getattr(project, "location", None)
+        values = {
+            "street_address": ((getattr(loc, "street", "") or "") if loc else "").strip(),
+            "city": ((getattr(loc, "municipality", "") or "") if loc else "").strip(),
+            "province_state": ((getattr(loc, "province_state", "") or "") if loc else "").strip(),
+            "postal_code": ((getattr(loc, "postal_zip", "") or "") if loc else "").strip(),
+            "country": ((getattr(loc, "country", "") or "") if loc else "").strip(),
+        }
+        if not values["street_address"]:
+            values["street_address"] = (getattr(project, "address", "") or "").strip()
+        if not values["street_address"]:
+            continue
+        options.append({"name": project.name, **values})
+    return options

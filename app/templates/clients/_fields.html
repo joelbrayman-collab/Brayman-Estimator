@@ -21,6 +21,14 @@
 
   <fieldset class="cust-address" data-customer-address>
     <legend>Customer's mailing address</legend>
+    {% if project_addresses %}
+    <div class="cust-same" data-same-address>
+      {% for a in project_addresses %}<button type="button" class="button-secondary cust-same-btn" data-same-as-project
+        data-street_address="{{ a.street_address }}" data-city="{{ a.city }}" data-province_state="{{ a.province_state }}"
+        data-postal_code="{{ a.postal_code }}" data-country="{{ a.country }}" data-project="{{ a.name }}">Same as the project address{% if project_addresses|length > 1 %}: {{ a.name }}{% endif %}</button>{% endfor %}
+      <span class="cust-same-note muted-copy" data-same-note role="status" aria-live="polite"></span>
+    </div>
+    {% endif %}
     {% if legacy %}
     <p class="cust-legacy" data-customer-legacy-address>Address on record: <strong>{{ legacy }}</strong>. It stays as it is until you enter it in the fields below.</p>
     <input type="hidden" name="{{ p }}address" value="{{ legacy }}">

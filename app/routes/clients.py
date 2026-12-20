@@ -79,7 +79,8 @@ def edit_client(client_id):
             db.session.rollback()
             flash(str(exc), "error")
             return render_template("clients/form.html", client=client, form=fields, return_to=_return_to(),
-                                   missing=C.missing_information(client), **_options())
+                                   missing=C.missing_information(client),
+                                   project_addresses=C.project_address_options(client), **_options())
         missing = C.missing_information(client)
         flash("Client updated successfully." + (f" Still to add: {', '.join(missing).lower()}." if missing else ""), "success")
         return redirect(_return_to() or url_for("clients.list_clients"))
@@ -90,5 +91,6 @@ def edit_client(client_id):
         form=C.stored_fields(client),
         missing=C.missing_information(client),
         return_to=_return_to(),
+        project_addresses=C.project_address_options(client),
         **_options(),
     )

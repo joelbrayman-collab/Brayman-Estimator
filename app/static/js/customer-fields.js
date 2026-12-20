@@ -17,6 +17,25 @@
       country.addEventListener("change", sync);
       sync();
     }
+    var same = root.querySelectorAll("[data-same-as-project]");
+    for (var m = 0; m < same.length; m++) {
+      same[m].addEventListener("click", function (e) {
+        var b = e.currentTarget, parts = ["street_address", "city", "postal_code"];
+        for (var n = 0; n < parts.length; n++) {
+          var input = root.querySelector('[data-address-part="' + parts[n] + '"]');
+          if (input) input.value = b.getAttribute("data-" + parts[n]) || "";
+        }
+        var unit = root.querySelector('[data-address-part="unit"]');
+        if (unit) unit.value = "";
+        if (country && b.getAttribute("data-country")) {
+          country.value = b.getAttribute("data-country");
+          country.dispatchEvent(new Event("change"));
+        }
+        if (region) region.value = b.getAttribute("data-province_state") || region.value;
+        var note = root.querySelector("[data-same-note]");
+        if (note) note.textContent = "Filled in from " + b.getAttribute("data-project") + ". Check it, then press Save Client.";
+      });
+    }
     var notes = root.querySelectorAll("textarea[data-grow]");
     for (var j = 0; j < notes.length; j++) {
       var grow = function (el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight + 2, 320) + "px"; };

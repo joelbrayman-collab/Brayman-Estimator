@@ -32,6 +32,7 @@ from app.models.transactional_message import (
     TEMPLATE_CO_REVIEW_NOTICE,
     TEMPLATE_SIGNING_ALERT,
     TEMPLATE_PROPOSAL_ACCEPTED_ALERT,
+    TEMPLATE_START_DATE_CONFIRMATION,
     TEMPLATE_DELIVERY_SCHEDULE,
     TEMPLATE_PASSWORD_RESET,
     TEMPLATE_ACCOUNT_INVITATION,
@@ -155,6 +156,7 @@ OFFICE_COPY_TEMPLATES = frozenset({
     TEMPLATE_SIGNING_RESEND,
     TEMPLATE_SIGNING_COMPLETE,
     TEMPLATE_PROPOSAL_INVITATION,
+    TEMPLATE_START_DATE_CONFIRMATION,
 })
 
 
@@ -334,6 +336,23 @@ def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
             + (f"Project: {project}\n" if project else "")
             + f"\n{nxt}\n"
             + (f"Open it: {url}\n" if url else "")
+        )
+        return subject, body
+    if template_id == TEMPLATE_START_DATE_CONFIRMATION:
+        org = str(variables.get("organization_name") or "Brayman Construction")
+        first = str(variables.get("client_name") or "").strip().split(" ")[0]
+        project = str(variables.get("project_name") or "").strip()
+        date_text = str(variables.get("start_date_display") or "").strip()
+        changed = bool(variables.get("changed"))
+        subject = (f"{org}: your project start date has changed to {date_text}" if changed
+                   else f"{org}: your project start date is {date_text}")
+        body = (
+            (f"Hi {first},\n\n" if first else "Hello,\n\n")
+            + (f"Your start date has changed. " if changed else "Good news: your project is on our schedule. ")
+            + f"{org} will begin{' ' + project if project else ' your project'} on {date_text}.\n\n"
+            "If anything changes on your side, for example site access, permits, materials or your own plans, "
+            f"please let {org} know as soon as possible by replying to this email"
+            + (f" or calling {variables.get('contact_phone')}" if variables.get("contact_phone") else "") + ".\n"
         )
         return subject, body
     if template_id == TEMPLATE_PROPOSAL_ACCEPTED_ALERT:
@@ -570,6 +589,15 @@ def _render_html(template_id: str, variables: Mapping[str, Any], subject: str) -
             tmpl = current_app.jinja_env.get_template("emails/co_review_notice.html")
             return tmpl.render(v=variables, subject=subject), ()
         except Exception:  # noqa: BLE001 - the text email still goes if the HTML cannot be made
+            return None, ()
+    if template_id == TEMPLATE_START_DATE_CONFIRMATION:
+        try:
+            brand = _brand_context(variables)
+            logo = _brand_logo_inline(brand, variables)
+            brand["has_logo"] = logo is not None
+            tmpl = current_app.jinja_env.get_template("emails/start_date_confirmation.html")
+            return tmpl.render(v=variables, brand=brand, subject=subject), ((logo,) if logo is not None else ())
+        except Exception:  # noqa: BLE001
             return None, ()
     if template_id == TEMPLATE_PROPOSAL_ACCEPTED_ALERT:
         try:

@@ -25,7 +25,7 @@
         if (launch) {
             launch.setAttribute("aria-expanded", "true");
         }
-        window.setTimeout(function () { (headerInput || input).focus(); }, 0);
+        window.setTimeout(function () { if (input) { input.focus(); } else if (headerInput) { headerInput.focus(); } }, 0);
     }
 
     function close(returnFocus) {

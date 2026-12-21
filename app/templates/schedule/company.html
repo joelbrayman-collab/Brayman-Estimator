@@ -73,7 +73,21 @@
     <div class="cal-toolbar-end">
     <a class="button secondary cal-set-dates" href="{{ url_for('schedule.new_item', project_id=selected_project_id) }}">{{ contractor_copy.SCHEDULE_ADD }}</a>
     <div class="cal-help">{{ contextual_help(help_content.office_topic("schedule")) }}</div>
+    <div class="cal-appt-print-col">
     <a class="cal-new-appt" data-new-appointment="true" href="{{ url_for('schedule.new_appointment', date=calendar.selected.isoformat(), back=calendar_view or 'day', scope=appt_scope) }}"><span aria-hidden="true">+</span> New Appointment</a>
+    {# Print (Joel, 23 Oct 2026): directly under New Appointment in the top-right column. #}
+    <details class="cal-print-open" data-print-control="true">
+        <summary>Print</summary>
+        <form method="get" class="cal-print-pop" action="{{ url_for('schedule.print_calendar') }}" data-print-open-form="true">
+            <input type="hidden" name="scope" value="{{ scope }}">
+            {% if selected_project_id %}<input type="hidden" name="project_id" value="{{ selected_project_id }}">{% endif %}
+            <label>From <input type="date" name="from" value="{{ print_from.isoformat() }}" required></label>
+            <label>To <input type="date" name="to" value="{{ print_to.isoformat() }}" required></label>
+            <button type="submit" class="button">Print</button>
+            <p class="muted-copy">Shows a printable list of {{ "your" if scope == "mine" else "the company" }} calendar for these dates, up to 92 days.</p>
+        </form>
+    </details>
+    </div>
     </div>
 </div>
 
@@ -156,18 +170,6 @@
         @media (max-width: 700px) { .cal-text-notices { margin-left: 0; } }
     </style>
     <a class="cal-connect" data-calendar-connect="true" href="{{ url_for('schedule.calendar_feed_settings') }}">Outlook · Google · Apple Calendar</a>
-    {# Print (Joel, 23 Oct 2026): top right, under New Appointment; opens on the period on screen. #}
-    <details class="cal-print-open" data-print-control="true">
-        <summary>Print</summary>
-        <form method="get" class="cal-print-pop" action="{{ url_for('schedule.print_calendar') }}" data-print-open-form="true">
-            <input type="hidden" name="scope" value="{{ scope }}">
-            {% if selected_project_id %}<input type="hidden" name="project_id" value="{{ selected_project_id }}">{% endif %}
-            <label>From <input type="date" name="from" value="{{ print_from.isoformat() }}" required></label>
-            <label>To <input type="date" name="to" value="{{ print_to.isoformat() }}" required></label>
-            <button type="submit" class="button">Print</button>
-            <p class="muted-copy">Shows a printable list of {{ "your" if scope == "mine" else "the company" }} calendar for these dates, up to 92 days.</p>
-        </form>
-    </details>
     </div>
 </div>
 

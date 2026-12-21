@@ -58,56 +58,7 @@
     </div>
 </section>
 
-{% set _tasks = guided_tasks_band() %}
-{% set _titles = {'set_up': ['Set Up a Project', 'Start with the essentials', 'bi-plus-square'], 'price': ['Price a Job', 'Build a detailed estimate', 'bi-calculator'], 'review': ['Review an Estimate', 'Check and prepare to quote', 'bi-check2-square']} %}
-<section class="wz-home hc-wizards ch-work" data-wizard-home aria-labelledby="hc-wizards-title">
-    <div class="ch-work-label"><h2 id="hc-wizards-title" class="hc-label">Get to Work</h2><p>Guided workflows</p></div>
-    {% for t in _tasks %}
-    {% set _f = _titles.get(t.key, [t.name, t.why, 'bi-check2-square']) %}
-    <a class="wz-primary hc-start ch-work-card{% if t.key == 'set_up' %} home-start{% endif %}" href="{{ t.url }}" data-wizard-card="{{ t.key }}" data-guided-task="{{ t.key }}"{% if t.wizard %} data-start-wizard="{{ t.wizard }}"{% endif %}{% if t.key == 'price' %} data-home-start-estimate{% endif %} title="{{ t.name }}: {{ t.why }}">
-        <span class="ch-work-icon"><i class="bi {{ _f[2] }}" aria-hidden="true"></i></span>
-        <span class="ch-work-text"><span class="ch-work-title">{{ _f[0] }}</span><span class="ch-work-detail hc-manual hc-task-why">{{ _f[1] }}</span></span>
-        <i class="bi bi-chevron-right ch-work-go" aria-hidden="true"></i>
-    </a>
-    {% endfor %}
-</section>
-
 <section class="ch-agenda" aria-label="Daily company agenda">
-    <section class="ch-panel ch-priorities na-home" data-needs-attention aria-labelledby="na-title">
-        <div class="ch-panel-head">
-            <div><h2 class="na-title" id="na-title">Your Priorities</h2><p>Decisions and actions that need attention</p></div>
-            <span class="ch-open na-count" data-attention-count="{{ attention.count if attention and not attention.hidden else 0 }}">{{ _mine|length }} open</span>
-            {% if attention and attention.count > attention_shown %}<a class="na-all" href="{{ url_for('operations.attention') }}" data-attention-all>Show all {{ attention.count }}</a>{% endif %}
-        </div>
-        {% if attention and attention.hidden %}
-        <p class="na-empty">Nothing needs your attention right now.</p>
-        {% elif _mine %}
-        <ol class="na-list" data-attention-list>
-            {% for item in _mine[:attention_shown] %}
-            <li class="na-item na-{{ item.kind }} ch-prio{% if item.urgency == 'overdue' %} is-overdue{% elif item.urgency == 'today' %} is-urgent{% endif %}" data-attention-kind="{{ item.kind }}" data-attention-provider="{{ item.provider }}">
-                <span class="ch-prio-n">{{ loop.index }}</span>
-                <a class="na-link ch-prio-main" href="{{ item.href }}" data-attention-action>
-                    <span class="na-what">{{ item.what }}</span>
-                    <span class="na-meta">{% if item.who %}{{ item.who }} · {% endif %}{{ item.status }}</span>
-                </a>
-                <span class="ch-prio-due"><span class="ch-micro">Due</span><span class="ch-due-val">{% if item.urgency == 'overdue' %}Overdue{% elif item.urgency == 'today' %}Today{% else %}{{ item.when or '—' }}{% endif %}</span></span>
-                <a class="na-go ch-prio-go" href="{{ item.href }}">{{ item.action }}</a>
-            </li>
-            {% endfor %}
-        </ol>
-        {% elif not _others %}
-        <p class="na-empty" data-attention-empty>Nothing needs your attention right now.</p>
-        {% else %}
-        <p class="na-empty" data-attention-empty-mine>Nothing is waiting on you right now.</p>
-        {% endif %}
-        {% if _others %}
-        <details class="na-others" data-attention-others="{{ _others|length }}">
-            <summary>Waiting on others <span class="na-count na-count-quiet">{{ _others|length }}</span></summary>
-            {% set items = _others %}{% include "operations/_attention_list.html" %}
-        </details>
-        {% endif %}
-    </section>
-
     <section class="ch-panel ch-comingup" aria-labelledby="company-commitments-title">
     <div class="home-briefing hc-briefing ch-briefing-body">
         <div class="ch-panel-head">
@@ -148,6 +99,55 @@
         {% endif %}
     </div>
     </section>
+
+    <section class="ch-panel ch-priorities na-home" data-needs-attention aria-labelledby="na-title">
+        <div class="ch-panel-head">
+            <div><h2 class="na-title" id="na-title">Your Priorities</h2><p>Decisions and actions that need attention</p></div>
+            <span class="ch-open na-count" data-attention-count="{{ attention.count if attention and not attention.hidden else 0 }}">{{ _mine|length }} open</span>
+            {% if attention and attention.count > attention_shown %}<a class="na-all" href="{{ url_for('operations.attention') }}" data-attention-all>Show all {{ attention.count }}</a>{% endif %}
+        </div>
+        {% if attention and attention.hidden %}
+        <p class="na-empty">Nothing needs your attention right now.</p>
+        {% elif _mine %}
+        <ol class="na-list" data-attention-list>
+            {% for item in _mine[:attention_shown] %}
+            <li class="na-item na-{{ item.kind }} ch-prio{% if item.urgency == 'overdue' %} is-overdue{% elif item.urgency == 'today' %} is-urgent{% endif %}" data-attention-kind="{{ item.kind }}" data-attention-provider="{{ item.provider }}">
+                <span class="ch-prio-n">{{ loop.index }}</span>
+                <a class="na-link ch-prio-main" href="{{ item.href }}" data-attention-action>
+                    <span class="na-what">{{ item.what }}</span>
+                    <span class="na-meta">{% if item.who %}{{ item.who }} · {% endif %}{{ item.status }}</span>
+                </a>
+                <span class="ch-prio-due"><span class="ch-micro">Due</span><span class="ch-due-val">{% if item.urgency == 'overdue' %}Overdue{% elif item.urgency == 'today' %}Today{% else %}{{ item.when or '—' }}{% endif %}</span></span>
+                <a class="na-go ch-prio-go" href="{{ item.href }}">{{ item.action }}</a>
+            </li>
+            {% endfor %}
+        </ol>
+        {% elif not _others %}
+        <p class="na-empty" data-attention-empty>Nothing needs your attention right now.</p>
+        {% else %}
+        <p class="na-empty" data-attention-empty-mine>Nothing is waiting on you right now.</p>
+        {% endif %}
+        {% if _others %}
+        <details class="na-others" data-attention-others="{{ _others|length }}">
+            <summary>Waiting on others <span class="na-count na-count-quiet">{{ _others|length }}</span></summary>
+            {% set items = _others %}{% include "operations/_attention_list.html" %}
+        </details>
+        {% endif %}
+    </section>
+</section>
+
+{% set _tasks = guided_tasks_band() %}
+{% set _titles = {'set_up': ['Set Up a Project', 'Start with the essentials', 'bi-plus-square'], 'price': ['Price a Job', 'Build a detailed estimate', 'bi-calculator'], 'review': ['Review an Estimate', 'Check and prepare to quote', 'bi-check2-square']} %}
+<section class="wz-home hc-wizards ch-work" data-wizard-home aria-labelledby="hc-wizards-title">
+    <div class="ch-work-label"><h2 id="hc-wizards-title" class="hc-label">Get to Work</h2><p>Guided workflows</p></div>
+    {% for t in _tasks %}
+    {% set _f = _titles.get(t.key, [t.name, t.why, 'bi-check2-square']) %}
+    <a class="wz-primary hc-start ch-work-card{% if t.key == 'set_up' %} home-start{% endif %}" href="{{ t.url }}" data-wizard-card="{{ t.key }}" data-guided-task="{{ t.key }}"{% if t.wizard %} data-start-wizard="{{ t.wizard }}"{% endif %}{% if t.key == 'price' %} data-home-start-estimate{% endif %} title="{{ t.name }}: {{ t.why }}">
+        <span class="ch-work-icon"><i class="bi {{ _f[2] }}" aria-hidden="true"></i></span>
+        <span class="ch-work-text"><span class="ch-work-title">{{ _f[0] }}</span><span class="ch-work-detail hc-manual hc-task-why">{{ _f[1] }}</span></span>
+        <i class="bi bi-chevron-right ch-work-go" aria-hidden="true"></i>
+    </a>
+    {% endfor %}
 </section>
 
 {% include "wizards/_home_resume.html" %}

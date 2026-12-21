@@ -187,7 +187,9 @@ def _context_variables(request: SigningRequest, *, invitation_url: Optional[str]
     project = db.session.get(Project, request.project_id)
     signer = link_signer(request)  # the customer, or an internal approval's approver
     variables = {
+        "organization_id": request.organization_id,
         "organization_name": _organization_name(request.organization_id),
+        "request_number": request.request_number,
         "document_kind": _document_kind(request),
         "document_label": _document_label(request),
         "expires_display": _expires_display(request),
@@ -301,13 +303,30 @@ def send_signing_complete_message(request: SigningRequest) -> Optional[Transacti
     recipient = _customer_email(request)
     if not recipient:
         return None
+    from app.services.transactional_email import EmailAttachment
+
+    variables = _context_variables(request)
+    attachments = ()
+    try:
+        from app.services.signing import retrieve_executed_artifact_bytes
+
+        pdf_bytes = retrieve_executed_artifact_bytes(request.id, request.organization_id)
+        if pdf_bytes:
+            safe_num = (request.request_number or f"SIGN-{request.id}").strip()
+            filename = f"{safe_num}-executed.pdf"
+            attachments = (EmailAttachment(filename=filename, content=pdf_bytes, content_type="application/pdf"),)
+            variables["has_attachment"] = True
+            variables["attached_filename"] = filename
+    except Exception:  # noqa: BLE001 - still send confirmation if artifact unavailable in test stub
+        attachments = ()
     try:
         return send_transactional_message(
             TEMPLATE_SIGNING_COMPLETE,
             recipient,
-            variables=_context_variables(request),
+            variables=variables,
             related_type=RELATED_SIGNING_REQUEST,
             related_id=request.id,
+            attachments=attachments,
         )
     except Exception:
         return None

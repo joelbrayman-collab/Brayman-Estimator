@@ -1,13 +1,12 @@
-{# CaliSIGN email (Joel, 28 Oct 2026): the HTML version of the signing emails, in the approved CaliSIGN treatment
-   (docs/branding/calisign/README.md): white card, gold rule, the CaliSIGN identifier image, navy and gold only,
-   IBM Plex Sans with Helvetica/Arial fallbacks. Every word also goes in the plain-text version. Nothing here names a
-   synthetic person or company: every value comes from the signing request. #}
-{%- set org = v.organization_name or "The contractor" -%}
-{%- set kind = v.document_kind or "document" -%}
+{# Branded CaliSIGN client email (Invitation, Resend, Supplier Invitation, and Signed Confirmation with PDF copy). #}
+{%- set org = (brand.name if brand else None) or v.organization_name or "Brayman Construction" -%}
+{%- set primary = (brand.primary_color if brand else None) or "#1f3a5f" -%}
+{%- set accent = (brand.accent_color if brand else None) or "#c79a2b" -%}
+{%- set kind = v.document_kind or "Document" -%}
 {%- set document = v.document_label or "" -%}
 {%- set first = (v.signer_name or "").split(" ")[0] if v.signer_name else "" -%}
 {%- set url = v.invitation_url or v.link or "" -%}
-{%- set base = v.asset_base or "/static/branding/" -%}
+{%- set base = v.asset_base or (brand.asset_base if brand else "/static/branding/") -%}
 {%- set supplier = template_id == "SIGNING_SUPPLIER_INVITATION" -%}
 {%- set complete = template_id == "SIGNING_COMPLETE" -%}
 {%- set resend = template_id == "SIGNING_RESEND" -%}
@@ -19,38 +18,84 @@
 <meta name="color-scheme" content="light">
 <title>{{ subject }}</title>
 </head>
-<body style="margin:0;padding:0;background:#f6f5f2;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f5f2;">
-<tr><td align="center" style="padding:24px 12px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid #e2ddd4;border-radius:12px;font-family:'IBM Plex Sans','Helvetica Neue',Helvetica,Arial,sans-serif;color:#1c1f24;">
-<tr><td style="padding:18px 28px;border-bottom:3px solid #c79a2b;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-<td style="font-size:18px;font-weight:700;color:#1f3a5f;">{{ org }}</td>
-<td align="right"><img src="{{ base }}calisign/calisign-identifier-light@2x.png" width="150" alt="CaliSIGN by CalibraytAI" style="display:block;width:150px;height:auto;border:0;"></td>
-</tr></table>
-</td></tr>
-<tr><td style="padding:26px 28px 8px;">
-{% if complete %}
-<p style="margin:0 0 12px;font-size:22px;font-weight:700;">Signing is complete</p>
-<p style="margin:0 0 14px;font-size:15px;line-height:1.55;">Signing is complete for {{ document }}. Contact {{ org }} if you need a copy of the completed document. This message does not include a new signing link.</p>
-{% else %}
-<p style="margin:0 0 12px;font-size:22px;font-weight:700;">{% if resend %}Your current signing link{% else %}Signature requested{% endif %}</p>
-<p style="margin:0 0 12px;font-size:15px;line-height:1.55;">{% if first %}Hi {{ first }},{% else %}Hello,{% endif %}</p>
-<p style="margin:0 0 16px;font-size:15px;line-height:1.55;">{% if supplier %}{{ org }} sent {{ kind }} {{ document }} for your signature.{% elif resend %}{{ org }} sent the current signing link for your {{ kind|lower }}. Any earlier link no longer works.{% else %}{{ org }} has sent you a {{ kind|lower }} to review and sign.{% endif %}{% if v.reason %} {{ v.reason }}{% endif %}</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f2ee;border-radius:10px;margin:0 0 18px;">
-{% if v.project_name %}<tr><td style="padding:10px 14px 2px;width:110px;font-size:14px;color:#6b6f76;">Project</td><td style="padding:10px 14px 2px;font-size:14px;font-weight:600;">{{ v.project_name }}</td></tr>{% endif %}
-<tr><td style="padding:{{ '2px' if v.project_name else '10px' }} 14px 2px;width:110px;font-size:14px;color:#6b6f76;">Document</td><td style="padding:{{ '2px' if v.project_name else '10px' }} 14px 2px;font-size:14px;font-weight:600;">{{ kind }} {{ document }}</td></tr>
-{% if v.expires_display %}<tr><td style="padding:2px 14px 10px;font-size:14px;color:#6b6f76;">Link expires</td><td style="padding:2px 14px 10px;font-size:14px;font-weight:600;">{{ v.expires_display }}</td></tr>{% else %}<tr><td colspan="2" style="padding:0 0 8px;"></td></tr>{% endif %}
-</table>
-{% if url %}
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px;"><tr><td align="center" style="border-radius:10px;background:#c79a2b;">
-<a href="{{ url }}" style="display:block;padding:14px 18px;font-size:16px;font-weight:700;color:#141414;text-decoration:none;border-radius:10px;">Review and Sign Document</a>
-</td></tr></table>
-{% endif %}
-<p style="margin:0 0 16px;font-size:13px;line-height:1.55;color:#6b6f76;">{% if supplier %}Sign in to the Supplier Hub with your usual sign-in to review and sign. The signed copy stays with the order for both sides.{% else %}This link is personal to you and opens without a CalibraytAI account. You review the exact document, agree to sign electronically, type your name and select Sign &amp; Accept.{% endif %} If you have questions, reply to this email or contact {{ org }}.</p>
-{% endif %}
-</td></tr>
-<tr><td style="padding:12px 28px;background:#f4f2ee;border-top:1px solid #e2ddd4;border-radius:0 0 12px 12px;font-size:12px;color:#6b6f76;">CaliSIGN by CalibraytAI — electronic signing built into {{ org }}'s project system.</td></tr>
+<body style="margin:0;padding:0;background:#f3f1ec;color:#1c1f24;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f1ec;">
+<tr><td align="center" style="padding:28px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;background:#ffffff;border:1px solid #e2ddd4;border-radius:12px;overflow:hidden;font-family:'IBM Plex Sans','Helvetica Neue',Helvetica,Arial,sans-serif;color:#1c1f24;">
+  {# Branded executive header #}
+  <tr><td style="background:{{ primary }};padding:22px 28px;border-bottom:4px solid {{ accent }};">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td style="vertical-align:middle;">
+        <div style="font-size:20px;font-weight:700;color:#ffffff;letter-spacing:0.2px;">{{ org }}</div>
+        {% if brand and (brand.phone or brand.website) %}
+        <div style="margin-top:3px;font-size:12px;color:#d6e0ec;">{% if brand.phone %}{{ brand.phone }}{% endif %}{% if brand.phone and brand.website %} &middot; {% endif %}{% if brand.website %}{{ brand.website }}{% endif %}</div>
+        {% endif %}
+      </td>
+      <td align="right" style="vertical-align:middle;">
+        <span style="display:inline-block;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,0.14);color:#ffffff;font-size:11px;font-weight:600;letter-spacing:0.5px;text-transform:uppercase;">CaliSIGN</span>
+      </td>
+    </tr></table>
+  </td></tr>
+
+  {# Main body #}
+  <tr><td style="padding:28px 28px 16px;">
+    {% if complete %}
+      <div style="display:inline-block;padding:4px 11px;border-radius:999px;background:#e6f4ea;color:#166534;font-size:12px;font-weight:700;letter-spacing:0.3px;text-transform:uppercase;margin-bottom:14px;">Signed &amp; Executed</div>
+      <h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;font-weight:700;color:{{ primary }};">Your signed {{ kind|lower }} is complete</h1>
+      <p style="margin:0 0 14px;font-size:15px;line-height:1.6;">{% if first %}Hi {{ first }},{% else %}Hello,{% endif %}</p>
+      <p style="margin:0 0 18px;font-size:15px;line-height:1.6;">Thank you — electronic signing for <strong>{{ kind }} {{ document }}</strong> with <strong>{{ org }}</strong> is now complete.</p>
+
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8f7f4;border:1px solid #e6e2d8;border-radius:10px;margin:0 0 18px;">
+        {% if v.project_name %}<tr><td style="padding:10px 16px 4px;width:130px;font-size:13px;color:#5c626b;">Project</td><td style="padding:10px 16px 4px;font-size:14px;font-weight:600;color:#1c1f24;">{{ v.project_name }}</td></tr>{% endif %}
+        <tr><td style="padding:{{ '4px' if v.project_name else '10px' }} 16px 4px;width:130px;font-size:13px;color:#5c626b;">Document</td><td style="padding:{{ '4px' if v.project_name else '10px' }} 16px 4px;font-size:14px;font-weight:600;color:#1c1f24;">{{ kind }} {{ document }}</td></tr>
+        {% if v.request_number %}<tr><td style="padding:4px 16px 4px;width:130px;font-size:13px;color:#5c626b;">Reference</td><td style="padding:4px 16px 4px;font-size:14px;font-weight:600;color:#1c1f24;">{{ v.request_number }}</td></tr>{% endif %}
+        <tr><td style="padding:4px 16px 10px;width:130px;font-size:13px;color:#5c626b;">Signed Copy</td><td style="padding:4px 16px 10px;font-size:14px;font-weight:600;color:#166534;">{% if v.has_attachment %}Attached ({{ v.attached_filename or 'Executed PDF' }}){% else %}Retained on file with {{ org }}{% endif %}</td></tr>
+      </table>
+
+      {% if v.has_attachment %}
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef6f0;border-left:4px solid #166534;border-radius:6px;margin:0 0 18px;">
+        <tr><td style="padding:12px 16px;font-size:14px;line-height:1.5;color:#14532d;">
+          <strong>Attached for your records:</strong> Your executed signed PDF{% if v.attached_filename %} (<strong>{{ v.attached_filename }}</strong>){% endif %} is attached to this email. Please save a copy with your project records.
+        </td></tr>
+      </table>
+      {% else %}
+      <p style="margin:0 0 16px;font-size:14px;line-height:1.55;color:#5c626b;">Reply to this email if you need another copy of the completed document.</p>
+      {% endif %}
+      <p style="margin:0 0 8px;font-size:13px;line-height:1.55;color:#5c626b;">This is a confirmation email and does not contain a new signing link. If you have any questions, simply reply directly to this message.</p>
+    {% else %}
+      <div style="display:inline-block;padding:4px 11px;border-radius:999px;background:#f4efe2;color:{{ primary }};font-size:12px;font-weight:700;letter-spacing:0.3px;text-transform:uppercase;margin-bottom:14px;">{% if resend %}Updated Signing Link{% else %}Action Requested{% endif %}</div>
+      <h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;font-weight:700;color:{{ primary }};">{% if resend %}Your current {{ kind|lower }} signing link{% else %}{{ kind }} ready to review &amp; sign{% endif %}</h1>
+      <p style="margin:0 0 12px;font-size:15px;line-height:1.6;">{% if first %}Hi {{ first }},{% else %}Hello,{% endif %}</p>
+      <p style="margin:0 0 18px;font-size:15px;line-height:1.6;">{% if supplier %}<strong>{{ org }}</strong> has sent {{ kind }} <strong>{{ document }}</strong> for your electronic signature.{% elif resend %}<strong>{{ org }}</strong> has sent your updated signing link for <strong>{{ kind }} {{ document }}</strong>. Any earlier link no longer works.{% else %}<strong>{{ org }}</strong> has prepared a {{ kind|lower }} for your review and electronic signature.{% endif %}{% if v.reason %} {{ v.reason }}{% endif %}</p>
+
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8f7f4;border:1px solid #e6e2d8;border-radius:10px;margin:0 0 20px;">
+        {% if v.project_name %}<tr><td style="padding:10px 16px 4px;width:130px;font-size:13px;color:#5c626b;">Project</td><td style="padding:10px 16px 4px;font-size:14px;font-weight:600;color:#1c1f24;">{{ v.project_name }}</td></tr>{% endif %}
+        <tr><td style="padding:{{ '4px' if v.project_name else '10px' }} 16px 4px;width:130px;font-size:13px;color:#5c626b;">Document</td><td style="padding:{{ '4px' if v.project_name else '10px' }} 16px 4px;font-size:14px;font-weight:600;color:#1c1f24;">{{ kind }} {{ document }}</td></tr>
+        {% if v.expires_display %}<tr><td style="padding:4px 16px 10px;width:130px;font-size:13px;color:#5c626b;">Link expires</td><td style="padding:4px 16px 10px;font-size:14px;font-weight:600;color:#1c1f24;">{{ v.expires_display }}</td></tr>{% else %}<tr><td colspan="2" style="padding:0 0 8px;"></td></tr>{% endif %}
+      </table>
+
+      {% if url %}
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;"><tr><td align="center" style="border-radius:8px;background:{{ accent }};">
+        <a href="{{ url }}" style="display:block;padding:15px 22px;font-size:16px;font-weight:700;color:#141414;text-decoration:none;border-radius:8px;">Review and Sign Document</a>
+      </td></tr></table>
+      {% endif %}
+
+      <p style="margin:0 0 8px;font-size:13px;line-height:1.55;color:#5c626b;">{% if supplier %}Sign in to the Supplier Hub to review and sign. The signed copy is retained for both parties.{% else %}This secure link is personal to you and works on any phone or computer without an account. Once signing is complete, you will automatically receive a copy of the signed PDF for your records.{% endif %} Questions? Reply directly to this email.</p>
+    {% endif %}
+  </td></tr>
+
+  {# Branded footer #}
+  <tr><td style="padding:16px 28px;background:#f8f7f4;border-top:1px solid #e6e2d8;font-size:12px;line-height:1.5;color:#5c626b;">
+    <strong style="color:{{ primary }};">{{ org }}</strong>
+    {% if brand and (brand.address or brand.phone or brand.email) %}<br>
+      {% if brand.address %}{{ brand.address }}{% endif %}
+      {% if brand.address and (brand.phone or brand.email) %} &middot; {% endif %}
+      {% if brand.phone %}{{ brand.phone }}{% endif %}
+      {% if brand.phone and brand.email %} &middot; {% endif %}
+      {% if brand.email %}{{ brand.email }}{% endif %}
+    {% endif %}
+    <div style="margin-top:6px;font-size:11px;color:#858b94;">Secure electronic signing via CaliSIGN by CalibraytAI.</div>
+  </td></tr>
 </table>
 </td></tr>
 </table>

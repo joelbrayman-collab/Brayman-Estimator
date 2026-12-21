@@ -611,6 +611,7 @@ def _complete_acceptance(proposal, *, method, link, accepted_name, accepted_emai
 
     project_changed(proposal.estimate_version.estimate.project if proposal.estimate_version else None)
     _generate_contract(acceptance, actor=contract_actor)
+    send_accepted_alert(db.session.get(ProposalAcceptance, acceptance.id))
     return acceptance
 
 
@@ -708,3 +709,55 @@ def send_status(proposal: Proposal) -> Optional[dict]:
         out["viewed_note"] = "The client opened the proposal on " + \
             local_date(link.first_viewed_at).strftime("%b %d, %Y").replace(" 0", " ") + "."
     return out
+
+
+# ---------------------------------------------------------------- Accepted: tell the office (Joel, 21 Dec 2026)
+
+def send_accepted_alert(acceptance: ProposalAcceptance) -> list:
+    """Email Ben and Joel the moment a proposal is accepted: schedule this project, and the draft contract link.
+    Once per acceptance; never raises (the acceptance itself is already saved)."""
+    import logging
+
+    try:
+        from flask import url_for
+
+        from app.models.organization import Organization
+        from app.models.transactional_message import TEMPLATE_PROPOSAL_ACCEPTED_ALERT, TransactionalMessage
+        from app.services.signing_mail import public_signing_url, signing_alert_recipients
+        from app.services.transactional_email import send_transactional_message
+
+        existing = TransactionalMessage.query.filter_by(
+            template_id=TEMPLATE_PROPOSAL_ACCEPTED_ALERT, related_type="proposal_acceptance",
+            related_id=str(acceptance.id)).first()
+        if existing is not None:
+            return []
+        proposal = acceptance.proposal
+        version = proposal.estimate_version
+        project_id = version.estimate.project_id
+        org = db.session.get(Organization, proposal.organization_id)
+        variables = {
+            "organization_id": proposal.organization_id,
+            "organization_name": (getattr(org, "display_name", None) or getattr(org, "name", None) or "Brayman Construction"),
+            "client_name": (acceptance.accepted_name or proposal.client_name or "").strip(),
+            "project_name": (proposal.project_name or "").strip(),
+            "proposal_number": (proposal.proposal_number or "").strip(),
+            "total_display": f"${float(proposal.total):,.2f}" if proposal.total is not None else "",
+            "asset_base": public_signing_url("/static/branding/"),
+            "schedule_url": public_signing_url(url_for("schedule.planning", project_id=project_id)),
+            "contract_url": public_signing_url(url_for("projects.review_contract", id=project_id)),
+            "contract_missing": acceptance.contract_id is None,
+        }
+        sent = []
+        for recipient in signing_alert_recipients():
+            try:
+                row = send_transactional_message(
+                    TEMPLATE_PROPOSAL_ACCEPTED_ALERT, recipient, variables=variables,
+                    related_type="proposal_acceptance", related_id=acceptance.id)
+                if row is not None:
+                    sent.append(row)
+            except Exception:  # noqa: BLE001 - the others still get it
+                continue
+        return sent
+    except Exception:  # noqa: BLE001
+        logging.getLogger(__name__).exception("Accepted-proposal alert not sent for acceptance %s", getattr(acceptance, "id", None))
+        return []

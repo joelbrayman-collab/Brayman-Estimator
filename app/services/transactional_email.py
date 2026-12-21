@@ -31,6 +31,7 @@ from app.models.transactional_message import (
     STATUS_SKIPPED_ALLOWLIST,
     TEMPLATE_CO_REVIEW_NOTICE,
     TEMPLATE_SIGNING_ALERT,
+    TEMPLATE_PROPOSAL_ACCEPTED_ALERT,
     TEMPLATE_DELIVERY_SCHEDULE,
     TEMPLATE_PASSWORD_RESET,
     TEMPLATE_ACCOUNT_INVITATION,
@@ -335,6 +336,23 @@ def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
             + (f"Open it: {url}\n" if url else "")
         )
         return subject, body
+    if template_id == TEMPLATE_PROPOSAL_ACCEPTED_ALERT:
+        org = str(variables.get("organization_name") or "Brayman Construction")
+        client = str(variables.get("client_name") or "The customer").strip() or "The customer"
+        project = str(variables.get("project_name") or "").strip()
+        number = str(variables.get("proposal_number") or "the proposal").strip()
+        total = str(variables.get("total_display") or "").strip()
+        subject = f"{org}: {client} accepted {number} - schedule this project"
+        body = (
+            f"{client} has accepted {number}"
+            + (f" for {project}" if project else "") + (f" ({total})" if total else "") + ".\n\n"
+            "It needs to be scheduled.\n"
+            + (f"Schedule this project: {variables.get('schedule_url')}\n" if variables.get("schedule_url") else "")
+            + (f"Review the draft contract: {variables.get('contract_url')}\n" if variables.get("contract_url") else "")
+            + ("\nThe draft contract could not be generated automatically. Open the contract page to see what is missing.\n"
+               if variables.get("contract_missing") else "")
+        )
+        return subject, body
     if template_id == TEMPLATE_CO_REVIEW_NOTICE:
         url = str(variables.get("review_url") or "")
         org = str(variables.get("organization_name") or "Brayman Construction")
@@ -551,6 +569,12 @@ def _render_html(template_id: str, variables: Mapping[str, Any], subject: str) -
             tmpl = current_app.jinja_env.get_template("emails/co_review_notice.html")
             return tmpl.render(v=variables, subject=subject), ()
         except Exception:  # noqa: BLE001 - the text email still goes if the HTML cannot be made
+            return None, ()
+    if template_id == TEMPLATE_PROPOSAL_ACCEPTED_ALERT:
+        try:
+            tmpl = current_app.jinja_env.get_template("emails/proposal_accepted_alert.html")
+            return tmpl.render(v=variables, subject=subject), ()
+        except Exception:  # noqa: BLE001 - the text email still goes
             return None, ()
     if template_id == TEMPLATE_PROPOSAL_INVITATION:
         try:

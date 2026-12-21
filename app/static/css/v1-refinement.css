@@ -1145,7 +1145,7 @@ button.button-secondary {
         max-height: 40px;
         padding: 2px;
     }
-    body[data-ds="1"] .shell-header:has(.cal-scope-header) .cal-scope-header a { min-height: 34px !important; }
+    body[data-ds="1"] .shell-header:has(.cal-scope-header) .cal-scope-header a { min-height: 30px !important; padding: 0 12px; font-size: 13px; }
 }
 @media (min-width: 701px) and (max-width: 1365px) {
     /* Smaller laptops: the same two rows, a little tighter, so New Appointment and Print stay top right. */

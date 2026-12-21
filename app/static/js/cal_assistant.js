@@ -37,7 +37,11 @@
             launch.setAttribute("aria-expanded", "false");
         }
         if (returnFocus) {
-            (launch || headerInput).focus();
+            if (launch) {
+                launch.focus();
+            } else if (headerInput) {
+                headerInput.focus();
+            }
         }
     }
 

@@ -54,7 +54,7 @@ for (const [label, width, height] of [["desktop", 1280, 900], ["phone", 390, 844
     const { ctx, pg, errors } = await signedIn(width, height);
     const hdr = pg.locator("#header-ds-search-q");
     assert.ok(await hdr.isVisible(), "signed-in header search opens Cal");
-    assert.ok(await hdr.getAttribute("data-cal-header-query"));
+    assert.equal(await hdr.evaluate((el) => el.hasAttribute("data-cal-header-query")), true);
     assert.ok(await pg.evaluate(() => document.getElementById("cal-panel")?.hidden));
     assert.equal(await pg.locator('[aria-label="Search (coming soon)"]').count(), 0);
     assert.equal(await pg.locator(".header-actions .bi-search").count(), 0);

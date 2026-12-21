@@ -35,7 +35,7 @@ body[data-ds="1"] .ch-work-detail { font-size: 12px; color: var(--muted); overfl
 body[data-ds="1"] .ch-work-go { margin-left: auto; color: var(--gold-ink); font-size: 14px; flex: none; }
 
 /* Panels: Your Priorities (3fr) and Coming Up (2fr) */
-body[data-ds="1"] .ch-agenda { display: grid; grid-template-columns: 3fr 2fr; gap: var(--gutter); align-items: start; margin: 0 0 var(--section-gap); }
+body[data-ds="1"] .ch-agenda { display: flex; flex-direction: column; gap: var(--section-gap); margin: 0 0 var(--section-gap); }
 body[data-ds="1"] .ch-panel { background: #fff; border: 1px solid var(--border); border-radius: var(--radius-md); min-width: 0; overflow: hidden; padding: 0; margin: 0; }
 body[data-ds="1"] .ch-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 4px 12px; background: var(--surface-muted); border-bottom: 1px solid var(--border); }
 body[data-ds="1"] .ch-panel-head h2 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 700; letter-spacing: 0; text-transform: none; }

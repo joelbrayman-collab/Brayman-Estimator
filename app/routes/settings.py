@@ -31,6 +31,7 @@ def _form_values(profile=None):
             "customer_facing_name": request.form.get(
                 "customer_facing_name", ""
             ).strip(),
+            "tagline": request.form.get("tagline", "").strip(),
             "address": request.form.get("address", "").strip(),
             "phone": request.form.get("phone", "").strip(),
             "email": request.form.get("email", "").strip(),
@@ -42,6 +43,7 @@ def _form_values(profile=None):
         return {
             "legal_name": "",
             "customer_facing_name": "",
+            "tagline": "",
             "address": "",
             "phone": "",
             "email": "",
@@ -52,6 +54,7 @@ def _form_values(profile=None):
     return {
         "legal_name": profile.legal_name or "",
         "customer_facing_name": profile.customer_facing_name or "",
+        "tagline": getattr(profile, "tagline", None) or "",
         "address": profile.address or "",
         "phone": profile.phone or "",
         "email": profile.email or "",
@@ -94,6 +97,7 @@ def brand_profile():
                 org_id,
                 legal_name=form["legal_name"],
                 customer_facing_name=form["customer_facing_name"],
+                tagline=form["tagline"],
                 address=form["address"],
                 phone=form["phone"],
                 email=form["email"],

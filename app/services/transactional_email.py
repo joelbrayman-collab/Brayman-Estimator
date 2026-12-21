@@ -417,15 +417,18 @@ def _safe_color(value: Optional[str], default: str) -> str:
     return candidate if _HEX_COLOR_RE.fullmatch(candidate) else default
 
 
-def _brand_context(variables: Mapping[str, Any]) -> dict:
+def _brand_context(variables: Mapping[str, Any], *, include_contact: bool = True) -> dict:
     """Resolve current OrganizationBrandProfile styling & contact details for branded client emails."""
     org_name = str(variables.get("organization_name") or _config_str("TRANSACTIONAL_FROM_NAME", "Brayman Construction")).strip()
+    org_id = str(variables.get("organization_id") or "").strip()
+    is_brayman = org_id == "org-001" or "brayman" in org_name.lower()
     ctx = {
         "name": org_name or "Brayman Construction",
+        "tagline": "Built on Trust. Defined by Quality." if is_brayman else "",
         "primary_color": "#1f3a5f",
         "accent_color": "#c79a2b",
         "phone": "",
-        "email": _config_str("TRANSACTIONAL_REPLY_TO") or _config_str("TRANSACTIONAL_FROM_EMAIL") or "",
+        "email": (_config_str("TRANSACTIONAL_REPLY_TO") or _config_str("TRANSACTIONAL_FROM_EMAIL") or "") if include_contact else "",
         "address": "",
         "website": "",
         "asset_base": str(variables.get("asset_base") or "").strip() or (
@@ -435,7 +438,6 @@ def _brand_context(variables: Mapping[str, Any]) -> dict:
     try:
         from app.models.brand_profile import OrganizationBrandProfile
 
-        org_id = str(variables.get("organization_id") or "").strip()
         profile = (
             OrganizationBrandProfile.query.filter_by(status="CURRENT", organization_id=org_id).first()
             if org_id
@@ -443,15 +445,54 @@ def _brand_context(variables: Mapping[str, Any]) -> dict:
         )
         if profile is not None:
             ctx["name"] = (profile.customer_facing_name or profile.legal_name or ctx["name"]).strip()
+            ctx["tagline"] = (getattr(profile, "tagline", None) or "").strip()
             ctx["primary_color"] = _safe_color(profile.primary_color, ctx["primary_color"])
             ctx["accent_color"] = _safe_color(profile.accent_color, ctx["accent_color"])
-            ctx["phone"] = (profile.phone or "").strip()
-            ctx["email"] = (profile.email or ctx["email"]).strip()
-            ctx["address"] = (profile.address or "").strip()
-            ctx["website"] = (profile.website or "").strip()
+            if include_contact:
+                ctx["phone"] = (profile.phone or "").strip()
+                ctx["email"] = (profile.email or ctx["email"]).strip()
+                ctx["address"] = (profile.address or "").strip()
+                ctx["website"] = (profile.website or "").strip()
     except Exception:  # noqa: BLE001 - fallback defaults always render cleanly
         pass
     return ctx
+
+
+def _image_dimensions(data: bytes) -> Optional[tuple[int, int]]:
+    """Read pixel (width, height) from PNG, GIF, or JPEG headers without external dependencies."""
+    if len(data) >= 24 and data[:8] == b"\x89PNG\r\n\x1a\n" and data[12:16] == b"IHDR":
+        w = int.from_bytes(data[16:20], "big")
+        h = int.from_bytes(data[20:24], "big")
+        return (w, h) if w > 0 and h > 0 else None
+    if len(data) >= 10 and data[:6] in (b"GIF87a", b"GIF89a"):
+        w = int.from_bytes(data[6:8], "little")
+        h = int.from_bytes(data[8:10], "little")
+        return (w, h) if w > 0 and h > 0 else None
+    if len(data) >= 4 and data[:2] == b"\xff\xd8":
+        i = 2
+        while i + 9 < len(data):
+            if data[i] != 0xFF:
+                break
+            marker = data[i + 1]
+            if marker in (0xC0, 0xC1, 0xC2):
+                h = int.from_bytes(data[i + 5 : i + 7], "big")
+                w = int.from_bytes(data[i + 7 : i + 9], "big")
+                return (w, h) if w > 0 and h > 0 else None
+            seg_len = int.from_bytes(data[i + 2 : i + 4], "big")
+            if seg_len < 2:
+                break
+            i += 2 + seg_len
+    return None
+
+
+def _fit_logo_box(data: bytes, max_w: int = 190, max_h: int = 68) -> tuple[int, Optional[int]]:
+    """Compute exact aspect-preserving (width, height) fitting inside max_w x max_h."""
+    dims = _image_dimensions(data)
+    if not dims:
+        return (max_w, None)
+    w, h = dims
+    scale = min(max_w / w, max_h / h)
+    return (max(1, round(w * scale)), max(1, round(h * scale)))
 
 
 def _brand_logo_inline(brand: dict, variables: Mapping[str, Any]) -> Optional[InlineImage]:
@@ -462,14 +503,19 @@ def _brand_logo_inline(brand: dict, variables: Mapping[str, Any]) -> Optional[In
     if org_id:
         try:
             from app.models.brand_profile import OrganizationBrandProfile
-            from app.services.brand_profile import brand_logo_filesystem_path, brand_logo_mimetype
+            from app.services.brand_profile import (
+                brand_logo_filesystem_path,
+                brand_logo_mimetype,
+                brand_render_context_from_profile,
+            )
 
             profile = OrganizationBrandProfile.query.filter_by(status="CURRENT", organization_id=org_id).first()
             if profile is not None:
-                candidate = brand_logo_filesystem_path(profile)
+                brand_ctx = brand_render_context_from_profile(profile)
+                candidate = brand_logo_filesystem_path(brand_ctx)
                 if candidate and os.path.isfile(candidate):
                     logo_path = candidate
-                    content_type = brand_logo_mimetype(profile) or "image/png"
+                    content_type = brand_logo_mimetype(brand_ctx) or "image/png"
         except Exception:  # noqa: BLE001
             logo_path = None
     if logo_path is None and (org_id == "org-001" or "brayman" in (brand.get("name") or "").lower()):
@@ -484,6 +530,9 @@ def _brand_logo_inline(brand: dict, variables: Mapping[str, Any]) -> Optional[In
             data = fh.read()
         if not data or len(data) > 512 * 1024:
             return None
+        logo_w, logo_h = _fit_logo_box(data)
+        brand["logo_width"] = logo_w
+        brand["logo_height"] = logo_h
         ext = "jpg" if "jpeg" in content_type else "png"
         return InlineImage(
             cid="company-logo",
@@ -516,7 +565,8 @@ def _render_html(template_id: str, variables: Mapping[str, Any], subject: str) -
     if template_id not in _calisign_templates():
         return None, ()
     try:
-        brand = _brand_context(variables)
+        include_contact = template_id != TEMPLATE_SIGNING_SUPPLIER_INVITATION
+        brand = _brand_context(variables, include_contact=include_contact)
         logo = _brand_logo_inline(brand, variables)
         brand["has_logo"] = logo is not None
         tmpl = current_app.jinja_env.get_template("emails/calisign_message.html")

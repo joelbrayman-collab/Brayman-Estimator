@@ -39,6 +39,7 @@ class OrganizationBrandProfile(db.Model):
     status = db.Column(db.String(20), nullable=False, index=True)
     legal_name = db.Column(db.String(255), nullable=False)
     customer_facing_name = db.Column(db.String(255), nullable=False)
+    tagline = db.Column(db.String(180))
     address = db.Column(db.String(255))
     phone = db.Column(db.String(50))
     email = db.Column(db.String(150))

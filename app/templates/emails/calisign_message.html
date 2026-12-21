@@ -27,23 +27,25 @@
   <tr><td style="background:#ffffff;padding:18px 28px 14px;border-bottom:4px solid {{ accent }};">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
       <td style="vertical-align:middle;">
-        <img src="cid:company-logo" alt="{{ org }}" width="180" style="display:block;height:auto;max-height:54px;border:0;">
+        <img src="cid:company-logo" alt="{{ org }}" width="{{ brand.logo_width or 170 }}"{% if brand.logo_height %} height="{{ brand.logo_height }}"{% endif %} style="display:block;width:{{ brand.logo_width or 170 }}px;height:{% if brand.logo_height %}{{ brand.logo_height }}px{% else %}auto{% endif %};border:0;">
       </td>
       <td align="right" style="vertical-align:middle;">
         <span style="display:inline-block;padding:5px 11px;border-radius:999px;background:{{ primary }};color:#ffffff;font-size:11px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;">CaliSIGN</span>
       </td>
     </tr></table>
   </td></tr>
-  <tr><td style="background:{{ primary }};padding:10px 28px;color:#ffffff;font-size:13px;font-weight:600;letter-spacing:0.2px;">
-    {{ org }}{% if brand and brand.phone %} &middot; {{ brand.phone }}{% endif %}{% if brand and brand.website %} &middot; {{ brand.website }}{% endif %}
+  {% if brand and brand.tagline %}
+  <tr><td style="background:{{ primary }};padding:11px 28px;color:#ffffff;font-size:13px;font-weight:500;letter-spacing:0.4px;">
+    {{ brand.tagline }}
   </td></tr>
+  {% endif %}
   {% else %}
   <tr><td style="background:{{ primary }};padding:22px 28px;border-bottom:4px solid {{ accent }};">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
       <td style="vertical-align:middle;">
         <div style="font-size:20px;font-weight:700;color:#ffffff;letter-spacing:0.2px;">{{ org }}</div>
-        {% if brand and (brand.phone or brand.website) %}
-        <div style="margin-top:3px;font-size:12px;color:#d6e0ec;">{% if brand.phone %}{{ brand.phone }}{% endif %}{% if brand.phone and brand.website %} &middot; {% endif %}{% if brand.website %}{{ brand.website }}{% endif %}</div>
+        {% if brand and brand.tagline %}
+        <div style="margin-top:4px;font-size:12px;color:#d6e0ec;letter-spacing:0.3px;">{{ brand.tagline }}</div>
         {% endif %}
       </td>
       <td align="right" style="vertical-align:middle;">
@@ -101,15 +103,14 @@
   </td></tr>
 
   {# Branded footer #}
-  <tr><td style="padding:16px 28px;background:#f8f7f4;border-top:1px solid #e6e2d8;font-size:12px;line-height:1.5;color:#5c626b;">
+  <tr><td style="padding:16px 28px;background:#f8f7f4;border-top:1px solid #e6e2d8;font-size:12px;line-height:1.55;color:#5c626b;">
     <strong style="color:{{ primary }};">{{ org }}</strong>
-    {% if brand and (brand.address or brand.phone or brand.email) %}<br>
-      {% if brand.address %}{{ brand.address }}{% endif %}
-      {% if brand.address and (brand.phone or brand.email) %} &middot; {% endif %}
-      {% if brand.phone %}{{ brand.phone }}{% endif %}
-      {% if brand.phone and brand.email %} &middot; {% endif %}
-      {% if brand.email %}{{ brand.email }}{% endif %}
-    {% endif %}
+    {%- set contact_parts = [] -%}
+    {%- if brand and brand.address %}{% set _ = contact_parts.append(brand.address) %}{% endif -%}
+    {%- if brand and brand.phone %}{% set _ = contact_parts.append(brand.phone) %}{% endif -%}
+    {%- if brand and brand.website %}{% set _ = contact_parts.append(brand.website) %}{% endif -%}
+    {%- if brand and brand.email %}{% set _ = contact_parts.append(brand.email) %}{% endif -%}
+    {% if contact_parts %}<div style="margin-top:3px;color:#5c626b;">{% for part in contact_parts %}{% if not loop.first %} &middot; {% endif %}{{ part }}{% endfor %}</div>{% endif %}
     <div style="margin-top:6px;font-size:11px;color:#858b94;">Secure electronic signing via CaliSIGN by CalibraytAI.</div>
   </td></tr>
 </table>

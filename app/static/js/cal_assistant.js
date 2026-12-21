@@ -40,6 +40,9 @@
             launch.setAttribute("aria-expanded", "false");
         }
         if (returnFocus) {
+            if (input && document.activeElement === input) {
+                input.blur();
+            }
             if (launch) {
                 launch.focus();
             } else if (headerInput) {

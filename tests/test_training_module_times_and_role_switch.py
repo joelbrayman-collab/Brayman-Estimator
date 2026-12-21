@@ -84,8 +84,9 @@ def test_every_module_is_one_sitting_of_30_to_45_minutes_or_sessions_cut_between
 
 def test_the_rule_on_known_modules():
     times = {m.key: e for m, e in E.for_track(C.PATHWAY_CONTRACTOR, "OWNER")}
-    # c06: 4 lessons, 11 steps, 2 tests -> 16 + 22 + 6 = 44 -> About 45 minutes, one sitting.
-    assert times["c06"].raw_minutes == 44 and times["c06"].label == "About 45 minutes"
+    # c06: 4 lessons, 13 steps, 2 tests -> 16 + 26 + 6 = 48 -> over one sitting, so two sessions.
+    # (Was 11 steps / 44 minutes before the "existing active projects" lesson was rewritten in the Dec 2026 training update.)
+    assert times["c06"].raw_minutes == 48 and len(times["c06"].sessions) == 2 and times["c06"].split
     # c04 (QuickBooks): 11 lessons, 34 steps, 8 tests -> 136 minutes -> four sessions.
     assert times["c04"].raw_minutes == 136 and len(times["c04"].sessions) == 4
     field = {m.key: e for m, e in E.for_track(C.PATHWAY_FIELD_CREW, "FIELD")}

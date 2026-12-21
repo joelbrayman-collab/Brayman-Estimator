@@ -170,8 +170,8 @@ STEPS: List[Step] = [
          "Calendar → New appointment. Choose Company (everyone in the office sees it) or Personal (only you).",
          "schedule.new_appointment", _appointments, day=2, day_title=DAY_2),
     Step("subscribe", "See it on your phone's calendar", "Your CalibraytAI calendar shows in Apple, Google or Outlook.",
-         "Admin (gear icon) → Calendar feed → Turn on my calendar feed, then add the private link to your phone's "
-         "calendar (steps are on that page).",
+         "Calendar → Outlook · Google · Apple Calendar → Turn on my calendar feed, then add the private link to your "
+         "phone's calendar (steps are on that page).",
          "schedule.calendar_feed_settings", _feed, day=2, day_title=DAY_2),
     Step("crew_schedule", "Schedule the crew", "The boys see their assigned work on their iPhones.",
          "Project → Open project work → Add work item. Then Calendar → Set dates and assign a crew. It appears in "
@@ -184,7 +184,8 @@ STEPS: List[Step] = [
          "people_access.index", _people, day=3, day_title=DAY_3),
     Step("phones", "Set up their iPhones", "Field works on the iPhone like an app and caches Today, Capture and Receipts offline.",
          "On each iPhone: open the sign-in link in Safari, choose a password, then Share → Add to Home Screen "
-         "(CalibraytAI icon opens Field). Also add /useful-calculators/ to the Home Screen if needed. Capture photos "
+         "(CalibraytAI icon opens Field). Then open the CalibraytAI address ending in /useful-calculators/ in Safari, "
+         "Share → Add to Home Screen, and keep the name Useful Calculators. Capture photos "
          "and Receipts work offline and sync when signal returns; Time and Extra Work require a connection. "
          "(Automated SMS texts are currently off on Production.) Mark done.",
          "people_access.index", day=3, day_title=DAY_3),

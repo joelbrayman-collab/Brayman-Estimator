@@ -26,7 +26,7 @@ def _box(page: str) -> str:
     return unescape(match.group(1))
 
 
-def test_get_link_sends_no_email_and_replaces_the_old_link(app, client):
+def test_get_link_sends_no_email_and_keeps_the_same_link(app, client):
     change_order, request, old_path = _sent_co(app, client)
     before = len(_mail(app, "SIGNING_RESEND", SIGNER[1]))
     page = _html(client.post(f"/signing-requests/{request.id}/link", follow_redirects=True))
@@ -34,9 +34,10 @@ def test_get_link_sends_no_email_and_replaces_the_old_link(app, client):
     assert "No email was sent" in page
     url = _box(page)
     new_path = "/" + url.split("/", 3)[-1]
-    assert new_path != old_path
+    # 21 Dec 2026 (#73): a resend keeps the customer's link alive instead of replacing it.
+    assert new_path == old_path
     signer = app.test_client()
-    assert signer.get(old_path).status_code in (404, 410)
+    assert signer.get(old_path).status_code == 200
     assert signer.get(new_path).status_code == 200
     assert SigningRequest.query.filter_by(source_record_id=change_order.id).count() == 1
     assert "RESENT" in _events(request.id)
@@ -101,14 +102,16 @@ def test_delivered_email_does_not_show_the_red_prompt(app, client):
     assert "data-calisign-email-failed" not in page
 
 
-def test_expired_or_signed_requests_cannot_make_a_link(app, client):
+def test_an_expired_unsigned_request_gets_its_link_back_and_the_old_link_works(app, client):
+    """21 Dec 2026 (#73): asking for the link of an unsigned request whose time ran out extends it (links do not die)."""
     change_order, request, path = _sent_co(app, client)
     request.expires_at = request.expires_at.replace(year=2020)
     db.session.commit()
     client = app.test_client()
     login_office_user(client)
     page = _html(client.post(f"/signing-requests/{request.id}/link", follow_redirects=True))
-    assert "data-signing-invitation" not in page
+    assert "data-signing-invitation" in page
+    assert app.test_client().get(path).status_code == 200
 
 
 def test_text_button_is_built_from_the_customers_record_for_whoever_is_logged_in(app, client):

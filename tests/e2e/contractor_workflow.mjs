@@ -290,6 +290,9 @@ test("the contractor estimates a footing job from sign-in to an issued proposal"
     await customerPage.goto(clientLink.replace(/^https?:\/\/[^/]+/, base));
     await customerPage.check("[name=accept]");
     await customerPage.fill("[name=confirmed_name]", "E2E Synthetic Client");
+    // The accept form now requires a start date, picked on the pop-up calendar (21 Dec 2026).
+    await customerPage.locator(".sdp-field").click();
+    await customerPage.locator(".sdp-day:not([disabled])").last().click();
     await customerPage.getByRole("button", { name: "Accept Proposal" }).click();
     await customerPage.waitForLoadState();
     assert.match(await customerPage.locator("body").innerText(), /Proposal accepted/);

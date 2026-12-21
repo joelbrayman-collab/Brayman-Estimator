@@ -537,8 +537,9 @@ def test_signing_change_order_and_contract_share_engine(app, client):
         actor_user_id=user.id,
         actor_identifier=user.email,
     )
-    with pytest.raises(SigningServiceError):
-        resolve_customer_access(first_path.rsplit("/", 1)[1], client_ip="10.34.4.3")
+    # 21 Dec 2026 (#73): a resend keeps the customer's link alive instead of replacing it.
+    assert resent.path == first_path
+    resolve_customer_access(first_path.rsplit("/", 1)[1], client_ip="10.34.4.3")
     access = resolve_customer_access(resent.path.rsplit("/", 1)[1], client_ip="10.34.4.3")
     assert access.request.id == resent.request.id
     accept_and_sign(

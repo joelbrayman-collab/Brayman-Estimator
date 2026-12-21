@@ -227,6 +227,7 @@ def test_identical_save_does_not_mutate_current(app):
         DEFAULT_ORGANIZATION_ID,
         legal_name=current.legal_name,
         customer_facing_name=current.customer_facing_name,
+        tagline=current.tagline,  # the tagline is part of the saved identity (#75): an omitted one means "clear it"
         address=current.address,
         phone=current.phone,
         email=current.email,

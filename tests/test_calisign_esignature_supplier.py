@@ -73,7 +73,8 @@ def test_06_the_supplier_email_names_the_contractor_project_reference_and_docume
                  "link": "http://localhost/supplier/1/requests/2", "asset_base": "http://localhost/static/branding/"}
     with app.test_request_context():
         subject, body = _render(INVITE, variables)
-        html = _render_html(INVITE, variables, subject)
+        # _render_html returns (html, inline_attachments) since the inline-logo change (#75)
+        html, _inline = _render_html(INVITE, variables, subject)
     assert "Contractor Synthetic Inc." in subject and "PO-2026-0009" in subject
     assert "Project: REF-SYN-7" in body and "Review and Sign Document: http://localhost/supplier/1/requests/2" in body
     for text in ("Review and Sign Document", "REF-SYN-7", "PO-2026-0009", "Supplier Hub", "CaliSIGN"):

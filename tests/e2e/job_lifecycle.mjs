@@ -229,6 +229,10 @@ test("one synthetic job from estimate to a closed project, office, customer, sup
     assert.match(await customer.body(), /Decline this proposal/);
     await customer.page.check("[name=accept]");
     await customer.page.fill("[name=confirmed_name]", "E2E Lifecycle Client");
+    // The accept form now requires a start date, picked on the pop-up calendar (21 Dec 2026).
+    await customer.page.locator(".sdp-field").click();
+    await customer.page.locator(".sdp-day:not([disabled])").last().click();
+    assert.ok((await customer.page.locator("[name=requested_start]").inputValue()).match(/^\d{4}-\d{2}-\d{2}$/), "a start date was chosen");
     await customer.submit(customer.page.getByRole("button", { name: "Accept Proposal" }));
     assert.match(await customer.body(), /Proposal accepted/);
     await ben.go(proposalUrl);

@@ -359,7 +359,7 @@ def test_26_28_the_source_record_status_follows_the_real_events(app, client):
 
 
 # 29 ── resend ───────────────────────────────────────────────────────────────────────────────────────────────────
-def test_29_resend_replaces_the_link_and_the_old_one_stops(app, client):
+def test_29_resend_keeps_the_same_link_and_it_still_opens(app, client):
     change_order, request, old_path = _sent_co(app, client)
     page = _html(client.get(f"/project-controls/change-orders/{change_order.id}"))
     assert "Resend Invitation" in page
@@ -367,9 +367,10 @@ def test_29_resend_replaces_the_link_and_the_old_one_stops(app, client):
     resends = _mail(app, "SIGNING_RESEND", SIGNER[1])
     assert len(resends) == 1
     new_path = _link(resends[-1]["text"])
-    assert new_path != old_path
+    # 21 Dec 2026 (#73): a resend keeps the customer's link alive instead of replacing it.
+    assert new_path == old_path
     signer = app.test_client()
-    assert signer.get(old_path).status_code in (404, 410)
+    assert signer.get(old_path).status_code == 200
     assert signer.get(new_path).status_code == 200
     assert "RESENT" in _events(request.id)
     assert SigningRequest.query.filter_by(source_record_id=change_order.id).count() == 1, "no duplicate request"

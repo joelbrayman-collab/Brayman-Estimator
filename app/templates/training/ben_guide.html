@@ -75,7 +75,7 @@
   {% if notes %}
   <h3>Recent notes</h3>
   <ul>
-    {% for n in notes %}<li><strong>{{ n.created_at.strftime('%Y-%m-%d %H:%M') }}:</strong> {{ n.body }}</li>{% endfor %}
+    {% for n in notes %}<li><strong>{{ n.created_at|local_time('%Y-%m-%d %H:%M') }}:</strong> {{ n.body }}</li>{% endfor %}
   </ul>
   {% endif %}
 </section>

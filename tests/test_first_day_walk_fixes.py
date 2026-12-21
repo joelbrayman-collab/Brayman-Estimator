@@ -29,7 +29,7 @@ def test_getting_started_names_the_buttons_and_menus_the_pages_really_show(app, 
         "finance": [("/pricing-engine/", "New pricing draft")],
         "people": [("/getting-started", "People &amp; Access"), ("/settings/people", "Add a person")],
         "subscribe": [("/schedule", "Outlook · Google · Apple Calendar"), ("/schedule/calendar-feed", "Turn on my calendar feed")],
-        "proposal": [("/getting-started", "Templates")],
+        "proposal": [("/getting-started", "Document templates")],  # the menu item is named Document templates (navigation.DOCUMENT_TEMPLATES_NAV_TITLE)
         "crew_schedule": [("/schedule", "Set dates")],
     }
     for key, checks in labels.items():

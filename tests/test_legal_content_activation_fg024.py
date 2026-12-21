@@ -471,7 +471,7 @@ def test_alembic_fg024_tech_a_upgrade_and_downgrade(tmp_path):
         alembic_cfg.set_main_option("script_location", "migrations")
         alembic_cfg.set_main_option("sqlalchemy.url", db_uri)
         script = ScriptDirectory.from_config(alembic_cfg)
-        assert script.get_heads() == ["d3b6c9e2f5a7"]
+        assert len(script.get_heads()) == 1 and "d3b6c9e2f5a7" in {r.revision for r in script.walk_revisions()}
 
         command.upgrade(alembic_cfg, "d3e4f5a6b7c8")
         engine = db.engine

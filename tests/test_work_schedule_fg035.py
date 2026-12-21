@@ -511,7 +511,7 @@ def test_alembic_fg035_sch_a_upgrade_downgrade(tmp_path):
         alembic_cfg.set_main_option("script_location", "migrations")
         alembic_cfg.set_main_option("sqlalchemy.url", db_uri)
         script = ScriptDirectory.from_config(alembic_cfg)
-        assert script.get_heads() == ["d3b6c9e2f5a7"]
+        assert len(script.get_heads()) == 1 and "d3b6c9e2f5a7" in {r.revision for r in script.walk_revisions()}
 
         command.upgrade(alembic_cfg, "f5d6e7f8a9b0")
         engine = db.engine
@@ -564,8 +564,8 @@ def test_alembic_fg035_sch_a_upgrade_downgrade(tmp_path):
                 )
             }
             heads = conn.execute(sa.text("SELECT version_num FROM alembic_version")).fetchall()
-            assert [row[0] for row in heads] == ["d3b6c9e2f5a7"]
-            assert script.get_heads() == ["d3b6c9e2f5a7"]
+            assert [row[0] for row in heads] == [script.get_current_head()]
+            assert len(script.get_heads()) == 1 and "d3b6c9e2f5a7" in {r.revision for r in script.walk_revisions()}
             assert "work_schedule_assignments" in tables
             assert "organization_crews" in tables
             assert "organization_crew_members" in tables

@@ -45,7 +45,7 @@ def _unavailable(message, status=410):
 
 
 def _render(link, credential, *, error=None, typed_name=None, decline_error=None, typed_reason=None,
-            status=200):
+            typed_start=None, status=200):
     proposal = link.proposal
     try:
         brand = get_proposal_brand_render_context(proposal)
@@ -65,6 +65,8 @@ def _render(link, credential, *, error=None, typed_name=None, decline_error=None
         valid_until=client_valid_until(proposal, link),
         client_pdf_url=url_for("proposal_link.pdf", credential=credential),
         accept_url=url_for("proposal_link.accept", credential=credential),
+        typed_start=typed_start,
+        today_iso=__import__("datetime").date.today().isoformat(),
         acceptance=acceptance_for(proposal),
         decline=decline_on_link(link),
         decline_url=url_for("proposal_link.decline", credential=credential),
@@ -100,6 +102,7 @@ def accept(credential):
             credential,
             confirmed_name=name,
             accepted=request.form.get("accept") == "yes",
+            requested_start=request.form.get("requested_start", ""),
             client_ip=request.remote_addr,
             user_agent=request.headers.get("User-Agent", ""),
         )
@@ -108,7 +111,8 @@ def accept(credential):
             link = resolve_link(credential, record_view=False)
         except ProposalAcceptanceError as inner:
             return _unavailable(str(inner))
-        return _render(link, credential, error=str(exc), typed_name=name, status=400)
+        return _render(link, credential, error=str(exc), typed_name=name,
+                       typed_start=request.form.get("requested_start", ""), status=400)
     link = resolve_link(credential, record_view=False)
     return _render(link, credential)
 

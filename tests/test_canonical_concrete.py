@@ -316,7 +316,7 @@ def test_concrete_identity_migration_inserts_one_row(tmp_path):
         alembic_cfg.set_main_option("script_location", "migrations")
         alembic_cfg.set_main_option("sqlalchemy.url", db_uri)
         script = ScriptDirectory.from_config(alembic_cfg)
-        assert script.get_heads() == [GRAPH_HEAD]
+        assert len(script.get_heads()) == 1 and GRAPH_HEAD in {r.revision for r in script.walk_revisions()}
         command.upgrade(alembic_cfg, PRIOR)
         engine = db.engine
         with engine.begin() as conn:

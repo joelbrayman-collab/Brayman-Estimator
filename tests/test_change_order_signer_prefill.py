@@ -21,7 +21,7 @@ def test_change_order_signer_comes_from_the_proposal_acceptance(app, client):
     _user, project, _proposal, sent = _sent("EST-CO-SIGNER")
     change_order = create_change_order(project=project, title="Synthetic extra footing", tax_percent=13)
     assert _signer_prefill(change_order, DEFAULT_ORGANIZATION_ID) is None  # nothing accepted yet: blank fields
-    PA.accept_via_link(_credential(sent), confirmed_name=CLIENT[0], accepted=True, client_ip=None, user_agent=None)
+    PA.accept_via_link(_credential(sent), confirmed_name=CLIENT[0], accepted=True, requested_start="2099-01-01", client_ip=None, user_agent=None)
     prefill = _signer_prefill(change_order, DEFAULT_ORGANIZATION_ID)
     assert prefill == {"name": CLIENT[0], "email": CLIENT[1]}
     assert _signer_prefill(change_order, "ORG-OTHER") is None  # never another organization's customer

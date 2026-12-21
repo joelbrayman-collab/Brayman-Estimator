@@ -49,7 +49,13 @@ export async function openCalPanel(pg) {
     const hdr = pg.locator("#header-ds-search-q");
     await hdr.scrollIntoViewIfNeeded();
     await hdr.click();
-    await hdr.focus();
+    await pg.evaluate(() => {
+      const el = document.getElementById("header-ds-search-q");
+      if (el) {
+        el.focus();
+        el.dispatchEvent(new FocusEvent("focus", { bubbles: true }));
+      }
+    });
   }
   await pg.waitForFunction(() => {
     const p = document.getElementById("cal-panel");

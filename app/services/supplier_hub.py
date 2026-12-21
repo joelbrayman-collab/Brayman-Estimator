@@ -1276,9 +1276,10 @@ def _send(users, subject: str, body: str, link: str, order, signing: Optional[di
 
         template = TEMPLATE_SIGNING_SUPPLIER_INVITATION
         buyer, _store, reference = supplier_signing._names(order)
+        org_id = getattr(order, "organization_id", None) or getattr(getattr(order, "share", None), "organization_id", None)
         # The project as the store already knows it: the reference shared with the request, never the job name.
-        variables = {"organization_name": buyer, "document_kind": signing["kind"], "project_name": reference,
-                     "document_label": signing["label"], "reason": body, "link": link,
+        variables = {"organization_id": org_id, "organization_name": buyer, "document_kind": signing["kind"],
+                     "project_name": reference, "document_label": signing["label"], "reason": body, "link": link,
                      "asset_base": public_signing_url("/static/branding/")}
     seen = set()
     for user in users:

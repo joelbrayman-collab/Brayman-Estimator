@@ -69,6 +69,7 @@ SCHEDULE_WRITE_ENDPOINTS = frozenset(
         "schedule.remove_assignment",
         "schedule.retire",
         "schedule.shift_project",
+        "schedule.confirm_start_date",
         "schedule.create_dependency",
         "schedule.retire_dependency",
         "schedule.new_appointment",
@@ -889,6 +890,31 @@ def calendar_feed_settings():
         feed=active_feed(organization.id, current_user),
         addresses=addresses,
     )
+
+
+# ---------------------------------------------------------------------------------------------- start date to client
+@schedule_bp.route("/projects/<int:project_id>/start-date", methods=["GET", "POST"])
+def confirm_start_date(project_id):
+    """Joel, 21 Dec 2026: nothing goes to the client by itself. Ben confirms the date and sends it from here."""
+    from app.models import Project
+    from app.services import start_date_confirmation as SD
+
+    organization = _org()
+    project = Project.query.filter_by(id=project_id, organization_id=organization.id).first_or_404()
+    pending = SD.pending_start_date(project.id, organization.id)
+    if request.method == "POST":
+        if pending is None:
+            flash("There is no new start date to send for this project.", "success")
+            return redirect(url_for("schedule.planning", project_id=project.id))
+        message = SD.send_start_date_to_client(project.id, organization.id)
+        status = (getattr(message, "status", "") or "").upper()
+        if message is not None and status not in ("FAILED", "REFUSED"):
+            flash(f"Start date emailed to {pending['client_name'] or pending['email']} ({pending['email']}). "
+                  "Brayman Construction was copied.", "success")
+            return redirect(url_for("schedule.planning", project_id=project.id))
+        flash("The start date email did not go out. It is still on your list; try again or call the client.", "error")
+        return redirect(url_for("schedule.confirm_start_date", project_id=project.id))
+    return render_template("schedule/confirm_start_date.html", project=project, pending=pending)
 
 
 # ---------------------------------------------------------------------------------------------- governed planning

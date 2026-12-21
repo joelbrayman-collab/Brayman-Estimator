@@ -1242,6 +1242,30 @@ def _accepted_to_schedule(ctx):
     return items
 
 
+@attention_provider("start_date_to_confirm", "planning", title="Start date not confirmed with the client yet")
+def _start_date_to_confirm(ctx):
+    """Joel, 21 Dec 2026: Ben confirms and sends the start date to the client; it stays here until he does."""
+    from app.models import Proposal
+    from app.services.start_date_confirmation import pending_start_date
+
+    items = []
+    seen = set()
+    for proposal in Proposal.query.filter_by(organization_id=ctx.org, status="Accepted").all():
+        project = _proposal_project(proposal, ctx)
+        if not _open(project) or project.id in seen:
+            continue
+        seen.add(project.id)
+        pending = pending_start_date(project.id, ctx.org)
+        if pending is None:
+            continue
+        verb = "changed to" if pending["changed"] else "set for"
+        items.append(_item("planning", "Confirm the start date and send it to the client", _label(project),
+                           f"Start {verb} {pending['start_display']}; {pending['client_name'] or 'the client'} has not been told",
+                           "", _link("schedule.confirm_start_date", project_id=project.id), "Confirm and send",
+                           urgency="today", project_id=project.id))
+    return items
+
+
 @attention_provider("subcontract_awaiting_gate3", "purchasing", SCOPE_COMPANY,
                     title="Subcontract commitment awaiting approval (Gate 3)")
 def _gate3(ctx):

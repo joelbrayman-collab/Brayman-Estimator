@@ -405,16 +405,6 @@ def _new_item(
     return item
 
 
-def _tell_client_start_date(project_id, organization_id) -> None:
-    """After a schedule change is saved: the client is told the start date (Joel, 21 Dec 2026). Never raises."""
-    try:
-        from app.services.start_date_confirmation import notify_client_of_start_date
-
-        notify_client_of_start_date(project_id, organization_id)
-    except Exception:  # noqa: BLE001
-        pass
-
-
 def create_schedule_item(
     *,
     project_id: int,
@@ -465,7 +455,6 @@ def create_schedule_item(
     )
     if commit:
         db.session.commit()
-        _tell_client_start_date(project.id, org_id)
     return item
 
 
@@ -535,7 +524,6 @@ def update_schedule_window(
     if commit:
         db.session.commit()
         _propose_linked_deliveries()
-        _tell_client_start_date(item.project_id, org_id)
     return item
 
 
@@ -708,7 +696,6 @@ def shift_project_schedule(
         db.session.info.pop("schedule_moves", None)
         raise
     _propose_linked_deliveries()
-    _tell_client_start_date(project_id, org_id)
     return items
 
 

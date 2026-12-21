@@ -93,6 +93,10 @@ class ProposalAcceptance(db.Model):
         nullable=True,
     )
     contract_block_code = db.Column(db.String(80), nullable=True)
+    # The date the client asked the project to start, typed beside Accept Proposal (Joel, 21 Dec 2026).
+    # Deferred: ordinary reads of an acceptance never select this column, so a deploy that lands a moment before its
+    # migration cannot break pages that do not need the date (21 Dec 2026 incident).
+    requested_start_date = db.deferred(db.Column(db.Date, nullable=True))
 
     proposal = db.relationship("Proposal")
     link = db.relationship("ProposalClientLink")

@@ -35,7 +35,7 @@ def test_project_documents_are_grouped_under_headings_and_hold_only_finished_doc
     pid = world["project"].id
     page = staff.get(f"/projects/{pid}").get_data(as_text=True)
     assert "data-project-document-list" in page
-    assert "No completed documents on this job yet" in page
+    assert "No documents on this job yet" in page and "completed documents" not in page.lower()
     file_pdf(world["owner"], "PROJECT", pid, "window-quote.pdf", "Window quote", type_code="SUPPLIER_QUOTE")
     file_pdf(world["owner"], "PROJECT", pid, "final-estimate.pdf", "Estimate", type_code="ESTIMATE")
     file_pdf(world["owner"], "PROJECT", pid, "signed-co.pdf", "Change order", type_code="CHANGE_ORDER")
@@ -46,8 +46,9 @@ def test_project_documents_are_grouped_under_headings_and_hold_only_finished_doc
     assert 'data-document-group="Drawings and Specifications"' not in page, "empty groups are not shown"
     assert page.count("data-project-document>") == 3
     assert "/file?download=1" in page, "each document can be downloaded"
-    assert "Completed documents only" in page
-    assert page.count('class="status status-co-approved" data-document-status>Complete<') == 3, "green Complete pills"
+    assert "Signed and received documents" in page
+    assert page.count('class="status status-sign-unsigned" data-document-status>Received<') == 3, "a PDF we were sent is Received, not Complete"
+    assert "data-document-status>Complete<" not in page
 
 
 def test_a_generated_but_unsigned_contract_is_not_listed_as_complete(app, monkeypatch):

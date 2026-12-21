@@ -6,7 +6,7 @@ The client reviews the issued proposal, may download it, and ticks Accept Propos
 
 from __future__ import annotations
 
-from flask import Blueprint, abort, render_template, request, send_file, url_for
+from flask import Blueprint, abort, redirect, render_template, request, send_file, url_for
 
 from app.services.brand_profile import (
     BrandProfileServiceError,
@@ -78,10 +78,17 @@ def _render(link, credential, *, error=None, typed_name=None, decline_error=None
 
 @proposal_link_bp.route("/<credential>", methods=["GET"])
 def view(credential):
+    from app.services.proposal_acceptance import active_proposal_redirect_path
+
     try:
-        link = resolve_link(credential)
+        link = resolve_link(credential, allow_superseding=True)
     except ProposalAcceptanceError as exc:
         return _unavailable(str(exc))
+    presented_key = (credential or "").strip().split(".", 1)[0]
+    if presented_key and link.lookup_key != presented_key:
+        target = active_proposal_redirect_path(link)
+        if target:
+            return redirect(target, code=302)
     return _render(link, credential)
 
 

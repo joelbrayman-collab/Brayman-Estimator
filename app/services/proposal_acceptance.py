@@ -12,7 +12,9 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
+import hmac
 import json
 import re
 import secrets
@@ -226,6 +228,33 @@ def current_link(proposal: Proposal) -> Optional[ProposalClientLink]:
     )
 
 
+def _derive_proposal_secret(proposal_id: int, lookup_key: str) -> str:
+    """Derive a 256-bit URL-safe secret bound to (proposal_id, lookup_key) so superseded proposal links
+    can safely redirect on GET to the active link without storing raw secrets at rest."""
+    from flask import current_app
+
+    key_raw = (current_app.config.get("SECRET_KEY") or "").encode("utf-8")
+    if not key_raw:
+        return secrets.token_urlsafe(32)
+    digest = hmac.new(
+        key_raw,
+        f"proposal-link:{proposal_id}:{lookup_key}".encode("utf-8"),
+        hashlib.sha256,
+    ).digest()
+    return base64.urlsafe_b64encode(digest).decode("ascii").rstrip("=")
+
+
+def active_proposal_redirect_path(link: ProposalClientLink) -> Optional[str]:
+    """Return the active /proposal/<credential> path if deterministically derivable, else None."""
+    key = (link.lookup_key or "").strip()
+    if not key or not link.token_hash:
+        return None
+    derived = _derive_proposal_secret(link.proposal_id, key)
+    if not derived or not secrets.compare_digest(link.token_hash, _hash(derived)):
+        return None
+    return proposal_link_path(key, derived)
+
+
 def send_proposal_to_client(proposal: Proposal, *, user, client_name: str, client_email: str,
                             days: int = DEFAULT_LINK_DAYS) -> SentProposal:
     name = (client_name or "").strip()
@@ -252,7 +281,7 @@ def send_proposal_to_client(proposal: Proposal, *, user, client_name: str, clien
     lookup_key = secrets.token_urlsafe(16)
     while ProposalClientLink.query.filter_by(lookup_key=lookup_key).first() is not None:
         lookup_key = secrets.token_urlsafe(16)
-    secret = secrets.token_urlsafe(32)
+    secret = _derive_proposal_secret(proposal.id, lookup_key)
     link = ProposalClientLink(
         organization_id=proposal.organization_id,
         proposal_id=proposal.id,
@@ -352,7 +381,12 @@ def _send_mail(proposal, link, path):
 
 # ---------------------------------------------------------------- 3. Client link
 
-def resolve_link(credential: str, *, record_view: bool = True) -> ProposalClientLink:
+def resolve_link(
+    credential: str,
+    *,
+    record_view: bool = True,
+    allow_superseding: bool = False,
+) -> ProposalClientLink:
     match = _CREDENTIAL_RE.fullmatch((credential or "").strip())
     if match is None:
         raise ProposalAcceptanceError(LINK_INVALID)
@@ -361,10 +395,25 @@ def resolve_link(credential: str, *, record_view: bool = True) -> ProposalClient
         raise ProposalAcceptanceError(LINK_INVALID)
     # A link the client has answered (accepted or declined) keeps showing that answer.
     answered = acceptance_for(link.proposal) is not None or decline_on_link(link) is not None
-    if link.revoked_at is not None and not answered:
-        raise ProposalAcceptanceError(LINK_REPLACED)
-    if link.expires_at <= datetime.utcnow() and not answered:
-        raise ProposalAcceptanceError(LINK_EXPIRED)
+    now = datetime.utcnow()
+    if (link.revoked_at is not None or link.expires_at <= now) and not answered:
+        active = current_link(link.proposal) if allow_superseding else None
+        same_recipient = (
+            active is not None
+            and (active.sent_to_email or "").strip().lower() == (link.sent_to_email or "").strip().lower()
+        )
+        if (
+            active is not None
+            and active.id != link.id
+            and same_recipient
+            and active.expires_at > now
+            and active_proposal_redirect_path(active) is not None
+        ):
+            link = active
+        elif link.revoked_at is not None:
+            raise ProposalAcceptanceError(LINK_REPLACED)
+        else:
+            raise ProposalAcceptanceError(LINK_EXPIRED)
     if record_view:
         now = datetime.utcnow()
         link.first_viewed_at = link.first_viewed_at or now

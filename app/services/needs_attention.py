@@ -1219,6 +1219,29 @@ def _contract_not_generated(ctx):
     return items
 
 
+@attention_provider("accepted_proposal_to_schedule", "planning", title="Proposal accepted, project not scheduled yet")
+def _accepted_to_schedule(ctx):
+    """Joel, 21 Dec 2026: from the moment the client accepts, this stays on the list until the project has dates on the
+    schedule. It also carries the link to the draft contract."""
+    from app.models import Proposal
+    from app.models.schedule import WorkScheduleItem
+
+    scheduled = {row[0] for row in db.session.query(WorkScheduleItem.project_id).filter(
+        WorkScheduleItem.organization_id == ctx.org, WorkScheduleItem.status == "ACTIVE").all()}
+    items = []
+    seen = set()
+    for proposal in Proposal.query.filter_by(organization_id=ctx.org, status="Accepted").all():
+        project = _proposal_project(proposal, ctx)
+        if not _open(project) or project.id in scheduled or project.id in seen:
+            continue
+        seen.add(project.id)
+        items.append(_item("planning", "Proposal accepted: schedule this project", _label(project),
+                           f"Proposal {proposal.proposal_number} accepted; no dates yet", "",
+                           _link("schedule.planning", project_id=project.id), "Schedule this project",
+                           urgency="today", project_id=project.id))
+    return items
+
+
 @attention_provider("subcontract_awaiting_gate3", "purchasing", SCOPE_COMPANY,
                     title="Subcontract commitment awaiting approval (Gate 3)")
 def _gate3(ctx):

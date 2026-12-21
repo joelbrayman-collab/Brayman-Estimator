@@ -359,7 +359,9 @@ def test_the_migration_adds_exactly_one_table(tmp_path):
     cfg.set_main_option("script_location", str(root / "migrations"))
     cfg.set_main_option("sqlalchemy.url", uri)
     script = ScriptDirectory.from_config(cfg)
-    assert script.get_heads() == ["d3b6c9e2f5a7"]
+    # One head, and the migration this test is about is still in its history (later migrations may sit on top).
+    assert len(script.get_heads()) == 1
+    assert "d3b6c9e2f5a7" in [r.revision for r in script.walk_revisions()]
     assert script.get_revision("e5d1v4r7y2k9").down_revision == "m7s3r5q8b2c4"
     command.upgrade(cfg, "m7s3r5q8b2c4")
     engine = sa.create_engine(uri)

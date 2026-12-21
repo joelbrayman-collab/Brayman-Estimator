@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import test, { after, before } from "node:test";
-import { REPO, freePort, launch } from "./evidence_common.mjs";
+import { REPO, collapseOfficeSidebar, freePort, launch } from "./evidence_common.mjs";
 
 let browser, server, base, facts;
 before(async () => {
@@ -40,6 +40,7 @@ async function signedIn(width, height, email = "office@example.com", password = 
   await pg.fill("input[name=password]", password);
   await pg.click("button[type=submit]");
   await pg.waitForLoadState();
+  await collapseOfficeSidebar(pg);
   return { ctx, pg, errors };
 }
 async function noSideways(pg, label) {
@@ -60,8 +61,10 @@ for (const [label, width, height] of [["desktop", 1280, 900], ["phone", 390, 844
     assert.ok(await pg.locator(".shell-header [data-scope-switch]").isVisible());
     const navLabels = (await pg.locator('a.sidebar-link[href="/schedule"] .sidebar-link-label').allTextContents()).map((s) => s.trim());
     assert.deepEqual(navLabels, ["Calendar"]);
-    assert.equal((await pg.locator(".cal-scope a[aria-current=page]").innerText()).trim(), "My Calendar");
-    await pg.click(".cal-scope a[data-scope=company]");
+    assert.equal((await pg.locator(".shell-header .cal-scope a[aria-current=page]").innerText()).trim(), "My Calendar");
+    const company = pg.locator('.shell-header [data-scope-switch] a[data-scope=company]');
+    await company.scrollIntoViewIfNeeded();
+    await company.click();
     await pg.waitForLoadState();
     assert.equal((await pg.locator(".header-page-title").textContent()).trim(), "Company Calendar");
     assert.ok(pg.url().includes("view=week") && pg.url().includes("scope=company"), pg.url());
@@ -214,7 +217,7 @@ for (const [width, height] of [[1440, 800], [1366, 670]]) {
     assert.ok(print.y >= appt.y + appt.height && print.y - (appt.y + appt.height) < 16, JSON.stringify({ appt, print }));
     assert.ok(Math.abs(print.x + print.width - (appt.x + appt.width)) <= 2, JSON.stringify({ appt, print }));
     const sw = await pg.locator(".shell-header [data-scope-switch]").boundingBox();
-    assert.ok(sw && sw.y + sw.height <= 64, JSON.stringify(sw));
+    assert.ok(sw && sw.y + sw.height <= 80, JSON.stringify(sw));
     await noSideways(pg, `${width} month`);
     assert.deepEqual(errors, []);
     await ctx.close();

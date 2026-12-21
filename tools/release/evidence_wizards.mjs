@@ -24,7 +24,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import test, { after, before } from "node:test";
-import { REPO, freePort, launch } from "./evidence_common.mjs";
+import { REPO, freePort, launch, projectRegisterHref } from "./evidence_common.mjs";
 import { openSectionsIfProjectPage, seedWizardRun } from "./evidence_task_first.mjs";
 import { projectRows } from "./evidence_identity_gate3.mjs";
 
@@ -121,12 +121,11 @@ async function stepUrl(run, key) { return `/wizards/run/${run}/step/${key}`; }
 async function next(pg) { await submit(pg, pg.locator("[data-wizard-next]")); }
 
 // ------------------------------------------------------------------ Home
-step("Home: GUIDED WIZARDS with the three wizards above the fold, existing tools kept", async () => {
+step("Home: Get to Work with the three guided starts above the fold, existing tools kept", async () => {
   const { pg, errors } = await person("ben", DESK);
   await go(pg, "/");
   const section = pg.locator("[data-wizard-home]");
-  // Task-First UX (31 Oct 2026): the band is named for its outcome, "Start something" (was "Guided Wizards").
-  assert.match(await section.innerText(), /start something/i);
+  assert.match(await section.innerText(), /Get to Work/i);
   // Slice C (1 Nov 2026): the three wizards are retired; the band offers the three Guided Tasks that do their jobs,
   // each above the fold, and the old start links open those tasks. Same checks: one start each, above the fold.
   for (const key of ["set_up", "price", "review"]) {
@@ -138,7 +137,9 @@ step("Home: GUIDED WIZARDS with the three wizards above the fold, existing tools
   for (const [key, url] of [["NEW_PROJECT", "/projects/new"], ["GUIDED_ESTIMATING", "/estimating/start"]]) {
     assert.equal(await pg.locator(`[data-start-wizard="${key}"]`).getAttribute("href"), url, key);
   }
-  for (const sel of ["a[data-home-start-estimate]", "a.home-start", "a.home-calendar"]) assert.equal(await pg.locator(sel).count(), 1, sel);
+  assert.equal(await pg.locator("a[data-home-start-estimate]").count(), 1, "a[data-home-start-estimate]");
+  assert.equal(await pg.locator("a.home-start").count(), 1, "a.home-start");
+  assert.equal(await pg.locator("a.home-calendar, a.hc-calendar").count(), 1, "company calendar link");
   // Compact Home (Joel, 27 Oct 2026): each start once — no separate + Start New Project or Start New Estimate.
   assert.equal(await pg.getByText("+ Start New Project").count(), 0);
   assert.equal(await pg.getByText("Start New Estimate", { exact: true }).count(), 0);
@@ -233,7 +234,8 @@ step("Start a New Project: required answers, autosave, Create once on Details, p
   assert.match(await pg.locator("main").innerText(), /Browser Wizard Home/i);
   // The Project Hub shows the Project Lead chosen in the wizard.
   await go(pg, "/projects/");
-  const hubHref = await pg.locator('a[href^="/projects/"]', { hasText: "Browser Wizard Home (synthetic)" }).first().getAttribute("href");
+  const hubHref = await projectRegisterHref(pg, "Browser Wizard Home (synthetic)");
+  assert.ok(hubHref, "project register row");
   await go(pg, hubHref.split("#")[0]);
   assert.equal(await pg.locator("[data-hub-project-lead] [data-project-lead]").innerText(), "Ben Brayman (synthetic)");
   assert.deepEqual(errors, []);

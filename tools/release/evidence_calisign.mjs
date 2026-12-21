@@ -16,7 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn, execFileSync } from "node:child_process";
 import test, { after, before } from "node:test";
-import { REPO, freePort, launch } from "./evidence_common.mjs";
+import { REPO, calisignConfirmReadyToSend, freePort, launch } from "./evidence_common.mjs";
 import { recordEarlyException } from "./evidence_identity_gate3.mjs";
 
 let browser, server, base, facts;
@@ -147,6 +147,7 @@ test("contract 1: Send for E-Signature on the contract, with the client already 
   assert.match(await send.innerText(), /No CalibraytAI account is needed/);
   await noSideways(pg, "contract send");
   await screen(pg, "client-contract-review-and-send-1600");
+  await calisignConfirmReadyToSend(send);
   await send.locator("[data-calisign-send-submit]").click();
   await pg.waitForLoadState();
   assert.equal(await panel.locator("[data-calisign-status]").getAttribute("data-calisign-status"), "Awaiting Signature");
@@ -275,6 +276,7 @@ test("change order 1: Send for E-Signature on the approved change order (1280×8
   assert.equal(await send.locator("[name=signer_email]").inputValue(), "robin.owner@example.invalid");
   await noSideways(pg, "co send");
   await screen(pg, "client-co-review-and-send-1280");
+  await calisignConfirmReadyToSend(send);
   await send.locator("[data-calisign-send-submit]").click();
   await pg.waitForLoadState();
   assert.equal(await panel.locator("[data-calisign-status]").getAttribute("data-calisign-status"), "Awaiting Signature");

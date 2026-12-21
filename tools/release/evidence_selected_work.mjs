@@ -20,7 +20,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import test, { after, before } from "node:test";
-import { REPO, freePort, launch } from "./evidence_common.mjs";
+import { REPO, freePort, launch, projectRegisterHref } from "./evidence_common.mjs";
 import { openSections, openSectionsIfProjectPage, seedWizardRun } from "./evidence_task_first.mjs";
 
 const PHONE = { width: 390, height: 844 };
@@ -319,7 +319,8 @@ step("Manual: project, estimate, Add work (Flooring) from the estimate, cost it,
   const { pg, errors } = await person("ben", DESK);
   await newProject(pg, MANUAL, false);
   await go(pg, "/projects/");
-  const href = await pg.locator('a[href^="/projects/"]', { hasText: MANUAL }).first().getAttribute("href");
+  const href = await projectRegisterHref(pg, MANUAL);
+  assert.ok(href, "manual project on the register");
   W.manual = Number(href.split("#")[0].split("/")[2]);
   await go(pg, `/estimates/new?project_id=${W.manual}`);
   await pg.fill("input[name=estimate_number]", "EST-SW-1");

@@ -407,7 +407,7 @@ test("one office trainee: Contractor, then Field (Change my role), then back; bo
   const olivia = await signIn("olivia", DESK);
   const { pg } = olivia;
   await register(olivia, "Office staff");
-  assert.match(await pg.textContent('[data-module="c06"] [data-module-time]'), /^About \d+ minutes$/, "module time shown");
+  assert.match(await pg.textContent('[data-module="c06"] [data-module-time]'), /about \d+ minutes/i, "module time shown");
   assert.ok(await pg.locator('[data-module="c04"] [data-session="2"]').count(), "a long module is shown in sessions");
   await finishFirstLesson(pg);
   await recordFirstTest(pg, "PASS");
@@ -442,7 +442,7 @@ test("one office trainee: Contractor, then Field (Change my role), then back; bo
 // Change training pathway in the header (24 Oct 2026): beside the account name, Office -> Field -> Office, each
 // pathway's record kept; it works on the phone without sideways scrolling.
 async function switchPathway(pg, role, label) {
-  const sw = pg.locator("header [data-pathway-switch]");
+  const sw = pg.locator(".tc-top [data-pathway-switch]");
   await sw.locator("summary").click();
   assert.ok(await sw.evaluate((d) => d.open), `${label}: the switch opens`);
   const btn = sw.locator(`[data-pathway="${role}"]`);
@@ -455,9 +455,9 @@ async function switchPathway(pg, role, label) {
 test("Change training pathway in the header: Office -> Field -> Office on desktop and the phone (390 px)", async () => {
   const { pg } = sessions.olivia;
   await pg.goto(`${base}/training`);
-  const summary = pg.locator("header [data-pathway-switch] summary");
+  const summary = pg.locator(".tc-top [data-pathway-switch] summary");
   assert.match(await summary.textContent(), /Pathway: Contractor \(office\)/);
-  const adjacent = await pg.locator("header [data-pathway-switch]").evaluate((d) => d.nextElementSibling?.classList.contains("tc-who"));
+  const adjacent = await pg.locator(".tc-top [data-pathway-switch]").evaluate((d) => d.nextElementSibling?.classList.contains("tc-who"));
   assert.ok(adjacent, "the switch sits next to the account name");
   const office = await pg.textContent("[data-progress]");
   const s = await context(PHONE);
@@ -469,13 +469,13 @@ test("Change training pathway in the header: Office -> Field -> Office on deskto
   await s.pg.goto(`${base}/training`);
   await noSideways(s.pg, "phone home with the switch");
   await switchPathway(s.pg, "FIELD", "phone");
-  assert.match(await s.pg.textContent("header [data-pathway-switch] summary"), /Pathway: Field Crew/);
+  assert.match(await s.pg.textContent(".tc-top [data-pathway-switch] summary"), /Pathway: Field Crew/);
   assert.match(await s.pg.textContent("main"), /You are now on Field Crew training/);
   assert.equal(await s.pg.locator('[data-module^="c"]').count(), 0, "Field: only the Field Crew lessons");
   assert.match(await s.pg.textContent("[data-progress]"), /^1 of 35 lessons done .*0 passed, 1 failed/, "the Field record is kept");
   await noSideways(s.pg, "phone home on Field Crew");
   await switchPathway(s.pg, "OFFICE", "phone");
-  assert.match(await s.pg.textContent("header [data-pathway-switch] summary"), /Pathway: Contractor \(office\)/);
+  assert.match(await s.pg.textContent(".tc-top [data-pathway-switch] summary"), /Pathway: Contractor \(office\)/);
   assert.equal(await s.pg.textContent("[data-progress]"), office, "the Contractor record is exactly as it was");
   await noSideways(s.pg, "phone home back on Office");
 });

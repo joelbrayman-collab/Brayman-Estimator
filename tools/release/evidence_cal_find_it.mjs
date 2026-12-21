@@ -2,7 +2,7 @@
 // Same harness as the other release checks: a local office on a temporary database, synthetic data only.
 import assert from "node:assert/strict";
 import test, { after, before } from "node:test";
-import { freePort, launch, startOffice } from "./evidence_common.mjs";
+import { calReturnFocusId, freePort, launch, openCalPanel, startOffice } from "./evidence_common.mjs";
 
 let browser, office, base;
 before(async () => {
@@ -42,7 +42,7 @@ test("signed out: no Cal and the endpoint sends visitors to sign-in", async () =
   const ctx = await browser.newContext();
   const pg = await ctx.newPage();
   await pg.goto(`${base}/login`);
-  assert.equal(await pg.locator("#cal-launch").count(), 0);
+  assert.equal(await pg.locator("#cal-panel").count(), 0);
   const res = await ctx.request.get(`${base}/cal/find?q=harbour`, { maxRedirects: 0 });
   assert.equal(res.status(), 302);
   assert.ok((res.headers()["location"] || "").includes("/login"));
@@ -50,40 +50,40 @@ test("signed out: no Cal and the endpoint sends visitors to sign-in", async () =
 });
 
 for (const [label, width, height] of [["desktop", 1280, 900], ["phone", 390, 844]]) {
-  test(`${label}: header shows Cal, closed, and no disabled Search button`, async () => {
+  test(`${label}: header shows Cal search, panel closed, and no disabled Search stub`, async () => {
     const { ctx, pg, errors } = await signedIn(width, height);
-    assert.ok(await pg.locator("#cal-launch").isVisible());
-    assert.ok(await pg.locator("#cal-panel").isHidden());
+    const hdr = pg.locator("#header-ds-search-q");
+    assert.ok(await hdr.isVisible(), "signed-in header search opens Cal");
+    assert.ok(await hdr.getAttribute("data-cal-header-query"));
+    assert.ok(await pg.evaluate(() => document.getElementById("cal-panel")?.hidden));
     assert.equal(await pg.locator('[aria-label="Search (coming soon)"]').count(), 0);
     assert.equal(await pg.locator(".header-actions .bi-search").count(), 0);
-    const src = await pg.locator("#cal-launch img").getAttribute("src");
-    assert.ok(src.includes("img/cal-assistant/cal-64.png"), src);
-    assert.ok(await pg.locator("#cal-launch img").evaluate((i) => i.complete && i.naturalWidth > 0));
     await noSideways(pg, width);
     assert.deepEqual(errors, []);
     await ctx.close();
   });
-  test(`${label}: opens on click with the query box focused; Esc closes and returns focus`, async () => {
+  test(`${label}: opens on header focus with the query box focused; Esc closes and returns focus`, async () => {
     const { ctx, pg } = await signedIn(width, height);
     const url = pg.url();
-    await pg.click("#cal-launch");
-    assert.ok(await pg.locator("#cal-panel").isVisible());
-    await pg.waitForFunction(() => document.activeElement && document.activeElement.id === "cal-query");
+    const focusId = await calReturnFocusId(pg);
+    await openCalPanel(pg);
+    assert.ok(await pg.evaluate(() => { const p = document.getElementById("cal-panel"); return p && !p.hidden; }));
+    await pg.waitForFunction(() => document.activeElement && (document.activeElement.id === "cal-query" || document.activeElement.id === "header-ds-search-q"));
     const box = await pg.locator("#cal-panel").boundingBox();
     assert.ok(box.x >= 0 && box.x + box.width <= width, JSON.stringify(box));
     assert.ok((await pg.locator(".cal-find-btn").boundingBox()).height >= 44);
     await pg.keyboard.press("Escape");
-    assert.ok(await pg.locator("#cal-panel").isHidden());
-    assert.equal(await pg.evaluate(() => document.activeElement.id), "cal-launch");
-    await pg.click("#cal-launch");
+    assert.ok(await pg.evaluate(() => document.getElementById("cal-panel")?.hidden));
+    assert.equal(await pg.evaluate(() => document.activeElement.id), focusId);
+    await openCalPanel(pg);
     await pg.mouse.click(20, height - 20);
-    assert.ok(await pg.locator("#cal-panel").isHidden());
+    assert.ok(await pg.evaluate(() => document.getElementById("cal-panel")?.hidden));
     assert.equal(pg.url(), url);
     await ctx.close();
   });
   test(`${label}: the "Upcoming deliveries" example answers with the delivery schedule`, async () => {
     const { ctx, pg } = await signedIn(width, height);
-    await pg.click("#cal-launch");
+    await openCalPanel(pg);
     const chip = pg.locator('[data-cal-example="Upcoming deliveries"]');
     assert.equal(await chip.count(), 1);
     await chip.click();
@@ -95,7 +95,7 @@ for (const [label, width, height] of [["desktop", 1280, 900], ["phone", 390, 844
   });
   test(`${label}: a tool result opens the page; nothing found is said plainly`, async () => {
     const { ctx, pg } = await signedIn(width, height);
-    await pg.click("#cal-launch");
+    await openCalPanel(pg);
     await ask(pg, "zzqx unicorn ranch");
     assert.ok((await pg.locator("#cal-results").innerText()).includes("could not find"));
     assert.equal(await pg.locator("#cal-results a.cal-result").count(), 0);

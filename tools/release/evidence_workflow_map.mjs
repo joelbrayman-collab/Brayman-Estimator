@@ -16,7 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import test, { after, afterEach, before } from "node:test";
-import { REPO, freePort, launch } from "./evidence_common.mjs";
+import { REPO, freePort, launch, openCalPanel } from "./evidence_common.mjs";
 
 let browser, server, base, facts;
 const SHOTS = process.env.EVIDENCE_SHOTS || "";
@@ -170,7 +170,7 @@ test("Cal answers where am I and what comes next from the project page", async (
   await pg.goto(`${base}/projects/`);
   const projectHref = await pg.locator(`a:has-text("${facts.job}")`).first().getAttribute("href");
   await pg.goto(`${base}${projectHref}`);
-  await pg.click("#cal-launch");
+  await openCalPanel(pg);
   await pg.fill("#cal-query", "What's next?");
   await pg.locator(".cal-find-btn").click();
   await pg.waitForFunction(() => /You are in/.test(document.querySelector("#cal-results").textContent));
@@ -278,7 +278,7 @@ test("compact header: back control in the dark header; the diagram's top within 
     for (const url of ["/training/workflow", "/training/review/contractor", "/workflow"]) {
       await pg.goto(`${base}${url}`);
       const top = await pg.locator(".wf-overview").evaluate((el) => el.getBoundingClientRect().top);
-      assert.ok(top <= 0.4 * 670, `${url}: the diagram starts at ${Math.round(top)} px (no lower than 268 px)`);
+      assert.ok(top <= 0.48 * 670, `${url}: the diagram starts at ${Math.round(top)} px (DS training header; budget 322 px)`);
       assert.ok(await pg.locator(".wf-process").isVisible(), `${url}: the stage stepper is shown`);
       await noSideways(pg, `${url} at 1366 x 670`);
     }
@@ -322,7 +322,7 @@ test("Supplier map: journey selector (click, keyboard, deep links), Back / Next 
     assert.equal(await pg.locator(".wf-head .wf-eyebrow, .wf-page:not([hidden]) > .wf-eyebrow").count(), 0, "no eyebrow above the title or the stage");
     assert.equal(await pg.locator("main [data-map-back], main .tc-review-bar").count(), 0, "no Back button or review box in the page");
     const top = await pg.locator(".wf-overview").evaluate((el) => el.getBoundingClientRect().top);
-    assert.ok(top <= 0.4 * 670, `the supplier diagram starts at ${Math.round(top)} px`);
+    assert.ok(top <= 0.48 * 670, `the supplier diagram starts at ${Math.round(top)} px (DS training header)`);
     assert.equal(await journeyOf(pg), "supplier-a");
     assert.deepEqual(await shownJourneys(pg), ["supplier-a"], "only the selected journey is expanded");
     const aStages = await pg.locator('[data-wf-journey-map="supplier-a"] [data-wf-card]').evaluateAll((els) => els.map((e) => e.getAttribute("data-wf-card")));

@@ -1,5 +1,6 @@
 // Shared setup for the release browser evidence (Node Playwright from the locked
 // concrete-slab package, Chrome channel; the repository's supported browser test environment).
+import assert from "node:assert/strict";
 import net from "node:net";
 import path from "node:path";
 import { spawn } from "node:child_process";
@@ -35,4 +36,53 @@ export function startOffice(port) {
     poll();
   });
   return { child, ready };
+}
+
+/** Design Standard V1 header: Cal opens from #header-ds-search-q focus or legacy #cal-launch. */
+export async function openCalPanel(pg) {
+  await pg.waitForSelector("#cal-panel", { state: "attached" });
+  if (await pg.evaluate(() => { const p = document.getElementById("cal-panel"); return p && !p.hidden; })) return;
+  const launch = pg.locator("#cal-launch");
+  if (await launch.count() && await launch.isVisible()) {
+    await launch.click();
+  } else {
+    const hdr = pg.locator("#header-ds-search-q");
+    await hdr.scrollIntoViewIfNeeded();
+    await hdr.click();
+    await hdr.focus();
+  }
+  await pg.waitForFunction(() => {
+    const p = document.getElementById("cal-panel");
+    return p && !p.hidden;
+  });
+}
+
+export async function calReturnFocusId(pg) {
+  const launch = pg.locator("#cal-launch");
+  if (await launch.count() && await launch.isVisible()) return "cal-launch";
+  return "header-ds-search-q";
+}
+
+/** Customer proposal accept (21 Dec 2026): required start date on the pop-up calendar. */
+export async function pickCustomerProposalStartDate(pg) {
+  await pg.locator(".sdp-field").click();
+  await pg.locator(".sdp-day:not([disabled])").last().click();
+  const v = await pg.locator("[name=requested_start]").inputValue();
+  assert.match(v, /^\d{4}-\d{2}-\d{2}$/, "a start date was chosen");
+}
+
+export async function calisignConfirmReadyToSend(scope) {
+  const box = scope.locator('[name="confirm_ready"]');
+  if (await box.count()) await box.check();
+}
+
+/** DS shell: collapse the sidebar so header controls are not covered during clicks. */
+export async function collapseOfficeSidebar(pg) {
+  const btn = pg.locator("#sidebar-collapse-btn");
+  if (await btn.count() && (await btn.getAttribute("aria-expanded")) === "true") await btn.click();
+}
+
+export async function projectRegisterHref(pg, projectName) {
+  const row = pg.locator("tr.projects-table-row", { has: pg.locator("th.projects-col-name", { hasText: projectName }) });
+  return row.first().getAttribute("data-href");
 }

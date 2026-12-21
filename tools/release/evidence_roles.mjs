@@ -18,7 +18,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import test, { after, before } from "node:test";
-import { REPO, freePort, launch } from "./evidence_common.mjs";
+import { REPO, freePort, launch, pickCustomerProposalStartDate } from "./evidence_common.mjs";
 
 let browser, server, base, facts;
 const SHOTS = process.env.EVIDENCE_SHOTS || "";
@@ -501,6 +501,10 @@ test("proposal link: accept needs the tick and the name; accepted once; a second
   assert.equal(await c.pg.locator("[data-proposal-accepted]").count(), 0);
   await c.pg.check("[name=accept]");
   await c.pg.fill("[name=confirmed_name]", facts.customer[0]);
+  await c.pg.getByRole("button", { name: "Accept Proposal" }).click();
+  assert.equal(await c.pg.locator("[name=requested_start]").evaluate((el) => el.validity.valueMissing), true, "a start date is required");
+  assert.equal(await c.pg.locator("[data-proposal-accepted]").count(), 0);
+  await pickCustomerProposalStartDate(c.pg);
   await Promise.all([c.pg.waitForLoadState(), c.pg.getByRole("button", { name: "Accept Proposal" }).click()]);
   assert.match(await c.pg.locator("body").innerText(), /Proposal accepted/);
   await customerPage(c.pg, "proposal accepted");
@@ -509,6 +513,7 @@ test("proposal link: accept needs the tick and the name; accepted once; a second
   // Accepting again from the tab left open is refused.
   await stale.check("[name=accept]");
   await stale.fill("[name=confirmed_name]", facts.customer[0]);
+  await pickCustomerProposalStartDate(stale);
   const [again] = await Promise.all([stale.waitForResponse((r) => r.url().endsWith("/accept")),
     stale.getByRole("button", { name: "Accept Proposal" }).click()]);
   assert.equal(again.status(), 400, "a second accept is refused");

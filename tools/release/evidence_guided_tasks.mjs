@@ -105,13 +105,13 @@ async function manualCost(pg, { kind, description, quantity, unit = "", unitCost
   await submit(pg, form.locator("button[type=submit]"));
 }
 
-test("Home: Start something offers Set Up This Project, Price This Job and Review This Estimate", async () => {
+test("Home: Get to Work offers Set Up a Project, Price a Job and Review an Estimate", async () => {
   const { ctx, pg, errors } = await person("ben");
   await go(pg, "/");
   const band = pg.locator("[data-wizard-home]");
-  assert.match(await band.innerText(), /Start something/i);
-  const names = await band.locator("[data-guided-task]").allInnerTexts();
-  assert.deepEqual(names.map((s) => s.trim()), ["Set Up This Project", "Price This Job", "Review This Estimate"]);
+  assert.match(await band.innerText(), /Get to Work/i);
+  const titles = (await band.locator("[data-guided-task] .ch-work-title").allInnerTexts()).map((s) => s.trim());
+  assert.deepEqual(titles, ["Set Up a Project", "Price a Job", "Review an Estimate"]);
   assert.equal(await band.locator("text=Continue manually").count(), 0, "no wizard / manual fork");
   assert.deepEqual(errors, []);
   await ctx.close();

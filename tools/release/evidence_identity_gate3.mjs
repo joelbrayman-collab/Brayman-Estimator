@@ -22,6 +22,9 @@ export async function recordEarlyException(pg, shareId = null, exposure = "5000"
 // Projects list rows read "BC-YYYY-NNNN— Name" since the Brayman Project # (Joel, 30 Oct 2026): count the rows whose
 // name is exactly this project's name, with or without its number.
 export async function projectRows(pg, name) {
-  return pg.locator(".projects-row-name").evaluateAll((rows, n) =>
-    rows.filter((r) => r.textContent.replace(/^\s*[A-Z0-9-]+-\d{4}-\d{4}\s*—\s*/, "").trim() === n).length, name);
+  return pg.locator("th.projects-col-name, .projects-row-name").evaluateAll((rows, n) =>
+    rows.filter((r) => {
+      const plain = r.textContent.replace(/^\s*[A-Z0-9-]+-\d{4}-\d{4}\s*[-—]\s*/, "").trim();
+      return plain === n || r.textContent.trim() === n;
+    }).length, name);
 }

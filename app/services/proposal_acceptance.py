@@ -333,8 +333,12 @@ def _send_mail(proposal, link, path):
             TEMPLATE_PROPOSAL_INVITATION,
             link.sent_to_email,
             variables={
-                "organization_name": (getattr(org, "name", None) or "Brayman Construction"),
+                "organization_id": proposal.organization_id,
+                "organization_name": (getattr(org, "display_name", None) or getattr(org, "name", None) or "Brayman Construction"),
                 "client_name": link.sent_to_name,
+                "project_name": (proposal.project_name or "").strip(),
+                "proposal_number": (proposal.proposal_number or "").strip(),
+                "total_display": f"${float(proposal.total):,.2f}" if proposal.total is not None else "",
                 "document_label": f"{proposal.proposal_number} — {proposal.title}",
                 "expires_display": link.expires_at.strftime("%B %d, %Y").replace(" 0", " "),
                 "invitation_url": public_signing_url(path),

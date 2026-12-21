@@ -187,7 +187,9 @@ def _context_variables(request: SigningRequest, *, invitation_url: Optional[str]
     project = db.session.get(Project, request.project_id)
     signer = link_signer(request)  # the customer, or an internal approval's approver
     variables = {
+        "organization_id": request.organization_id,
         "organization_name": _organization_name(request.organization_id),
+        "request_number": request.request_number,
         "document_kind": _document_kind(request),
         "document_label": _document_label(request),
         "expires_display": _expires_display(request),
@@ -297,17 +299,51 @@ def send_signing_alert(request: SigningRequest, outcome: str) -> list[Transactio
     return sent
 
 
+_MAX_EMAIL_ATTACHMENT_BYTES = 7 * 1024 * 1024
+
+
 def send_signing_complete_message(request: SigningRequest) -> Optional[TransactionalMessage]:
     recipient = _customer_email(request)
     if not recipient:
         return None
+    from app.services.transactional_email import EmailAttachment, STATUS_FAILED
+
+    variables = _context_variables(request)
+    attachments = ()
     try:
-        return send_transactional_message(
+        from app.services.signing import retrieve_executed_artifact_bytes
+
+        pdf_bytes = retrieve_executed_artifact_bytes(request.id, request.organization_id)
+        if pdf_bytes and len(pdf_bytes) <= _MAX_EMAIL_ATTACHMENT_BYTES:
+            safe_num = (request.request_number or f"SIGN-{request.id}").strip()
+            filename = f"{safe_num}-executed.pdf"
+            attachments = (EmailAttachment(filename=filename, content=pdf_bytes, content_type="application/pdf"),)
+            variables["has_attachment"] = True
+            variables["attached_filename"] = filename
+    except Exception:  # noqa: BLE001 - still send confirmation if artifact unavailable in test stub
+        attachments = ()
+    try:
+        result = send_transactional_message(
             TEMPLATE_SIGNING_COMPLETE,
             recipient,
-            variables=_context_variables(request),
+            variables=variables,
             related_type=RELATED_SIGNING_REQUEST,
             related_id=request.id,
+            attachments=attachments,
         )
+        if attachments and (
+            result is None or (result.status == STATUS_FAILED and result.error_code != "SMTP_REFUSED")
+        ):
+            fallback_vars = dict(variables)
+            fallback_vars["has_attachment"] = False
+            fallback_vars.pop("attached_filename", None)
+            return send_transactional_message(
+                TEMPLATE_SIGNING_COMPLETE,
+                recipient,
+                variables=fallback_vars,
+                related_type=RELATED_SIGNING_REQUEST,
+                related_id=request.id,
+            )
+        return result
     except Exception:
         return None

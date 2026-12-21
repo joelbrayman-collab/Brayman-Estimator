@@ -66,6 +66,13 @@ class TransactionalEmailError(Exception):
 
 
 @dataclass(frozen=True)
+class EmailAttachment:
+    filename: str
+    content: bytes
+    content_type: str = "application/pdf"
+
+
+@dataclass(frozen=True)
 class TransportPayload:
     template_id: str
     to_email: str
@@ -77,6 +84,7 @@ class TransportPayload:
     variables: Mapping[str, Any]
     cc_emails: tuple = ()  # office copies of customer documents (14 Dec 2026)
     html_body: Optional[str] = None  # CaliSIGN invitations (28 Oct 2026); the text body is always sent too
+    attachments: tuple = ()  # EmailAttachment items (e.g. executed signed PDF on SIGNING_COMPLETE)
 
 
 @dataclass
@@ -354,10 +362,19 @@ def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
         org = str(variables.get("organization_name") or "CalibraytAI")
         document = str(variables.get("document_label") or "the document")
         kind = str(variables.get("document_kind") or "document")
+        attached_filename = str(variables.get("attached_filename") or "").strip()
         subject = f"{org}: {kind} signing is complete"
+        if variables.get("has_attachment"):
+            copy_line = (
+                f"A copy of your signed {kind.lower()}"
+                + (f" ({attached_filename})" if attached_filename else "")
+                + " is attached to this email for your records. "
+            )
+        else:
+            copy_line = "Contact the office if you need a copy of the completed document. "
         body = (
             f"{org}: signing is complete for {document}.\n"
-            "Contact the office if you need a copy of the completed document. "
+            f"{copy_line}"
             "This message does not include a new signing link."
         )
         return subject, body
@@ -383,6 +400,51 @@ def _calisign_templates():
     return _CALISIGN_HTML_TEMPLATES
 
 
+_HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def _safe_color(value: Optional[str], default: str) -> str:
+    candidate = (value or "").strip()
+    return candidate if _HEX_COLOR_RE.fullmatch(candidate) else default
+
+
+def _brand_context(variables: Mapping[str, Any]) -> dict:
+    """Resolve current OrganizationBrandProfile styling & contact details for branded client emails."""
+    org_name = str(variables.get("organization_name") or _config_str("TRANSACTIONAL_FROM_NAME", "Brayman Construction")).strip()
+    ctx = {
+        "name": org_name or "Brayman Construction",
+        "primary_color": "#1f3a5f",
+        "accent_color": "#c79a2b",
+        "phone": "",
+        "email": _config_str("TRANSACTIONAL_REPLY_TO") or _config_str("TRANSACTIONAL_FROM_EMAIL") or "",
+        "address": "",
+        "website": "",
+        "asset_base": str(variables.get("asset_base") or "").strip() or (
+            f"{public_base_url()}/static/branding/" if public_base_url() else "/static/branding/"
+        ),
+    }
+    try:
+        from app.models.brand_profile import OrganizationBrandProfile
+
+        org_id = str(variables.get("organization_id") or "").strip()
+        profile = (
+            OrganizationBrandProfile.query.filter_by(status="CURRENT", organization_id=org_id).first()
+            if org_id
+            else None
+        )
+        if profile is not None:
+            ctx["name"] = (profile.customer_facing_name or profile.legal_name or ctx["name"]).strip()
+            ctx["primary_color"] = _safe_color(profile.primary_color, ctx["primary_color"])
+            ctx["accent_color"] = _safe_color(profile.accent_color, ctx["accent_color"])
+            ctx["phone"] = (profile.phone or "").strip()
+            ctx["email"] = (profile.email or ctx["email"]).strip()
+            ctx["address"] = (profile.address or "").strip()
+            ctx["website"] = (profile.website or "").strip()
+    except Exception:  # noqa: BLE001 - fallback defaults always render cleanly
+        pass
+    return ctx
+
+
 def _render_html(template_id: str, variables: Mapping[str, Any], subject: str) -> Optional[str]:
     if template_id == TEMPLATE_CO_REVIEW_NOTICE:
         try:
@@ -391,12 +453,30 @@ def _render_html(template_id: str, variables: Mapping[str, Any], subject: str) -
             return render_template("emails/co_review_notice.html", v=variables, subject=subject)
         except Exception:  # noqa: BLE001 - the text email still goes if the HTML cannot be made
             return None
+    if template_id == TEMPLATE_PROPOSAL_INVITATION:
+        try:
+            from flask import render_template
+
+            return render_template(
+                "emails/client_proposal.html",
+                v=variables,
+                brand=_brand_context(variables),
+                subject=subject,
+            )
+        except Exception:  # noqa: BLE001
+            return None
     if template_id not in _calisign_templates():
         return None
     try:
         from flask import render_template
 
-        return render_template("emails/calisign_message.html", template_id=template_id, v=variables, subject=subject)
+        return render_template(
+            "emails/calisign_message.html",
+            template_id=template_id,
+            v=variables,
+            brand=_brand_context(variables),
+            subject=subject,
+        )
     except Exception:  # noqa: BLE001 - the text email still goes if the HTML cannot be made
         return None
 
@@ -414,6 +494,7 @@ class LocalCaptureTransport:
             f"From: {payload.from_name} <{payload.from_email}>\n"
             f"To: {payload.to_email}\n"
             + (f"Cc: {', '.join(payload.cc_emails)}\n" if payload.cc_emails else "")
+            + (f"Attachments: {', '.join(a.filename for a in payload.attachments)}\n" if payload.attachments else "")
             + f"Reply-To: {payload.reply_to}\n"
             f"Subject: {payload.subject}\n"
             f"Template: {payload.template_id}\n"
@@ -426,6 +507,10 @@ class LocalCaptureTransport:
         if payload.html_body:
             with open(path[:-4] + ".html", "w", encoding="utf-8") as handle:
                 handle.write(payload.html_body)
+        for idx, att in enumerate(payload.attachments):
+            safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", att.filename or f"attachment-{idx}.bin")
+            with open(f"{path[:-4]}-{safe_name}", "wb") as handle:
+                handle.write(att.content)
         return TransportResult(
             status=STATUS_LOCAL_CAPTURED,
             provider=PROVIDER_LOCAL,
@@ -454,6 +539,17 @@ def postmark_request_payload(payload: TransportPayload) -> dict[str, str]:
         body["HtmlBody"] = payload.html_body
     if payload.reply_to:
         body["ReplyTo"] = payload.reply_to
+    if payload.attachments:
+        import base64
+
+        body["Attachments"] = [
+            {
+                "Name": att.filename,
+                "Content": base64.b64encode(att.content).decode("ascii"),
+                "ContentType": att.content_type or "application/octet-stream",
+            }
+            for att in payload.attachments
+        ]
     return body
 
 
@@ -564,6 +660,14 @@ class SmtpTransport:
         message.set_content(payload.text_body)
         if payload.html_body:
             message.add_alternative(payload.html_body, subtype="html")
+        for att in payload.attachments:
+            maintype, _, subtype = (att.content_type or "application/octet-stream").partition("/")
+            message.add_attachment(
+                att.content,
+                maintype=maintype or "application",
+                subtype=subtype or "octet-stream",
+                filename=att.filename,
+            )
         factory = current_app.config.get("SMTP_FACTORY") or smtplib.SMTP
         try:
             with factory(host, port, timeout=20) as client:
@@ -633,6 +737,7 @@ def send_transactional_message(
     variables: Optional[Mapping[str, Any]] = None,
     related_type: Optional[str] = None,
     related_id: Optional[Any] = None,
+    attachments: Optional[tuple] = None,
 ) -> TransactionalMessage:
     if template_id not in TRANSACTIONAL_TEMPLATE_IDS:
         raise TransactionalEmailError("Unsupported transactional template.")
@@ -641,6 +746,10 @@ def send_transactional_message(
     from_name = _config_str("TRANSACTIONAL_FROM_NAME", "CalibraytAI")
     reply_to = _config_str("TRANSACTIONAL_REPLY_TO", from_email)
     vars_map = dict(variables or {})
+    att_tuple = tuple(attachments or ())
+    if att_tuple:
+        vars_map.setdefault("has_attachment", True)
+        vars_map.setdefault("attached_filename", att_tuple[0].filename)
     subject, text_body = _render(template_id, vars_map)
     payload = TransportPayload(
         template_id=template_id,
@@ -653,6 +762,7 @@ def send_transactional_message(
         text_body=text_body,
         variables=vars_map,
         html_body=_render_html(template_id, vars_map, subject),
+        attachments=att_tuple,
     )
     allowlist = _allowlist()
     provider_name = _config_str("TRANSACTIONAL_EMAIL_PROVIDER", PROVIDER_LOCAL).lower()

@@ -1,0 +1,73 @@
+{# Branded client proposal invitation email. #}
+{%- set org = (brand.name if brand else None) or v.organization_name or "Brayman Construction" -%}
+{%- set primary = (brand.primary_color if brand else None) or "#1f3a5f" -%}
+{%- set accent = (brand.accent_color if brand else None) or "#c79a2b" -%}
+{%- set first = (v.client_name or "").split(" ")[0] if v.client_name else "" -%}
+{%- set url = v.invitation_url or v.proposal_url or "" -%}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{{ subject }}</title>
+</head>
+<body style="margin:0;padding:0;background:#f3f1ec;color:#1c1f24;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f1ec;">
+<tr><td align="center" style="padding:28px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;background:#ffffff;border:1px solid #e2ddd4;border-radius:12px;overflow:hidden;font-family:'IBM Plex Sans','Helvetica Neue',Helvetica,Arial,sans-serif;color:#1c1f24;">
+  {# Branded executive header #}
+  <tr><td style="background:{{ primary }};padding:22px 28px;border-bottom:4px solid {{ accent }};">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td style="vertical-align:middle;">
+        <div style="font-size:20px;font-weight:700;color:#ffffff;letter-spacing:0.2px;">{{ org }}</div>
+        {% if brand and (brand.phone or brand.website) %}
+        <div style="margin-top:3px;font-size:12px;color:#d6e0ec;">{% if brand.phone %}{{ brand.phone }}{% endif %}{% if brand.phone and brand.website %} &middot; {% endif %}{% if brand.website %}{{ brand.website }}{% endif %}</div>
+        {% endif %}
+      </td>
+      <td align="right" style="vertical-align:middle;">
+        <span style="display:inline-block;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,0.14);color:#ffffff;font-size:11px;font-weight:600;letter-spacing:0.5px;text-transform:uppercase;">Proposal</span>
+      </td>
+    </tr></table>
+  </td></tr>
+
+  {# Main body #}
+  <tr><td style="padding:28px 28px 16px;">
+    <div style="display:inline-block;padding:4px 11px;border-radius:999px;background:#f4efe2;color:{{ primary }};font-size:12px;font-weight:700;letter-spacing:0.3px;text-transform:uppercase;margin-bottom:14px;">Ready for Review</div>
+    <h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;font-weight:700;color:{{ primary }};">Your construction proposal is ready</h1>
+    <p style="margin:0 0 12px;font-size:15px;line-height:1.6;">{% if first %}Hi {{ first }},{% else %}Hello,{% endif %}</p>
+    <p style="margin:0 0 18px;font-size:15px;line-height:1.6;"><strong>{{ org }}</strong> has prepared a proposal for your review. Open the secure link below to view the full scope, terms, and pricing, and accept online when ready.</p>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8f7f4;border:1px solid #e6e2d8;border-radius:10px;margin:0 0 20px;">
+      {% if v.project_name %}<tr><td style="padding:10px 16px 4px;width:130px;font-size:13px;color:#5c626b;">Project</td><td style="padding:10px 16px 4px;font-size:14px;font-weight:600;color:#1c1f24;">{{ v.project_name }}</td></tr>{% endif %}
+      <tr><td style="padding:{{ '4px' if v.project_name else '10px' }} 16px 4px;width:130px;font-size:13px;color:#5c626b;">Proposal</td><td style="padding:{{ '4px' if v.project_name else '10px' }} 16px 4px;font-size:14px;font-weight:600;color:#1c1f24;">{{ v.document_label or v.proposal_number or 'Construction Proposal' }}</td></tr>
+      {% if v.total_display %}<tr><td style="padding:4px 16px 4px;width:130px;font-size:13px;color:#5c626b;">Total (incl. HST)</td><td style="padding:4px 16px 4px;font-size:15px;font-weight:700;color:{{ primary }};">{{ v.total_display }}</td></tr>{% endif %}
+      {% if v.expires_display %}<tr><td style="padding:4px 16px 10px;width:130px;font-size:13px;color:#5c626b;">Link expires</td><td style="padding:4px 16px 10px;font-size:14px;font-weight:600;color:#1c1f24;">{{ v.expires_display }}</td></tr>{% else %}<tr><td colspan="2" style="padding:0 0 8px;"></td></tr>{% endif %}
+    </table>
+
+    {% if url %}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;"><tr><td align="center" style="border-radius:8px;background:{{ accent }};">
+      <a href="{{ url }}" style="display:block;padding:15px 22px;font-size:16px;font-weight:700;color:#141414;text-decoration:none;border-radius:8px;">Review Proposal</a>
+    </td></tr></table>
+    {% endif %}
+
+    <p style="margin:0 0 8px;font-size:13px;line-height:1.55;color:#5c626b;">No account or password is required. If you have questions or would like to discuss any item, simply reply directly to this email.</p>
+  </td></tr>
+
+  {# Branded footer #}
+  <tr><td style="padding:16px 28px;background:#f8f7f4;border-top:1px solid #e6e2d8;font-size:12px;line-height:1.5;color:#5c626b;">
+    <strong style="color:{{ primary }};">{{ org }}</strong>
+    {% if brand and (brand.address or brand.phone or brand.email) %}<br>
+      {% if brand.address %}{{ brand.address }}{% endif %}
+      {% if brand.address and (brand.phone or brand.email) %} &middot; {% endif %}
+      {% if brand.phone %}{{ brand.phone }}{% endif %}
+      {% if brand.phone and brand.email %} &middot; {% endif %}
+      {% if brand.email %}{{ brand.email }}{% endif %}
+    {% endif %}
+    <div style="margin-top:6px;font-size:11px;color:#858b94;">Sent securely via CalibraytAI.</div>
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

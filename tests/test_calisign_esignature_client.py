@@ -424,3 +424,19 @@ def test_the_change_order_page_shows_who_signed_and_when_and_lets_the_office_vie
     assert view.status_code == 200 and view.data.startswith(b"%PDF")
     assert view.headers["Content-Disposition"].startswith("inline")
     assert client.get(f"/signing-requests/{request.id}/executed").headers["Content-Disposition"].startswith("attachment")
+
+
+def test_the_top_download_pdf_is_the_signed_copy_once_the_change_order_is_executed(app, client):
+    """21 Dec 2026: Download PDF on an executed change order used to hand back the unsigned original."""
+    change_order, request, path = _sent_co(app, client)
+    page_url = f"/project-controls/change-orders/{change_order.id}"
+    pdf_url = f"{page_url}/pdf"
+    assert "Download PDF" in _html(client.get(page_url))
+    _sign(app.test_client(), path)
+    client.post(f"/signing-requests/{request.id}/countersign", follow_redirects=True)
+    done = _html(client.get(page_url))
+    assert "Download Signed PDF" in done
+    top = client.get(pdf_url)
+    signed = client.get(f"/signing-requests/{request.id}/executed")
+    assert top.status_code == 200 and top.data == signed.data and top.data.startswith(b"%PDF")
+    assert "signed" in top.headers["Content-Disposition"].lower()

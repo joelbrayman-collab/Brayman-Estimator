@@ -873,6 +873,23 @@ def download_change_order_pdf(id):
         abort(404)
     organization_id = getattr(g, "organization_id", None) or get_current_organization_id()
     overlay = overlay_for_change_order(change_order.id, organization_id)
+    if overlay.request_id is not None and overlay.request_status == "EXECUTED":
+        # 21 Dec 2026: once both sides have signed, the top Download PDF is the SIGNED copy (it used to hand back the
+        # unsigned original, which looked blank next to the emailed signed copy).
+        from app.services.signing import SigningServiceError, retrieve_executed_artifact_bytes
+
+        try:
+            executed = retrieve_executed_artifact_bytes(overlay.request_id, organization_id)
+        except SigningServiceError:
+            executed = None
+        if executed:
+            base = sanitize_change_order_filename(change_order)
+            return send_file(
+                BytesIO(executed),
+                mimetype="application/pdf",
+                as_attachment=True,
+                download_name=(base[:-4] if base.lower().endswith(".pdf") else base) + "-signed.pdf",
+            )
     if overlay.request_id is not None and overlay.request_status in SENT_SIGNING_STATUSES:
         signing_req = db.session.get(SigningRequest, overlay.request_id)
         if signing_req is not None and signing_req.frozen_artifact is not None:

@@ -23,6 +23,13 @@ def upgrade():
             "organization_brand_profiles",
             sa.Column("tagline", sa.String(length=180), nullable=True),
         )
+    op.execute(
+        sa.text(
+            "UPDATE organization_brand_profiles "
+            "SET tagline = :tagline "
+            "WHERE organization_id = 'org-001' AND status = 'CURRENT' AND tagline IS NULL"
+        ).bindparams(tagline="Built on Trust. Defined by Quality.")
+    )
 
 
 def downgrade():

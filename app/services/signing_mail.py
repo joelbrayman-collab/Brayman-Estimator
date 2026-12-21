@@ -71,6 +71,8 @@ _FAILURE_REASONS = {
     "SMTP_CONFIG": "the mail service is not set up",
     "TRANSPORT_ERROR": "the mail service could not be reached",
     "POSTMARK_TRANSPORT": "the mail service could not be reached",
+    "SMTP_TRANSPORT": "the mail server could not be reached or did not accept the message",
+    "SMTP_REFUSED": "the mail server refused one or more of the addresses",
 }
 
 

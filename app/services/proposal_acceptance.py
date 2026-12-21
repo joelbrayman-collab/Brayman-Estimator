@@ -661,3 +661,50 @@ def withdraw_link_after_change(proposal: Proposal, *, content_before: Optional[s
     if proposal.status == "Issued":
         update_proposal(proposal, status="Ready")
     return True
+
+
+# ---------------------------------------------------------------- Send status (Joel, 21 Dec 2026)
+
+def proposal_mail_message(link):
+    """The email record for this client link, or None when no record exists."""
+    from app.models.transactional_message import TransactionalMessage
+
+    if link is None:
+        return None
+    return (TransactionalMessage.query.filter_by(related_type="proposal_client_link", related_id=str(link.id))
+            .order_by(TransactionalMessage.id.desc()).first())
+
+
+def send_status(proposal: Proposal) -> Optional[dict]:
+    """What the office sees at the top of the proposal after Send to Client: whether the email really went, to
+    whom, who was copied, and whether the client has opened it. None until the proposal has been sent.
+    tone: ok (green), warn (red: the email did not go, the link still works), info."""
+    from app.services.signing_mail import delivery_failure_reason, message_was_delivered
+    from app.services.transactional_email import office_copy_addresses
+    from app.models.transactional_message import TEMPLATE_PROPOSAL_INVITATION
+    from app.services.local_time import local_date
+
+    link = current_link(proposal)
+    if link is None:
+        return None
+    row = proposal_mail_message(link)
+    when = local_date(link.sent_at).strftime("%b %d, %Y").replace(" 0", " ") if link.sent_at else ""
+    copies = office_copy_addresses(TEMPLATE_PROPOSAL_INVITATION, (link.sent_to_email or "").lower())
+    out = {"to_name": link.sent_to_name, "to_email": link.sent_to_email, "when": when, "copies": list(copies),
+           "viewed": bool(link.first_viewed_at), "reason": ""}
+    if message_was_delivered(row):
+        out.update(tone="ok", headline="Proposal Emailed to Client",
+                   detail=f"Sent to {link.sent_to_name} ({link.sent_to_email}) on {when}."
+                          + (f" Copy to {', '.join(copies)}." if copies else " No office copy is set up."))
+    else:
+        reason = delivery_failure_reason(row) if row is not None else "no record of the email was kept"
+        if row is not None and row.status == "SKIPPED_ALLOWLIST":
+            reason = "this site only emails approved test addresses"
+        out.update(tone="warn", headline="Proposal NOT emailed to Client", reason=reason or "the mail service did not accept it",
+                   detail=f"The email to {link.sent_to_name} ({link.sent_to_email}) did not go out: "
+                          f"{reason or 'the mail service did not accept it'}. Nobody was copied. "
+                          "The client link below still works: copy it or text it to the client.")
+    if link.first_viewed_at:
+        out["viewed_note"] = "The client opened the proposal on " + \
+            local_date(link.first_viewed_at).strftime("%b %d, %Y").replace(" 0", " ") + "."
+    return out

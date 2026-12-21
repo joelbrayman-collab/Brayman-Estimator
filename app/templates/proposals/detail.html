@@ -7,6 +7,12 @@
 {% block content %}
 {% set _ds = config.get('DESIGN_SYSTEM_V1', True) and request.args.get('ds') != '0' %}
 {% if not _ds %}
+{% if send_status %}
+<section class="send-status send-status-{{ send_status.tone }}" data-proposal-send-status="{{ send_status.tone }}" role="status" style="margin:0 0 16px;padding:14px 18px;border-radius:8px;border:1px solid {{ '#badbcc' if send_status.tone == 'ok' else '#f1aeb5' }};background:{{ '#d1e7dd' if send_status.tone == 'ok' else '#f8d7da' }};">
+    <p style="margin:0;font-weight:700;">{{ '✓ ' if send_status.tone == 'ok' else '! ' }}{{ send_status.headline }}</p>
+    <p style="margin:4px 0 0;">{{ send_status.detail }}{% if send_status.viewed_note %} {{ send_status.viewed_note }}{% endif %}</p>
+</section>
+{% endif %}
 <div class="page-heading">
     <div>
         <h1>{{ proposal.title }}</h1>
@@ -29,6 +35,12 @@
 </div>
 {% endif %}
 
+{% if send_status %}
+<section class="send-status send-status-{{ send_status.tone }}" data-proposal-send-status="{{ send_status.tone }}" role="status" style="margin:0 0 16px;padding:14px 18px;border-radius:8px;border:1px solid {{ '#badbcc' if send_status.tone == 'ok' else '#f1aeb5' }};background:{{ '#d1e7dd' if send_status.tone == 'ok' else '#f8d7da' }};">
+    <p style="margin:0;font-weight:700;">{{ '✓ ' if send_status.tone == 'ok' else '! ' }}{{ send_status.headline }}</p>
+    <p style="margin:4px 0 0;">{{ send_status.detail }}{% if send_status.viewed_note %} {{ send_status.viewed_note }}{% endif %}</p>
+</section>
+{% endif %}
 {% if _ds %}
 <header class="prop-intro ds-page-header">
     <div>

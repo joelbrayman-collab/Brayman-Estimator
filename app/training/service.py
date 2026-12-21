@@ -250,7 +250,8 @@ def set_tutor(trainee, minimized: bool) -> None:
 
 
 def add_feedback(trainee, key: str, body: str) -> TrainingFeedback:
-    lesson_for_trainee(trainee, key)
+    if key != "ben-guide":
+        lesson_for_trainee(trainee, key)
     body = (body or "").strip()
     if not body:
         raise TrainingError("Write your note or feedback first.")
@@ -405,18 +406,25 @@ def tracks_taken(trainee) -> List[Tuple[str, str, bool]]:
 
 def admin_report(org: str) -> dict:
     rows = []
+    guide_notes = []
     for t in visible_trainees(org):
+        if t.organization_id == org:
+            for note in feedback(t, "ben-guide"):
+                guide_notes.append((t, note))
         for track, role, current in tracks_taken(t):
             ov, uat = _overview(t, track, role), uat_overview(t, track, role)
             failing = [r for r in uat["rows"] if r["latest"] and r["latest"].status in (UAT_FAIL, UAT_BLOCKED)]
             retested = [r for r in uat["rows"] if len(r["attempts"]) > 1]
             ready = ov["done"] == ov["total"] and uat["counts"][UAT_PASS] == uat["total"] and uat["total"] > 0
             lesson_keys = {x["lesson"].key for m in ov["modules"] for x in m["lessons"]}
+            if current and t.organization_id == org:
+                lesson_keys.add("ben-guide")
             notes = sum(1 for f in feedback(t) if f.lesson_key in lesson_keys)
             rows.append({"trainee": t, "role": ROLE_LABELS.get(role, role), "track": track, "current": current,
                          "track_label": TRACK_LABELS.get(track, track), "overview": ov, "uat": uat,
                          "failing": failing, "retested": retested, "feedback": notes,
                          "readiness": "Ready" if ready else ("Issues to fix" if failing else "In training")})
+    guide_notes.sort(key=lambda item: item[1].id, reverse=True)
     issues = [(r["trainee"], x, r["track_label"]) for r in rows for x in r["failing"]]
     # The crew (Field Crew training) are shown in their own section of the dashboard, with each acceptance
     # test's latest result so a failing or blocked Field test stands out (Joel, 22 Oct 2026).
@@ -428,8 +436,8 @@ def admin_report(org: str) -> dict:
     times = [(TRACK_LABELS[PATHWAY_CONTRACTOR] + " (owner)", E.for_track(PATHWAY_CONTRACTOR, ROLE_OWNER)),
              (TRACK_LABELS[PATHWAY_FIELD_CREW], E.for_track(PATHWAY_FIELD_CREW, ROLE_FIELD)),
              (TRACK_LABELS[PATHWAY_SUPPLIER] + " (owner)", E.for_track(PATHWAY_SUPPLIER, ROLE_SUPPLIER_OWNER))]
-    return {"rows": rows, "issues": issues, "crew": crew, "crew_cases": crew_cases, "times": times,
-            "others": [r for r in rows if r["track"] != PATHWAY_FIELD_CREW]}
+    return {"rows": rows, "issues": issues, "guide_notes": guide_notes, "crew": crew, "crew_cases": crew_cases,
+            "times": times, "others": [r for r in rows if r["track"] != PATHWAY_FIELD_CREW]}
 
 
 # ------------------------------------------------------------------ Training Tutor

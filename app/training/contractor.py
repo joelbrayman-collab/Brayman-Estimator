@@ -1,6 +1,6 @@
 """Contractor training: 12 modules for the contractor owner and authorized office staff (Joel, 21 Oct 2026).
 
-Ben's First Day (app/services/onboarding.py, Company → Getting started) is the backbone of the owner's
+Ben's First Day (app/services/onboarding.py, More → Getting started) is the backbone of the owner's
 pathway: its sixteen steps are taught across the modules in the order the owner meets them. Office staff get
 the office workflows; People & Access, crews, Getting started and closing/reopening a project are the owner's.
 The owner also keeps the Field lessons, to know what the crew see. The crew themselves (role Field worker)
@@ -215,11 +215,11 @@ M02 = Module(
     lessons=(
         Lesson(
             key="c02-getting-started", title="Getting started: Ben's First Day checklist",
-            what="Open Company → Getting started and learn the sixteen set-up steps you will follow through this course.",
+            what="Open More → Getting started and learn the sixteen set-up steps you will follow through this course.",
             why="Getting started ticks each step by itself when the records show it is done, so you always know what "
                 "is left. This course follows the same sixteen steps.",
             steps=(
-                Step(title="Open Getting started", app=O, where="Company → Getting started",
+                Step(title="Open Getting started", app=O, where="More → Getting started",
                      do="Press Getting started in the menu",
                      expect="Set up CalibraytAI, step by step: a bar with how many of 16 are done, the next step to do, "
                             "and 16 numbered steps.",
@@ -237,7 +237,7 @@ M02 = Module(
                      expect="The page for the next unfinished step opens (for example the brand profile).",
                      if_wrong="When all are done the page says All done.", shot="c02-getting-started.png", endpoint="getting_started.index"),
             ),
-            exercise="Open Company → Getting started on the training site, count how many of the 16 steps are already "
+            exercise="Open More → Getting started on the training site, count how many of the 16 steps are already "
                      "ticked, and write down the next step it suggests.",
         ),
         Lesson(
@@ -315,7 +315,7 @@ M02 = Module(
             why="Getting started step 5: everyone has their own sign-in. Field-only crew see Field and their own "
                 "account, never office pages, costs or prices.",
             steps=(
-                Step(title="Open People & Access", app=O, where="Company → People & Access",
+                Step(title="Open People & Access", app=O, where="Admin (gear) → People & Access",
                      do="Read the list",
                      expect="Each person with their email, Can sign in, and their role (Owner, Office).",
                      if_wrong="Only the owner (or a System Administrator) sees People & Access. Note: the list shows "
@@ -345,7 +345,7 @@ M02 = Module(
                  "deactivate a sign-in.",
             why="The owner decides who sees the office, money and company management; every change is kept in History.",
             steps=(
-                Step(title="Open a person", app=O, where="Company → People & Access → Olivia Office (training)",
+                Step(title="Open a person", app=O, where="Admin (gear) → People & Access → Olivia Office (training)",
                      do="Press the person's name",
                      expect="Sign-in (Deactivate sign-in, Email a link to choose a password, Make Field only), Crews, "
                             "Access, System Administrator, History.",
@@ -413,7 +413,7 @@ M03 = Module(
             why="The platform cannot see a phone, so the owner marks Set up their iPhones done once each worker is in.",
             roles=OWNER,
             steps=(
-                Step(title="Send the link again if needed", app=O, where="Company → People & Access → the worker",
+                Step(title="Send the link again if needed", app=O, where="Admin (gear) → People & Access → the worker",
                      do="Press Email a link to choose a password",
                      expect="A message says the link was emailed. Each new link replaces the old one.",
                      if_wrong="Check the email address on the page; a wrong address never arrives.",
@@ -423,7 +423,7 @@ M03 = Module(
                      expect="Sign-in says Can sign in; Field only is shown.",
                      if_wrong="If they never chose a password, send the link again and sit with them.",
                      shot="c03-activated.png", endpoint="people_access.detail"),
-                Step(title="Mark the phones step done", app=O, where="Company → Getting started → 6 Set up their iPhones",
+                Step(title="Mark the phones step done", app=O, where="More → Getting started → 6 Set up their iPhones",
                      do="Press Mark done",
                      expect="Step 6 shows a tick with your name.",
                      if_wrong="Pressed it too early? Press Undo beside the step.",
@@ -527,7 +527,7 @@ M04 = Module(
             why="CalibraytAI keeps jobs, proposals, change orders and orders; QuickBooks Online keeps the books. They "
                 "meet through files. CalibraytAI never asks for your QuickBooks password.",
             steps=(
-                Step(title="Open Accounting", app=O, where="Company → Accounting",
+                Step(title="Open Accounting", app=O, where="Time & Money → Accounting",
                      do="Read the page",
                      expect="QuickBooks Online (Not connected. Use the export files below), Files for QuickBooks, Invoices, "
                             "Last check against QuickBooks, History; Check QuickBooks at the top right.",
@@ -540,7 +540,7 @@ M04 = Module(
                      if_wrong="A record goes into a file once; the next file leaves it out.",
                      shot="c04-files.png", endpoint="accounting.index"),
             ),
-            exercise="Open Company → Accounting on the training site and write down how many NEW customers and invoices "
+            exercise="Open Time & Money → Accounting on the training site and write down how many NEW customers and invoices "
                      "it shows.",
         ),
         Lesson(
@@ -665,7 +665,7 @@ M04 = Module(
                 "on Field. Agree the numbers with your payroll person first (docs: Payroll with CalibraytAI).",
             roles=OWNER,
             steps=(
-                Step(title="Open the hours policy", app=O, where="Company → Getting started → 15 Hours and banked time → "
+                Step(title="Open the hours policy", app=O, where="More → Getting started → 15 Hours and banked time → "
                                                                  "Go there (or Accounting → Hours policy)",
                      do="Press Go there",
                      expect="Hours policy: 'No hours policy has been entered yet, so no hours are banked.' and an empty form.",
@@ -691,9 +691,11 @@ M04 = Module(
                      "line on Banked hours.",
         ),
         Lesson(
-            key="c04-approve-to-quickbooks-time", title="Approve hours: they go to QuickBooks Time by themselves",
-            what="Approve the crew's hours and see each approved entry go to QuickBooks Time for payroll.",
-            why="The crew enter hours once. Approval sends them to QuickBooks Time; nobody types them again.",
+            key="c04-approve-to-quickbooks-time", title="[Not Yet Live on Production — Future] Approve hours to QuickBooks Time",
+            what="Preview of future QuickBooks Time auto-sync. On Production today, live QuickBooks Time OAuth sync is "
+                 "OFF — approve crew hours under Time & Money → Approve time and use Time & Money → Accounting (CSV) "
+                 "for QuickBooks.",
+            why="Do not rely on automatic QuickBooks Time transfers until Joel confirms the live connector is switched on.",
             steps=(
                 Step(title="Review and approve", app=O, where=f"{HUB} → Time → Review time (or Accounting → QuickBooks "
                                                               "Time transfers → Time review)",
@@ -703,7 +705,7 @@ M04 = Module(
                      if_wrong="'Not everything reached QuickBooks Time' — do the next lesson. Not switched on: the "
                               "column says Waiting to send and nothing is sent.",
                      shot="c04-time-review-qbt.png", endpoint="time_entry.review"),
-                Step(title="Open QuickBooks Time transfers", app=O, where="Company → Accounting → Crew hours and payroll "
+                Step(title="Open QuickBooks Time transfers", app=O, where="Time & Money → Accounting → Crew hours and payroll "
                                                                           "→ QuickBooks Time transfers",
                      do="Read the Connection box and the Transfers table",
                      expect="Each approved entry once: CT-T number, worker, date, hours, job, status (In QuickBooks "
@@ -728,10 +730,9 @@ M04 = Module(
                      "transfers.",
         ),
         Lesson(
-            key="c04-failed-transfers", title="When hours did not reach QuickBooks Time",
-            what="Fix a transfer that needs a link or failed, and retry it safely.",
-            why="Every failure stays on the page with the reason. Retry checks QuickBooks Time first, so nothing is "
-                "ever entered twice.",
+            key="c04-failed-transfers", title="[Not Yet Live on Production — Future] When hours did not reach QuickBooks Time",
+            what="Reference for future QuickBooks Time auto-sync (currently OFF on Production).",
+            why="Skip this lesson for daily Production work until live QuickBooks Time sync is enabled.",
             steps=(
                 Step(title="Find it", app=O, where="Accounting → QuickBooks Time transfers",
                      do="Press the Failed — retry (or Needs a link) count at the top",
@@ -751,9 +752,10 @@ M04 = Module(
             exercise="Open QuickBooks Time transfers on the training site and say what you would do for Needs a link.",
         ),
         Lesson(
-            key="c04-check-quickbooks-time", title="Reconcile payroll: Check QuickBooks Time",
-            what="Once a week, compare QuickBooks Time with what CalibraytAI sent.",
-            why="Someone may change or delete hours in QuickBooks Time; the check finds it before payroll.",
+            key="c04-check-quickbooks-time", title="[Not Yet Live on Production — Future] Reconcile payroll: Check QuickBooks Time",
+            what="Reference for future QuickBooks Time reconciliation (currently OFF on Production; use CSV reconcile "
+                 "under Time & Money → Reconcile time instead).",
+            why="Skip this lesson for daily Production work until live QuickBooks Time sync is enabled.",
             steps=(
                 Step(title="Run the check", app=O, where="QuickBooks Time transfers → Check QuickBooks Time",
                      do="Choose the pay week's From and To; press Check",
@@ -798,7 +800,7 @@ M04 = Module(
             why="Shop, yard, equipment and safety-meeting hours are paid and count for payroll, but are never charged "
                 "to a customer's job or shown as one.",
             steps=(
-                Step(title="Set it up (once)", app=O, where="Company → Getting started → 15 Hours and banked time → "
+                Step(title="Set it up (once)", app=O, where="More → Getting started → 15 Hours and banked time → "
                                                            "Go there (Hours policy; or Accounting → Shop / Company Work)",
                      do="Press Set up Shop / Company Work",
                      expect="'Shop / Company Work is ready. Crew choose Shop / Company Work on My time; it is never "
@@ -980,7 +982,7 @@ M06 = Module(
                      expect="Each client with email and phone; New Client at the top.",
                      if_wrong="The client list is the company's; Field crew never see it.",
                      shot="c06-clients.png", endpoint="clients.list_clients"),
-                Step(title="A new client", app=O, where="Clients → New Client",
+                Step(title="A new client", app=O, where="Customers → New client",
                      do="Type Client name (required), Company, Email, Phone, Address, Notes; press Save Client",
                      expect="Client created.",
                      if_wrong="Check the email: the proposal link goes there.",
@@ -1049,26 +1051,44 @@ M06 = Module(
                      "choose Drawings are required (Morgan has a deck plan; module 7).",
         ),
         Lesson(
-            key="c06-existing-jobs", title="Bring in the jobs you already have",
-            what="Add a project for work already under way, with its client.",
-            why="Getting started step 10: schedule, Field and invoices work only on projects in CalibraytAI.",
+            key="c06-existing-jobs", title="Bring existing active projects into full operational use",
+            what="Bring an active Brayman job into CalibraytAI with its customer, original agreed contract value, "
+                 "signed or unsigned contract, approved Change Orders, historical payments and project documents.",
+            why="Day 1 priority: schedule, Field, Change Orders and financial tracking all run on the project record. "
+                "Preserve all agreed commercial terms and historical records — never backdate signatures or duplicate "
+                "Change Orders.",
             steps=(
-                Step(title="Start a project", app=O, where="Projects → + Start New Project",
-                     do="Type Project name, choose Client and Status",
+                Step(title="Create the customer and project", app=O, where="Customers → New client, then Projects → + Start New Project",
+                     do="Enter the customer details (including email), then create the Project with Status: Active and "
+                        "complete the Commercial Decision Gate",
                      enter="Project name: Ellis Front Steps (training, existing job) <initials>; Client: Morgan Ellis (training); Status: Active",
-                     expect="New Project with Project Details, Structured project location, Permit context class and the "
-                            "Commercial Decision Gate.",
-                     if_wrong="Make the client first (Clients → New Client) if they are not in the list.",
+                     expect="Project created and the Project Hub opens.",
+                     if_wrong="Fields with * are required. Make the customer first under Customers → New client.",
                      shot="c06-project-new.png", endpoint="projects.create_project"),
-                Step(title="The required choices", app=O, where="New Project → Commercial Decision Gate",
-                     do="Choose Project Type, Pricing Posture, Execution Risk, Schedule Condition, Site Condition, Estimate "
-                        "Stage and Delivery Model; press Save Project",
-                     expect="Project created; the hub opens.",
-                     if_wrong="Fields with * are required. An exceptional choice may need a Justification Reason.",
-                     shot="c06-project-gate.png", endpoint="projects.create_project"),
+                Step(title="Record the accepted estimate / original contract value", app=O, where="The Project Hub → Estimates",
+                     do="Verify or record the accepted estimate matching the original agreed contract value (do not "
+                        "alter agreed commercial terms)",
+                     expect="The original contract baseline matches the signed agreement or accepted quote.",
+                     if_wrong="If an estimate already exists on Production, review it — do not create a duplicate.",
+                     shot="c06-project-gate.png", endpoint="projects.list_projects"),
+                Step(title="Complete or retain the contract (never backdate)", app=O, where="The Project Hub → Contract / Documents",
+                     do="If a signed contract already exists on paper/PDF, upload it under Documents. If unsigned, "
+                        "generate the Brayman V1 contract for Joel's review, then send through CaliSIGN for customer "
+                        "signature and countersignature using current dates only",
+                     expect="Signed contract PDF is retained automatically in the Project's Contract and Documents tabs.",
+                     if_wrong="Never backdate a signature and never send a contract to a customer without Owner review.",
+                     shot="c10-contract-generated.png", endpoint="projects.review_contract"),
+                Step(title="Verify approved Change Orders and historical payments", app=O, where="The Project Hub → Change Orders & Time & Money → Invoices",
+                     do="Confirm all approved Change Orders are recorded once (no duplicates), verify any historical "
+                        "invoices/payments recorded, and upload drawings/permits to Documents so the crew see drawings in Field",
+                     expect="Revised contract total = Original contract + Approved Change Orders; all drawings and "
+                            "signed records live on the Project Hub.",
+                     if_wrong="Check existing Change Orders before adding a new one so nothing is entered twice.",
+                     shot="c11-change-order-approve.png", endpoint="project_controls.list_change_orders"),
             ),
-            exercise="Practise on the form only: fill in 'Ellis Front Steps (training, existing job) <initials>' for "
-                     "Morgan Ellis, then press Cancel (the course follows Harbour Lane only).",
+            exercise="Review one active Brayman project checklist: Customer email verified, Original contract value "
+                     "confirmed, Contract signed or queued for review, Approved Change Orders verified without "
+                     "duplicates, and drawings uploaded to Documents.",
         ),
     ),
 )
@@ -1465,9 +1485,11 @@ M10 = Module(
                      if_wrong="'Create an active proposal template' first: see the previous lesson.",
                      shot="c10-sign-off.png", endpoint="estimates.view_version"),
                 Step(title="Review the proposal", app=O, where="The proposal",
-                     do="Press Preview or Download PDF and read it",
-                     expect="The customer document titled CONSTRUCTION ESTIMATE with the Grand Total $17,589.16.",
-                     if_wrong="Edit Proposal before sending if the words need changing.",
+                     do="Press Preview or Download PDF and read the auto-generated Scope, Exclusions, Clarifications, "
+                        "30-day validity date and Payment Terms",
+                     expect="The customer document titled CONSTRUCTION ESTIMATE with clean wording and Grand Total. "
+                            "CalibraytAI blocks sending if any [__] or DRAFT WORDING placeholder remains.",
+                     if_wrong="Edit Proposal before sending if any wording needs changing.",
                      shot="c10-proposal.png", endpoint="proposals.view_proposal"),
                 Step(title="Send it", app=O, where="The proposal → Client acceptance",
                      do="Check Client name and Client email, press Send proposal to client",
@@ -1518,6 +1540,13 @@ M10 = Module(
                      expect="'This contract is generated for review. It is not signed.' Contract status Generated — not "
                             "signed, with Open contract.",
                      if_wrong="Generating does not send anything. Read it before Send for E-Signature (CaliSIGN).",
+                     shot="c10-contract-generated.png", endpoint="projects.review_contract"),
+                Step(title="Send via CaliSIGN and countersign", app=O, where="Contract → Customer signature (CaliSIGN)",
+                     do="Tick 'Confirm this is ready to send to [client]' and press Send for signature. Once the "
+                        "customer signs, open the alert and press Countersign",
+                     expect="Both Ben and Joel are copied automatically on outgoing customer documents. Once "
+                            "countersigned, the executed PDF is frozen and retained automatically in Project Documents.",
+                     if_wrong="Never send a contract to a real customer without verifying the price, scope and email.",
                      shot="c10-contract-generated.png", endpoint="projects.review_contract"),
             ),
             exercise="Generate the Harbour Lane contract for review and open it: check Morgan Ellis (training), the "
@@ -1731,11 +1760,16 @@ M11 = Module(
                      expect="The line is listed; the change order total is $850.00 before HST.",
                      if_wrong="Edit beside a line to change it.",
                      shot="c11-change-order-item.png", endpoint="project_controls.view_change_order"),
-                Step(title="Approve", app=O, where="The change order → Update status",
-                     do="Choose Approved, press Save Status (once Morgan has agreed in writing)",
-                     expect="Status set to \"Approved\". Office Approved is not a customer signature; Send for E-Signature "
-                            "(CaliSIGN) asks Morgan to sign.",
-                     if_wrong="Rejected or Cancelled if she says no.",
+                Step(title="Review, edit and send from iPhone or Office", app=O, where="Email review link (/co-review/…) or Office → Change Order",
+                     do="Open the review link on your iPhone (no sign-in needed) or open the CO in the office. While "
+                        "Draft or Pending Approval you can edit title, description, reason, notes and line items with "
+                        "live subtotal/markup/HST recalculation. Leave 'Include receipts and invoices' OFF unless you "
+                        "specifically want supplier invoices appended (requires confirmation). Tick 'Confirm this is "
+                        "ready to send to [client]' and tap Approve & Send to Customer",
+                     expect="Customer receives the CaliSIGN link; Ben and Joel are copied automatically; every edit "
+                            "and send is logged on the office History tab. When the customer signs, countersign from "
+                            "the office.",
+                     if_wrong="Once sent, the CO is locked and the PDF matches the frozen CaliSIGN document byte-for-byte.",
                      shot="c11-change-order-approve.png", endpoint="project_controls.view_change_order"),
             ),
             exercise="Make the Harbour Lane change order 'Extra steps to the lawn (training) <initials>' for $850.00, set "
@@ -1817,7 +1851,7 @@ M12 = Module(
                      expect="'Invoice INV-… made: $12,312.41 with HST' (the rest of $15,565.63 after the 30 % deposit, plus HST).",
                      if_wrong="You cannot invoice more than the proposal.",
                      shot="c12-final-invoice.png", endpoint="accounting.new_invoice"),
-                Step(title="Export", app=O, where="Company → Accounting → Invoices",
+                Step(title="Export", app=O, where="Time & Money → Accounting → Invoices",
                      do="Press Download the file and import it in QuickBooks (module 4)",
                      expect="Only the new invoices are in the file.",
                      if_wrong="Include those again only with a reason.",
@@ -1831,7 +1865,7 @@ M12 = Module(
             why="Getting started step 16: after one full day run through CalibraytAI, the set-up is complete.",
             roles=OWNER,
             steps=(
-                Step(title="Mark the working day done", app=O, where="Company → Getting started → 16 Run a complete working day",
+                Step(title="Mark the working day done", app=O, where="More → Getting started → 16 Run a complete working day",
                      do="Press Mark done",
                      expect="16 of 16 steps done; All done. CalibraytAI is set up for Brayman Construction.",
                      if_wrong="An unticked step shows what is still missing; Go there opens it.",
@@ -1906,7 +1940,7 @@ UAT_CASES = (
        "Sign in, choose your job and press Start my training.",
        "Only your job's lessons are listed; office staff do not get the owner's lessons.",
        TEAM),
-    _u("uat-c02-people", "c02", "Add a Field-only person", "Company → People & Access",
+    _u("uat-c02-people", "c02", "Add a Field-only person", "Admin (gear) → People & Access",
        "Add a person with Field only ticked; press Add and email the link.",
        "The person is added, a set-password email is sent, and their page says Field only; Getting started step 5 is ticked.",
        OWNER),
@@ -1920,17 +1954,17 @@ UAT_CASES = (
        "Open the link, choose a password, sign in, add the site to the Home Screen and open it from the icon.",
        "Field Today opens from the icon under the worker's name; the owner sees Can sign in on their record.",
        OWNER_FIELD),
-    _u("uat-c03-phones-step", "c03", "Mark the phones step", "Company → Getting started → 6 Set up their iPhones",
+    _u("uat-c03-phones-step", "c03", "Mark the phones step", "More → Getting started → 6 Set up their iPhones",
        "Press Mark done.", "Step 6 shows done with your name; Undo beside it takes the mark away.", OWNER),
     _u("uat-c04-deposit", "c04", "Deposit invoice from the accepted proposal",
        "Harbour Lane Pool Deck (training) → Make an invoice",
        "Kind Deposit, 30 percent, Make the invoice.",
        "An invoice INV-… is made for 30 % of the proposal before HST plus 13 % ($5,276.75 with the 20 % policy).",
        OFFICE),
-    _u("uat-c04-export", "c04", "Invoices file has no duplicates", "Company → Accounting → Invoices",
+    _u("uat-c04-export", "c04", "Invoices file has no duplicates", "Time & Money → Accounting → Invoices",
        "Download the file, then open Invoices again.",
        "The file lists the new invoice with HST ON; the second time the page says Nothing new.", OFFICE),
-    _u("uat-c04-hours-policy", "c04", "Enter the company's hours policy", "Company → Getting started → 15 Hours and "
+    _u("uat-c04-hours-policy", "c04", "Enter the company's hours policy", "More → Getting started → 15 Hours and "
        "banked time → Go there",
        "Check every box is empty; fill in 40, 40, Banked, 1, Yes, Monday, this Monday; press Save hours policy.",
        "'Hours policy saved (version 1 …)'; the policy line reads 'Normal work week: 40.00 hours (Monday to Sunday). "
@@ -1948,10 +1982,10 @@ UAT_CASES = (
        "Record 2 hours of time off with a reason; then correct one of his approved entries down by 1 hour.",
        "The ledger shows Time off taken -2.00 and a difference row from the correction; Kevin sees the same balance on "
        "Field. You cannot adjust your own hours.", TEAM),
-    _u("uat-c04-shop", "c04", "Shop / Company Work is never a customer job", "Hours policy (Company → Getting started → Hours and banked time) → Set up Shop / Company Work",
+    _u("uat-c04-shop", "c04", "Shop / Company Work is never a customer job", "Hours policy (More → Getting started → Hours and banked time) → Set up Shop / Company Work",
        "Approve a shop entry; look for Shop / Company Work in Projects, Clients, Cal (search 'shop') and New estimate.",
        "It is in none of them; its page is Accounting → Shop / Company Work with the hours by category.", TEAM),
-    _u("uat-c04-check", "c04", "Check QuickBooks", "Company → Accounting → Check QuickBooks",
+    _u("uat-c04-check", "c04", "Check QuickBooks", "Time & Money → Accounting → Check QuickBooks",
        "Upload a QuickBooks Invoice List CSV (sandbox) and press Check.",
        "Each invoice is shown as match, amount differs, exported but not in QuickBooks, in QuickBooks but not in "
        "CalibraytAI, or in QuickBooks more than once.", OFFICE),
@@ -2024,6 +2058,6 @@ UAT_CASES = (
     _u("uat-c12-close", "c12", "Close and reopen", "Harbour Lane → Close Project",
        "Close the project, find it under Projects → Closed, reopen it; then sign in as office staff and look for Close Project.",
        "This Project is closed, then This Project is current; office staff are not offered Close Project.", OWNER),
-    _u("uat-c12-getting-started", "c12", "Getting started complete", "Company → Getting started",
+    _u("uat-c12-getting-started", "c12", "Getting started complete", "More → Getting started",
        "Mark 16 Run a complete working day done.", "16 of 16 and All done.", OWNER),
 )

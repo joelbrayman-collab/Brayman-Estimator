@@ -171,7 +171,7 @@ def _proposals(users):
     signed_version = _priced_version(signed, "EST-ROLES-3")
     signed_proposal = PA.sign_off_estimate(signed_version, user=owner)
     signed_sent = PA.send_proposal_to_client(signed_proposal, user=owner, client_name=CUSTOMER[0], client_email=CUSTOMER[1])
-    acceptance = PA.accept_via_link(_credential(signed_sent.path), confirmed_name=CUSTOMER[0], accepted=True,
+    acceptance = PA.accept_via_link(_credential(signed_sent.path), confirmed_name=CUSTOMER[0], accepted=True, requested_start="2099-01-01",
                                     client_ip=None, user_agent=None)
     assert acceptance.contract_id is not None, acceptance.contract_block_code
     facts.update(signed_project_id=signed.id, contract_id=acceptance.contract_id, used_proposal_link=signed_sent.path)

@@ -366,7 +366,6 @@ def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
             f"{client} has accepted {number}"
             + (f" for {project}" if project else "") + (f" ({total})" if total else "") + ".\n\n"
             "It needs to be scheduled.\n"
-            + (f"The customer wants to start: {variables.get('requested_start')}\n" if variables.get("requested_start") else "")
             + (f"Schedule this project: {variables.get('schedule_url')}\n" if variables.get("schedule_url") else "")
             + (f"Review the draft contract: {variables.get('contract_url')}\n" if variables.get("contract_url") else "")
             + ("\nThe draft contract could not be generated automatically. Open the contract page to see what is missing.\n"

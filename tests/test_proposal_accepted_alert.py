@@ -28,7 +28,7 @@ def _accept(app, client):
                        follow_redirects=True).get_data(as_text=True)
     url = page.split('data-proposal-link-url="true"')[0].rsplit('value="', 1)[1].split('"')[0]
     path = "/proposal/" + url.rsplit("/proposal/", 1)[1]
-    app.test_client().post(path + "/accept", data={"accept": "yes", "requested_start": "2099-03-15", "confirmed_name": CLIENT[0]})
+    app.test_client().post(path + "/accept", data={"accept": "yes", "confirmed_name": CLIENT[0]})
     return project, proposal
 
 
@@ -77,50 +77,3 @@ def test_outstanding_action_stays_until_the_project_has_dates(app, client):
                                     status="ACTIVE", created_by_display_name="Synthetic"))
     db.session.commit()
     assert _items(viewer) == []
-
-
-def _link_path(app, client):
-    ensure_office_user(); db.session.commit()
-    login_office_user(client)
-    project, version = _version("EST-AA-2")
-    client.post(f"/estimates/{version.estimate_id}/versions/{version.id}/sign-off", follow_redirects=True)
-    proposal = PA.Proposal.query.filter_by(estimate_version_id=version.id).one()
-    page = client.post(f"/proposals/{proposal.id}/send-to-client",
-                       data={"client_name": CLIENT[0], "client_email": CLIENT[1], "valid_days": "14"},
-                       follow_redirects=True).get_data(as_text=True)
-    url = page.split('data-proposal-link-url="true"')[0].rsplit('value="', 1)[1].split('"')[0]
-    return proposal, "/proposal/" + url.rsplit("/proposal/", 1)[1]
-
-
-def test_accept_form_has_a_required_start_date_beside_the_button(app, client):
-    _proposal, path = _link_path(app, client)
-    page = app.test_client().get(path).get_data(as_text=True)
-    assert "When would you like the project to start?" in page
-    assert 'name="requested_start"' in page and 'type="date"' in page
-    field = page.split('name="requested_start"')[1].split(">")[0]
-    assert "required" in field
-
-
-def test_accept_cannot_go_through_without_a_start_date(app, client):
-    proposal, path = _link_path(app, client)
-    public = app.test_client()
-    for bad in ("", "soon", "2001-01-01"):
-        refused = public.post(path + "/accept", data={"accept": "yes", "confirmed_name": CLIENT[0], "requested_start": bad})
-        assert refused.status_code == 400, bad
-    assert PA.acceptance_for(db.session.get(PA.Proposal, proposal.id)) is None
-    assert db.session.get(PA.Proposal, proposal.id).status == "Issued"
-    assert TransactionalMessage.query.filter_by(template_id=TEMPLATE_PROPOSAL_ACCEPTED_ALERT).count() == 0
-
-
-def test_the_start_date_is_kept_shown_and_sent_to_the_office(app, client):
-    app.config["OUTGOING_DOCUMENT_CC"] = "ben@example.invalid"
-    proposal, path = _link_path(app, client)
-    done = app.test_client().post(path + "/accept", data={"accept": "yes", "confirmed_name": CLIENT[0], "requested_start": "2099-03-15"})
-    assert done.status_code == 200 and "Requested start" in done.get_data(as_text=True)
-    acceptance = PA.acceptance_for(db.session.get(PA.Proposal, proposal.id))
-    assert acceptance.requested_start_date == date(2099, 3, 15)
-    office = client.get(f"/proposals/{proposal.id}").get_data(as_text=True)
-    assert "client wants to start March 15, 2099" in office
-    from app.services.transactional_email import _render
-    _subject, body = _render(TEMPLATE_PROPOSAL_ACCEPTED_ALERT, {"client_name": CLIENT[0], "requested_start": "March 15, 2099"})
-    assert "The customer wants to start: March 15, 2099" in body

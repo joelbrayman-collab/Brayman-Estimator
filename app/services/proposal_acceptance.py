@@ -518,24 +518,8 @@ def _notify_office_of_decline(proposal, decline, link) -> None:
         pass
 
 
-def parse_requested_start(raw) -> "date":
-    """The start date the client typed, as a date. Required: Accept cannot go through without it."""
-    from datetime import date as _date
-
-    text = (raw or "").strip()
-    if not text:
-        raise ProposalAcceptanceError("Tell us when you would like the project to start.")
-    try:
-        day = datetime.strptime(text, "%Y-%m-%d").date()
-    except ValueError:
-        raise ProposalAcceptanceError("Enter the start date as a date, for example 2027-03-15.") from None
-    if day < _date.today() - timedelta(days=1):
-        raise ProposalAcceptanceError("The start date cannot be in the past.")
-    return day
-
-
 def accept_via_link(credential: str, *, confirmed_name: str, accepted: bool,
-                    client_ip: Optional[str], user_agent: Optional[str], requested_start=None) -> ProposalAcceptance:
+                    client_ip: Optional[str], user_agent: Optional[str]) -> ProposalAcceptance:
     link = resolve_link(credential, record_view=False)
     proposal = link.proposal
     if acceptance_for(proposal) is not None:
@@ -547,12 +531,10 @@ def accept_via_link(credential: str, *, confirmed_name: str, accepted: bool,
     name = (confirmed_name or "").strip()
     if not name:
         raise ProposalAcceptanceError("Type your full name to accept the proposal.")
-    start = parse_requested_start(requested_start)
     if proposal.status != "Issued":
         raise ProposalAcceptanceError(LINK_REPLACED)
     return _complete_acceptance(
         proposal,
-        requested_start_date=start,
         method=ACCEPTANCE_VIA_CLIENT_LINK,
         link=link,
         accepted_name=name,
@@ -596,7 +578,7 @@ def record_office_acceptance(proposal: Proposal, *, user, channel: str, client_n
 def _complete_acceptance(proposal, *, method, link, accepted_name, accepted_email,
                          contract_actor, office_channel=None, office_note=None,
                          recorded_by_user_id=None, recorded_by_name=None,
-                         client_ip=None, user_agent=None, requested_start_date=None) -> ProposalAcceptance:
+                         client_ip=None, user_agent=None) -> ProposalAcceptance:
     now = datetime.utcnow()
     acceptance = ProposalAcceptance(
         organization_id=proposal.organization_id,
@@ -613,7 +595,6 @@ def _complete_acceptance(proposal, *, method, link, accepted_name, accepted_emai
         client_ip=client_ip,
         user_agent=user_agent,
         proposal_content_sha256=proposal_content_sha256(proposal),
-        requested_start_date=requested_start_date,
     )
     db.session.add(acceptance)
     db.session.flush()
@@ -765,8 +746,6 @@ def send_accepted_alert(acceptance: ProposalAcceptance) -> list:
             "schedule_url": public_signing_url(url_for("schedule.planning", project_id=project_id)),
             "contract_url": public_signing_url(url_for("projects.review_contract", id=project_id)),
             "contract_missing": acceptance.contract_id is None,
-            "requested_start": (acceptance.requested_start_date.strftime("%B %d, %Y").replace(" 0", " ")
-                                if acceptance.requested_start_date else ""),
         }
         sent = []
         for recipient in signing_alert_recipients():

@@ -33,6 +33,7 @@ from app.models.transactional_message import (
     TEMPLATE_SIGNING_ALERT,
     TEMPLATE_PROPOSAL_ACCEPTED_ALERT,
     TEMPLATE_START_DATE_CONFIRMATION,
+    TEMPLATE_START_REMINDER,
     TEMPLATE_DELIVERY_SCHEDULE,
     TEMPLATE_PASSWORD_RESET,
     TEMPLATE_ACCOUNT_INVITATION,
@@ -157,6 +158,7 @@ OFFICE_COPY_TEMPLATES = frozenset({
     TEMPLATE_SIGNING_COMPLETE,
     TEMPLATE_PROPOSAL_INVITATION,
     TEMPLATE_START_DATE_CONFIRMATION,
+    TEMPLATE_START_REMINDER,
 })
 
 
@@ -353,6 +355,21 @@ def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
             "If anything changes on your side, for example site access, permits, materials or your own plans, "
             f"please let {org} know as soon as possible by replying to this email"
             + (f" or calling {variables.get('contact_phone')}" if variables.get("contact_phone") else "") + ".\n"
+        )
+        return subject, body
+    if template_id == TEMPLATE_START_REMINDER:
+        org = str(variables.get("organization_name") or "Brayman Construction")
+        first = str(variables.get("client_name") or "").strip().split(" ")[0]
+        project = str(variables.get("project_name") or "").strip()
+        date_text = str(variables.get("start_date_display") or "").strip()
+        subject = f"{org}: your project is scheduled to start in one week ({date_text})"
+        body = (
+            (f"Hi {first},\n\n" if first else "Hello,\n\n")
+            + f"This is a reminder that {project if project else 'your project'} is scheduled to start in one week, on {date_text}.\n\n"
+            "If anything changes, please let us know as soon as possible by replying to this email"
+            + (f" or calling {variables.get('contact_phone')}" if variables.get("contact_phone") else "") + ".\n\n"
+            f"{org} retains the option to re-schedule based on weather or changing circumstances. "
+            "If this becomes necessary, we will let you know.\n"
         )
         return subject, body
     if template_id == TEMPLATE_PROPOSAL_ACCEPTED_ALERT:
@@ -589,12 +606,14 @@ def _render_html(template_id: str, variables: Mapping[str, Any], subject: str) -
             return tmpl.render(v=variables, subject=subject), ()
         except Exception:  # noqa: BLE001 - the text email still goes if the HTML cannot be made
             return None, ()
-    if template_id == TEMPLATE_START_DATE_CONFIRMATION:
+    if template_id in (TEMPLATE_START_DATE_CONFIRMATION, TEMPLATE_START_REMINDER):
+        page = ("emails/start_reminder.html" if template_id == TEMPLATE_START_REMINDER
+                else "emails/start_date_confirmation.html")
         try:
             brand = _brand_context(variables)
             logo = _brand_logo_inline(brand, variables)
             brand["has_logo"] = logo is not None
-            tmpl = current_app.jinja_env.get_template("emails/start_date_confirmation.html")
+            tmpl = current_app.jinja_env.get_template(page)
             return tmpl.render(v=variables, brand=brand, subject=subject), ((logo,) if logo is not None else ())
         except Exception:  # noqa: BLE001
             return None, ()

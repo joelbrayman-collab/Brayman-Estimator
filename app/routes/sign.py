@@ -9,6 +9,7 @@ from __future__ import annotations
 from flask import (
     Blueprint,
     Response,
+    redirect,
     render_template,
     request,
 )
@@ -172,9 +173,20 @@ def ceremony(credential):
             client_ip=_client_ip(),
             user_agent=_user_agent(),
             allow_completed=True,
+            allow_superseding=True,
         )
     except SigningServiceError as exc:
         return _fail_closed(exc.code)
+    from app.services.signing import active_signing_redirect_path, parse_signing_credential
+
+    try:
+        presented_key, _ = parse_signing_credential(credential)
+    except SigningServiceError:
+        presented_key = ""
+    if access.lookup_key and presented_key and access.lookup_key != presented_key:
+        target = active_signing_redirect_path(access.request, access.participant)
+        if target:
+            return redirect(target, code=302)
     if access.request.status not in (STATUS_SIGNED, STATUS_EXECUTED):
         record_customer_viewed(access)
     context = _ceremony_context(access)

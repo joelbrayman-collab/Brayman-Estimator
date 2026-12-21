@@ -923,6 +923,39 @@ def _derive_invitation_secret(request_id: int, lookup_key: str) -> str:
     return base64.urlsafe_b64encode(digest).decode("ascii").rstrip("=")
 
 
+def _ensure_active_invitation_credential(
+    request: SigningRequest,
+    customer: SigningParticipant,
+) -> tuple[str, str]:
+    """Return (lookup_key, secret) preserving the existing link when it was derived deterministically,
+    or issuing a fresh derived credential if this is a pre-upgrade random token."""
+    existing_key = (customer.lookup_key or "").strip()
+    derived = _derive_invitation_secret(request.id, existing_key) if existing_key else ""
+    if (
+        existing_key
+        and customer.token_hash
+        and derived
+        and hmac.compare_digest(customer.token_hash, hash_invitation_secret(derived))
+    ):
+        return existing_key, derived
+    lookup_key = _new_lookup_key()
+    secret = _derive_invitation_secret(request.id, lookup_key)
+    customer.lookup_key = lookup_key
+    customer.token_hash = hash_invitation_secret(secret)
+    return lookup_key, secret
+
+
+def active_signing_redirect_path(request: SigningRequest, participant: SigningParticipant) -> Optional[str]:
+    """Return the active /sign/<credential> path for a derived invitation, or None if not derivable."""
+    key = (participant.lookup_key or "").strip()
+    if not key or not participant.token_hash:
+        return None
+    derived = _derive_invitation_secret(request.id, key)
+    if not derived or not hmac.compare_digest(participant.token_hash, hash_invitation_secret(derived)):
+        return None
+    return customer_signing_path(key, derived)
+
+
 def _find_superseding_access(
     request: SigningRequest,
     participant: SigningParticipant,
@@ -930,8 +963,8 @@ def _find_superseding_access(
     now: datetime,
     allow_completed: bool,
 ) -> Optional[ResolvedSigningAccess]:
-    """If an expired or voided signing request has been superseded by a newer open (or completed)
-    request for the same document and customer email, seamlessly resolve to that newer request."""
+    """If an expired or voided signing request has been superseded by a newer open (or completed,
+    unexpired) request for the same document and customer email, seamlessly resolve to that newer request."""
     if request.status == STATUS_DECLINED:
         return None
     target_email = (participant.invited_email or "").strip().lower()
@@ -958,10 +991,11 @@ def _find_superseding_access(
             continue
         if (newer_participant.invited_email or "").strip().lower() != target_email:
             continue
-        if newer.status == STATUS_SENT:
-            newer_exp = newer_participant.token_expires_at or newer.expires_at
-            if newer_exp is None or newer_exp <= now:
-                continue
+        newer_exp = newer_participant.token_expires_at or newer.expires_at
+        if newer_exp is None or newer_exp <= now:
+            continue
+        if active_signing_redirect_path(newer, newer_participant) is None:
+            continue
         return ResolvedSigningAccess(
             request=newer,
             participant=newer_participant,
@@ -1028,6 +1062,7 @@ def resolve_customer_access(
     client_ip: Optional[str],
     user_agent: Optional[str] = None,
     allow_completed: bool = False,
+    allow_superseding: bool = False,
 ) -> ResolvedSigningAccess:
     now = datetime.utcnow()
     try:
@@ -1058,11 +1093,15 @@ def resolve_customer_access(
         raise SigningServiceError(BLOCK_TOKEN_INVALID)
     request = participant.request
     if request.status in _TERMINAL_STATUSES:
-        superseded = _find_superseding_access(
-            request,
-            participant,
-            now=now,
-            allow_completed=allow_completed,
+        superseded = (
+            _find_superseding_access(
+                request,
+                participant,
+                now=now,
+                allow_completed=allow_completed,
+            )
+            if allow_superseding
+            else None
         )
         if superseded is not None:
             _record_access_attempt(
@@ -1087,11 +1126,15 @@ def resolve_customer_access(
             actor_kind=ACTOR_SYSTEM,
             actor_identifier="signing-expire",
         )
-        superseded = _find_superseding_access(
-            request,
-            participant,
-            now=now,
-            allow_completed=allow_completed,
+        superseded = (
+            _find_superseding_access(
+                request,
+                participant,
+                now=now,
+                allow_completed=allow_completed,
+            )
+            if allow_superseding
+            else None
         )
         if superseded is not None:
             _record_access_attempt(
@@ -1475,21 +1518,7 @@ def resend_customer_invitation(
         )
         request.expires_at = now + timedelta(days=days)
     customer = _customer_participant(request)
-    existing_key = (customer.lookup_key or "").strip()
-    derived = _derive_invitation_secret(request.id, existing_key) if existing_key else ""
-    if (
-        existing_key
-        and customer.token_hash
-        and derived
-        and hmac.compare_digest(customer.token_hash, hash_invitation_secret(derived))
-    ):
-        lookup_key = existing_key
-        secret = derived
-    else:
-        lookup_key = _new_lookup_key()
-        secret = _derive_invitation_secret(request.id, lookup_key)
-        customer.lookup_key = lookup_key
-        customer.token_hash = hash_invitation_secret(secret)
+    lookup_key, secret = _ensure_active_invitation_credential(request, customer)
     customer.token_expires_at = request.expires_at
     customer.token_consumed_at = None
     identifier = (actor_identifier or user.email).strip() or user.email

@@ -25,7 +25,10 @@
         if (launch) {
             launch.setAttribute("aria-expanded", "true");
         }
-        window.setTimeout(function () { if (input) { input.focus(); } else if (headerInput) { headerInput.focus(); } }, 0);
+        window.setTimeout(function () {
+            if (input) { input.focus(); } else if (headerInput) { headerInput.focus(); }
+            try { panel.scrollIntoView({ block: "nearest" }); } catch (e) { /* ignore */ }
+        }, 0);
     }
 
     function close(returnFocus) {

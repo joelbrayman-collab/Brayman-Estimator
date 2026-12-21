@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 from app import db
-from app.models.transactional_message import TEMPLATE_START_DATE_CONFIRMATION, TransactionalMessage
+from app.models.transactional_message import TEMPLATE_START_DATE_CONFIRMATION, TEMPLATE_START_REMINDER, TransactionalMessage
 from app.models.work_structure import ProjectWorkElement
 from app.services import schedule as S
 from app.services.organizations import DEFAULT_ORGANIZATION_ID
@@ -117,3 +117,48 @@ def test_confirm_action_stays_in_bens_list_until_he_sends_and_the_page_sends(app
     sent = client.post(f"/schedule/projects/{project.id}/start-date", data=data)
     assert sent.status_code in (302, 303) and len(_mail()) == 1
     assert items() == []  # cleared once sent
+
+
+def test_one_week_reminder_goes_once_after_ben_confirmed_with_the_disclaimer(app, client):
+    from app.services import start_date_confirmation as SD
+    from app.services import start_reminder as SR
+    from app.models.transactional_message import TEMPLATE_START_REMINDER
+
+    app.config["OUTGOING_DOCUMENT_CC"] = "ben@example.invalid"
+    project, _proposal = _accept(app, client)
+    S.create_schedule_item(project_id=project.id, project_work_element_id=_element(project).id,
+                           scheduled_start=date(2099, 3, 15), scheduled_end=date(2099, 3, 19))
+
+    def reminders():
+        return TransactionalMessage.query.filter_by(template_id=TEMPLATE_START_REMINDER).all()
+
+    # a week out but Ben has not confirmed the date to the client: nothing goes
+    assert SR.send_due_start_reminders(today=date(2099, 3, 8)) == [] and reminders() == []
+    SD.send_start_date_to_client(project.id, DEFAULT_ORGANIZATION_ID)
+    # too early, then the day: one reminder only
+    assert SR.send_due_start_reminders(today=date(2099, 3, 1)) == [] and reminders() == []
+    assert len(SR.send_due_start_reminders(today=date(2099, 3, 8))) == 1
+    assert SR.send_due_start_reminders(today=date(2099, 3, 8)) == []
+    assert SR.send_due_start_reminders(today=date(2099, 3, 9)) == []
+    row = reminders()[0]
+    assert row.to_email == CLIENT[1] and row.related_id == f"{project.id}:2099-03-15"
+    variables = {"organization_name": "Brayman Construction", "client_name": CLIENT[0], "project_name": project.name,
+                 "start_date_display": "Sunday, March 15, 2099"}
+    subject, body = _render(TEMPLATE_START_REMINDER, variables)
+    assert "scheduled to start in one week" in subject
+    assert "If anything changes, please let us know" in body
+    assert "retains the option to re-schedule based on weather or changing circumstances" in body
+    assert "we will let you know" in body
+    html, _images = _render_html(TEMPLATE_START_REMINDER, {**variables, "organization_id": "org-001"}, subject)
+    assert html and "retains the option to re-schedule" in html and "Sunday, March 15, 2099" in html
+
+
+def test_one_day_late_still_sends_the_reminder(app, client):
+    from app.services import start_date_confirmation as SD
+    from app.services import start_reminder as SR
+
+    project, _proposal = _accept(app, client)
+    S.create_schedule_item(project_id=project.id, project_work_element_id=_element(project).id,
+                           scheduled_start=date(2099, 3, 15), scheduled_end=date(2099, 3, 19))
+    SD.send_start_date_to_client(project.id, DEFAULT_ORGANIZATION_ID)
+    assert len(SR.send_due_start_reminders(today=date(2099, 3, 9))) == 1

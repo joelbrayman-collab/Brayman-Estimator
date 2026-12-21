@@ -121,7 +121,7 @@ def test_owner_summary_counts_signing(app):
     assert "signing" in OWNER_KINDS
 
 
-def test_reminder_email_goes_to_customer_cc_office_and_rotates_link(app, sent_co, tmp_path):
+def test_reminder_email_goes_to_customer_cc_office_and_keeps_the_same_link(app, sent_co, tmp_path):
     from pathlib import Path
 
     from app.models.signing import SigningParticipant
@@ -139,10 +139,11 @@ def test_reminder_email_goes_to_customer_cc_office_and_rotates_link(app, sent_co
     assert "To: bart@example.com" in text
     assert "Cc:" in text and "joel@brayman.ca" in text and "ben@brayman.ca" in text
     db.session.refresh(participant)
-    assert participant.lookup_key != old_key and participant.token_hash != old_hash
-    assert old_key not in text  # the old link is not in the new email
-    assert participant.lookup_key in text  # the new link is
-    assert SigningParticipant.query.filter_by(lookup_key=old_key).first() is None
+    # 21 Dec 2026 (#73): a reminder keeps the customer's existing link alive instead of replacing it, so no
+    # link the customer already holds is ever killed by a resend or reminder.
+    assert participant.lookup_key == old_key and participant.token_hash == old_hash
+    assert old_key in text  # the same link is in the reminder
+    assert SigningParticipant.query.filter_by(lookup_key=old_key).count() == 1
 
 
 def test_declined_request_gets_no_reminder(app, sent_co):

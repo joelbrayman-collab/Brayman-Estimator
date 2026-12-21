@@ -1098,6 +1098,9 @@ def start_reminder_sweeper(app) -> bool:
                     from app.services import co_signing_followup
 
                     co_signing_followup.send_due_reminders()
+                    from app.services import start_reminder
+
+                    start_reminder.send_due_start_reminders()
                     db.session.remove()
             except Exception:
                 logging.getLogger(__name__).exception("change-order reminder sweeper")

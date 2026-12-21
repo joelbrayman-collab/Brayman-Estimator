@@ -408,15 +408,16 @@ def admin_report(org: str) -> dict:
     rows = []
     guide_notes = []
     for t in visible_trainees(org):
-        for note in feedback(t, "ben-guide"):
-            guide_notes.append((t, note))
+        if t.organization_id == org:
+            for note in feedback(t, "ben-guide"):
+                guide_notes.append((t, note))
         for track, role, current in tracks_taken(t):
             ov, uat = _overview(t, track, role), uat_overview(t, track, role)
             failing = [r for r in uat["rows"] if r["latest"] and r["latest"].status in (UAT_FAIL, UAT_BLOCKED)]
             retested = [r for r in uat["rows"] if len(r["attempts"]) > 1]
             ready = ov["done"] == ov["total"] and uat["counts"][UAT_PASS] == uat["total"] and uat["total"] > 0
             lesson_keys = {x["lesson"].key for m in ov["modules"] for x in m["lessons"]}
-            if current:
+            if current and t.organization_id == org:
                 lesson_keys.add("ben-guide")
             notes = sum(1 for f in feedback(t) if f.lesson_key in lesson_keys)
             rows.append({"trainee": t, "role": ROLE_LABELS.get(role, role), "track": track, "current": current,

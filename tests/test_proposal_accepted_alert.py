@@ -77,3 +77,16 @@ def test_outstanding_action_stays_until_the_project_has_dates(app, client):
                                     status="ACTIVE", created_by_display_name="Synthetic"))
     db.session.commit()
     assert _items(viewer) == []
+
+
+def _link_path(app, client):
+    ensure_office_user(); db.session.commit()
+    login_office_user(client)
+    project, version = _version("EST-AA-2")
+    client.post(f"/estimates/{version.estimate_id}/versions/{version.id}/sign-off", follow_redirects=True)
+    proposal = PA.Proposal.query.filter_by(estimate_version_id=version.id).one()
+    page = client.post(f"/proposals/{proposal.id}/send-to-client",
+                       data={"client_name": CLIENT[0], "client_email": CLIENT[1], "valid_days": "14"},
+                       follow_redirects=True).get_data(as_text=True)
+    url = page.split('data-proposal-link-url="true"')[0].rsplit('value="', 1)[1].split('"')[0]
+    return proposal, "/proposal/" + url.rsplit("/proposal/", 1)[1]

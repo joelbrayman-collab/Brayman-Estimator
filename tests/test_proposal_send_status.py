@@ -77,3 +77,14 @@ def test_smtp_refusal_is_explained_in_plain_words(app, client):
     db.session.commit()
     page = client.get(f"/proposals/{proposal.id}").get_data(as_text=True)
     assert "the mail server refused one or more of the addresses" in page
+
+
+def test_once_sent_the_header_drops_edit_and_send_for_review(app, client):
+    proposal = _signed_off_proposal(client)
+    before = client.get(f"/proposals/{proposal.id}").get_data(as_text=True)
+    assert "Edit Proposal" in before
+    page = _send(client, proposal)
+    assert "not authorized for customer issue" not in page.split('data-proposal-send-status')[0]
+    for text in ("Edit Proposal", "data-quick-send-review", "data-quick-send-client"):
+        assert text not in page, text
+    assert "Preview" in page and "Download PDF" in page

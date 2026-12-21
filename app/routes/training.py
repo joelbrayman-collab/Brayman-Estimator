@@ -269,6 +269,27 @@ def complete(key):
     return redirect(url_for("training.lesson", key=nxt) if nxt else url_for("training.home"))
 
 
+@training_bp.route("/ben-guide")
+def ben_guide():
+    trainee, back = _trainee_or_register()
+    if back:
+        return back
+    return render_template("training/ben_guide.html", trainee=trainee, notes=svc.feedback(trainee, "ben-guide"))
+
+
+@training_bp.route("/ben-guide/feedback", methods=["POST"])
+def ben_guide_feedback():
+    trainee, back = _trainee_or_register()
+    if back:
+        return back
+    try:
+        svc.add_feedback(trainee, "ben-guide", request.form.get("body", ""))
+        flash("Your note is saved for Joel and Devin.", "success")
+    except svc.TrainingError as exc:
+        flash(str(exc), "error")
+    return redirect(url_for("training.ben_guide"))
+
+
 @training_bp.route("/lessons/<key>/feedback", methods=["POST"])
 def add_feedback(key):
     trainee, back = _trainee_or_register()

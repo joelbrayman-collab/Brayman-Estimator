@@ -1,0 +1,83 @@
+{% extends "training/base.html" %}
+{% block title %}Ben's Operating Guide{% endblock %}
+{% block content %}
+<div class="tc-layout"><div>
+
+<section class="tc-card tc-hero">
+  <p class="tc-eyebrow">Brayman Construction · Living Operating Manual (Production Verified)</p>
+  <h1>Ben's Practical Onboarding &amp; Daily Operations Guide</h1>
+  <p>Practical daily instructions matched to actual Production navigation (<strong>Home · Projects · Calendar · Customers · Estimator · Proposals · Purchasing · Time &amp; Money · More · Admin gear</strong>). Use every feature marked <strong>Ready Now</strong> on real jobs; ignore items marked <strong>Still Under Development</strong>.</p>
+  <div class="tc-actions">
+    <a class="tc-btn tc-btn-primary" href="{{ url_for('training.home') }}">Back to My training</a>
+    <a class="tc-btn" href="{{ url_for('getting_started.index') }}">Open 5-Day Checklist</a>
+    <a class="tc-btn" href="{{ url_for('training.workflow_map') }}">Workflow map</a>
+  </div>
+</section>
+
+<section class="tc-card" id="ready-vs-dev">
+  <h2>What Works Today vs. Still Under Development</h2>
+  <table class="tc-table">
+    <thead><tr><th>Area</th><th>Ready Now (Use Daily)</th><th>Still Under Development (Do Not Rely On Yet)</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Office &amp; Projects</strong></td><td>Home dashboard, Customers, Projects, Drawings/Documents, Punch List, Final Walkthrough, Close/Reopen</td><td>—</td></tr>
+      <tr><td><strong>Estimates &amp; Proposals</strong></td><td>Guided &amp; manual estimates, Calculators, Costing &amp; Pricing, Branded Proposal PDF &amp; client acceptance</td><td>—</td></tr>
+      <tr><td><strong>Contracts &amp; CaliSIGN</strong></td><td>Brayman V1 Contract PDF, CaliSIGN customer signature &amp; countersignature, automatic retention in Project Documents</td><td>—</td></tr>
+      <tr><td><strong>Change Orders</strong></td><td>Office &amp; iPhone passwordless review link (<code>/co-review/…</code>), inline editing, per-CO receipts toggle, CaliSIGN, History audit trail</td><td>—</td></tr>
+      <tr><td><strong>Scheduling &amp; Field</strong></td><td>Company/Personal Calendar, phone calendar feed, Crew Scheduling, Field iPhone app (Today/Week/Month, Drawings, offline Capture photos &amp; Receipts, online Time &amp; Extra Work; Field-only crew never see money)</td><td>Automated SMS schedule texts (Twilio off on Production)</td></tr>
+      <tr><td><strong>Purchasing</strong></td><td>Suppliers, Quote Requests, Purchase Orders, Delivery Confirmations, Receipts Inbox</td><td>—</td></tr>
+      <tr><td><strong>Financials &amp; QuickBooks</strong></td><td>Estimated vs. actual labour hours, Time approval, Banked hours, Invoices, <strong>QuickBooks CSV export &amp; Reconcile</strong></td><td>Live QuickBooks Online OAuth auto-sync (OFF), QuickBooks Time auto-sync (OFF), Living Project P&amp;L net-profit rollup (Gate 2)</td></tr>
+      <tr><td><strong>AI Assistant</strong></td><td>Cal "Find It" navigation search</td><td>PILOT conversational AI (<code>/pilot</code>)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="tc-card" id="five-day-pathway">
+  <h2>Practical 5-Day Operational Adoption Checklist</h2>
+  <ol>
+    <li><strong>Day 1 — Existing projects, contracts &amp; Change Orders:</strong> Verify company profile (<a href="{{ url_for('training.lesson', key='c02-company-brand') }}">Lesson</a>), bring in active jobs (<a href="{{ url_for('training.lesson', key='c06-existing-jobs') }}">Lesson</a>), verify contracts &amp; CaliSIGN (<a href="{{ url_for('training.lesson', key='c10-contract') }}">Lesson</a>), and run Change Orders from office or iPhone (<a href="{{ url_for('training.lesson', key='c11-change-order') }}">Lesson</a>).</li>
+    <li><strong>Day 2 — Scheduling &amp; calendar:</strong> Set Company/Personal appointments (<a href="{{ url_for('training.lesson', key='c05-appointments') }}">Lesson</a>), connect your iPhone calendar feed (<a href="{{ url_for('training.lesson', key='c05-phone-calendar') }}">Lesson</a>), and schedule crews on active jobs (<a href="{{ url_for('training.lesson', key='c11-schedule-crew') }}">Lesson</a>).</li>
+    <li><strong>Day 3 — Employee access &amp; Field operations:</strong> Invite Field-only crew (<a href="{{ url_for('training.lesson', key='c02-people') }}">Lesson</a>), add Field to their iPhones (<a href="{{ url_for('training.lesson', key='c03-home-screen') }}">Lesson</a>), set Hours policy (<a href="{{ url_for('training.lesson', key='c04-hours-policy') }}">Lesson</a>), and run a full Field day (Capture &amp; Receipts work offline; Time &amp; Extra Work need signal).</li>
+    <li><strong>Day 4 — Purchasing, materials &amp; receipts:</strong> Verify suppliers (<a href="{{ url_for('training.lesson', key='c08-suppliers') }}">Lesson</a>), issue Purchase Orders &amp; track deliveries (<a href="{{ url_for('training.lesson', key='c08-place-order') }}">Lesson</a>), and review crew receipts under <strong>Time &amp; Money → Receipts Inbox</strong>.</li>
+    <li><strong>Day 5 — Project performance &amp; financial management:</strong> Review <strong>Admin → How we price</strong> (<a href="{{ url_for('training.lesson', key='c02-pricing-hst') }}">Lesson</a>), check estimated vs. actual labour hours on active projects, and run the QuickBooks CSV download &amp; reconcile workflow (<a href="{{ url_for('training.lesson', key='c04-invoice-export') }}">Lesson</a>).</li>
+  </ol>
+</section>
+
+<section class="tc-card" id="existing-projects">
+  <h2>Procedure: Bringing Existing Active Projects Into Full Operational Use</h2>
+  <ol>
+    <li><strong>Confirm Customer &amp; Project:</strong> Verify customer name, email and job address under <strong>Customers</strong> and <strong>Projects</strong> (Status: Active).</li>
+    <li><strong>Preserve Original Contract Value:</strong> Confirm the accepted estimate / original contract total matches the agreed commercial terms — never alter agreed pricing.</li>
+    <li><strong>Complete Contract Documentation (Never Backdate):</strong> If already signed on paper/PDF, upload the signed copy under <strong>Project → Documents</strong>. If unsigned, generate the Brayman V1 contract for Joel's review, then send via <strong>CaliSIGN</strong> using current dates only and countersign once the customer signs. Signed PDFs are retained automatically in <strong>Documents</strong>.</li>
+    <li><strong>Verify Approved Change Orders:</strong> Confirm every approved Change Order is recorded once with no duplicates.</li>
+    <li><strong>Record Historical Invoices &amp; Drawings:</strong> Confirm historical invoice/payment records under <strong>Time &amp; Money → Invoices</strong> and upload current plan PDFs under <strong>Project → Documents</strong> so the crew see them in Field.</li>
+  </ol>
+</section>
+
+<section class="tc-card" id="daily-checklist">
+  <h2>One-Page Daily Operating Checklist</h2>
+  <ul>
+    <li><strong>Morning (5 min):</strong> Open <strong>Home</strong> → clear <em>What Needs Attention</em> (pending Change Orders, unapproved time, material requests, deliveries) → check <strong>Calendar</strong> for today's crew assignments.</li>
+    <li><strong>Midday (As Needed):</strong> Review any iPhone Change Order review links (<code>/co-review/…</code>), check crew <strong>Extra Work</strong> or <strong>Material Requests</strong>, and confirm supplier deliveries under <strong>Purchasing</strong>.</li>
+    <li><strong>End of Day (5 min):</strong> Open <strong>Time &amp; Money → Approve time</strong> and <strong>Receipts Inbox</strong>; check <strong>More → Job updates</strong> for site photos and progress notes.</li>
+    <li><strong>Weekly (15 min):</strong> Check <strong>Project → Performance</strong> (estimated vs. actual labour hours), download QuickBooks CSVs under <strong>Time &amp; Money → Accounting</strong>, and run <strong>Reconcile</strong>.</li>
+  </ul>
+</section>
+
+<section class="tc-card" id="report-defect">
+  <h2>Report a Defect or Suggest an Improvement</h2>
+  <p>Hit a bug, confusing button, or missing workflow? Note the project name and what happened below — Joel and Devin review every note directly.</p>
+  <form method="post" action="{{ url_for('training.ben_guide_feedback') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <textarea name="body" rows="3" placeholder="Example: On Allen Jacques project, clicking X did Y..." required style="width:100%;"></textarea>
+    <p><button type="submit" class="tc-btn tc-btn-primary">Save note for Joel &amp; Devin</button></p>
+  </form>
+  {% if notes %}
+  <h3>Recent notes</h3>
+  <ul>
+    {% for n in notes %}<li><strong>{{ n.created_at.strftime('%Y-%m-%d %H:%M') }}:</strong> {{ n.body }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+</section>
+
+</div></div>
+{% endblock %}

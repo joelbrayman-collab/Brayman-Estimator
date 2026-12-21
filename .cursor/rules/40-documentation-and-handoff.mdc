@@ -12,6 +12,7 @@ alwaysApply: true
 - Append entries to `docs/chat-workflow-log.md` (do not overwrite history).
 - Update module docs and `docs/platform-roadmap.md` when status changes.
 - Append `docs/architecture/manual-impact-log.md` at each material contractor-facing feature/slice close. Capture only the seven impact questions. Do not write the User Guide. Do not capture unstable screenshots.
+- **Training Centre & Onboarding Sync (Permanent Rule, 2026-12-21):** Any change to navigation, operational functionality, permissions, or contractor/field workflows must include corresponding updates to `app/training/` and `app/services/onboarding.py` within the same development scope. Never document unverified or incomplete features as operational.
 - Create ADRs from `docs/adr/ADR-000-template.md` when required by governance.
 - Cite code paths when documenting implemented architecture.
 - Mark unverified facts as “To be verified”—never invent migration heads, test counts, or feature completeness.

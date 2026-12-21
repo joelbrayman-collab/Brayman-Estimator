@@ -402,7 +402,8 @@ M03 = Module(
         Lesson(
             key="f03-texts", title="Schedule texts: a text when your work moves",
             what="Turn on schedule texts (if you said Not now at first), know what a text says, and turn them off "
-                 "again.",
+                 "again. (Note: automated SMS schedule texts are currently OFF on Production — check Field Today / "
+                 "This week for live schedule updates.)",
             why="When the office moves your work, puts you on a job or takes you off one, you get one text with the "
                 "old and new dates, so you do not drive to the wrong site. Texts are only sent if you agree.",
             steps=(

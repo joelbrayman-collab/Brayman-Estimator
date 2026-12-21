@@ -250,7 +250,8 @@ def set_tutor(trainee, minimized: bool) -> None:
 
 
 def add_feedback(trainee, key: str, body: str) -> TrainingFeedback:
-    lesson_for_trainee(trainee, key)
+    if key != "ben-guide":
+        lesson_for_trainee(trainee, key)
     body = (body or "").strip()
     if not body:
         raise TrainingError("Write your note or feedback first.")

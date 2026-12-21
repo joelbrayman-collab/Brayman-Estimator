@@ -28,5 +28,6 @@ A feature is **not complete** until all applicable items are true:
 19. **Next approved step** identified (or explicitly: none approved).
 20. **Prompt template** used (from [prompts/](prompts/)), or reason documented why not.
 21. **Manual Impact** appended to [architecture/manual-impact-log.md](architecture/manual-impact-log.md) when the close creates or changes a contractor-facing capability. Capture only the seven impact questions. Do **not** write the User Guide. Do **not** capture unstable screenshots.
+22. **Training Centre & Onboarding Synchronization (Permanent Rule, 2026-12-21):** Any change to navigation labels, operational functionality, permissions, or office/field workflows MUST include corresponding updates to `app/training/` (contractor, field crew, and Ben's Operating Guide) and `app/services/onboarding.py` within the same development scope. Never leave Training Centre or onboarding instructions pointing to renamed menus or presenting unverified/incomplete features as live.
 
 Documentation-only sprints still require items 1–2, 7–13, and 15–20 as applicable, and must not change application behaviour.

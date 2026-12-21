@@ -3,16 +3,18 @@
 {% block page_title %}Getting started{% endblock %}
 {% block content %}
 <section class="form-panel getting-started" data-getting-started="{{ c.done }}/{{ c.total }}">
-    <p class="eyebrow">Ben's first day</p>
-    <h1>Set up CalibraytAI, step by step</h1>
-    <p class="muted-copy">{{ c.done }} of {{ c.total }} done. Steps tick themselves when the work is in CalibraytAI; the others you tick when you have done them. Your progress is saved for the whole company.</p>
+    <p class="eyebrow">Ben's five-day adoption pathway</p>
+    <h1>Set up CalibraytAI, day by day</h1>
+    <p class="muted-copy">{{ c.done }} of {{ c.total }} done across 5 days. Steps tick themselves when the work is in CalibraytAI; the others you tick when you have done them. Your progress is saved for the whole company.</p>
     <div class="getting-started-bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{ c.total }}" aria-valuenow="{{ c.done }}"><span style="width: {{ (100 * c.done / c.total)|round|int }}%"></span></div>
     {% if c.next %}<p><a class="button" href="{{ url_for(c.next.step.endpoint) }}" data-next-step="{{ c.next.step.key }}">Next: {{ c.next.step.title }}</a></p>{% else %}<p data-all-done="true"><strong>All done.</strong> CalibraytAI is set up for {{ company_name or 'your company' }}.</p>{% endif %}
 </section>
+{% for day_group in c.rows|groupby('step.day') %}
+<h2 class="getting-started-day" data-adoption-day="{{ day_group.grouper }}">{{ day_group.list[0].step.day_title }}</h2>
 <ol class="getting-started-steps">
-{% for r in c.rows %}
+{% for r in day_group.list %}
     <li class="form-panel getting-started-step{{ ' is-done' if r.done }}" id="step-{{ r.step.key }}" data-step="{{ r.step.key }}" data-done="{{ 'yes' if r.done else 'no' }}">
-        <h2><span class="getting-started-number">{{ r.number }}</span> {{ r.step.title }} {% if r.done %}<span class="getting-started-tick" aria-label="Done">✓</span>{% endif %}</h2>
+        <h3><span class="getting-started-number">{{ r.number }}</span> {{ r.step.title }} {% if r.done %}<span class="getting-started-tick" aria-label="Done">✓</span>{% endif %}</h3>
         <p class="muted-copy">{{ r.step.why }}</p>
         <p>{{ r.step.how }}</p>
         <p class="getting-started-actions">
@@ -25,4 +27,5 @@
     </li>
 {% endfor %}
 </ol>
+{% endfor %}
 {% endblock %}

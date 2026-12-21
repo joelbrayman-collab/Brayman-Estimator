@@ -93,8 +93,6 @@ class ProposalAcceptance(db.Model):
         nullable=True,
     )
     contract_block_code = db.Column(db.String(80), nullable=True)
-    # The date the client asked the project to start, typed beside Accept Proposal (Joel, 21 Dec 2026).
-    requested_start_date = db.Column(db.Date, nullable=True)
 
     proposal = db.relationship("Proposal")
     link = db.relationship("ProposalClientLink")

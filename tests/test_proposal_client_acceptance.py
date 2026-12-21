@@ -80,7 +80,7 @@ def test_signed_off_estimate_goes_to_the_client_as_a_link_and_acceptance_generat
     assert refused.status_code == 400 and "Tick the box" in refused.get_data(as_text=True)
     assert ProposalAcceptance.query.count() == 0
 
-    accepted = public.post(path + "/accept", data={"accept": "yes", "requested_start": "2099-01-01", "confirmed_name": CLIENT[0]})
+    accepted = public.post(path + "/accept", data={"accept": "yes", "confirmed_name": CLIENT[0]})
     assert accepted.status_code == 200 and "Proposal accepted" in accepted.get_data(as_text=True)
     row = ProposalAcceptance.query.one()
     assert row.method == "CLIENT_LINK" and row.accepted_name == CLIENT[0] and row.accepted_email == CLIENT[1]
@@ -89,7 +89,7 @@ def test_signed_off_estimate_goes_to_the_client_as_a_link_and_acceptance_generat
     assert proposal.status == "Accepted" and proposal.estimate_version.status == "Accepted"
     assert row.contract_id is not None, row.contract_block_code
 
-    again = public.post(path + "/accept", data={"accept": "yes", "requested_start": "2099-01-01", "confirmed_name": CLIENT[0]})
+    again = public.post(path + "/accept", data={"accept": "yes", "confirmed_name": CLIENT[0]})
     assert again.status_code == 400 and "Proposal accepted" in again.get_data(as_text=True)
     assert ProposalAcceptance.query.count() == 1
 
@@ -148,14 +148,14 @@ def test_old_wrong_and_expired_links_are_refused(app):
     user, _project, proposal, first = _sent("EST-PA-5")
     second = PA.send_proposal_to_client(proposal, user=user, client_name=CLIENT[0], client_email=CLIENT[1])
     with pytest.raises(PA.ProposalAcceptanceError, match="replaced or withdrawn"):
-        PA.accept_via_link(_credential(first), confirmed_name=CLIENT[0], accepted=True, requested_start="2099-01-01", client_ip=None, user_agent=None)
+        PA.accept_via_link(_credential(first), confirmed_name=CLIENT[0], accepted=True, client_ip=None, user_agent=None)
     lookup, secret = _credential(second).split(".")
     with pytest.raises(PA.ProposalAcceptanceError, match="not valid"):
         PA.resolve_link(lookup + "." + secret[:-2] + "xx")
     link = db.session.get(ProposalClientLink, second.link.id)
     link.expires_at = datetime.utcnow() - timedelta(minutes=1); db.session.commit()
     with pytest.raises(PA.ProposalAcceptanceError, match="expired"):
-        PA.accept_via_link(_credential(second), confirmed_name=CLIENT[0], accepted=True, requested_start="2099-01-01", client_ip=None, user_agent=None)
+        PA.accept_via_link(_credential(second), confirmed_name=CLIENT[0], accepted=True, client_ip=None, user_agent=None)
     assert ProposalAcceptance.query.count() == 0
 
 

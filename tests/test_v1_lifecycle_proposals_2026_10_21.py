@@ -41,7 +41,7 @@ def _project(project_id):
 def test_a_change_order_from_field_extra_work_takes_the_accepted_proposals_13_percent(app):
     ensure_baseline_work_catalog()
     user, project, proposal, sent = _sent("EST-V1-TAX-1")
-    PA.accept_via_link(_credential(sent), confirmed_name=CLIENT[0], accepted=True, requested_start="2099-01-01", client_ip=None, user_agent=None)
+    PA.accept_via_link(_credential(sent), confirmed_name=CLIENT[0], accepted=True, client_ip=None, user_agent=None)
     assert db.session.get(PA.Proposal, proposal.id).tax_percent == Decimal("13.00")
     activity = create_extra_work(project_id=project.id, description="Extra stair landing", new_element_name="Stairs",
                                  created_by="Ben Synthetic", actor_user_id=user.id,
@@ -88,7 +88,7 @@ def test_the_stage_advances_at_send_accept_field_time_close_and_reopen(app):
     ensure_baseline_work_catalog()
     user, project, proposal, sent = _sent("EST-V1-STAGE-1")
     assert _project(project.id).status == "Proposal Sent"
-    PA.accept_via_link(_credential(sent), confirmed_name=CLIENT[0], accepted=True, requested_start="2099-01-01", client_ip=None, user_agent=None)
+    PA.accept_via_link(_credential(sent), confirmed_name=CLIENT[0], accepted=True, client_ip=None, user_agent=None)
     assert _project(project.id).status == "Contracted"
     submit_time(project_id=project.id, project_work_activity_id=0, hours="2", work_date=local_today().isoformat(),
                 worker_user_id=user.id, organization_id=DEFAULT_ORGANIZATION_ID,
@@ -175,7 +175,7 @@ def test_the_client_declines_on_the_link_with_evidence_and_no_contract(app, clie
     assert GeneratedProjectContract.query.filter_by(project_id=project.id).count() == 0
     # The link keeps showing the answer; it cannot be accepted or declined again.
     assert "Proposal declined" in public.get(path).get_data(as_text=True)
-    again = public.post(path + "/accept", data={"accept": "yes", "requested_start": "2099-01-01", "confirmed_name": CLIENT[0]})
+    again = public.post(path + "/accept", data={"accept": "yes", "confirmed_name": CLIENT[0]})
     assert again.status_code == 400 and ProposalAcceptance.query.count() == 0
     with pytest.raises(PA.ProposalAcceptanceError):
         PA.decline_via_link(_credential(sent), confirmed_name=CLIENT[0], reason="", client_ip=None, user_agent=None)
@@ -189,7 +189,7 @@ def test_a_decline_after_acceptance_or_on_a_replaced_link_is_refused(app):
     second = PA.send_proposal_to_client(proposal, user=user, client_name=CLIENT[0], client_email=CLIENT[1])
     with pytest.raises(PA.ProposalAcceptanceError, match="replaced or withdrawn"):
         PA.decline_via_link(_credential(first), confirmed_name=CLIENT[0], reason="", client_ip=None, user_agent=None)
-    PA.accept_via_link(_credential(second), confirmed_name=CLIENT[0], accepted=True, requested_start="2099-01-01", client_ip=None, user_agent=None)
+    PA.accept_via_link(_credential(second), confirmed_name=CLIENT[0], accepted=True, client_ip=None, user_agent=None)
     with pytest.raises(PA.ProposalAcceptanceError, match="already been accepted"):
         PA.decline_via_link(_credential(second), confirmed_name=CLIENT[0], reason="", client_ip=None, user_agent=None)
     assert ProposalDecline.query.count() == 0
@@ -225,5 +225,5 @@ def test_an_issued_proposal_keeps_the_address_it_was_issued_with(app):
     proposal = db.session.get(PA.Proposal, proposal.id)
     assert proposal.project_address != "999 Changed Road"  # a frozen document
     assert PA.proposal_content_sha256(proposal) == before
-    PA.accept_via_link(_credential(sent), confirmed_name=CLIENT[0], accepted=True, requested_start="2099-01-01", client_ip=None, user_agent=None)
+    PA.accept_via_link(_credential(sent), confirmed_name=CLIENT[0], accepted=True, client_ip=None, user_agent=None)
     assert ProposalAcceptance.query.one().proposal_content_sha256 == before

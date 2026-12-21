@@ -116,7 +116,7 @@ def test_no_customer_document_shows_an_internal_rate_or_costing_note(app, client
         assert TYPED_NOTE in text.replace("\n", " "), where
 
     # Accepted: the generated contract.
-    accepted = public.post(sent.path + "/accept", data={"accept": "yes", "requested_start": "2099-01-01", "confirmed_name": CLIENT[0]})
+    accepted = public.post(sent.path + "/accept", data={"accept": "yes", "confirmed_name": CLIENT[0]})
     assert accepted.status_code == 200
     acceptance = PA.acceptance_for(db.session.get(PA.Proposal, proposal.id))
     if acceptance.contract_id is not None:

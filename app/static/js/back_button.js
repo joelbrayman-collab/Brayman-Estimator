@@ -62,7 +62,9 @@
 
   /* ---- unsaved-change protection ---- */
   var dirty = false, leaving = false;
-  function formWatched(f) { return f && (f.method || "get").toLowerCase() === "post" && !f.hasAttribute("data-no-dirty"); }
+  function formWatched(f) {
+    return f && f.tagName === "FORM" && String(f.method || "get").toLowerCase() === "post" && !f.hasAttribute("data-no-dirty");
+  }
   document.addEventListener("input", function (e) { if (formWatched(e.target.form)) dirty = true; }, true);
   document.addEventListener("change", function (e) { if (formWatched(e.target.form)) dirty = true; }, true);
   document.addEventListener("submit", function () { dirty = false; }, true); /* a successful submit is not "unsaved" */

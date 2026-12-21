@@ -111,7 +111,7 @@ def _org_b_project():
     return project
 
 
-def _priced_version(project, number):
+def _priced_version(project, number, *, version_internal_note: str | None = None):
     from app.models import CostItem
     from app.models.estimate import EstimateSection
     from app.services.estimate_builder import add_cost_item_line
@@ -132,6 +132,8 @@ def _priced_version(project, number):
     db.session.commit()
     line = add_cost_item_line(section, cost_item_id=item.id, quantity=1, notes=INTERNAL["note"], organization_id=ORG)
     line.description = CUSTOMER_LINE
+    if version_internal_note:
+        version.notes = version_internal_note
     db.session.commit()
     approve_for_issue(version)
     return version
@@ -149,9 +151,9 @@ def _proposals(users):
     facts = {}
     # 1. The link the customer opens, views, downloads and accepts in the walk.
     project = _ottawa_project(name="Roles walk deck (synthetic)")
-    project.description = INTERNAL["project_note"]
+    project.description = "Rear deck framing and finishing scope for the customer proposal (synthetic)."
     db.session.commit()
-    version = _priced_version(project, "EST-ROLES-1")
+    version = _priced_version(project, "EST-ROLES-1", version_internal_note=INTERNAL["project_note"])
     proposal = PA.sign_off_estimate(version, user=owner)
     sent = PA.send_proposal_to_client(proposal, user=owner, client_name=CUSTOMER[0], client_email=CUSTOMER[1])
     facts.update(project_id=project.id, proposal_id=proposal.id, proposal_link=sent.path,

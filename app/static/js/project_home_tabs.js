@@ -187,6 +187,16 @@
     });
     window.addEventListener("beforeprint", function () { Array.prototype.forEach.call(body.querySelectorAll("[data-cc-panel]"), function (p) { p.hidden = false; }); });
   })();
+  function syncTabForSection(d) {
+    if (!d || !d.open || hiddenTabs[d.id]) return;
+    var tab = d.getAttribute("data-hub-tab-of");
+    if (!tab || known.indexOf(tab) === -1) return;
+    if (screen.getAttribute("data-hub-active") !== tab) show(tab, false);
+  }
+  Array.prototype.forEach.call(grid.querySelectorAll(":scope > details.ts-details"), function (d) {
+    d.addEventListener("toggle", function () { syncTabForSection(d); });
+    if (d.open) syncTabForSection(d);
+  });
   bar.hidden = false;
   if (!fromHash(true)) show("overview", false);
   window.addEventListener("hashchange", function () { fromHash(true); });

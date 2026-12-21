@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{# Ben confirms and sends the project start date to the client (Joel, 21 Dec 2026). #}
+{% block title %}Confirm start date | Brayman Construction Platform{% endblock %}
+{% block page_title %}Confirm start date{% endblock %}
+
+{% block content %}
+<div class="appt-page">
+<p class="appt-back"><a href="{{ url_for('schedule.planning', project_id=project.id) }}">‹ Back to the project schedule</a></p>
+
+<section class="form-panel" data-confirm-start-date="true">
+    {% if pending %}
+    <h2>{{ pending.project_name or project.name }}</h2>
+    <p>{% if pending.changed %}The start date has changed to{% else %}The project is scheduled to start on{% endif %}</p>
+    <p style="font-size:1.6rem;font-weight:700;color:#1f3a5f;">{{ pending.start_display }}</p>
+    <p>{{ pending.client_name or "The client" }} ({{ pending.email }}) has not been told yet. Nothing is sent until you press the button. The email gives the date and asks them to tell Brayman Construction if anything changes. Brayman Construction is copied.</p>
+    <p class="muted-copy">If the date on the schedule is not right, fix the schedule first; this page then shows the new date.</p>
+    <div class="form-actions">
+        <form method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="button" data-send-start-date="true">Confirm and send the start date to {{ pending.client_name or "the client" }}</button>
+            <a class="button secondary" href="{{ url_for('schedule.planning', project_id=project.id) }}">Not yet</a>
+        </form>
+    </div>
+    {% else %}
+    <h2>{{ project.name }}</h2>
+    <p data-start-date-done="true">There is no new start date waiting to be sent for this project: either nothing is scheduled yet, the proposal has not been accepted, or the client has already been told this date.</p>
+    {% endif %}
+</section>
+</div>
+{% endblock %}

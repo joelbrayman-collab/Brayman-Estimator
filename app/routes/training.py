@@ -274,7 +274,17 @@ def ben_guide():
     trainee, back = _trainee_or_register()
     if back:
         return back
-    return render_template("training/ben_guide.html", trainee=trainee, notes=svc.feedback(trainee, "ben-guide"))
+    allowed_lessons = {
+        x["lesson"].key
+        for m in svc.overview(trainee)["modules"]
+        for x in m["lessons"]
+    }
+    return render_template(
+        "training/ben_guide.html",
+        trainee=trainee,
+        notes=svc.feedback(trainee, "ben-guide"),
+        allowed_lessons=allowed_lessons,
+    )
 
 
 @training_bp.route("/ben-guide/feedback", methods=["POST"])

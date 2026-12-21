@@ -31,14 +31,15 @@
   </table>
 </section>
 
+{% macro llink(key) %}{% if key in allowed_lessons %} (<a href="{{ url_for('training.lesson', key=key) }}">Lesson</a>){% endif %}{% endmacro %}
 <section class="tc-card" id="five-day-pathway">
   <h2>Practical 5-Day Operational Adoption Checklist</h2>
   <ol>
-    <li><strong>Day 1 — Existing projects, contracts &amp; Change Orders:</strong> Verify company profile (<a href="{{ url_for('training.lesson', key='c02-company-brand') }}">Lesson</a>), bring in active jobs (<a href="{{ url_for('training.lesson', key='c06-existing-jobs') }}">Lesson</a>), verify contracts &amp; CaliSIGN (<a href="{{ url_for('training.lesson', key='c10-contract') }}">Lesson</a>), and run Change Orders from office or iPhone (<a href="{{ url_for('training.lesson', key='c11-change-order') }}">Lesson</a>).</li>
-    <li><strong>Day 2 — Scheduling &amp; calendar:</strong> Set Company/Personal appointments (<a href="{{ url_for('training.lesson', key='c05-appointments') }}">Lesson</a>), connect your iPhone calendar feed (<a href="{{ url_for('training.lesson', key='c05-phone-calendar') }}">Lesson</a>), and schedule crews on active jobs (<a href="{{ url_for('training.lesson', key='c11-schedule-crew') }}">Lesson</a>).</li>
-    <li><strong>Day 3 — Employee access &amp; Field operations:</strong> Invite Field-only crew (<a href="{{ url_for('training.lesson', key='c02-people') }}">Lesson</a>), add Field to their iPhones (<a href="{{ url_for('training.lesson', key='c03-home-screen') }}">Lesson</a>), set Hours policy (<a href="{{ url_for('training.lesson', key='c04-hours-policy') }}">Lesson</a>), and run a full Field day (Capture &amp; Receipts work offline; Time &amp; Extra Work need signal).</li>
-    <li><strong>Day 4 — Purchasing, materials &amp; receipts:</strong> Verify suppliers (<a href="{{ url_for('training.lesson', key='c08-suppliers') }}">Lesson</a>), issue Purchase Orders &amp; track deliveries (<a href="{{ url_for('training.lesson', key='c08-place-order') }}">Lesson</a>), and review crew receipts under <strong>Time &amp; Money → Receipts Inbox</strong>.</li>
-    <li><strong>Day 5 — Project performance &amp; financial management:</strong> Review <strong>Admin → How we price</strong> (<a href="{{ url_for('training.lesson', key='c02-pricing-hst') }}">Lesson</a>), check estimated vs. actual labour hours on active projects, and run the QuickBooks CSV download &amp; reconcile workflow (<a href="{{ url_for('training.lesson', key='c04-invoice-export') }}">Lesson</a>).</li>
+    <li><strong>Day 1 — Existing projects, contracts &amp; Change Orders:</strong> Verify company profile{{ llink('c02-company-brand') }}, bring in active jobs{{ llink('c06-existing-jobs') }}, verify contracts &amp; CaliSIGN{{ llink('c10-contract') }}, and run Change Orders from office or iPhone{{ llink('c11-change-order') }}.</li>
+    <li><strong>Day 2 — Scheduling &amp; calendar:</strong> Set Company/Personal appointments{{ llink('c05-appointments') }}, connect your iPhone calendar feed{{ llink('c05-phone-calendar') }}, and schedule crews on active jobs{{ llink('c11-schedule-crew') }}.</li>
+    <li><strong>Day 3 — Employee access &amp; Field operations:</strong> Invite Field-only crew{{ llink('c02-people') }}, add Field to their iPhones{{ llink('c03-home-screen') }}, set Hours policy{{ llink('c04-hours-policy') }}, and run a full Field day (Capture &amp; Receipts work offline; Time &amp; Extra Work need signal).</li>
+    <li><strong>Day 4 — Purchasing, materials &amp; receipts:</strong> Verify suppliers{{ llink('c08-suppliers') }}, issue Purchase Orders &amp; track deliveries{{ llink('c08-place-order') }}, and review crew receipts under <strong>Time &amp; Money → Receipts Inbox</strong>.</li>
+    <li><strong>Day 5 — Project performance &amp; financial management:</strong> Review <strong>Admin → How we price</strong>{{ llink('c02-pricing-hst') }}, check estimated vs. actual labour hours on active projects, and run the QuickBooks CSV download &amp; reconcile workflow{{ llink('c04-invoice-export') }}.</li>
   </ol>
 </section>
 

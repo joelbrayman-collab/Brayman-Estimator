@@ -33,6 +33,7 @@ from app.services.organizations import (
 DEFAULT_PRIMARY_COLOR = "#1f3a5f"
 DEFAULT_ACCENT_COLOR = "#c79a2b"
 DEFAULT_BRAYMAN_STATIC_LOGO = "branding/brayman-construction-logo.png"
+DEFAULT_BRAYMAN_TAGLINE = "Built on Trust. Defined by Quality."
 
 
 class BrandProfileServiceError(Exception):
@@ -56,6 +57,7 @@ class BrandRenderContext:
     logo_original_filename: str | None
     frozen: bool
     source: str
+    tagline: str | None = None
 
     @property
     def display_primary_color(self) -> str:
@@ -145,6 +147,7 @@ def _identity_from_organization(org: Organization) -> dict:
     return {
         "legal_name": org.legal_name,
         "customer_facing_name": org.display_name,
+        "tagline": DEFAULT_BRAYMAN_TAGLINE if org.id == DEFAULT_ORGANIZATION_ID else None,
         "address": _blank_to_none(org.primary_address),
         "phone": None,
         "email": None,
@@ -196,6 +199,7 @@ def _insert_current_profile(
         status="CURRENT",
         legal_name=identity["legal_name"],
         customer_facing_name=identity["customer_facing_name"],
+        tagline=identity.get("tagline"),
         address=identity.get("address"),
         phone=identity.get("phone"),
         email=identity.get("email"),
@@ -283,6 +287,7 @@ def _identity_tuple(identity: dict, logo) -> tuple:
     return (
         identity["legal_name"],
         identity["customer_facing_name"],
+        identity.get("tagline"),
         identity.get("address"),
         identity.get("phone"),
         identity.get("email"),
@@ -301,6 +306,7 @@ def save_brand_profile(
     *,
     legal_name,
     customer_facing_name,
+    tagline=None,
     address=None,
     phone=None,
     email=None,
@@ -323,6 +329,7 @@ def save_brand_profile(
             customer_facing_name,
             "Customer-facing name",
         ),
+        "tagline": _optional_limited(tagline, 180),
         "address": _optional_limited(address, 255),
         "phone": _optional_limited(phone, 50),
         "email": _optional_limited(email, 150),
@@ -343,6 +350,7 @@ def save_brand_profile(
     current_identity = {
         "legal_name": current.legal_name,
         "customer_facing_name": current.customer_facing_name,
+        "tagline": getattr(current, "tagline", None),
         "address": current.address,
         "phone": current.phone,
         "email": current.email,
@@ -385,6 +393,7 @@ def _context_from_record(record, *, frozen: bool, source: str) -> BrandRenderCon
         logo_original_filename=record.logo_original_filename,
         frozen=frozen,
         source=source,
+        tagline=getattr(record, "tagline", None),
     )
 
 

@@ -420,8 +420,11 @@ def _safe_color(value: Optional[str], default: str) -> str:
 def _brand_context(variables: Mapping[str, Any]) -> dict:
     """Resolve current OrganizationBrandProfile styling & contact details for branded client emails."""
     org_name = str(variables.get("organization_name") or _config_str("TRANSACTIONAL_FROM_NAME", "Brayman Construction")).strip()
+    org_id = str(variables.get("organization_id") or "").strip()
+    is_brayman = org_id == "org-001" or "brayman" in org_name.lower()
     ctx = {
         "name": org_name or "Brayman Construction",
+        "tagline": "Built on Trust. Defined by Quality." if is_brayman else "",
         "primary_color": "#1f3a5f",
         "accent_color": "#c79a2b",
         "phone": "",
@@ -435,7 +438,6 @@ def _brand_context(variables: Mapping[str, Any]) -> dict:
     try:
         from app.models.brand_profile import OrganizationBrandProfile
 
-        org_id = str(variables.get("organization_id") or "").strip()
         profile = (
             OrganizationBrandProfile.query.filter_by(status="CURRENT", organization_id=org_id).first()
             if org_id
@@ -443,6 +445,7 @@ def _brand_context(variables: Mapping[str, Any]) -> dict:
         )
         if profile is not None:
             ctx["name"] = (profile.customer_facing_name or profile.legal_name or ctx["name"]).strip()
+            ctx["tagline"] = (getattr(profile, "tagline", None) or "").strip()
             ctx["primary_color"] = _safe_color(profile.primary_color, ctx["primary_color"])
             ctx["accent_color"] = _safe_color(profile.accent_color, ctx["accent_color"])
             ctx["phone"] = (profile.phone or "").strip()

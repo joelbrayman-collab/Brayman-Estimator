@@ -80,10 +80,7 @@ def _reissue_link(request: SigningRequest, *, actor_identifier: str, actor_kind:
     from app.services import signing as s
 
     customer = s._customer_participant(request)
-    lookup_key = s._new_lookup_key()
-    secret = secrets.token_urlsafe(32)
-    customer.lookup_key = lookup_key
-    customer.token_hash = s.hash_invitation_secret(secret)
+    lookup_key, secret = s._ensure_active_invitation_credential(request, customer)
     customer.token_expires_at = request.expires_at
     customer.token_consumed_at = None
     s._append_event(

@@ -779,6 +779,7 @@ class SmtpTransport:
                         maintype=maintype or "image",
                         subtype=subtype or "png",
                         cid=f"<{img.cid}>",
+                        disposition="inline",
                         filename=img.filename,
                     )
         for att in payload.attachments:

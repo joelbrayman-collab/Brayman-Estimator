@@ -287,8 +287,9 @@ def test_customer_acceptance_never_counts_as_bens_approval(env):
                     data={"client_name": CUSTOMER[0], "client_email": CUSTOMER[1], "valid_days": "30"})
     flashes = c["owner"].flashes()
     assert any(m.startswith("Proposal sent to") for m in flashes)
-    assert any("Customer issue: REV1 not sent for approval: not authorized for customer issue yet." == m
-               for m in flashes), flashes
+    # Joel, 21 Dec 2026: a "not authorized" warning beside "Emailed to Client" contradicted itself, so it is not shown.
+    assert any("Proposal Emailed to Client" in m for m in flashes), flashes
+    assert not any("not authorized for customer issue" in m for m in flashes), flashes
     c["owner"].post(f"/proposals/{proposal.id}/record-acceptance",
                     data={"channel": "Phone", "client_name": CUSTOMER[0], "note": "Synthetic: accepted by phone"})
     db.session.expire_all()

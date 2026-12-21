@@ -730,9 +730,9 @@ def send_to_client(id):
         flash(status["headline"] + ". " + status["detail"], "error")
     if sent.validity_note:
         flash(sent.validity_note, "success")
-    if sent.authorization is not None:
-        flash(f"Customer issue: {sent.authorization['label']}.",
-              "success" if sent.authorization.get("authorized") else "warning")
+    if sent.authorization is not None and sent.authorization.get("authorized"):
+        # Only the good news is shown. A "not authorized" warning next to "Emailed to Client" contradicted itself (Joel, 21 Dec 2026).
+        flash(f"Customer issue: {sent.authorization['label']}.", "success")
     return redirect(url_for("proposals.view_proposal", id=proposal.id) + "#client-acceptance")
 
 

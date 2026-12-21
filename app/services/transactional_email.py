@@ -417,7 +417,7 @@ def _safe_color(value: Optional[str], default: str) -> str:
     return candidate if _HEX_COLOR_RE.fullmatch(candidate) else default
 
 
-def _brand_context(variables: Mapping[str, Any]) -> dict:
+def _brand_context(variables: Mapping[str, Any], *, include_contact: bool = True) -> dict:
     """Resolve current OrganizationBrandProfile styling & contact details for branded client emails."""
     org_name = str(variables.get("organization_name") or _config_str("TRANSACTIONAL_FROM_NAME", "Brayman Construction")).strip()
     org_id = str(variables.get("organization_id") or "").strip()
@@ -428,7 +428,7 @@ def _brand_context(variables: Mapping[str, Any]) -> dict:
         "primary_color": "#1f3a5f",
         "accent_color": "#c79a2b",
         "phone": "",
-        "email": _config_str("TRANSACTIONAL_REPLY_TO") or _config_str("TRANSACTIONAL_FROM_EMAIL") or "",
+        "email": (_config_str("TRANSACTIONAL_REPLY_TO") or _config_str("TRANSACTIONAL_FROM_EMAIL") or "") if include_contact else "",
         "address": "",
         "website": "",
         "asset_base": str(variables.get("asset_base") or "").strip() or (
@@ -448,10 +448,11 @@ def _brand_context(variables: Mapping[str, Any]) -> dict:
             ctx["tagline"] = (getattr(profile, "tagline", None) or "").strip()
             ctx["primary_color"] = _safe_color(profile.primary_color, ctx["primary_color"])
             ctx["accent_color"] = _safe_color(profile.accent_color, ctx["accent_color"])
-            ctx["phone"] = (profile.phone or "").strip()
-            ctx["email"] = (profile.email or ctx["email"]).strip()
-            ctx["address"] = (profile.address or "").strip()
-            ctx["website"] = (profile.website or "").strip()
+            if include_contact:
+                ctx["phone"] = (profile.phone or "").strip()
+                ctx["email"] = (profile.email or ctx["email"]).strip()
+                ctx["address"] = (profile.address or "").strip()
+                ctx["website"] = (profile.website or "").strip()
     except Exception:  # noqa: BLE001 - fallback defaults always render cleanly
         pass
     return ctx
@@ -502,14 +503,19 @@ def _brand_logo_inline(brand: dict, variables: Mapping[str, Any]) -> Optional[In
     if org_id:
         try:
             from app.models.brand_profile import OrganizationBrandProfile
-            from app.services.brand_profile import brand_logo_filesystem_path, brand_logo_mimetype
+            from app.services.brand_profile import (
+                brand_logo_filesystem_path,
+                brand_logo_mimetype,
+                brand_render_context_from_profile,
+            )
 
             profile = OrganizationBrandProfile.query.filter_by(status="CURRENT", organization_id=org_id).first()
             if profile is not None:
-                candidate = brand_logo_filesystem_path(profile)
+                brand_ctx = brand_render_context_from_profile(profile)
+                candidate = brand_logo_filesystem_path(brand_ctx)
                 if candidate and os.path.isfile(candidate):
                     logo_path = candidate
-                    content_type = brand_logo_mimetype(profile) or "image/png"
+                    content_type = brand_logo_mimetype(brand_ctx) or "image/png"
         except Exception:  # noqa: BLE001
             logo_path = None
     if logo_path is None and (org_id == "org-001" or "brayman" in (brand.get("name") or "").lower()):
@@ -559,7 +565,8 @@ def _render_html(template_id: str, variables: Mapping[str, Any], subject: str) -
     if template_id not in _calisign_templates():
         return None, ()
     try:
-        brand = _brand_context(variables)
+        include_contact = template_id != TEMPLATE_SIGNING_SUPPLIER_INVITATION
+        brand = _brand_context(variables, include_contact=include_contact)
         logo = _brand_logo_inline(brand, variables)
         brand["has_logo"] = logo is not None
         tmpl = current_app.jinja_env.get_template("emails/calisign_message.html")

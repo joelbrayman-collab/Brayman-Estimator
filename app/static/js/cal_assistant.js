@@ -43,7 +43,7 @@
             if (input && document.activeElement === input) {
                 input.blur();
             }
-            if (launch) {
+            if (launch && launch.offsetParent !== null) {
                 launch.focus();
             } else if (headerInput) {
                 headerInput.focus();

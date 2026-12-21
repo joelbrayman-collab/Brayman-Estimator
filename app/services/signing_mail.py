@@ -299,11 +299,14 @@ def send_signing_alert(request: SigningRequest, outcome: str) -> list[Transactio
     return sent
 
 
+_MAX_EMAIL_ATTACHMENT_BYTES = 7 * 1024 * 1024
+
+
 def send_signing_complete_message(request: SigningRequest) -> Optional[TransactionalMessage]:
     recipient = _customer_email(request)
     if not recipient:
         return None
-    from app.services.transactional_email import EmailAttachment
+    from app.services.transactional_email import EmailAttachment, STATUS_FAILED
 
     variables = _context_variables(request)
     attachments = ()
@@ -311,7 +314,7 @@ def send_signing_complete_message(request: SigningRequest) -> Optional[Transacti
         from app.services.signing import retrieve_executed_artifact_bytes
 
         pdf_bytes = retrieve_executed_artifact_bytes(request.id, request.organization_id)
-        if pdf_bytes:
+        if pdf_bytes and len(pdf_bytes) <= _MAX_EMAIL_ATTACHMENT_BYTES:
             safe_num = (request.request_number or f"SIGN-{request.id}").strip()
             filename = f"{safe_num}-executed.pdf"
             attachments = (EmailAttachment(filename=filename, content=pdf_bytes, content_type="application/pdf"),)
@@ -320,7 +323,7 @@ def send_signing_complete_message(request: SigningRequest) -> Optional[Transacti
     except Exception:  # noqa: BLE001 - still send confirmation if artifact unavailable in test stub
         attachments = ()
     try:
-        return send_transactional_message(
+        result = send_transactional_message(
             TEMPLATE_SIGNING_COMPLETE,
             recipient,
             variables=variables,
@@ -328,5 +331,17 @@ def send_signing_complete_message(request: SigningRequest) -> Optional[Transacti
             related_id=request.id,
             attachments=attachments,
         )
+        if attachments and (result is None or result.status == STATUS_FAILED):
+            fallback_vars = dict(variables)
+            fallback_vars["has_attachment"] = False
+            fallback_vars.pop("attached_filename", None)
+            return send_transactional_message(
+                TEMPLATE_SIGNING_COMPLETE,
+                recipient,
+                variables=fallback_vars,
+                related_type=RELATED_SIGNING_REQUEST,
+                related_id=request.id,
+            )
+        return result
     except Exception:
         return None

@@ -236,6 +236,19 @@ def _customer_issue_context(proposal):
             "customer_issue_freezable": proposal.status in IA.CUSTOMER_ESTIMATE_FREEZABLE}
 
 
+def _safe_send_status(proposal):
+    try:
+        return send_status_for(proposal)
+    except Exception:  # noqa: BLE001 - a status line must never break the proposal page
+        return None
+
+
+def send_status_for(proposal):
+    from app.services.proposal_acceptance import send_status
+
+    return send_status(proposal)
+
+
 def _flow_context(proposal):
     """Send-to-client and acceptance state for the proposal page."""
     link_url = None
@@ -245,6 +258,7 @@ def _flow_context(proposal):
         "send_blockers": proposal_send_blockers(proposal),
         "client_link": current_link(proposal),
         "client_link_url": link_url,
+        "send_status": _safe_send_status(proposal),
         "acceptance": acceptance_for(proposal),
         "decline": decline_for(proposal),
         "acceptance_channels": OFFICE_ACCEPTANCE_CHANNELS,
@@ -706,7 +720,14 @@ def send_to_client(id):
 
     session["proposal_link_for"] = proposal.id
     session["proposal_link_url"] = public_signing_url(sent.path)
-    flash(f"Proposal sent to {sent.link.sent_to_name} ({sent.link.sent_to_email}).", "success")
+    from app.services.proposal_acceptance import send_status
+
+    status = send_status(proposal)
+    if status and status["tone"] == "ok":
+        flash(f"Proposal sent to {sent.link.sent_to_name} ({sent.link.sent_to_email}). Proposal Emailed to Client."
+              + (f" Copy to {', '.join(status['copies'])}." if status["copies"] else ""), "success")
+    elif status:
+        flash(status["headline"] + ". " + status["detail"], "error")
     if sent.validity_note:
         flash(sent.validity_note, "success")
     if sent.authorization is not None:

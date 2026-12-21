@@ -415,8 +415,14 @@ def execute(request_id):
     return _redirect_for_request(request_id, organization_id)
 
 
+@signing_office_bp.route("/signing-requests/<int:request_id>/executed/view", methods=["GET"])
+def view_executed(request_id):
+    """Open the executed (signed) PDF in the browser, so the office can see what was signed."""
+    return download_executed(request_id, inline=True)
+
+
 @signing_office_bp.route("/signing-requests/<int:request_id>/executed", methods=["GET"])
-def download_executed(request_id):
+def download_executed(request_id, inline=False):
     organization_id = _organization_id()
     try:
         overlay_probe = get_signing_request(request_id, organization_id)
@@ -434,7 +440,7 @@ def download_executed(request_id):
         pdf,
         mimetype="application/pdf",
         headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Content-Disposition": f'{"inline" if inline else "attachment"}; filename="{filename}"',
             "X-Content-Type-Options": "nosniff",
         },
     )

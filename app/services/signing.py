@@ -1703,6 +1703,11 @@ class ChangeOrderSigningOverlay(NamedTuple):
     can_download_executed: bool
     email_delivery_label: Optional[str] = None
     waiting_days: Optional[int] = None
+    # Who signed and when, as the signature itself recorded it (21 Dec 2026): so the office can see it on the page.
+    signed_name: Optional[str] = None
+    signed_at: Optional[datetime] = None
+    signed_ip: Optional[str] = None
+    signed_device: Optional[str] = None
 
 
 def _waiting_days(request):
@@ -1772,6 +1777,10 @@ def overlay_for_change_order(
         can_download_executed=status == STATUS_EXECUTED,
         email_delivery_label=office_delivery_label_for_request(active),
         waiting_days=_waiting_days(active),
+        signed_name=(customer.confirmed_signer_name if customer is not None and customer.signed_at else None),
+        signed_at=(customer.signed_at if customer is not None else None),
+        signed_ip=(customer.completion_ip if customer is not None and customer.signed_at else None),
+        signed_device=(customer.user_agent if customer is not None and customer.signed_at else None),
     )
 
 

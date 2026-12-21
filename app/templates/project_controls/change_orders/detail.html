@@ -95,6 +95,15 @@
             <p>
                 <span class="status status-sign-{{ signing_overlay.hub_label|lower|replace(' ', '-') }}">{{ signing_overlay.hub_label }}</span>
             </p>
+            {% if signing_overlay.signed_name and signing_overlay.signed_at %}
+            <p class="muted-copy" data-co-signed-by="true">Signed by {{ signing_overlay.signed_name }} on {{ signing_overlay.signed_at|local_time("%b %d, %Y at %H:%M") }}{% if signing_overlay.signed_ip %} · from {{ signing_overlay.signed_ip }}{% endif %}</p>
+            {% endif %}
+            {% if signing_overlay.can_download_executed %}
+            <p data-co-executed-links="true">
+                <a href="{{ url_for('signing_office.view_executed', request_id=signing_overlay.request_id) }}" target="_blank" rel="noopener">View signed copy</a>
+                · <a href="{{ url_for('signing_office.download_executed', request_id=signing_overlay.request_id) }}">Download</a>
+            </p>
+            {% endif %}
         </div>
     </div>
     <form method="post" action="{{ url_for('project_controls.update_status', id=change_order.id) }}" class="form-actions">

@@ -404,3 +404,23 @@ def test_error_states_say_plainly_what_happened(app, client):
     assert gone.status_code in (404, 409, 410)
     assert "This link is not available." in _html(gone)
     assert _status(_html(client.get(f"/project-controls/change-orders/{change_order.id}"))) in (C.VOIDED, C.NOT_SENT)
+
+
+def test_the_change_order_page_shows_who_signed_and_when_and_lets_the_office_view_the_signed_copy(app, client):
+    """21 Dec 2026: the office can see the signature's name, time and View/Download on the change order itself."""
+    change_order, request, path = _sent_co(app, client)
+    page_url = f"/project-controls/change-orders/{change_order.id}"
+    before = _html(client.get(page_url))
+    assert "data-co-signed-by" not in before and "data-co-executed-links" not in before
+    signer = app.test_client()
+    _sign(signer, path)
+    signed = _html(client.get(page_url))
+    assert "data-co-signed-by" in signed and f"Signed by {SIGNER[0]}" in signed
+    assert "data-co-executed-links" not in signed, "signed but not countersigned: no executed copy yet"
+    client.post(f"/signing-requests/{request.id}/countersign", follow_redirects=True)
+    done = _html(client.get(page_url))
+    assert "data-co-executed-links" in done and "View signed copy" in done
+    view = client.get(f"/signing-requests/{request.id}/executed/view")
+    assert view.status_code == 200 and view.data.startswith(b"%PDF")
+    assert view.headers["Content-Disposition"].startswith("inline")
+    assert client.get(f"/signing-requests/{request.id}/executed").headers["Content-Disposition"].startswith("attachment")

@@ -1493,7 +1493,9 @@ M10 = Module(
                      shot="c10-proposal.png", endpoint="proposals.view_proposal"),
                 Step(title="Send it", app=O, where="The proposal → Client acceptance",
                      do="Check Client name and Client email, press Send proposal to client",
-                     expect="'Proposal sent to …'. Morgan gets an email with her link.",
+                     expect="'Proposal sent to …'. Customer receives an email from Brayman Construction "
+                            "(joel@braymanconstruction.ca) with Reply-To joel@braymanconstruction.ca and automatic CC "
+                            "to Ben and Joel.",
                      if_wrong="Fix the email on the client first if it is wrong.",
                      shot="c10-send.png", endpoint="proposals.view_proposal"),
             ),

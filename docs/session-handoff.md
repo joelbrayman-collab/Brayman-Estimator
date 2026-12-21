@@ -1,6 +1,19 @@
 # Session Handoff & Review Turnover Package — The Estimator
 
-## ★ CURRENT RESUME POINT — 16 Dec 2026 (Ben Mobile Inline CO Edit, Audit History & Per-CO "Include receipts and invoices" — Practice First)
+## ★ CURRENT RESUME POINT — 21 Dec 2026 (V2 Planning Closed & Parked; Return to V1 — Ben & Brayman Construction Priority)
+
+- **V2 Program Status:** **APPROVED STRATEGY — EXECUTION PARKED.** No further V2 planning, development, or expenditure is authorized until explicitly directed by the Owner.
+  - **Authoritative V2 records:** [`PROJECT_STATUS.md`](../PROJECT_STATUS.md), [`docs/strategy/V2-OWNER-DECISION-2026-12-20.md`](strategy/V2-OWNER-DECISION-2026-12-20.md), [`docs/strategy/V2-ACCELERATED-DELIVERY-STANDARD-2026-12-21.md`](strategy/V2-ACCELERATED-DELIVERY-STANDARD-2026-12-21.md), and [`docs/strategy/README.md`](strategy/README.md).
+  - **Preserved preliminary V2-001 reconnaissance:** [`docs/strategy/recon-2026-12-20/`](strategy/recon-2026-12-20/) (unverified reference snapshot; cost models, fixed 8–10 week timeline, and March 2027 date are superseded).
+- **Immediate Operational Priority (Active):** Redirect all available development resources to getting **Ben and Brayman Construction** fully operational on CalibraytAI V1.
+- **Current V1 Operational Queue:**
+  1. Immediate Production SQLite backup verification (no new infra spend).
+  2. Complete & verify `PR #19` (`fix/audit-20261211`, security audit fixes).
+  3. Verify Ben's daily office/field workflows end-to-end on Practice and bring Production to parity (`PR #67` + approved fixes, with Owner approval before Production deploy).
+  4. Triage/complete existing approved open PRs: PILOT-003 (`PR #34` + `PR #33`), Button Standard (`PR #36`), and FG-042 Voice (`PR #18`).
+  5. Prepare 2027 CRA/WSIB statutory rates (`app/services/payroll_statutory.py`) and complete Living Project P&L actual-cost rollup for Brayman jobs.
+
+## ★ PREVIOUS — 16 Dec 2026 (Ben Mobile Inline CO Edit, Audit History & Per-CO "Include receipts and invoices" — Practice First)
 
 - **Branch:** `devin/1797448000-co-mobile-edit-and-receipts` (`0` new Alembic migrations).
 - **Process:** PR + Practice deploy for testing with a Draft CO first; Production untouched until Joel's separate instruction.

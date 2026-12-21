@@ -3,7 +3,7 @@
 {% block content %}
 <section class="tc-card tc-hero"><h1>Training administrator</h1>
   <p>Trainees in your company and in the suppliers you work with. Training (lessons) and acceptance tests are counted separately.</p>
-  <p class="tc-small"><a href="#field-crew">Field Crew</a> · <a href="#others">Everyone in training</a> · <a href="#issues">Outstanding issues</a> · <a href="#module-times">Module times</a></p></section>
+  <p class="tc-small"><a href="#field-crew">Field Crew</a> · <a href="#others">Everyone in training</a> · <a href="#issues">Outstanding issues</a> · <a href="#guide-notes">Operating guide reports</a> · <a href="#module-times">Module times</a></p></section>
 {# Field Crew (Joel, 22 Oct 2026): the owner follows his crew's training and their Field acceptance results;
    a failing or blocked Field test is flagged until a retest passes. #}
 <section class="tc-card" id="field-crew" data-admin-crew>
@@ -45,6 +45,10 @@
 </section>
 <section class="tc-card" id="issues"><h2>Outstanding issues</h2>
   {% if report.issues %}<ul data-issues>{% for t, r, label in report.issues %}<li>{{ t.display_name }} · {{ label }} · {{ r.case.title }} · {{ r.latest.status|title }} (attempt {{ r.latest.attempt }}): {{ r.latest.issue }}</li>{% endfor %}</ul>
+  {% else %}<p>None.</p>{% endif %}
+</section>
+<section class="tc-card" id="guide-notes"><h2>Operating guide defect &amp; improvement reports</h2>
+  {% if report.guide_notes %}<ul data-guide-notes>{% for t, n in report.guide_notes %}<li><strong>{{ t.display_name }}</strong> · {{ n.created_at|local_time("%d %b %Y %H:%M") }}: {{ n.body }}</li>{% endfor %}</ul>
   {% else %}<p>None.</p>{% endif %}
 </section>
 {# Module times (Joel, 23 Oct 2026): each module is a 30 to 45 minute sitting; app/training/estimates.py has the rule. #}

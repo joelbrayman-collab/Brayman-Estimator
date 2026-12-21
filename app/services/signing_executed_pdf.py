@@ -197,3 +197,124 @@ def assemble_signed_record_pdf(frozen_pdf_bytes: bytes, *, rows: list[tuple[str,
     output = BytesIO()
     writer.write(output)
     return output.getvalue()
+
+
+def _overlay_page(width: float, height: float, draw_fn) -> object:
+    from reportlab.pdfgen import canvas as rl_canvas
+
+    buf = BytesIO()
+    c = rl_canvas.Canvas(buf, pagesize=(width, height))
+    draw_fn(c, width, height)
+    c.save()
+    return PdfReader(BytesIO(buf.getvalue())).pages[0]
+
+
+def stamp_executed_pdf_copy(executed_pdf_bytes: bytes, request) -> bytes:
+    """Overlay visible electronic-execution stamps onto a customer/office executed PDF copy without
+    mutating the immutable retained artifact on disk. Idempotent if already stamped."""
+    if not executed_pdf_bytes or request is None:
+        return executed_pdf_bytes
+    try:
+        reader = PdfReader(BytesIO(executed_pdf_bytes))
+        if not reader.pages:
+            return executed_pdf_bytes
+        first_text = reader.pages[0].extract_text() or ""
+        if "ELECTRONICALLY EXECUTED" in first_text:
+            return executed_pdf_bytes
+
+        customer = link_signer(request)
+        customer_name = ((customer.confirmed_signer_name if customer else "") or "").strip() or "Customer"
+        customer_date = _format_day(customer.signed_at if customer else None)
+        countersigner = _countersigner_name(request)
+        countersigned_date = _format_day(getattr(request, "countersigned_at", None))
+        req_num = (getattr(request, "request_number", None) or "").strip()
+
+        from reportlab.lib.colors import HexColor
+
+        green_dark = HexColor("#166534")
+        green_bg = HexColor("#eef6f0")
+        ink = HexColor("#1c1f24")
+        muted = HexColor("#4b5563")
+
+        def _draw_top_badge(c, w, h):
+            box_w = 225.0
+            box_h = 54.0 if countersigner else 42.0
+            x = w - box_w - 28.0
+            y = h - box_h - 20.0
+            c.saveState()
+            c.setFillColor(green_bg)
+            c.setStrokeColor(green_dark)
+            c.setLineWidth(1.2)
+            c.roundRect(x, y, box_w, box_h, 5, stroke=1, fill=1)
+            c.setFillColor(green_dark)
+            c.setFont("Helvetica-Bold", 8.5)
+            c.drawString(x + 8, y + box_h - 13, "ELECTRONICALLY EXECUTED  \u00b7  CaliSIGN")
+            c.setFillColor(ink)
+            c.setFont("Helvetica", 7.5)
+            c.drawString(x + 8, y + box_h - 24, f"Signed: {customer_name[:28]} ({customer_date})")
+            if countersigner:
+                c.drawString(x + 8, y + box_h - 34, f"Countersigned: {countersigner[:24]} ({countersigned_date})")
+                c.setFillColor(muted)
+                c.setFont("Helvetica", 6.8)
+                c.drawString(x + 8, y + 6, f"Ref: {req_num}  \u00b7  Audit certificate on final page")
+            else:
+                c.setFillColor(muted)
+                c.setFont("Helvetica", 6.8)
+                c.drawString(x + 8, y + 6, f"Ref: {req_num}  \u00b7  Audit certificate on final page")
+            c.restoreState()
+
+        def _draw_sig_block(c, w, h):
+            margin = 42.0
+            box_w = w - 2 * margin
+            box_h = 84.0
+            x = margin
+            y = 46.0
+            c.saveState()
+            c.setFillColor(HexColor("#ffffff"))
+            c.setStrokeColor(green_dark)
+            c.setLineWidth(1.2)
+            c.roundRect(x, y, box_w, box_h, 6, stroke=1, fill=1)
+            c.setFillColor(green_bg)
+            c.rect(x + 1, y + box_h - 20, box_w - 2, 19, stroke=0, fill=1)
+            c.setFillColor(green_dark)
+            c.setFont("Helvetica-Bold", 9)
+            c.drawString(x + 10, y + box_h - 14, "ELECTRONICALLY SIGNED & EXECUTED  \u00b7  CaliSIGN")
+            c.setFillColor(ink)
+            c.setFont("Helvetica-Bold", 8.5)
+            c.drawString(x + 10, y + 46, "Owner / Client Signature:")
+            c.setFont("Helvetica-Oblique", 9.5)
+            c.drawString(x + 132, y + 46, f"/s/ {customer_name[:38]}")
+            c.setFont("Helvetica", 8.5)
+            c.drawRightString(x + box_w - 10, y + 46, f"Date: {customer_date}")
+            if countersigner:
+                c.setFont("Helvetica-Bold", 8.5)
+                c.drawString(x + 10, y + 26, "Contractor Signature:")
+                c.setFont("Helvetica-Oblique", 9.5)
+                c.drawString(x + 132, y + 26, f"/s/ {countersigner[:38]}")
+                c.setFont("Helvetica", 8.5)
+                c.drawRightString(x + box_w - 10, y + 26, f"Date: {countersigned_date}")
+            c.setFillColor(muted)
+            c.setFont("Helvetica", 7.2)
+            c.drawString(
+                x + 10,
+                y + 8,
+                f"Reference: {req_num}  \u00b7  Verified electronic signature record attached on the final page.",
+            )
+            c.restoreState()
+
+        # Last pre-audit page (the final page is the CaliSIGN audit certificate when len(pages) >= 2).
+        sig_page_index = len(reader.pages) - 2 if len(reader.pages) >= 2 else 0
+        writer = PdfWriter()
+        for idx, page in enumerate(reader.pages):
+            w = float(page.mediabox.width)
+            h = float(page.mediabox.height)
+            if idx == 0:
+                page.merge_page(_overlay_page(w, h, _draw_top_badge))
+            if idx == sig_page_index:
+                page.merge_page(_overlay_page(w, h, _draw_sig_block))
+            writer.add_page(page)
+        out = BytesIO()
+        writer.write(out)
+        return out.getvalue()
+    except Exception:  # noqa: BLE001 - never break delivery if an unusual PDF fails overlay
+        return executed_pdf_bytes

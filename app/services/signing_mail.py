@@ -312,8 +312,11 @@ def send_signing_complete_message(request: SigningRequest) -> Optional[Transacti
     attachments = ()
     try:
         from app.services.signing import retrieve_executed_artifact_bytes
+        from app.services.signing_executed_pdf import stamp_executed_pdf_copy
 
         pdf_bytes = retrieve_executed_artifact_bytes(request.id, request.organization_id)
+        if pdf_bytes:
+            pdf_bytes = stamp_executed_pdf_copy(pdf_bytes, request)
         if pdf_bytes and len(pdf_bytes) <= _MAX_EMAIL_ATTACHMENT_BYTES:
             safe_num = (request.request_number or f"SIGN-{request.id}").strip()
             filename = f"{safe_num}-executed.pdf"

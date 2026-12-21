@@ -73,6 +73,14 @@ class EmailAttachment:
 
 
 @dataclass(frozen=True)
+class InlineImage:
+    cid: str
+    filename: str
+    content: bytes
+    content_type: str = "image/png"
+
+
+@dataclass(frozen=True)
 class TransportPayload:
     template_id: str
     to_email: str
@@ -85,6 +93,7 @@ class TransportPayload:
     cc_emails: tuple = ()  # office copies of customer documents (14 Dec 2026)
     html_body: Optional[str] = None  # CaliSIGN invitations (28 Oct 2026); the text body is always sent too
     attachments: tuple = ()  # EmailAttachment items (e.g. executed signed PDF on SIGNING_COMPLETE)
+    inline_images: tuple = ()  # InlineImage items referenced via cid:<cid> in html_body
 
 
 @dataclass
@@ -445,40 +454,81 @@ def _brand_context(variables: Mapping[str, Any]) -> dict:
     return ctx
 
 
-def _render_html(template_id: str, variables: Mapping[str, Any], subject: str) -> Optional[str]:
-    if template_id == TEMPLATE_CO_REVIEW_NOTICE:
+def _brand_logo_inline(brand: dict, variables: Mapping[str, Any]) -> Optional[InlineImage]:
+    """Load the organization's logo bytes for CID inline embedding so Outlook/Gmail display it cleanly."""
+    logo_path = None
+    content_type = "image/png"
+    org_id = str(variables.get("organization_id") or "").strip()
+    if org_id:
         try:
-            from flask import render_template
+            from app.models.brand_profile import OrganizationBrandProfile
+            from app.services.brand_profile import brand_logo_filesystem_path, brand_logo_mimetype
 
-            return render_template("emails/co_review_notice.html", v=variables, subject=subject)
-        except Exception:  # noqa: BLE001 - the text email still goes if the HTML cannot be made
-            return None
-    if template_id == TEMPLATE_PROPOSAL_INVITATION:
-        try:
-            from flask import render_template
-
-            return render_template(
-                "emails/client_proposal.html",
-                v=variables,
-                brand=_brand_context(variables),
-                subject=subject,
-            )
+            profile = OrganizationBrandProfile.query.filter_by(status="CURRENT", organization_id=org_id).first()
+            if profile is not None:
+                candidate = brand_logo_filesystem_path(profile)
+                if candidate and os.path.isfile(candidate):
+                    logo_path = candidate
+                    content_type = brand_logo_mimetype(profile) or "image/png"
         except Exception:  # noqa: BLE001
-            return None
-    if template_id not in _calisign_templates():
+            logo_path = None
+    if logo_path is None and (org_id == "org-001" or "brayman" in (brand.get("name") or "").lower()):
+        static_logo = os.path.join(current_app.root_path, "static", "branding", "brayman-construction-logo.png")
+        if os.path.isfile(static_logo):
+            logo_path = static_logo
+            content_type = "image/png"
+    if not logo_path:
         return None
     try:
-        from flask import render_template
+        with open(logo_path, "rb") as fh:
+            data = fh.read()
+        if not data or len(data) > 512 * 1024:
+            return None
+        ext = "jpg" if "jpeg" in content_type else "png"
+        return InlineImage(
+            cid="company-logo",
+            filename=f"company-logo.{ext}",
+            content=data,
+            content_type=content_type,
+        )
+    except OSError:
+        return None
 
-        return render_template(
-            "emails/calisign_message.html",
+
+def _render_html(template_id: str, variables: Mapping[str, Any], subject: str) -> tuple[Optional[str], tuple]:
+    """Render HTML via Jinja environment directly (works both inside and outside HTTP request context)."""
+    if template_id == TEMPLATE_CO_REVIEW_NOTICE:
+        try:
+            tmpl = current_app.jinja_env.get_template("emails/co_review_notice.html")
+            return tmpl.render(v=variables, subject=subject), ()
+        except Exception:  # noqa: BLE001 - the text email still goes if the HTML cannot be made
+            return None, ()
+    if template_id == TEMPLATE_PROPOSAL_INVITATION:
+        try:
+            brand = _brand_context(variables)
+            logo = _brand_logo_inline(brand, variables)
+            brand["has_logo"] = logo is not None
+            tmpl = current_app.jinja_env.get_template("emails/client_proposal.html")
+            html = tmpl.render(v=variables, brand=brand, subject=subject)
+            return html, ((logo,) if logo is not None else ())
+        except Exception:  # noqa: BLE001
+            return None, ()
+    if template_id not in _calisign_templates():
+        return None, ()
+    try:
+        brand = _brand_context(variables)
+        logo = _brand_logo_inline(brand, variables)
+        brand["has_logo"] = logo is not None
+        tmpl = current_app.jinja_env.get_template("emails/calisign_message.html")
+        html = tmpl.render(
             template_id=template_id,
             v=variables,
-            brand=_brand_context(variables),
+            brand=brand,
             subject=subject,
         )
+        return html, ((logo,) if logo is not None else ())
     except Exception:  # noqa: BLE001 - the text email still goes if the HTML cannot be made
-        return None
+        return None, ()
 
 
 class LocalCaptureTransport:
@@ -539,10 +589,10 @@ def postmark_request_payload(payload: TransportPayload) -> dict[str, str]:
         body["HtmlBody"] = payload.html_body
     if payload.reply_to:
         body["ReplyTo"] = payload.reply_to
-    if payload.attachments:
+    if payload.attachments or payload.inline_images:
         import base64
 
-        body["Attachments"] = [
+        pm_attachments = [
             {
                 "Name": att.filename,
                 "Content": base64.b64encode(att.content).decode("ascii"),
@@ -550,6 +600,16 @@ def postmark_request_payload(payload: TransportPayload) -> dict[str, str]:
             }
             for att in payload.attachments
         ]
+        for img in payload.inline_images:
+            pm_attachments.append(
+                {
+                    "Name": img.filename,
+                    "Content": base64.b64encode(img.content).decode("ascii"),
+                    "ContentType": img.content_type or "image/png",
+                    "ContentID": f"cid:{img.cid}",
+                }
+            )
+        body["Attachments"] = pm_attachments
     return body
 
 
@@ -660,6 +720,17 @@ class SmtpTransport:
         message.set_content(payload.text_body)
         if payload.html_body:
             message.add_alternative(payload.html_body, subtype="html")
+            if payload.inline_images:
+                html_part = message.get_payload()[-1]
+                for img in payload.inline_images:
+                    maintype, _, subtype = (img.content_type or "image/png").partition("/")
+                    html_part.add_related(
+                        img.content,
+                        maintype=maintype or "image",
+                        subtype=subtype or "png",
+                        cid=f"<{img.cid}>",
+                        filename=img.filename,
+                    )
         for att in payload.attachments:
             maintype, _, subtype = (att.content_type or "application/octet-stream").partition("/")
             message.add_attachment(
@@ -751,6 +822,7 @@ def send_transactional_message(
         vars_map.setdefault("has_attachment", True)
         vars_map.setdefault("attached_filename", att_tuple[0].filename)
     subject, text_body = _render(template_id, vars_map)
+    html_body, inline_images = _render_html(template_id, vars_map, subject)
     payload = TransportPayload(
         template_id=template_id,
         to_email=recipient,
@@ -761,8 +833,9 @@ def send_transactional_message(
         subject=subject,
         text_body=text_body,
         variables=vars_map,
-        html_body=_render_html(template_id, vars_map, subject),
+        html_body=html_body,
         attachments=att_tuple,
+        inline_images=inline_images,
     )
     allowlist = _allowlist()
     provider_name = _config_str("TRANSACTIONAL_EMAIL_PROVIDER", PROVIDER_LOCAL).lower()

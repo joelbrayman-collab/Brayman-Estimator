@@ -16,7 +16,22 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f1ec;">
 <tr><td align="center" style="padding:28px 12px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;background:#ffffff;border:1px solid #e2ddd4;border-radius:12px;overflow:hidden;font-family:'IBM Plex Sans','Helvetica Neue',Helvetica,Arial,sans-serif;color:#1c1f24;">
-  {# Branded executive header #}
+  {# Branded executive header with company logo #}
+  {% if brand and brand.has_logo %}
+  <tr><td style="background:#ffffff;padding:18px 28px 14px;border-bottom:4px solid {{ accent }};">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td style="vertical-align:middle;">
+        <img src="cid:company-logo" alt="{{ org }}" width="180" style="display:block;height:auto;max-height:54px;border:0;">
+      </td>
+      <td align="right" style="vertical-align:middle;">
+        <span style="display:inline-block;padding:5px 11px;border-radius:999px;background:{{ primary }};color:#ffffff;font-size:11px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;">Proposal</span>
+      </td>
+    </tr></table>
+  </td></tr>
+  <tr><td style="background:{{ primary }};padding:10px 28px;color:#ffffff;font-size:13px;font-weight:600;letter-spacing:0.2px;">
+    {{ org }}{% if brand and brand.phone %} &middot; {{ brand.phone }}{% endif %}{% if brand and brand.website %} &middot; {{ brand.website }}{% endif %}
+  </td></tr>
+  {% else %}
   <tr><td style="background:{{ primary }};padding:22px 28px;border-bottom:4px solid {{ accent }};">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
       <td style="vertical-align:middle;">
@@ -30,6 +45,7 @@
       </td>
     </tr></table>
   </td></tr>
+  {% endif %}
 
   {# Main body #}
   <tr><td style="padding:28px 28px 16px;">

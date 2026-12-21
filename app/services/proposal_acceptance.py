@@ -357,10 +357,19 @@ def resolve_link(credential: str, *, record_view: bool = True) -> ProposalClient
         raise ProposalAcceptanceError(LINK_INVALID)
     # A link the client has answered (accepted or declined) keeps showing that answer.
     answered = acceptance_for(link.proposal) is not None or decline_on_link(link) is not None
-    if link.revoked_at is not None and not answered:
-        raise ProposalAcceptanceError(LINK_REPLACED)
-    if link.expires_at <= datetime.utcnow() and not answered:
-        raise ProposalAcceptanceError(LINK_EXPIRED)
+    now = datetime.utcnow()
+    if (link.revoked_at is not None or link.expires_at <= now) and not answered:
+        active = current_link(link.proposal)
+        same_recipient = (
+            active is not None
+            and (active.sent_to_email or "").strip().lower() == (link.sent_to_email or "").strip().lower()
+        )
+        if active is not None and active.id != link.id and same_recipient and active.expires_at > now:
+            link = active
+        elif link.revoked_at is not None:
+            raise ProposalAcceptanceError(LINK_REPLACED)
+        else:
+            raise ProposalAcceptanceError(LINK_EXPIRED)
     if record_view:
         now = datetime.utcnow()
         link.first_viewed_at = link.first_viewed_at or now

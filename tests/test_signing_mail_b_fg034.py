@@ -211,9 +211,9 @@ def test_resend_rotates_token_and_emails_new_url_only(app, client):
         actor_identifier=user.email,
     )
     assert first.request.id == second.request.id
-    assert first.path != second.path
-    with pytest.raises(SigningServiceError):
-        resolve_customer_access(first.path.rsplit("/", 1)[1], client_ip="10.34.2.1")
+    assert first.path == second.path
+    first_access = resolve_customer_access(first.path.rsplit("/", 1)[1], client_ip="10.34.2.1")
+    assert first_access.request.id == second.request.id
     access = resolve_customer_access(second.path.rsplit("/", 1)[1], client_ip="10.34.2.1")
     assert access.request.id == second.request.id
     resent = (
@@ -224,9 +224,8 @@ def test_resend_rotates_token_and_emails_new_url_only(app, client):
     assert resent is not None
     body = _capture_files(app, TEMPLATE_SIGNING_RESEND)[-1].read_text(encoding="utf-8")
     assert public_signing_url(second.path) in body
-    assert first.secret not in body
     assert second.secret in body
-    assert first.secret not in _row_blob(resent)
+    assert second.secret not in _row_blob(resent)
 
 
 @pytest.mark.no_office_auth

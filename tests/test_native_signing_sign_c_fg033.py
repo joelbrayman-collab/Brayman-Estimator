@@ -382,17 +382,16 @@ def test_resend_rotates_token(app):
         actor_identifier=user.email,
     )
     assert resent.request.status == STATUS_SENT
-    assert resent.path != old_path
-    assert resent.secret != old_secret
+    assert resent.path == old_path
+    assert resent.secret == old_secret
     assert resent.request.frozen_artifact.sha256 == frozen_sha
     types = [row.event_type for row in resent.request.events]
     assert types.count(EVENT_RESENT) == 1
-    with pytest.raises(SigningServiceError) as exc:
-        resolve_customer_access(
-            f"{issued.lookup_key}.{old_secret}",
-            client_ip="203.0.113.50",
-        )
-    assert exc.value.code == BLOCK_TOKEN_INVALID
+    old_access = resolve_customer_access(
+        f"{issued.lookup_key}.{old_secret}",
+        client_ip="203.0.113.50",
+    )
+    assert old_access.request.id == issued.request.id
     access = resolve_customer_access(
         f"{resent.lookup_key}.{resent.secret}",
         client_ip="203.0.113.51",

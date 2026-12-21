@@ -9,6 +9,7 @@ SIGN-E: Family 05 convert-once DOCX → PDF + contract ceremony on the same engi
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import re
@@ -908,6 +909,67 @@ def _require_customer_signature(request: SigningRequest) -> SigningParticipant:
     return customer
 
 
+def _derive_invitation_secret(request_id: int, lookup_key: str) -> str:
+    """Derive an unforgeable 256-bit URL-safe secret bound to (request_id, lookup_key) so resending an
+    open signing request can preserve the same link without storing raw secrets at rest."""
+    key_raw = (current_app.config.get("SECRET_KEY") or "").encode("utf-8")
+    if not key_raw:
+        return secrets.token_urlsafe(32)
+    digest = hmac.new(
+        key_raw,
+        f"calisign-invite:{request_id}:{lookup_key}".encode("utf-8"),
+        hashlib.sha256,
+    ).digest()
+    return base64.urlsafe_b64encode(digest).decode("ascii").rstrip("=")
+
+
+def _find_superseding_access(
+    request: SigningRequest,
+    participant: SigningParticipant,
+    *,
+    now: datetime,
+    allow_completed: bool,
+) -> Optional[ResolvedSigningAccess]:
+    """If an expired or voided signing request has been superseded by a newer open (or completed)
+    request for the same document and customer email, seamlessly resolve to that newer request."""
+    if request.status == STATUS_DECLINED:
+        return None
+    target_email = (participant.invited_email or "").strip().lower()
+    if not target_email:
+        return None
+    candidates = (
+        SigningRequest.query.filter(
+            SigningRequest.organization_id == request.organization_id,
+            SigningRequest.document_family == request.document_family,
+            SigningRequest.source_record_id == request.source_record_id,
+            SigningRequest.id != request.id,
+        )
+        .order_by(SigningRequest.id.desc())
+        .all()
+    )
+    for newer in candidates:
+        if newer.status in _TERMINAL_STATUSES:
+            continue
+        if newer.status not in (STATUS_SENT,) and not (allow_completed and newer.status in _COMPLETED_STATUSES):
+            continue
+        try:
+            newer_participant = _customer_participant(newer)
+        except SigningServiceError:
+            continue
+        if (newer_participant.invited_email or "").strip().lower() != target_email:
+            continue
+        if newer.status == STATUS_SENT:
+            newer_exp = newer_participant.token_expires_at or newer.expires_at
+            if newer_exp is None or newer_exp <= now:
+                continue
+        return ResolvedSigningAccess(
+            request=newer,
+            participant=newer_participant,
+            lookup_key=newer_participant.lookup_key or (participant.lookup_key or ""),
+        )
+    return None
+
+
 def issue_customer_invitation(
     request_id: int,
     *,
@@ -930,7 +992,7 @@ def issue_customer_invitation(
         raise SigningServiceError(BLOCK_TOKEN_EXPIRED)
     customer = _customer_participant(request)
     lookup_key = _new_lookup_key()
-    secret = secrets.token_urlsafe(32)
+    secret = _derive_invitation_secret(request.id, lookup_key)
     customer.lookup_key = lookup_key
     customer.token_hash = hash_invitation_secret(secret)
     customer.token_expires_at = request.expires_at
@@ -996,6 +1058,20 @@ def resolve_customer_access(
         raise SigningServiceError(BLOCK_TOKEN_INVALID)
     request = participant.request
     if request.status in _TERMINAL_STATUSES:
+        superseded = _find_superseding_access(
+            request,
+            participant,
+            now=now,
+            allow_completed=allow_completed,
+        )
+        if superseded is not None:
+            _record_access_attempt(
+                lookup_key=lookup_key,
+                client_ip=client_ip,
+                outcome=ACCESS_SUCCESS,
+            )
+            db.session.commit()
+            return superseded
         _record_access_attempt(
             lookup_key=lookup_key,
             client_ip=client_ip,
@@ -1011,6 +1087,20 @@ def resolve_customer_access(
             actor_kind=ACTOR_SYSTEM,
             actor_identifier="signing-expire",
         )
+        superseded = _find_superseding_access(
+            request,
+            participant,
+            now=now,
+            allow_completed=allow_completed,
+        )
+        if superseded is not None:
+            _record_access_attempt(
+                lookup_key=lookup_key,
+                client_ip=client_ip,
+                outcome=ACCESS_SUCCESS,
+            )
+            db.session.commit()
+            return superseded
         _record_access_attempt(
             lookup_key=lookup_key,
             client_ip=client_ip,
@@ -1378,12 +1468,28 @@ def resend_customer_invitation(
         raise SigningServiceError(BLOCK_REQUEST_NOT_SENT)
     now = datetime.utcnow()
     if request.expires_at is None or request.expires_at <= now:
-        raise SigningServiceError(BLOCK_TOKEN_EXPIRED)
+        days = (
+            CHANGE_ORDER_INVITATION_DAYS
+            if request.document_family == DOCUMENT_FAMILY_CHANGE_ORDER
+            else DEFAULT_INVITATION_DAYS
+        )
+        request.expires_at = now + timedelta(days=days)
     customer = _customer_participant(request)
-    lookup_key = _new_lookup_key()
-    secret = secrets.token_urlsafe(32)
-    customer.lookup_key = lookup_key
-    customer.token_hash = hash_invitation_secret(secret)
+    existing_key = (customer.lookup_key or "").strip()
+    derived = _derive_invitation_secret(request.id, existing_key) if existing_key else ""
+    if (
+        existing_key
+        and customer.token_hash
+        and derived
+        and hmac.compare_digest(customer.token_hash, hash_invitation_secret(derived))
+    ):
+        lookup_key = existing_key
+        secret = derived
+    else:
+        lookup_key = _new_lookup_key()
+        secret = _derive_invitation_secret(request.id, lookup_key)
+        customer.lookup_key = lookup_key
+        customer.token_hash = hash_invitation_secret(secret)
     customer.token_expires_at = request.expires_at
     customer.token_consumed_at = None
     identifier = (actor_identifier or user.email).strip() or user.email

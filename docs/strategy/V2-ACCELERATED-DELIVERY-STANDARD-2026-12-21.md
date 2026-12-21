@@ -1,8 +1,8 @@
 # CalibraytAI V2 — Accelerated Delivery Standard (Revised)
 
 **Date:** 2026-12-21  
-**Disposition:** **TWO-CYCLE MODEL ACCEPTED WITH CONDITIONS**  
-**Execution status:** **PARKED** — no V2 implementation, deployment, onboarding, or incremental expenditure authorized.  
+**Disposition:** **APPROVED STRATEGY — EXECUTION PARKED** (Two-cycle model and all nine governing conditions approved by Owner on 2026-12-21)  
+**Execution status:** **PARKED** — no further V2 planning, implementation, deployment, onboarding, or incremental expenditure authorized until expressly directed by the Owner.  
 **Authority:** Companion to [`docs/strategy/V2-OWNER-DECISION-2026-12-20.md`](V2-OWNER-DECISION-2026-12-20.md). Owner direction supersedes earlier proposed V2 schedules, cost models, and sequencing. Repository documentation is the source of truth, not chat.  
 **Immediate priority:** Get Ben and Brayman Construction fully operational on the existing platform. V2 execution commences only upon explicit Owner authorization.
 

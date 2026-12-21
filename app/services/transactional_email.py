@@ -427,8 +427,11 @@ def _brand_context(variables: Mapping[str, Any]) -> dict:
         from app.models.brand_profile import OrganizationBrandProfile
 
         org_id = str(variables.get("organization_id") or "").strip()
-        q = OrganizationBrandProfile.query.filter_by(status="CURRENT")
-        profile = q.filter_by(organization_id=org_id).first() if org_id else q.first()
+        profile = (
+            OrganizationBrandProfile.query.filter_by(status="CURRENT", organization_id=org_id).first()
+            if org_id
+            else None
+        )
         if profile is not None:
             ctx["name"] = (profile.customer_facing_name or profile.legal_name or ctx["name"]).strip()
             ctx["primary_color"] = _safe_color(profile.primary_color, ctx["primary_color"])

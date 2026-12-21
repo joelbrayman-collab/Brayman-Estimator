@@ -42,7 +42,7 @@
       {% if v.project_name %}<tr><td style="padding:10px 16px 4px;width:130px;font-size:13px;color:#5c626b;">Project</td><td style="padding:10px 16px 4px;font-size:14px;font-weight:600;color:#1c1f24;">{{ v.project_name }}</td></tr>{% endif %}
       <tr><td style="padding:{{ '4px' if v.project_name else '10px' }} 16px 4px;width:130px;font-size:13px;color:#5c626b;">Proposal</td><td style="padding:{{ '4px' if v.project_name else '10px' }} 16px 4px;font-size:14px;font-weight:600;color:#1c1f24;">{{ v.document_label or v.proposal_number or 'Construction Proposal' }}</td></tr>
       {% if v.total_display %}<tr><td style="padding:4px 16px 4px;width:130px;font-size:13px;color:#5c626b;">Total (incl. HST)</td><td style="padding:4px 16px 4px;font-size:15px;font-weight:700;color:{{ primary }};">{{ v.total_display }}</td></tr>{% endif %}
-      {% if v.expires_display %}<tr><td style="padding:4px 16px 10px;width:130px;font-size:13px;color:#5c626b;">Valid until</td><td style="padding:4px 16px 10px;font-size:14px;font-weight:600;color:#1c1f24;">{{ v.expires_display }}</td></tr>{% else %}<tr><td colspan="2" style="padding:0 0 8px;"></td></tr>{% endif %}
+      {% if v.expires_display %}<tr><td style="padding:4px 16px 10px;width:130px;font-size:13px;color:#5c626b;">Link expires</td><td style="padding:4px 16px 10px;font-size:14px;font-weight:600;color:#1c1f24;">{{ v.expires_display }}</td></tr>{% else %}<tr><td colspan="2" style="padding:0 0 8px;"></td></tr>{% endif %}
     </table>
 
     {% if url %}

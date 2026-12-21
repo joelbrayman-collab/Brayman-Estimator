@@ -331,7 +331,9 @@ def send_signing_complete_message(request: SigningRequest) -> Optional[Transacti
             related_id=request.id,
             attachments=attachments,
         )
-        if attachments and (result is None or result.status == STATUS_FAILED):
+        if attachments and (
+            result is None or (result.status == STATUS_FAILED and result.error_code != "SMTP_REFUSED")
+        ):
             fallback_vars = dict(variables)
             fallback_vars["has_attachment"] = False
             fallback_vars.pop("attached_filename", None)

@@ -207,7 +207,7 @@ step("Guided: choose Siding and Windows; Windows to Subcontracted; the wizard es
   await submit(pg, pg.locator("[data-wizard-next]"));
   await go(pg, `/wizards/run/${W.run}/step/work`);
   assert.deepEqual(await workKeys(pg), ["work_siding", "work_windows"]);
-  assert.match(await pg.locator("[data-step-headline], .wzc-headline, main").first().innerText(), /Estimating: Siding, Windows/);
+  assert.match(await pg.locator("[data-step-headline]").innerText(), /Estimating: Siding, Windows/);
   await pg.locator('[data-work-item="work_windows"] input[value="SUBCONTRACTED"]').check();
   await submit(pg, pg.locator("[data-wizard-next]"));
   await go(pg, `/wizards/run/${W.run}/step/work`);

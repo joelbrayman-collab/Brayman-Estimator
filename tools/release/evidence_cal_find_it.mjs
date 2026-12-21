@@ -68,7 +68,7 @@ for (const [label, width, height] of [["desktop", 1280, 900], ["phone", 390, 844
     const focusId = await calReturnFocusId(pg);
     await openCalPanel(pg);
     assert.ok(await pg.evaluate(() => { const p = document.getElementById("cal-panel"); return p && !p.hidden; }));
-    await pg.waitForFunction(() => document.activeElement && (document.activeElement.id === "cal-query" || document.activeElement.id === "header-ds-search-q"));
+    await pg.waitForFunction(() => document.activeElement && document.activeElement.id === "cal-query");
     const box = await pg.locator("#cal-panel").boundingBox();
     assert.ok(box.x >= 0 && box.x + box.width <= width, JSON.stringify(box));
     assert.ok((await pg.locator(".cal-find-btn").boundingBox()).height >= 44);

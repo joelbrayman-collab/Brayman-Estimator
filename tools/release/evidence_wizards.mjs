@@ -139,7 +139,7 @@ step("Home: Get to Work with the three guided starts above the fold, existing to
   }
   assert.equal(await pg.locator("a[data-home-start-estimate]").count(), 1, "a[data-home-start-estimate]");
   assert.equal(await pg.locator("a.home-start").count(), 1, "a.home-start");
-  assert.equal(await pg.locator("a.home-calendar, a.hc-calendar").count(), 1, "company calendar link");
+  assert.equal(await pg.locator("[data-home-top] a.home-calendar").count(), 1, "[data-home-top] a.home-calendar");
   // Compact Home (Joel, 27 Oct 2026): each start once — no separate + Start New Project or Start New Estimate.
   assert.equal(await pg.getByText("+ Start New Project").count(), 0);
   assert.equal(await pg.getByText("Start New Estimate", { exact: true }).count(), 0);

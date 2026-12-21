@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import test, { after, before } from "node:test";
-import { REPO, collapseOfficeSidebar, freePort, launch } from "./evidence_common.mjs";
+import { REPO, freePort, launch } from "./evidence_common.mjs";
 
 let browser, server, base, facts;
 before(async () => {
@@ -40,7 +40,6 @@ async function signedIn(width, height, email = "office@example.com", password = 
   await pg.fill("input[name=password]", password);
   await pg.click("button[type=submit]");
   await pg.waitForLoadState();
-  await collapseOfficeSidebar(pg);
   return { ctx, pg, errors };
 }
 async function noSideways(pg, label) {
@@ -214,11 +213,10 @@ for (const [width, height] of [[1440, 800], [1366, 670]]) {
     assert.ok(dayText >= 14, `day numbers ${dayText}px`);
     const appt = await pg.locator(".cal-new-appt").boundingBox();
     const print = await pg.locator("[data-print-control] > summary").boundingBox();
-    assert.ok(print.y >= appt.y + appt.height - 1 && print.y - (appt.y + appt.height) <= 24,
-      `Print below New Appointment in the DS toolbar ${JSON.stringify({ appt, print })}`);
+    assert.ok(print.y >= appt.y + appt.height && print.y - (appt.y + appt.height) < 16, JSON.stringify({ appt, print }));
     assert.ok(Math.abs(print.x + print.width - (appt.x + appt.width)) <= 2, JSON.stringify({ appt, print }));
     const sw = await pg.locator(".shell-header [data-scope-switch]").boundingBox();
-    assert.ok(sw && sw.y + sw.height <= 80, JSON.stringify(sw));
+    assert.ok(sw && sw.y + sw.height <= 64, JSON.stringify(sw));
     await noSideways(pg, `${width} month`);
     assert.deepEqual(errors, []);
     await ctx.close();
@@ -275,8 +273,7 @@ for (const [width, height] of [[1366, 670], [1440, 800]]) {
       // The bar above the month stays on one row, so Print stays under New Appointment.
       const appt = await pg.locator(".cal-new-appt").boundingBox();
       const print = await pg.locator("[data-print-control] > summary").boundingBox();
-      assert.ok(print.y >= appt.y + appt.height - 1 && print.y - (appt.y + appt.height) <= 24,
-      `Print below New Appointment in the DS toolbar ${JSON.stringify({ appt, print })}`);
+      assert.ok(print.y >= appt.y + appt.height && print.y - (appt.y + appt.height) < 16, JSON.stringify({ appt, print }));
       await noSideways(pg, `${width} ${spec.month}`);
       const more = pg.locator(`.home-week[data-week-start="${spec.weeks.final}"] [data-more-day]`).first();
       const day = await more.getAttribute("data-more-day");

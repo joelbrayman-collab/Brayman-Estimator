@@ -82,12 +82,6 @@ export async function calisignConfirmReadyToSend(scope) {
   if (await box.count()) await box.check();
 }
 
-/** DS shell: collapse the sidebar so header controls are not covered during clicks. */
-export async function collapseOfficeSidebar(pg) {
-  const btn = pg.locator("#sidebar-collapse-btn");
-  if (await btn.count() && (await btn.getAttribute("aria-expanded")) === "true") await btn.click();
-}
-
 export async function projectRegisterHref(pg, projectName) {
   const row = pg.locator("tr.projects-table-row", { has: pg.locator("th.projects-col-name", { hasText: projectName }) });
   return row.first().getAttribute("data-href");

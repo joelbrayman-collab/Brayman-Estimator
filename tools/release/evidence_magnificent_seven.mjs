@@ -182,14 +182,14 @@ function receiptPng() {
 const PHOTO = (name) => ({ name, mimeType: "image/png", buffer: receiptPng() });
 
 // ------------------------------------------------------------------ Home
-step("Home: Your Priorities and Get to Work on the DS Company Home, guided starts still above the fold", async () => {
+step("Home: Your Priorities first and compact, the guided starts still above the fold", async () => {
   const { pg, errors } = await person("ben", DESK);
   await go(pg, "/");
   const attention = pg.locator("[data-needs-attention]");
   assert.match(await attention.innerText(), /Your Priorities/i);
   const aBox = await attention.boundingBox();
   const wBox = await pg.locator("[data-wizard-home]").boundingBox();
-  assert.ok(wBox.y < aBox.y, "Get to Work comes before Your Priorities on the DS home");
+  assert.ok(aBox.y < wBox.y, "attention comes before the wizards");
   // Slice C (1 Nov 2026): the band's starts are the three Guided Tasks (the wizards are retired); same check.
   for (const key of ["set_up", "price", "review"]) {
     const box = await pg.locator(`[data-guided-task="${key}"]`).boundingBox();

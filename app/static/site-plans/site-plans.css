@@ -100,6 +100,9 @@ a.sp-card:focus-visible, .sp-button:focus-visible { outline: 3px solid var(--sp-
 .sp-hint a { color: var(--sp-blue); font-weight: 600; }
 .sp-whole iframe { display: block; width: 100%; height: calc(100vh - 150px); min-height: 480px; border: 1px solid var(--sp-line); border-radius: 10px; background: #fff; }
 .sp-pages { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+/* Joel, 21 Dec 2026: the phone page list is marked hidden on computers; display:grid above must not override that,
+   or a blank "Page 1" box shows under the plan. */
+.sp-pages[hidden] { display: none; }
 .sp-page h2 { font-size: 16px; margin: 0 0 6px; color: var(--sp-navy); }
 .sp-page img { display: block; width: 100%; height: auto; background: #fff; border: 1px solid var(--sp-line); border-radius: 6px; }
 .sp-body[data-sp-layout="pages"] .sp-whole { display: none; }

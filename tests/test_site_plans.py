@@ -491,3 +491,11 @@ def test_the_field_crew_lesson_and_test_and_the_contractor_note(app):
         if step.shot:
             assert _png_size(STATIC / "training" / "shots" / step.shot) == (390, 844), step.shot
     assert not (STATIC / "training" / "shots" / "c07-plans-button.png").exists()
+
+
+def test_the_hidden_phone_page_list_cannot_show_a_blank_box_on_computers():
+    """Joel, 21 Dec 2026: a blank "Page 1" box showed under the plan because display:grid overrode `hidden`."""
+    from pathlib import Path
+
+    css = Path("app/static/site-plans/site-plans.css").read_text()
+    assert ".sp-pages[hidden] { display: none; }" in css

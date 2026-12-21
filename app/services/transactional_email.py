@@ -454,6 +454,43 @@ def _brand_context(variables: Mapping[str, Any]) -> dict:
     return ctx
 
 
+def _image_dimensions(data: bytes) -> Optional[tuple[int, int]]:
+    """Read pixel (width, height) from PNG, GIF, or JPEG headers without external dependencies."""
+    if len(data) >= 24 and data[:8] == b"\x89PNG\r\n\x1a\n" and data[12:16] == b"IHDR":
+        w = int.from_bytes(data[16:20], "big")
+        h = int.from_bytes(data[20:24], "big")
+        return (w, h) if w > 0 and h > 0 else None
+    if len(data) >= 10 and data[:6] in (b"GIF87a", b"GIF89a"):
+        w = int.from_bytes(data[6:8], "little")
+        h = int.from_bytes(data[8:10], "little")
+        return (w, h) if w > 0 and h > 0 else None
+    if len(data) >= 4 and data[:2] == b"\xff\xd8":
+        i = 2
+        while i + 9 < len(data):
+            if data[i] != 0xFF:
+                break
+            marker = data[i + 1]
+            if marker in (0xC0, 0xC1, 0xC2):
+                h = int.from_bytes(data[i + 5 : i + 7], "big")
+                w = int.from_bytes(data[i + 7 : i + 9], "big")
+                return (w, h) if w > 0 and h > 0 else None
+            seg_len = int.from_bytes(data[i + 2 : i + 4], "big")
+            if seg_len < 2:
+                break
+            i += 2 + seg_len
+    return None
+
+
+def _fit_logo_box(data: bytes, max_w: int = 190, max_h: int = 68) -> tuple[int, Optional[int]]:
+    """Compute exact aspect-preserving (width, height) fitting inside max_w x max_h."""
+    dims = _image_dimensions(data)
+    if not dims:
+        return (max_w, None)
+    w, h = dims
+    scale = min(max_w / w, max_h / h)
+    return (max(1, round(w * scale)), max(1, round(h * scale)))
+
+
 def _brand_logo_inline(brand: dict, variables: Mapping[str, Any]) -> Optional[InlineImage]:
     """Load the organization's logo bytes for CID inline embedding so Outlook/Gmail display it cleanly."""
     logo_path = None
@@ -484,6 +521,9 @@ def _brand_logo_inline(brand: dict, variables: Mapping[str, Any]) -> Optional[In
             data = fh.read()
         if not data or len(data) > 512 * 1024:
             return None
+        logo_w, logo_h = _fit_logo_box(data)
+        brand["logo_width"] = logo_w
+        brand["logo_height"] = logo_h
         ext = "jpg" if "jpeg" in content_type else "png"
         return InlineImage(
             cid="company-logo",

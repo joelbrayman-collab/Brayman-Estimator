@@ -23,9 +23,10 @@ PERMITS = "Permits & Compliance"
 CLOSEOUT = "Closeout & Warranty"
 SCHEDULE = "Schedule"
 OTHER = "Other"
+ARCHIVE = "Archive"  # older versions (documents/archive_folder.py)
 
 # The standard subfolders, in the order every project shows them (empty ones still appear).
-SUBFOLDERS = (CUSTOMER, INTERNAL, QUOTES, DRAWINGS, PERMITS, SCHEDULE, PHOTOS, CLOSEOUT, OTHER)
+SUBFOLDERS = (CUSTOMER, INTERNAL, QUOTES, DRAWINGS, PERMITS, SCHEDULE, PHOTOS, CLOSEOUT, OTHER, ARCHIVE)
 
 _BY_TYPE = {
     "PROPOSAL": CUSTOMER, "CONTRACT": CUSTOMER, "SIGNED_CONTRACT": CUSTOMER, "CHANGE_ORDER": CUSTOMER,

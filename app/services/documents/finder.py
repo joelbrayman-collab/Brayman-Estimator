@@ -7,6 +7,7 @@ from flask import url_for
 
 from app.models.documents import CONTEXT_PROJECT
 from app.services.documents import filing
+from app.services.documents.archive_folder import archived_document_ids, earlier_versions
 from app.services.documents.search import Filters, search
 from app.services.documents.types import type_label
 
@@ -20,15 +21,38 @@ def _file_node(row):
             "download": url_for("documents.file", public_id=d.public_id, download=1)}
 
 
+def _version_node(row, version):
+    d = row.document
+    args = {"public_id": d.public_id, "v": version.version_number}
+    return {**_file_node(row), "name": f"v{version.version_number} - {version.original_filename}",
+            "size": version.byte_size, "version": version.version_number,
+            "added": version.created_at.strftime("%b %d, %Y") if version.created_at else "",
+            "open": url_for("documents.file", **args), "download": url_for("documents.file", download=1, **args)}
+
+
+def _by_name(nodes):
+    return sorted(nodes, key=lambda f: f["name"].lower())
+
+
 def project_subfolders(scope, project):
-    """The standard subfolders (all of them, empty ones too) with their documents."""
-    page = search(scope, Filters(context_kind=CONTEXT_PROJECT, context_id=project.id), page=1, page_size=500)
+    """The standard subfolders (all of them, empty ones too) with their documents. Older versions sit in Archive,
+    the internal ones in their own do-not-share folder inside it."""
+    page = search(scope, Filters(context_kind=CONTEXT_PROJECT, context_id=project.id, status="ALL"), page=1,
+                  page_size=500)
+    old = archived_document_ids(page.rows)
     buckets = {name: [] for name in filing.SUBFOLDERS}
+    archived_internal = []
     for row in page.rows:
         d = row.document
-        buckets[filing.subfolder_for(d.document_type, d.sensitivity, d.title)].append(_file_node(row))
-    return [{"kind": "folder", "name": name, "children": sorted(files, key=lambda f: f["name"].lower())}
-            for name, files in buckets.items()]
+        folder = filing.subfolder_for(d.document_type, d.sensitivity, d.title)
+        archive = archived_internal if folder == filing.INTERNAL else buckets[filing.ARCHIVE]
+        (archive if d.id in old else buckets[folder]).append(_file_node(row))
+        archive.extend(_version_node(row, v) for v in earlier_versions(row))
+    folders = [{"kind": "folder", "name": name, "children": _by_name(files)} for name, files in buckets.items()]
+    if archived_internal:
+        folders[-1]["children"].append(
+            {"kind": "folder", "name": filing.INTERNAL, "children": _by_name(archived_internal)})
+    return folders
 
 
 def project_tree(scope, project):

@@ -1,5 +1,11 @@
 # Session Handoff & Review Turnover Package — The Estimator
 
+## ★ PROJECT ARCHIVE FOLDER — 21 Dec 2026 (Joel's request; PR open, not deployed)
+
+- Every project page and Documents folder view has an **Archive**: archived documents, earlier uploads of one document, and older versions filed separately (title marker R/v/REV/Version; estimates, proposals, drawings, schedules, internal summaries only). Worked out on read; nothing is moved or deleted; no migration.
+- Code: `app/services/documents/archive_folder.py`. Tests: `tests/test_project_archive_folder.py`.
+- Test run: `-k` subset (documents/project/signing/proposal/ui) 1,523 passed, 29 failed, 1 skipped; the same 29 fail without this change in the same cloud workspace. Full Mac gate not run.
+
 ## ★ CURRENT RESUME POINT — 21 Dec 2026 (V2 Planning Closed & Parked; Return to V1 — Ben & Brayman Construction Priority)
 
 - **V2 Program Status:** **APPROVED STRATEGY — EXECUTION PARKED.** No further V2 planning, development, or expenditure is authorized until explicitly directed by the Owner.

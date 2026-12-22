@@ -407,7 +407,7 @@ test("one office trainee: Contractor, then Field (Change my role), then back; bo
   const olivia = await signIn("olivia", DESK);
   const { pg } = olivia;
   await register(olivia, "Office staff");
-  assert.match(await pg.textContent('[data-module="c06"] [data-module-time]'), /^About \d+ minutes$/, "module time shown");
+  assert.match(await pg.textContent('[data-module="c06"] [data-module-time]'), /about \d+ minutes/i, "module time shown"); /* c06 is over one sitting (48 minutes), so it is shown in two sessions */
   assert.ok(await pg.locator('[data-module="c04"] [data-session="2"]').count(), "a long module is shown in sessions");
   await finishFirstLesson(pg);
   await recordFirstTest(pg, "PASS");

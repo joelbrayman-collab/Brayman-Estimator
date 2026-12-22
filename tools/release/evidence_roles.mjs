@@ -506,6 +506,7 @@ test("proposal link: accept needs the tick and the name; accepted once; a second
   assert.equal(await c.pg.locator("[data-proposal-accepted]").count(), 0);
   await pickCustomerProposalStartDate(c.pg);
   await Promise.all([c.pg.waitForLoadState(), c.pg.getByRole("button", { name: "Accept Proposal" }).click()]);
+  await c.pg.locator("[data-proposal-accepted]").waitFor(); // the accepted page, fully drawn, before reading it
   assert.match(await c.pg.locator("body").innerText(), /Proposal accepted/);
   await customerPage(c.pg, "proposal accepted");
   await shot(c.pg, "customer-proposal-accepted");

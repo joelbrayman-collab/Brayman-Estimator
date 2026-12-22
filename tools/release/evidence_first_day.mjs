@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import test, { after, afterEach, before } from "node:test";
-import { REPO, freePort, launch } from "./evidence_common.mjs";
+import { REPO, freePort, launch, pickCustomerProposalStartDate } from "./evidence_common.mjs";
 import { openSetUpSections, openSectionsIfProjectPage } from "./evidence_task_first.mjs";
 import { recordEarlyException } from "./evidence_identity_gate3.mjs";
 
@@ -520,6 +520,7 @@ step("12 proposal: a template, sign off, send to the client; the client accepts 
   await shot(c.pg, "12-proposal", "customer");
   await c.pg.check("[name=accept]");
   await c.pg.fill("[name=confirmed_name]", CLIENT.name);
+  await pickCustomerProposalStartDate(c.pg); // a start date is required to accept (21 Dec 2026)
   await submit(c.pg, c.pg.getByRole("button", { name: "Accept Proposal" }));
   assert.match(await c.pg.locator("body").innerText(), /Proposal accepted/);
   await shot(c.pg, "12-proposal", "accepted");

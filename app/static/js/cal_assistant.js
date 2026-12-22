@@ -179,6 +179,10 @@
             || (headerInput && headerInput.contains(event.target))) {
             return;
         }
+        // The tap that dismisses the panel only dismisses it (like the scrim of a pop-up): it does not also follow
+        // whatever link lay underneath, so a phone user is not taken to another page by accident.
+        event.preventDefault();
+        event.stopPropagation();
         close(false);
-    });
+    }, true);
 }());

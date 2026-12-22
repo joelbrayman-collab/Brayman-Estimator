@@ -128,6 +128,21 @@ body[data-ds="1"] .sidebar-logo--uploaded { background: rgba(255, 255, 255, 0.94
     body[data-ds="1"] .shell-header-ds .header-ds-company-label { display: none; }
 }
 
+/* Phone: the five header buttons fill the bar, so the search takes its own full-width row under them (Cal search must
+   always be there, 22 Dec 2026: it was squeezed to zero width at 390 px). */
+@media (max-width: 720px) {
+    body[data-ds="1"] .shell-header[data-ds-header="1"],
+    body[data-ds="1"] .shell-header-ds { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; row-gap: 6px; padding-bottom: 6px; height: auto; }
+    body[data-ds="1"] .shell-header[data-ds-header="1"] .header-ds-company,
+    body[data-ds="1"] .shell-header-ds .header-ds-company { grid-column: 1; grid-row: 1; }
+    body[data-ds="1"] .shell-header[data-ds-header="1"] .header-ds-actions,
+    body[data-ds="1"] .shell-header-ds .header-ds-actions { grid-column: 2; grid-row: 1; }
+    body[data-ds="1"] .shell-header[data-ds-header="1"] .header-ds-search,
+    body[data-ds="1"] .shell-header-ds .header-ds-search { grid-column: 1 / -1; grid-row: 2; max-width: none; }
+    body[data-ds="1"] .shell-header[data-ds-header="1"] .cal-panel,
+    body[data-ds="1"] .shell-header-ds .cal-panel { max-width: none; }
+}
+
 /* Workspace and breadcrumbs */
 body[data-ds="1"] .shell-workspace { width: min(1180px, calc(100% - 2 * var(--gutter))); padding: 16px 0 40px; }
 body[data-ds="1"] .breadcrumbs { margin-bottom: 12px; }

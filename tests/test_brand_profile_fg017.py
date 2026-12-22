@@ -241,6 +241,16 @@ def test_identical_save_does_not_mutate_current(app):
     ).count() == 1
 
 
+def test_a_save_that_does_not_mention_the_tagline_keeps_it_and_a_blank_clears_it(app):
+    current = ensure_current_brand_profile(DEFAULT_ORGANIZATION_ID, commit=True)
+    assert current.tagline
+    names = {"legal_name": current.legal_name, "customer_facing_name": current.customer_facing_name}
+    kept = save_brand_profile(DEFAULT_ORGANIZATION_ID, **names, phone="613-555-0100", commit=True)
+    assert kept.tagline == current.tagline
+    cleared = save_brand_profile(DEFAULT_ORGANIZATION_ID, **names, phone="613-555-0100", tagline="", commit=True)
+    assert cleared.tagline is None
+
+
 def test_draft_status_rejected_by_check_constraint(app):
     ensure_current_brand_profile(DEFAULT_ORGANIZATION_ID, commit=True)
     db.session.add(

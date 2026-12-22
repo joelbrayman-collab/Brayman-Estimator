@@ -537,8 +537,13 @@ def test_signing_change_order_and_contract_share_engine(app, client):
         actor_user_id=user.id,
         actor_identifier=user.email,
     )
+    # A resend keeps the same link (PR #73), so the earlier email still opens this request.
+    assert resent.path == first_path
+    first = resolve_customer_access(first_path.rsplit("/", 1)[1], client_ip="10.34.4.3")
+    assert first.request.id == resent.request.id
+    # A link with a wrong secret is still refused.
     with pytest.raises(SigningServiceError):
-        resolve_customer_access(first_path.rsplit("/", 1)[1], client_ip="10.34.4.3")
+        resolve_customer_access(first_path.rsplit("/", 1)[1] + "x", client_ip="10.34.4.3")
     access = resolve_customer_access(resent.path.rsplit("/", 1)[1], client_ip="10.34.4.3")
     assert access.request.id == resent.request.id
     accept_and_sign(

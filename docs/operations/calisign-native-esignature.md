@@ -30,7 +30,7 @@ delivery, then the next action only:
 - **Not sent for signature** → the compact *Review & send* card, already filled in from the accepted proposal or
   the project's client (document, project, client, signer name, signer email, days valid, countersign). Check it,
   then **Send for E-Signature**.
-- **Awaiting Signature** → **Resend Invitation** (a new link; the old link stops), Void.
+- **Awaiting Signature** → **Resend Invitation** (emails the same link again; to stop a link, Void).
 - **Viewed** → the signer opened the link (a real `VIEWED` event).
 - **Awaiting Your Signature** → the client has signed; **Countersign & Execute**.
 - **Executed** → **Download Executed Copy**.

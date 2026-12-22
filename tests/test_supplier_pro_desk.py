@@ -69,6 +69,26 @@ PRICE_FILE = (
 )
 
 
+@pytest.fixture(autouse=True)
+def _dates_follow_the_office_clock():
+    """A run that crosses office midnight must not keep the date it was collected on."""
+    global TODAY, PRICE_FILE
+    TODAY = local_today()
+    PRICE_FILE = (
+        "sku,description,unit,pack_qty,price,discount_percent,discount_rule,effective_from,effective_to,availability,store\n"
+        f"SYN-2416,2x4x16 SPF (synthetic),EA,,9.00,,,{TODAY - timedelta(days=5)},,IN_STOCK,\n"
+        f"SYN-PT2816,2x8x16 treated (synthetic),EA,,30.00,,,{TODAY - timedelta(days=5)},,IN_STOCK,\n"
+        f"SYN-PANEL,Steel panel cut to length (synthetic),LF,,4.00,10,Farm promo 10%,{TODAY - timedelta(days=5)},,LIMITED,\n"
+        f"SYN-TRIM10,Steel trim 10 ft (synthetic),EA,,20.00,,,{TODAY - timedelta(days=5)},,,\n"
+        f"SYN-OH1010,Overhead door 10x10 (synthetic),EA,,1500.00,,,{TODAY - timedelta(days=5)},,SPECIAL_ORDER,\n"
+        f"SYN-MAN3068,Man door 3068 (synthetic),EA,,400.00,,,{TODAY - timedelta(days=5)},,,\n"
+        f"SYN-POST,Laminated column (synthetic),EA,,60.00,,,{TODAY - timedelta(days=5)},,,\n"
+        f"SYN-EXPIRED,Old price (synthetic),EA,,1.00,,,{TODAY - timedelta(days=90)},{TODAY - timedelta(days=30)},,\n"
+        "SYN-BAD,Bad row,EA,,not-a-number,,,2026-01-01,,,\n"
+        f"SYN-STORE,Store-only item (synthetic),EA,,5.00,,,{TODAY - timedelta(days=1)},,,NOWHERE\n"
+    )
+
+
 def _values(**over):
     form = dict(REFERENCE)
     form.update(over)

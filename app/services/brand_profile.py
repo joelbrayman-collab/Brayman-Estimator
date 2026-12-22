@@ -34,6 +34,7 @@ DEFAULT_PRIMARY_COLOR = "#1f3a5f"
 DEFAULT_ACCENT_COLOR = "#c79a2b"
 DEFAULT_BRAYMAN_STATIC_LOGO = "branding/brayman-construction-logo.png"
 DEFAULT_BRAYMAN_TAGLINE = "Built on Trust. Defined by Quality."
+_KEEP = object()  # save_brand_profile: an argument that was not given leaves the saved value alone
 
 
 class BrandProfileServiceError(Exception):
@@ -306,7 +307,7 @@ def save_brand_profile(
     *,
     legal_name,
     customer_facing_name,
-    tagline=None,
+    tagline=_KEEP,
     address=None,
     phone=None,
     email=None,
@@ -329,7 +330,7 @@ def save_brand_profile(
             customer_facing_name,
             "Customer-facing name",
         ),
-        "tagline": _optional_limited(tagline, 180),
+        "tagline": current.tagline if tagline is _KEEP else _optional_limited(tagline, 180),
         "address": _optional_limited(address, 255),
         "phone": _optional_limited(phone, 50),
         "email": _optional_limited(email, 150),

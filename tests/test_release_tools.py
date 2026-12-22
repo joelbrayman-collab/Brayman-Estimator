@@ -25,7 +25,8 @@ PROVEN_HELPERS = {
     "evidence_common.mjs": "6ae1562d2008f4edaf618ccc1cf9849d433eb3a202d05cf2394ca8deb69ba0f8",
     "evidence_employment_v11.mjs": "2e4f121deddfe475a66aeced6a72eb8cf0798d0d77f104f5d2a74f470bb95ebe",
     "evidence_trade_pages.mjs": "9962fe4b74983aaa14cb39117f49cdaaf892f7ab42a9fa4dd63b18a1756bb79c",
-    "evidence_cal_find_it.mjs": "518f68ccbeb170c9631aaf579c52bcfde558412a32a3804544a2cec56d1ef179",
+    # Re-pinned 22 Dec 2026: the walk follows Design Standard V1 and now checks the Cal panel is on screen.
+    "evidence_cal_find_it.mjs": "06f902f8561fca68574be26663540c6ff1a091d9ba32d7db23d4cfd991342e04",
 }
 
 

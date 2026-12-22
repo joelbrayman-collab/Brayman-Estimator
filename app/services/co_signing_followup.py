@@ -189,7 +189,7 @@ def extend_expiry(request_id: int, *, organization_id: str, actor_user_id: int, 
         _co_for(req),
         actor=actor_identifier or "office",
         action=ACTION_EXTENDED,
-        summary=f"Signing deadline extended to {days} day(s) from now; the customer was sent a new link.",
+        summary=f"Signing deadline extended to {days} day(s) from now; the customer was sent the signing link again.",
         changes=[{"field": "Signing expires (UTC)", "before": before.strftime("%Y-%m-%d %H:%M"),
                   "after": req.expires_at.strftime("%Y-%m-%d %H:%M")}],
     )

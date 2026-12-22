@@ -109,9 +109,9 @@ test("Home: Start something offers Set Up This Project, Price This Job and Revie
   const { ctx, pg, errors } = await person("ben");
   await go(pg, "/");
   const band = pg.locator("[data-wizard-home]");
-  assert.match(await band.innerText(), /Start something/i);
-  const names = await band.locator("[data-guided-task]").allInnerTexts();
-  assert.deepEqual(names.map((s) => s.trim()), ["Set Up This Project", "Price This Job", "Review This Estimate"]);
+  assert.match(await band.innerText(), /Get to Work/i);
+  const names = await band.locator("[data-guided-task] .ch-work-title").allInnerTexts();
+  assert.deepEqual(names.map((s) => s.trim()), ["Set Up a Project", "Price a Job", "Review an Estimate"]);
   assert.equal(await band.locator("text=Continue manually").count(), 0, "no wizard / manual fork");
   assert.deepEqual(errors, []);
   await ctx.close();

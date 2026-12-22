@@ -80,3 +80,9 @@ body.field-body[data-ds="1"] :where(a, button, input, select, textarea, summary)
     outline: 2px solid var(--focus);
     outline-offset: 2px;
 }
+/* Phones: logo, Guide, Texts, Password and Sign out stay on one row, so today's work is on the first screen. */
+@media (max-width: 420px) {
+    body.field-body[data-ds="1"] .field-header { gap: 4px; padding: 6px 8px; }
+    body.field-body[data-ds="1"] :where(.field-logout-btn, .field-password-link, .field-guide-link),
+    body.field-body[data-ds="1"] .field-header .field-logout-btn { padding: 0 6px; }
+}

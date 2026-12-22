@@ -1500,7 +1500,8 @@ def resend_customer_invitation(
     actor_identifier: str,
     send_email: bool = True,
 ) -> InvitationIssue:
-    """A new customer link; the old one stops. With send_email=False nothing is emailed: the office gets the link
+    """Send the customer link again; an existing derived link is kept and keeps working (only a pre-upgrade
+    random link is replaced). To kill a link, void the request. With send_email=False nothing is emailed: the office gets the link
     to hand over itself (copy it, or text it) when the mail service cannot deliver."""
     _require_human(actor_kind, creating=False)
     user = _require_active_membership(actor_user_id, organization_id)

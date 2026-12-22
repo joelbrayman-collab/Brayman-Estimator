@@ -56,6 +56,13 @@ PROJECT_NAME = "Synthetic Homeowner deck — Lot 7"
 TOKEN = "synthetic-twilio-auth-token"
 
 
+@pytest.fixture(autouse=True)
+def _dates_follow_the_office_clock():
+    """A run that crosses office midnight must not keep the date it was collected on."""
+    global MON
+    MON = local_today() + timedelta(days=(7 - local_today().weekday()) % 7 + 7)
+
+
 @pytest.fixture
 def app():
     application = create_app({

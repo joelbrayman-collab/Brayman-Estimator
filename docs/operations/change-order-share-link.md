@@ -3,8 +3,9 @@
 Added 19 Dec 2026 (Joel). Email can fail (for example the mail service refusing a new account, code 412). Office staff never
 have to wait for it.
 
-- **Get link to copy or text** (CaliSIGN panel on a change order, when it is awaiting signature) makes a fresh customer link
-  and sends **no email**. The previous link stops working. The history records "link shared by hand, no email".
+- **Get link to copy or text** (CaliSIGN panel on a change order, when it is awaiting signature) shows the customer link
+  and sends **no email**. A link already sent keeps working (PR #73, 21 Dec 2026; a request sent before that change gets
+  one new link the first time). To stop a link, void the request. The history records "link shared by hand, no email".
 - When the last email did not reach the customer, the panel shows a red "The email did not reach the customer" box with this
   button in front.
 - The link then appears with **Copy link** and **Text it (group)**. Text opens Messages with the note written and the

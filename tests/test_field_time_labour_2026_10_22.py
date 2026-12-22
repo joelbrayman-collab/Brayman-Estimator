@@ -58,6 +58,14 @@ KEVIN = ("kevin.time@example.invalid", "Synthetic-kevin-time-1", "Kevin Fieldhan
 MONEY = re.compile(r"\$\s?\d|costing rate|hourly wage|payroll", re.I)
 
 
+@pytest.fixture(autouse=True)
+def _dates_follow_the_office_clock():
+    """A run that crosses office midnight must not keep the date it was collected on."""
+    global TODAY, YESTERDAY
+    TODAY = local_today()
+    YESTERDAY = TODAY - timedelta(days=1)
+
+
 def _client(app, who):
     g.pop("_login_user", None)  # one app context in these fixtures: forget the last person
     c = app.test_client()

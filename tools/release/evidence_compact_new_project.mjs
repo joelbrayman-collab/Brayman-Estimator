@@ -262,7 +262,7 @@ for (const { label, viewport } of WIDTHS) {
     const page = await pg.locator("main").innerText();
     for (const expected of [job, customer]) assert.ok(page.includes(expected), `the project page shows ${expected}`);
     // Exactly one project was made.
-    await go(pg, "/projects/");
+    await go(pg, "/projects/?view=all");
     assert.equal(await projectRows(pg, job), 1, "one project");
     assert.deepEqual(errors, []);
     await ctx.close();

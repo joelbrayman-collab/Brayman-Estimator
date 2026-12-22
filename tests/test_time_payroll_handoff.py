@@ -50,6 +50,16 @@ POLICY = {"normal_week_hours": "8", "extra_after_hours": "8", "extra_hours_treat
           "counts_company_time": "yes", "week_start_day": "0", "effective_from": WEEK_START.isoformat()}
 
 
+@pytest.fixture(autouse=True)
+def _dates_follow_the_office_clock():
+    """A run that crosses office midnight must not keep the date it was collected on."""
+    global TODAY, WEEK_START, POLICY
+    TODAY = local_today()
+    WEEK_START = TODAY - timedelta(days=TODAY.weekday())
+    POLICY = {"normal_week_hours": "8", "extra_after_hours": "8", "extra_hours_treatment": "BANK", "bank_rate": "1.5",
+              "counts_company_time": "yes", "week_start_day": "0", "effective_from": WEEK_START.isoformat()}
+
+
 @pytest.fixture
 def fake(app):
     transport = FakeQuickBooksTimeTransport()

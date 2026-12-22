@@ -11,15 +11,24 @@
     var top = box.getBoundingClientRect().top + window.pageYOffset;
     holder.style.setProperty("--cal-avail", Math.max(0, Math.floor(window.innerHeight - top - 5)) + "px");
   }
+  // Put the chosen month's heading at the top. The box is positioned, so offsets are inside it.
+  function place(box) {
+    var band = box.querySelector(".cal-month-band");
+    var anchor = box.querySelector('.home-week[data-month-anchor="' + box.getAttribute("data-open-month") + '"]');
+    if (anchor) box.scrollTop = anchor.offsetTop - (band ? band.offsetHeight : 0);
+  }
   function setUp(box) {
     fit(box);
     var title = document.querySelector("[data-month-title-live]");
     var starts = box.querySelectorAll(".home-week[data-month-anchor]");
     var band = box.querySelector(".cal-month-band");
     var bandHeight = band ? band.offsetHeight : 0;
-    var anchor = box.querySelector('.home-week[data-month-anchor="' + box.getAttribute("data-open-month") + '"]');
-    // The box is positioned, so offsets are inside it; open with the month's heading at the top.
-    if (anchor) box.scrollTop = anchor.offsetTop - bandHeight;
+    // Open with the month's heading at the top.
+    place(box);
+    // Once the person moves the box themselves, a later re-fit leaves their place alone.
+    ["wheel", "touchstart", "pointerdown", "keydown"].forEach(function (kind) {
+      box.addEventListener(kind, function () { box.setAttribute("data-moved", "true"); }, { passive: true });
+    });
     // The weekday header leaves room for the scrollbar, so the day columns line up.
     var head = box.parentNode.querySelector(".home-dow");
     if (head) head.style.paddingRight = (box.offsetWidth - box.clientWidth) + "px";
@@ -56,7 +65,11 @@
     // fonts, the header's buttons and the toolbar wrapping), which left the box's bottom below the screen. Measure
     // again once the page has fully loaded.
     window.addEventListener("load", function () {
-      for (var j = 0; j < boxes.length; j++) fit(boxes[j]);
+      for (var j = 0; j < boxes.length; j++) {
+        fit(boxes[j]);
+        // The rows may have changed height, which leaves the earlier scroll position pointing at the wrong week.
+        if (!boxes[j].hasAttribute("data-moved")) place(boxes[j]);
+      }
     });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run);

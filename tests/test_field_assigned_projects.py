@@ -17,8 +17,16 @@ from app.services.organizations import DEFAULT_ORGANIZATION_ID as ORG
 from app.services.schedule import assign_user, create_schedule_item
 from tests.auth_fixtures import ensure_office_user, login_office_user
 from tests.test_work_schedule_fg035 import _project, _work, app  # noqa: F401
+import pytest
 
 TODAY = local_today()
+
+
+@pytest.fixture(autouse=True)
+def _dates_follow_the_office_clock():
+    """A run that crosses office midnight must not keep the date it was collected on."""
+    global TODAY
+    TODAY = local_today()
 
 
 def _crew_member(email, owner):

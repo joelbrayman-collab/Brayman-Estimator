@@ -147,6 +147,10 @@ test("contract 1: Send for E-Signature on the contract, with the client already 
   assert.match(await send.innerText(), /No CalibraytAI account is needed/);
   await noSideways(pg, "contract send");
   await screen(pg, "client-contract-review-and-send-1600");
+  assert.equal(await send.locator("[name=confirm_ready]").isChecked(), false, "nothing is pre-confirmed");
+  await send.locator("[data-calisign-send-submit]").click();
+  assert.equal(await panel.locator("[data-calisign-status]").getAttribute("data-calisign-status"), "Not sent for signature", "nothing is sent until it is confirmed ready");
+  await send.locator("[name=confirm_ready]").check();
   await send.locator("[data-calisign-send-submit]").click();
   await pg.waitForLoadState();
   assert.equal(await panel.locator("[data-calisign-status]").getAttribute("data-calisign-status"), "Awaiting Signature");
@@ -275,6 +279,10 @@ test("change order 1: Send for E-Signature on the approved change order (1280×8
   assert.equal(await send.locator("[name=signer_email]").inputValue(), "robin.owner@example.invalid");
   await noSideways(pg, "co send");
   await screen(pg, "client-co-review-and-send-1280");
+  assert.equal(await send.locator("[name=confirm_ready]").isChecked(), false, "nothing is pre-confirmed");
+  await send.locator("[data-calisign-send-submit]").click();
+  assert.equal(await panel.locator("[data-calisign-status]").getAttribute("data-calisign-status"), "Not sent for signature", "nothing is sent until it is confirmed ready");
+  await send.locator("[name=confirm_ready]").check();
   await send.locator("[data-calisign-send-submit]").click();
   await pg.waitForLoadState();
   assert.equal(await panel.locator("[data-calisign-status]").getAttribute("data-calisign-status"), "Awaiting Signature");

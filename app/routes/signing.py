@@ -130,7 +130,8 @@ def _flash_invitation(issue, *, resent=False) -> None:
     label = office_email_delivery_label(row.status) if row is not None else EMAIL_NOT_SENT
     if resent:
         flash(
-            f"A new invitation link was generated. The previous link no longer works. {label}. {SIGNING_LINK_COPY_HINT}",
+            f"The signing link is ready again. A link already sent normally keeps working; to stop it, void the request. "
+            f"{label}. {SIGNING_LINK_COPY_HINT}",
             "success",
         )
         return
@@ -310,7 +311,7 @@ def resend(request_id):
 
 @signing_office_bp.route("/signing-requests/<int:request_id>/link", methods=["POST"])
 def share_link(request_id):
-    """A fresh signing link with no email sent: the office copies it or texts it to the customer by hand."""
+    """The signing link with no email sent: the office copies it or texts it to the customer by hand."""
     organization_id = _organization_id()
     actor_kind, actor_user_id, actor_identifier = _actor()
     try:
@@ -326,8 +327,8 @@ def share_link(request_id):
         _flash_error(exc.code)
         return _redirect_for_request(request_id, organization_id)
     _store_invitation(issue)
-    flash("Here is a new signing link. No email was sent and the previous link no longer works. "
-          "Copy it or text it to the customer below.", "success")
+    flash("Here is the signing link. No email was sent. A link already sent normally keeps working; to stop it, "
+          "void the request. Copy it or text it to the customer below.", "success")
     return _redirect_for_request(request_id, organization_id)
 
 
@@ -351,7 +352,7 @@ def extend(request_id):
     except SigningServiceError as exc:
         _flash_error(exc.code)
         return _redirect_for_request(request_id, organization_id)
-    flash("The signing deadline was extended and the customer was sent a new link.", "success")
+    flash("The signing deadline was extended and the customer was sent the signing link again.", "success")
     return _redirect_for_request(request_id, organization_id)
 
 

@@ -33,6 +33,20 @@ BRAYMAN_POLICY = {"normal_week_hours": "40", "extra_after_hours": "40", "extra_h
                   "effective_from": WEEK_40.isoformat(), "change_note": "Brayman policy confirmed by Ben"}
 
 
+@pytest.fixture(autouse=True)
+def _dates_follow_the_office_clock():
+    """A run that crosses office midnight must not keep the date it was collected on."""
+    global TODAY, THIS_MONDAY, WEEK_40, WEEK_45, WEEK_50, BRAYMAN_POLICY
+    TODAY = local_today()
+    THIS_MONDAY = TODAY - timedelta(days=TODAY.weekday())
+    WEEK_40 = THIS_MONDAY - timedelta(days=21)
+    WEEK_45 = THIS_MONDAY - timedelta(days=14)
+    WEEK_50 = THIS_MONDAY - timedelta(days=7)
+    BRAYMAN_POLICY = {"normal_week_hours": "40", "extra_after_hours": "40", "extra_hours_treatment": "BANK",
+                      "bank_rate": "1", "counts_company_time": "yes", "week_start_day": "0",
+                      "effective_from": WEEK_40.isoformat(), "change_note": "Brayman policy confirmed by Ben"}
+
+
 def _week(project, activity, kevin, ben, monday, hours_per_day):
     for day in range(5):  # Monday to Friday
         entry = submit_time(project_id=project.id, project_work_activity_id=activity.id, hours=hours_per_day,

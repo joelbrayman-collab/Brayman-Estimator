@@ -518,6 +518,7 @@ test("proposal link: accept needs the tick and the name; accepted once; a second
   const [again] = await Promise.all([stale.waitForResponse((r) => r.url().endsWith("/accept")),
     stale.getByRole("button", { name: "Accept Proposal" }).click()]);
   assert.equal(again.status(), 400, "a second accept is refused");
+  await stale.locator("[data-proposal-accepted]").waitFor(); // the refused page, fully drawn, before reading it
   assert.match(await stale.locator("body").innerText(), /Proposal accepted/);
   // The office sees the acceptance.
   const o = await owner();

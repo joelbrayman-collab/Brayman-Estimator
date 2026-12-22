@@ -58,29 +58,21 @@
     </div>
 </section>
 
-<section class="ch-agenda" aria-label="Daily company agenda">
-    <section class="ch-panel ch-today-first" aria-labelledby="home-today-focus">
-    <div class="home-briefing hc-briefing ch-briefing-body">
-        <h3 class="ch-group" id="home-today-focus" data-home-focus="{{ 'tomorrow' if view.briefing.focus_is_tomorrow else 'today' }}">{{ contractor_copy.HOME_TOMORROW if view.briefing.focus_is_tomorrow else contractor_copy.HOME_TODAY }} <span class="home-briefing-count{% if view.briefing.focus_empty %} is-zero{% endif %}">{{ view.briefing.focus_work|length }}</span> <span class="ch-group-date">{{ view.briefing.focus_label }}</span></h3>
-        {% set _focus_status = 'upcoming' if view.briefing.focus_is_tomorrow else 'today' %}
-        {% set _fp = view.briefing.focus_label.split(' ') %}
-        {% if view.briefing.focus_empty %}
-        <ol class="ch-agenda-list ch-agenda-list--empty">
-            <li>{{ ds_date_tile(date_obj=view.briefing.focus_date, month=_fp[2] if _fp|length > 2 else '', day=_fp[1] if _fp|length > 1 else '', status=_focus_status, variant='warm', extra_class='ch-daytile') }}
-                <p class="home-briefing-empty">{{ contractor_copy.HOME_TOMORROW_EMPTY if view.briefing.focus_is_tomorrow else contractor_copy.HOME_TODAY_EMPTY }}</p></li>
-        </ol>
-        {% else %}
-        <ol class="ch-agenda-list">
-            {% for row in view.briefing.focus_work %}
-            {% set _parts = row.label.split(' — ', 1) %}
-            <li>{{ ds_date_tile(date_obj=view.briefing.focus_date, month=_fp[2] if _fp|length > 2 else '', day=_fp[1] if _fp|length > 1 else '', status=_focus_status, variant='warm', extra_class='ch-daytile') }}
-                <a class="ch-agenda-text" href="{{ url_for('projects.view_project', id=row.project_id) }}"><span class="ch-agenda-title">{{ _parts[1] if _parts|length > 1 else row.label }}</span><span class="ch-agenda-sub">Scheduled work · {{ _parts[0] if _parts|length > 1 else '' }}</span></a></li>
-            {% endfor %}
-        </ol>
-        {% endif %}
-    </div>
-    </section>
+{% set _tasks = guided_tasks_band() %}
+{% set _titles = {'set_up': ['Set Up a Project', 'Start with the essentials', 'bi-plus-square'], 'price': ['Price a Job', 'Build a detailed estimate', 'bi-calculator'], 'review': ['Review an Estimate', 'Check and prepare to quote', 'bi-check2-square']} %}
+<section class="wz-home hc-wizards ch-work" data-wizard-home aria-labelledby="hc-wizards-title">
+    <div class="ch-work-label"><h2 id="hc-wizards-title" class="hc-label">Get to Work</h2><p>Guided workflows</p></div>
+    {% for t in _tasks %}
+    {% set _f = _titles.get(t.key, [t.name, t.why, 'bi-check2-square']) %}
+    <a class="wz-primary hc-start ch-work-card{% if t.key == 'set_up' %} home-start{% endif %}" href="{{ t.url }}" data-wizard-card="{{ t.key }}" data-guided-task="{{ t.key }}"{% if t.wizard %} data-start-wizard="{{ t.wizard }}"{% endif %}{% if t.key == 'price' %} data-home-start-estimate{% endif %} title="{{ t.name }}: {{ t.why }}">
+        <span class="ch-work-icon"><i class="bi {{ _f[2] }}" aria-hidden="true"></i></span>
+        <span class="ch-work-text"><span class="ch-work-title">{{ _f[0] }}</span><span class="ch-work-detail hc-manual hc-task-why">{{ _f[1] }}</span></span>
+        <i class="bi bi-chevron-right ch-work-go" aria-hidden="true"></i>
+    </a>
+    {% endfor %}
+</section>
 
+<section class="ch-agenda" aria-label="Daily company agenda">
     <section class="ch-panel ch-priorities na-home" data-needs-attention aria-labelledby="na-title">
         <div class="ch-panel-head">
             <div><h2 class="na-title" id="na-title">Your Priorities</h2><p>Decisions and actions that need attention</p></div>
@@ -115,28 +107,30 @@
         </details>
         {% endif %}
     </section>
-</section>
 
-{% set _tasks = guided_tasks_band() %}
-{% set _titles = {'set_up': ['Set Up a Project', 'Start with the essentials', 'bi-plus-square'], 'price': ['Price a Job', 'Build a detailed estimate', 'bi-calculator'], 'review': ['Review an Estimate', 'Check and prepare to quote', 'bi-check2-square']} %}
-<section class="wz-home hc-wizards ch-work" data-wizard-home aria-labelledby="hc-wizards-title">
-    <div class="ch-work-label"><h2 id="hc-wizards-title" class="hc-label">Get to Work</h2><p>Guided workflows</p></div>
-    {% for t in _tasks %}
-    {% set _f = _titles.get(t.key, [t.name, t.why, 'bi-check2-square']) %}
-    <a class="wz-primary hc-start ch-work-card{% if t.key == 'set_up' %} home-start{% endif %}" href="{{ t.url }}" data-wizard-card="{{ t.key }}" data-guided-task="{{ t.key }}"{% if t.wizard %} data-start-wizard="{{ t.wizard }}"{% endif %}{% if t.key == 'price' %} data-home-start-estimate{% endif %} title="{{ t.name }}: {{ t.why }}">
-        <span class="ch-work-icon"><i class="bi {{ _f[2] }}" aria-hidden="true"></i></span>
-        <span class="ch-work-text"><span class="ch-work-title">{{ _f[0] }}</span><span class="ch-work-detail hc-manual hc-task-why">{{ _f[1] }}</span></span>
-        <i class="bi bi-chevron-right ch-work-go" aria-hidden="true"></i>
-    </a>
-    {% endfor %}
-</section>
-
-<section class="ch-panel ch-comingup" aria-labelledby="company-commitments-title">
-    <div class="hc-briefing ch-briefing-body">
+    <section class="ch-panel ch-comingup" aria-labelledby="company-commitments-title">
+    <div class="home-briefing hc-briefing ch-briefing-body">
         <div class="ch-panel-head">
             <div><h2 id="company-commitments-title">Coming Up</h2><p>Today through the next seven days</p></div>
             <a class="ch-btn ch-btn-plain" href="{{ url_for('schedule.company') }}"><i class="bi bi-calendar3" aria-hidden="true"></i> <span>View Calendar</span></a>
         </div>
+        <h3 class="ch-group" data-home-focus="{{ 'tomorrow' if view.briefing.focus_is_tomorrow else 'today' }}">{{ contractor_copy.HOME_TOMORROW if view.briefing.focus_is_tomorrow else contractor_copy.HOME_TODAY }} <span class="home-briefing-count{% if view.briefing.focus_empty %} is-zero{% endif %}">{{ view.briefing.focus_work|length }}</span> <span class="ch-group-date">{{ view.briefing.focus_label }}</span></h3>
+        {% set _focus_status = 'upcoming' if view.briefing.focus_is_tomorrow else 'today' %}
+        {% set _fp = view.briefing.focus_label.split(' ') %}
+        {% if view.briefing.focus_empty %}
+        <ol class="ch-agenda-list ch-agenda-list--empty">
+            <li>{{ ds_date_tile(date_obj=view.briefing.focus_date, month=_fp[2] if _fp|length > 2 else '', day=_fp[1] if _fp|length > 1 else '', status=_focus_status, variant='warm', extra_class='ch-daytile') }}
+                <p class="home-briefing-empty">{{ contractor_copy.HOME_TOMORROW_EMPTY if view.briefing.focus_is_tomorrow else contractor_copy.HOME_TODAY_EMPTY }}</p></li>
+        </ol>
+        {% else %}
+        <ol class="ch-agenda-list">
+            {% for row in view.briefing.focus_work %}
+            {% set _parts = row.label.split(' — ', 1) %}
+            <li>{{ ds_date_tile(date_obj=view.briefing.focus_date, month=_fp[2] if _fp|length > 2 else '', day=_fp[1] if _fp|length > 1 else '', status=_focus_status, variant='warm', extra_class='ch-daytile') }}
+                <a class="ch-agenda-text" href="{{ url_for('projects.view_project', id=row.project_id) }}"><span class="ch-agenda-title">{{ _parts[1] if _parts|length > 1 else row.label }}</span><span class="ch-agenda-sub">Scheduled work · {{ _parts[0] if _parts|length > 1 else '' }}</span></a></li>
+            {% endfor %}
+        </ol>
+        {% endif %}
         <h3 class="ch-group">{{ contractor_copy.HOME_COMING }} <span class="home-briefing-count{% if view.briefing.coming_empty %} is-zero{% endif %}">{{ _coming_n }}</span></h3>
         {% if view.briefing.coming_empty %}
         <p class="home-briefing-empty">{{ contractor_copy.HOME_COMING_EMPTY }}</p>
@@ -153,6 +147,7 @@
         </ol>
         {% endif %}
     </div>
+    </section>
 </section>
 
 {% include "wizards/_home_resume.html" %}

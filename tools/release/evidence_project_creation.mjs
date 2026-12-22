@@ -119,17 +119,16 @@ step("Home: one Attention list first, one band of guided starts above the fold, 
   await go(pg, "/");
   assert.equal(await pg.locator("[data-needs-attention]").count(), 1, "one Attention list");
   assert.equal(await pg.getByText("What needs attention", { exact: true }).count(), 0, "no second attention column");
-  // Joel, 15 Nov 2026: Today (Tomorrow from 14:00) is the first block on Home, then the one Attention list.
-  const briefing = await pg.locator(".home-briefing").boundingBox();
+  // Approved Company Home order (Joel, 22 Dec 2026, the approved Figma): Get to Work, then Your Priorities, then Coming Up (Today sits in Coming Up).
   const attention = await pg.locator("[data-needs-attention]").boundingBox();
-  assert.ok(briefing.y < attention.y, `Today / Tomorrow comes first (y=${Math.round(briefing.y)})`);
-  assert.ok(attention.y < 420, `Attention comes right under Today / Tomorrow (y=${Math.round(attention.y)})`);
+  const briefing = await pg.locator(".home-briefing").boundingBox();
+  assert.ok(briefing.y >= attention.y - 1 || briefing.x > attention.x, `Coming Up (with Today / Tomorrow) sits beside or after Your Priorities (y=${Math.round(briefing.y)} x=${Math.round(briefing.x)} vs y=${Math.round(attention.y)} x=${Math.round(attention.x)})`);
   // Slice C (1 Nov 2026): the band's three starts are the Guided Tasks (the wizards are retired); same checks.
   for (const key of ["set_up", "price", "review"]) {
     const start = pg.locator(`[data-guided-task="${key}"]`);
     assert.equal(await start.count(), 1, key);
     const box = await start.boundingBox();
-    assert.ok(box.y > attention.y && box.y + box.height <= DESK.height, `${key}: Start right after Attention, above the fold (y=${Math.round(box.y)})`);
+    assert.ok(box.y < attention.y && box.y + box.height <= DESK.height, `${key}: Start comes first, above the fold (y=${Math.round(box.y)})`);
   }
   const body = await pg.locator("main, body").first().innerText();
   assert.doesNotMatch(body, /\+ Start New Project|Start New Estimate/);

@@ -463,8 +463,8 @@ def test_home_and_the_full_list_are_one_list_including_company_facts(client, app
         assert f'data-attention-provider="{provider}"' in full
     assert 'data-company-attention-details' in full  # the labour facts, job by job, for Company Management
     # Joel, 15 Nov 2026: Today (Tomorrow after 14:00) comes first, then attention, then the guided starts.
-    # Company Home order: Today / Tomorrow, Your Priorities, Get to Work, then Coming Up.
-    assert home.index("home-today-focus") < home.index("data-needs-attention") < home.index("data-wizard-home") < home.index("company-commitments-title")
+    # Approved Company Home order: Get to Work, then Your Priorities and Coming Up.
+    assert home.index("data-wizard-home") < home.index("data-needs-attention") < home.index("company-commitments-title")
     assert "Get to Work" in home and "Guided Wizards" not in home
 
 

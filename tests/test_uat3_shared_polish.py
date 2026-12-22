@@ -143,8 +143,8 @@ def test_company_calendar_sits_in_the_compact_greeting_row():
     page = (Path(__file__).resolve().parents[1] / "app" / "templates" / "dashboard.html").read_text()
     top = page.index("data-home-top")
     calendar = page.index("home-calendar hc-calendar")
-    strip = page.index("data-wizard-home")  # Company Home order: welcome, Your Priorities, Get to Work (Today comes first inside the agenda)
+    strip = page.index("data-wizard-home")  # approved Company Home order: welcome, Get to Work, Your Priorities
     attention = page.index("data-needs-attention")
     assert page.count("home-calendar hc-calendar") == 1
-    assert top < calendar < attention < strip
+    assert top < calendar < strip < attention
     assert page.index("</section>", top) < strip  # the greeting row is its own compact section

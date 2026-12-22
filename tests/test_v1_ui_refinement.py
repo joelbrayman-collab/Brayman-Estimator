@@ -45,8 +45,8 @@ def test_home_shows_counts_and_the_calendar_in_the_top_band(client):
     page = client.get("/").get_data(as_text=True)
     assert page.count('class="home-briefing-count') >= 2
     assert page.index("data-home-top") < page.index("home-calendar") < page.index("data-start-wizard")
-    if "data-needs-attention" in page:  # approved Company Home order: calendar, Get to Work, Your Priorities
-        assert page.index("home-calendar") < page.index("data-start-wizard") < page.index("data-needs-attention")
+    if "data-needs-attention" in page:  # Company Home order (Joel, 15 Nov 2026: Today first): calendar, Your Priorities, Get to Work
+        assert page.index("home-calendar") < page.index("data-needs-attention") < page.index("data-start-wizard")
 
 
 def test_clients_register_is_a_card_with_labelled_cells(client, app):

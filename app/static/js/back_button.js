@@ -102,6 +102,8 @@
     if (parent && sameOrigin(parent) && pathOf(parent) !== pathOf(location.pathname)) previous = parent;
   }
   if (!previous || !sameOrigin(previous)) return; /* the Home screen with no history: nothing to go back to */
+  /* Signing in lands on Home: Back would only return to the sign-in page, so there is nothing useful to go back to. */
+  if (/^\/(login|logout|supplier\/login|training\/login)(\/|$)/.test(pathOf(previous))) return;
   btn.href = previous;
   if (fixed && sameOrigin(fixed)) {
     btn.addEventListener("click", function (e) {

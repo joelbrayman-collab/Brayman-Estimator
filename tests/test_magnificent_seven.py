@@ -443,7 +443,7 @@ def test_needs_my_attention_lifecycle_from_real_records(env):
     assert "Your Priorities" in home and "Get to Work" in home
     # Joel, 15 Nov 2026: what is going on (Today, and from 14:00 Tomorrow) is the first thing Ben looks at; then
     # attention (Magnificent Seven), then the guided starts.
-    assert home.index("Get to Work") < home.index("Your Priorities") < home.index("company-commitments-title")
+    assert home.index("home-today-focus") < home.index("Your Priorities") < home.index("Get to Work") < home.index("company-commitments-title")
     kevin = Person(app, "kevin")
     # Kevin enters time: an approval item appears with a one-click link to the time page for Kevin.
     kevin.post(f"/field/projects/{facts['project'].id}/time", data={

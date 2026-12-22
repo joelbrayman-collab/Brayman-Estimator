@@ -489,7 +489,6 @@ step("12 proposal: a template, sign off, send to the client; the client accepts 
     await go(pg, "/proposal-templates");
     await submit(pg, pg.locator('main a[href="/proposal-templates/new"]').first());
     await pg.fill("[name=name]", "Standard residential (synthetic)");
-    await pg.fill("[name=default_intro_text]", "Thank you for the chance to quote your project.");
     await pg.fill("[name=default_payment_terms]", "30% deposit on acceptance; balance on completion.");
     await pg.check("[name=is_default]");
     await pg.check("[name=is_active]");

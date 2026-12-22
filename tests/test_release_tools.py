@@ -22,10 +22,10 @@ PROVEN_HELPERS = {
     "hosted_preflight.py": "ea57a7374f2a4b9ed9247c4a9cd0aa4a9e545592d6bb8883c33294a839dbfc8c",
     "hosted_postcheck.py": "05653deeb6dd8ad58bf730bbe64addafef75fb18ab93586dc18930d849f6ddb6",
     "signing_readiness.py": "5fd93ffffed9313d0a48891c021b0f08c063ef2bdbada3034a36df26aa76c17c",
-    "evidence_common.mjs": "6ae1562d2008f4edaf618ccc1cf9849d433eb3a202d05cf2394ca8deb69ba0f8",
+    "evidence_common.mjs": "f190dbad2046c72362ded5eafc3ffaefd38db344791b878563f73e62e3c94430",
     "evidence_employment_v11.mjs": "2e4f121deddfe475a66aeced6a72eb8cf0798d0d77f104f5d2a74f470bb95ebe",
     "evidence_trade_pages.mjs": "9962fe4b74983aaa14cb39117f49cdaaf892f7ab42a9fa4dd63b18a1756bb79c",
-    "evidence_cal_find_it.mjs": "518f68ccbeb170c9631aaf579c52bcfde558412a32a3804544a2cec56d1ef179",
+    "evidence_cal_find_it.mjs": "dc8afa20ef3255aff8364178c4d715bd3268fda73036a436075f923d7993a997",
 }
 
 

@@ -1041,6 +1041,11 @@ M06 = Module(
                      expect="Setup says The job location is complete.",
                      if_wrong="Postal / ZIP is optional. A permit report is not municipal approval.",
                      shot="c06-location.png", endpoint="projects.edit_project_location"),
+                Step(title="Drawings needed?", app=O, where=f"{HUB} → DOCUMENTS → Drawings",
+                     do="Press Drawings are required (or Drawings are not required)",
+                     expect="Setup moves on (Choose about drawings disappears).",
+                     if_wrong="You can change it later on the hub.",
+                     shot="c07-hub-drawings.png", endpoint="projects.project_setup"),
             ),
             exercise=f"On {JOB}: Continue setup, complete the location (14 Harbour Lane, Merrickville, Ontario, Canada) and "
                      "choose Drawings are required (Morgan has a deck plan; module 7).",

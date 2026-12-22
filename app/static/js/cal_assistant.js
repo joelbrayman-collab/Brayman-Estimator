@@ -10,6 +10,7 @@
         return;
     }
     var headerInput = document.getElementById("header-ds-search-q");
+    var returning = false;
     if (!launch && !headerInput) {
         return;
     }
@@ -46,7 +47,10 @@
             if (launch && launch.offsetParent !== null) {
                 launch.focus();
             } else if (headerInput) {
+                // Giving the focus back to the header search must not open Cal again: it opens on focus.
+                returning = true;
                 headerInput.focus();
+                returning = false;
             }
         }
     }
@@ -133,7 +137,7 @@
         });
     }
     if (headerInput && input) {
-        headerInput.addEventListener("focus", function () { open(); });
+        headerInput.addEventListener("focus", function () { if (!returning) { open(); } });
         headerInput.addEventListener("input", function () { input.value = headerInput.value; });
         var headerForm = document.getElementById("header-ds-search-form");
         if (headerForm) {

@@ -111,7 +111,7 @@ body[data-ds="1"] .shell-header[data-ds-header="1"] .header-ds-search .cal-launc
 body[data-ds="1"] .shell-header-ds .header-ds-search .cal-launch { display: none !important; }
 body[data-ds="1"] .shell-header[data-ds-header="1"] .cal-panel,
 body[data-ds="1"] .shell-header-ds .cal-panel {
-    left: 0; right: 0; top: calc(100% + 4px); max-width: 475px;
+    position: absolute; left: 0; right: 0; top: calc(100% + 4px); max-width: 475px;
     max-height: min(70vh, 520px); overflow-y: auto; -webkit-overflow-scrolling: touch;
 }
 body[data-ds="1"] .shell-header[data-ds-header="1"] .header-ds-actions,

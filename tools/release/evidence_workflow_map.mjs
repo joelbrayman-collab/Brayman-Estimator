@@ -16,7 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import test, { after, afterEach, before } from "node:test";
-import { REPO, freePort, launch, openCalPanel } from "./evidence_common.mjs";
+import { REPO, freePort, launch, openCalPanel, projectRegisterHref } from "./evidence_common.mjs";
 
 let browser, server, base, facts;
 const SHOTS = process.env.EVIDENCE_SHOTS || "";
@@ -168,7 +168,7 @@ test("office staff: no owner pages, the reason instead", async () => {
 test("Cal answers where am I and what comes next from the project page", async () => {
   const { pg } = sessions.ben;
   await pg.goto(`${base}/projects/`);
-  const projectHref = await pg.locator(`a:has-text("${facts.job}")`).first().getAttribute("href");
+  const projectHref = await projectRegisterHref(pg, facts.job); // register rows carry the link (data-href)
   await pg.goto(`${base}${projectHref}`);
   await openCalPanel(pg);
   await pg.fill("#cal-query", "What's next?");

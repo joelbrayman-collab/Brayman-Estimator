@@ -14,7 +14,7 @@
       {% if row.snippet %}<div class="docs-snippet" data-document-snippet>{{ row.snippet }}</div>{% endif %}</td>
     <td data-label="Type">{{ row.type_label }}{% if row.document.type_basis == "SUGGESTED" %} <span class="docs-tag docs-tag-review">to confirm</span>{% endif %}</td>
     <td data-label="Key dates">{% for d in row.dates %}<div>{{ d.label }}: {{ d.value.strftime('%b %d, %Y') }}</div>{% else %}{% if not row.proposed %}—{% endif %}{% endfor %}
-      {% if row.proposed %}<div class="docs-tag docs-tag-review" data-dates-to-confirm>{{ row.proposed }} date{{ "s" if row.proposed != 1 }} to confirm</div>{% endif %}</td>
+      {% if row.proposed %}<a class="docs-tag docs-tag-review" data-dates-to-confirm href="{{ url_for('documents.detail', public_id=row.document.public_id) }}#dates-to-confirm" title="Open this document to confirm or change the date">{{ row.proposed }} date{{ "s" if row.proposed != 1 }} to confirm &rsaquo;</a>{% endif %}</td>
     {% if show_links %}<td data-label="Linked to">{% for kind, label, url in row.labels[:3] %}{% if url %}<a href="{{ url }}">{{ label }}</a>{% else %}{{ label }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</td>{% endif %}
     <td data-label="Status">{% if row.availability == "MISSING" %}<span class="docs-tag docs-tag-missing">File not available</span>{% elif row.document.status == "ARCHIVED" %}Archived{% else %}Active{% endif %}</td>
   </tr>

@@ -28,7 +28,7 @@
 </form>
 {% endif %}
 {% if proposed and document.status == 'ACTIVE' %}
-<section class="docs-attention docs-dates" data-document-proposed="{{ proposed|length }}">
+<section id="dates-to-confirm" class="docs-attention docs-dates" data-document-proposed="{{ proposed|length }}">
   <p><strong>We found these dates — confirm or change.</strong> Only confirmed dates create reminders.</p>
   {% for d in proposed %}
   <div data-proposed-date="{{ d.id }}">

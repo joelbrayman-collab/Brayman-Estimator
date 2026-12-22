@@ -57,9 +57,17 @@
     if (t && known.indexOf(t) === -1) hiddenTabs[d.id] = true;
   });
 
+  function openSections() {
+    return Array.prototype.filter.call(grid.querySelectorAll(":scope > details.ts-details"), function (d) {
+      return d.open && !hiddenTabs[d.id];
+    });
+  }
   function show(name, focus) {
     if (known.indexOf(name) === -1) name = "overview";
     screen.classList.add("hub-tabs-on");
+    var multi = openSections().length > 1;
+    if (multi) screen.setAttribute("data-hub-multi", "true");
+    else screen.removeAttribute("data-hub-multi");
     screen.setAttribute("data-hub-active", name);
     tabs.forEach(function (t) {
       var on = t.getAttribute("data-hub-tab") === name;
@@ -67,6 +75,13 @@
       t.tabIndex = on ? 0 : -1;
       if (on && focus) t.focus();
     });
+    if (multi) {
+      overviewBlocks.forEach(function (el) { el.hidden = false; });
+      Array.prototype.forEach.call(grid.querySelectorAll(":scope > details.ts-details"), function (d) {
+        d.hidden = !d.open || !!hiddenTabs[d.id];
+      });
+      return;
+    }
     overviewBlocks.forEach(function (el) { el.hidden = name !== "overview"; });
     Array.prototype.forEach.call(grid.querySelectorAll(":scope > details.ts-details"), function (d) {
       var mine = d.getAttribute("data-hub-tab-of") === name && !hiddenTabs[d.id];
@@ -195,10 +210,18 @@
   }
   var reconcileTimer;
   function reconcileOpenTabs() {
-    var open = Array.prototype.filter.call(grid.querySelectorAll(":scope > details.ts-details"), function (d) {
-      return d.open && !hiddenTabs[d.id];
-    });
+    var hashHit = tabFor(window.location.hash);
+    if (hashHit && hashHit.tab) {
+      show(hashHit.tab, false);
+      if (hashHit.details) hashHit.details.open = true;
+      return;
+    }
+    var open = openSections();
     if (!open.length) return;
+    if (open.length > 1) {
+      show(screen.getAttribute("data-hub-active") || "overview", false);
+      return;
+    }
     var plans = document.getElementById("ts-plans");
     if (plans && plans.open && !hiddenTabs["ts-plans"] &&
         plans.querySelector("#drawing-requirement .drawing-requirement-actions button")) {
@@ -219,9 +242,18 @@
     }
   });
   scheduleReconcile();
+  screen.addEventListener("click", function (ev) {
+    var a = ev.target.closest("a[href]");
+    if (!a || !screen.contains(a)) return;
+    var d = a.closest("details.ts-details[data-hub-tab-of]");
+    if (!d) return;
+    var tab = d.getAttribute("data-hub-tab-of");
+    if (!tab || known.indexOf(tab) === -1) return;
+    if (screen.getAttribute("data-hub-active") !== tab) show(tab, false);
+  }, true);
   bar.hidden = false;
   if (!fromHash(true)) show("overview", false);
-  window.addEventListener("hashchange", function () { fromHash(true); });
+  window.addEventListener("hashchange", function () { fromHash(true); scheduleReconcile(); });
   window.addEventListener("beforeprint", function () { Array.prototype.forEach.call(screen.querySelectorAll("details.ph-more"), function (d) { d.open = true; }); screen.classList.remove("hub-tabs-on"); overviewBlocks.forEach(function (e) { e.hidden = false; }); Array.prototype.forEach.call(grid.querySelectorAll("details.ts-details"), function (d) { d.hidden = false; }); });
   window.addEventListener("afterprint", function () { show(screen.getAttribute("data-hub-active") || "overview", false); });
 })();

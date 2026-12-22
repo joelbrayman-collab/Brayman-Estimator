@@ -1,5 +1,6 @@
 /* Start-date calendar (Joel, 21 Dec 2026): Brayman navy and gold. */
 .sdp { position: relative; max-width: 32rem; }
+.sdp-native { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; opacity: 0; pointer-events: none; }
 .sdp-field { cursor: pointer; padding-right: 2.6rem; font-weight: 600; border: 2px solid #c79a2b; border-radius: 10px; background: #fffdf8; }
 .sdp-field:focus { outline: 3px solid rgba(199, 154, 43, .35); }
 .sdp-icon { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); cursor: pointer; font-size: 1.15rem; }

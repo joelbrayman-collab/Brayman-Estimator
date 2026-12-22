@@ -16,12 +16,13 @@
   var wrap = document.createElement("div"); wrap.className = "sdp";
   var shown = document.createElement("input");
   shown.type = "text"; shown.readOnly = true; shown.className = "form-control sdp-field";
-  shown.placeholder = "Choose a start date"; shown.required = true; shown.setAttribute("aria-haspopup", "dialog");
+  shown.placeholder = "Choose a start date"; shown.setAttribute("aria-haspopup", "dialog");
   shown.setAttribute("aria-label", "Project start date");
   var icon = document.createElement("span"); icon.className = "sdp-icon"; icon.setAttribute("aria-hidden", "true"); icon.textContent = "\uD83D\uDCC5";
   var pop = document.createElement("div"); pop.className = "sdp-pop"; pop.hidden = true; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Choose the project start date");
   input.parentNode.insertBefore(wrap, input);
-  input.type = "hidden"; input.required = false; input.removeAttribute("min");
+  input.classList.add("sdp-native");
+  input.setAttribute("min", iso(min));
   wrap.appendChild(input); wrap.appendChild(shown); wrap.appendChild(icon); wrap.appendChild(pop);
 
   function label(d) { return d.toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" }); }

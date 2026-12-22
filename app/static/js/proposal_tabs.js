@@ -48,7 +48,13 @@
     });
   });
   bar.hidden = false;
-  if (!fromHash()) { var r = remembered(); show(tabs.some(function (t) { return t.getAttribute("data-prop-tab-btn") === r; }) ? r : "proposal", false); }
+  if (!fromHash()) {
+    var r = remembered();
+    var accepted = document.querySelector("[data-proposal-acceptance], [data-proposal-declined]");
+    var pick = tabs.some(function (t) { return t.getAttribute("data-prop-tab-btn") === r; }) ? r
+      : (accepted ? "approvals" : "proposal");
+    show(pick, false);
+  }
   window.addEventListener("hashchange", fromHash);
   window.addEventListener("beforeprint", function () { blocks.forEach(function (b) { b.hidden = false; if (b.tagName === "DETAILS") b.open = true; }); });
   window.addEventListener("afterprint", function () { show(current, false); });

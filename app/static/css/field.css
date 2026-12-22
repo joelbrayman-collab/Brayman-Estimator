@@ -911,5 +911,11 @@ input:focus-visible {
 .field-today-work .field-schedule-group .field-muted { margin-bottom: 4px; }
 .field-today-work .field-directions, .field-today-work .field-plan-link { margin-bottom: 6px; }
 @media (max-width: 420px) {
-    .field-schedule-nav-link { padding: 6px 8px; font-size: 0.9rem; }
+    .field-schedule-nav-link { padding: 6px 5px; font-size: 0.8rem; }
+    .field-schedule-nav { flex-wrap: nowrap; gap: 3px; }
+    /* Guide, Texts, Password and Sign out share the logo's line on a 390-pixel phone (the Guide button made
+       the row wrap); the buttons stay 44 px tall. */
+    .field-header { flex-wrap: nowrap; }
+    .field-header .field-logout-btn { padding: 8px 5px; font-size: 12.5px; }
+    .field-brand img { max-width: 62px; }
 }

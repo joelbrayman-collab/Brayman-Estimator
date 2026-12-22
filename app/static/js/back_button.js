@@ -78,7 +78,8 @@
   }
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest("a[href]");
-    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || a.target === "_blank" || a.hasAttribute("download")) return;
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || a.target === "_blank" || a.hasAttribute("download")
+        || a.closest("[data-wizard-return]")) return;
     var h = a.getAttribute("href");
     if (!h || h.charAt(0) === "#" || !sameOrigin(h)) return;
     if (!confirmLeave()) e.preventDefault();
@@ -87,6 +88,7 @@
 
   /* ---- the Back control ---- */
   if (!btn) return;
+  if (document.querySelector("[data-wizard-return]")) return; /* the wizard return bar is the way back */
   var fixed = btn.getAttribute("data-back-fixed");
   var previous = (fixed && sameOrigin(fixed)) ? fixed : (trail.length >= 2 ? trail[trail.length - 2] : null);
   if (!previous && document.referrer) {

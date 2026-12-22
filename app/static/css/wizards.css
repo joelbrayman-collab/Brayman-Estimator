@@ -8,7 +8,7 @@
 .wz-link { background: none; border: 0; color: var(--muted, #666); text-decoration: underline; cursor: pointer; padding: 4px 0; font: inherit; }
 
 /* the way back to the wizard on an existing page */
-.wz-return { margin: 0 0 10px; }
+.wz-return { position: relative; z-index: 100; margin: 0 0 10px; }
 .wz-return a { display: block; background: #fff7e0; border: 1px solid var(--gold, #d6a21e); border-radius: 10px; padding: 8px 12px;
   font-weight: 700; color: var(--text, #222); text-decoration: none; }
 

@@ -1133,9 +1133,9 @@ button.button-secondary {
 .cal-print-pop p { margin: 0; font-size: 12px; }
 @media (min-width: 701px) {
     body[data-ds="1"] .shell-header:has(.cal-scope-header) {
-        height: 64px;
-        min-height: 64px;
-        max-height: 64px;
+        height: 52px;
+        min-height: 52px;
+        max-height: 52px;
         flex-wrap: nowrap;
         padding-top: 0;
         padding-bottom: 0;
@@ -1146,6 +1146,22 @@ button.button-secondary {
         padding: 2px;
     }
     body[data-ds="1"] .shell-header:has(.cal-scope-header) .cal-scope-header a { min-height: 30px !important; padding: 0 12px; font-size: 13px; }
+}
+@media (min-width: 701px) {
+    /* New Appointment with Print under it sits top right and spans the toolbar AND the bar under it (22 Dec 2026): the
+       month then fits a 1366 x 670 laptop page, which the stacked pair on its own row did not leave room for. */
+    .cal-workspace { position: relative; }
+    .cal-workspace .cal-appt-print-col { position: absolute; top: 9px; right: 9px; z-index: 5; }
+    .cal-workspace .cal-toolbar, .cal-workspace .cal-subbar { padding-right: 190px; }
+    /* The page chrome above the month is kept lean so the whole month fits (6 weeks at 64 px each on a 670 px page). */
+    body[data-ds="1"] .shell-workspace:has(.cal-workspace) { padding-top: 6px; }
+    body[data-ds="1"] .shell-workspace:has(.cal-workspace) .ds-crumbrow { margin-bottom: 4px; }
+    .cal-workspace .cal-nav-step { min-width: 34px; min-height: 34px; }
+    body[data-ds="1"] .shell-workspace .cal-workspace { padding-top: 0; }
+    body[data-ds="1"] .shell-workspace .cal-workspace .cal-toolbar { padding-bottom: 2px; }
+    .cal-workspace .cal-toolbar { margin-bottom: 0; }
+    .cal-workspace .home-dow span { padding: 5px 8px; }
+    .shell-workspace .cal-workspace .cal-subbar { margin-bottom: 6px; }
 }
 @media (min-width: 701px) and (max-width: 1365px) {
     /* Smaller laptops: the same two rows, a little tighter, so New Appointment and Print stay top right. */
@@ -1168,6 +1184,8 @@ button.button-secondary {
     .cal-scope-header { order: 3; flex-basis: 100%; display: flex; }
     .cal-scope-header a { flex: 1; justify-content: center; }
     .cal-toolbar-end, .cal-subbar-end { margin-left: 0; justify-content: flex-start; }
+    .cal-appt-print-col { flex: 1 1 100%; min-width: 0; max-width: 100%; }
+    .cal-appt-print-col .cal-print-open { align-self: stretch; }
     .cal-print-open { flex-basis: 100%; }
     .cal-print-open[open] > summary { width: 100%; }
     .cal-print-pop { position: static; width: auto; margin-top: 6px; box-shadow: none; }

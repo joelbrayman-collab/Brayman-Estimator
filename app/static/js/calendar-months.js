@@ -19,7 +19,19 @@
     var bandHeight = band ? band.offsetHeight : 0;
     var anchor = box.querySelector('.home-week[data-month-anchor="' + box.getAttribute("data-open-month") + '"]');
     // The box is positioned, so offsets are inside it; open with the month's heading at the top.
-    if (anchor) box.scrollTop = anchor.offsetTop - bandHeight;
+    var touched = false;
+    function place() {
+      fit(box);
+      if (anchor && !touched) box.scrollTop = anchor.offsetTop - bandHeight;
+    }
+    place();
+    // Fonts and the page's own layout settle after this runs and change the weeks' height (the height shared out
+    // above), which would leave the opening month off its heading; place it again then, unless the reader has scrolled.
+    box.addEventListener("wheel", function () { touched = true; }, { passive: true });
+    box.addEventListener("touchstart", function () { touched = true; }, { passive: true });
+    box.addEventListener("keydown", function () { touched = true; });
+    window.addEventListener("load", place);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
     // The weekday header leaves room for the scrollbar, so the day columns line up.
     var head = box.parentNode.querySelector(".home-dow");
     if (head) head.style.paddingRight = (box.offsetWidth - box.clientWidth) + "px";

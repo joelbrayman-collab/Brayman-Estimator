@@ -1288,6 +1288,17 @@ def accept_and_sign(
 def _after_executed(request: SigningRequest) -> None:
     """Once a request is executed (and committed): an internal approval's signed copy is filed in the project's
     Documents (3 Nov 2026). Other families are filed by the documents sources, as before. Filing never undoes it."""
+    if request.document_family == DOCUMENT_FAMILY_QUOTATION:
+        # A signed quotation is filed and IS the client's acceptance (22 Dec 2026): proposal Accepted, contract, alert.
+        for step in ("file_signed_quotation", "record_acceptance_on_execution"):
+            try:
+                from app.services import quotation_signing
+
+                getattr(quotation_signing, step)(request)
+            except Exception:  # noqa: BLE001 - the signature stands; each step is retried by the next step's own guard
+                db.session.rollback()
+                current_app.logger.exception("Quotation %s: %s did not complete", request.id, step)
+        return
     if request.document_family != DOCUMENT_FAMILY_INTERNAL_APPROVAL:
         return
     try:

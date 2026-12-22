@@ -98,3 +98,51 @@ def test_quotation_refused_when_the_estimate_changed_after_approval(env):
     db.session.commit()
     with pytest.raises(Exception):
         Q.approve_quotation(request.id, user=_user())
+
+
+def test_send_for_signature_from_the_proposal_then_the_signature_accepts_the_proposal(env):
+    """Joel, 22 Dec 2026: Ben's approval -> send to the client on CaliSIGN (one office action) -> the client signs ->
+    the signed copy is filed, the proposal is ACCEPTED, the contract is prepared, the office is alerted, and the client
+    is emailed the executed PDF."""
+    from app.models.proposal_acceptance import ProposalAcceptance
+    from app.models.transactional_message import TransactionalMessage
+
+    app, c, _u = env
+    app.config["OUTGOING_DOCUMENT_CC"] = "joel@example.invalid, ben@example.invalid"
+    project, proposal, rev = _authorize(env)
+    page = c["owner"].get(f"/proposals/{proposal.id}")
+    assert "data-quick-send-signature" in page and "Send for signature" in page
+    c["owner"].post(f"/proposals/{proposal.id}/send-for-signature",
+                    data={"client_name": CUSTOMER[0], "client_email": CUSTOMER[1]})
+    db.session.expire_all()
+    proposal = db.session.get(Proposal, proposal.id)
+    assert proposal.status == "Issued"
+    request = SigningRequest.query.filter_by(document_family="QUOTATION", source_record_id=proposal.id).one()
+    assert request.status == "SENT" and request.frozen_artifact.sha256 == rev.pdf_sha256
+    # Pressing it again changes nothing (no second request, no second email).
+    c["owner"].post(f"/proposals/{proposal.id}/send-for-signature",
+                    data={"client_name": CUSTOMER[0], "client_email": CUSTOMER[1]})
+    assert SigningRequest.query.filter_by(document_family="QUOTATION").count() == 1
+    link = _link(_mail(app)[-1])
+    assert ProposalAcceptance.query.count() == 0
+    _sign(c, link, CUSTOMER[0])
+    request = db.session.get(SigningRequest, request.id)
+    assert request.status == STATUS_EXECUTED
+    proposal = db.session.get(Proposal, proposal.id)
+    assert proposal.status == "Accepted"
+    acceptance = ProposalAcceptance.query.one()
+    assert acceptance.accepted_name == CUSTOMER[0] and acceptance.proposal_id == proposal.id
+    assert Q.file_signed_quotation(request) is not None  # filed (idempotent)
+    from app.services import proposal_acceptance as pa
+
+    assert pa.acceptance_for(proposal).id == acceptance.id
+    from app.models.transactional_message import TEMPLATE_PROPOSAL_ACCEPTED_ALERT, TEMPLATE_SIGNING_COMPLETE
+
+    alerts = TransactionalMessage.query.filter_by(template_id=TEMPLATE_PROPOSAL_ACCEPTED_ALERT).all()
+    assert {r.to_email for r in alerts} >= {"joel@example.invalid", "ben@example.invalid"}  # the office alert
+    assert CUSTOMER[1] not in {r.to_email for r in alerts}
+    done = TransactionalMessage.query.filter_by(template_id=TEMPLATE_SIGNING_COMPLETE, to_email=CUSTOMER[1]).all()
+    assert len(done) == 1  # the client's confirmation, with the executed PDF
+    # The Accept Proposal path is now closed: it was already accepted.
+    with pytest.raises(pa.ProposalAcceptanceError):
+        pa.record_office_acceptance(proposal, user=_user(), channel="Phone", client_name="X", note="dup")

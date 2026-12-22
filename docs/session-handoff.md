@@ -4,7 +4,12 @@
 
 - Every project page and Documents folder view has an **Archive**: archived documents, earlier uploads of one document, and older versions filed separately (title marker R/v/REV/Version; estimates, proposals, drawings, schedules, internal summaries only). Worked out on read; nothing is moved or deleted; no migration.
 - Code: `app/services/documents/archive_folder.py`. Tests: `tests/test_project_archive_folder.py`.
-- Test run: `-k` subset (documents/project/signing/proposal/ui) 1,523 passed, 29 failed, 1 skipped; the same 29 fail without this change in the same cloud workspace. Full Mac gate not run.
+- **Fix round, 21–22 Dec 2026** (Joel: nothing deploys with a failing or skipped test). Product faults found and fixed, all present on `main` before this branch: Cal panel off screen on laptops and unreachable on phones; My/Company Calendar switch hidden; busy calendar weeks overlapping and month opening at the wrong scroll; Pricing Policy page script error; workflow map "Ask Cal" closing at once; Back button covering "Return to the wizard"; Field phone header wrapping and pushing today's work off the first screen; Training Centre header wrapping on laptops; invitation resend wording (PR #73 keeps old links working; void to stop one); brand tagline lost on save.
+- Tests and walks updated to the approved Design Standard V1 screens. `evidence_cal_find_it.mjs` re-pinned in `tests/test_release_tools.py`. Tests with a module-level "today" now refresh it per test (a run crossing office midnight failed two of them).
+- **Release gate note:** the walk set now has 339 tests; pass `--browser-expected 339` (script default 263).
+- **Open owner decision:** since 15 Dec (aa3e06b5) the project Description prints under Scope of Work on the customer proposal and the input does not say so. `evidence_roles.mjs` (2 checks) expects it never to show. Unchanged until Joel decides.
+- **Flagged, unchanged:** an uploaded company logo gets a light plate (`.sidebar-logo--uploaded`), against Joel's no-plate rule.
+- Workspace runs (Linux, Playwright Chromium, CDN files served locally; not the Mac release gate): walks 339 tests, 337 passed, 2 failed (the decision above), 0 skipped; calculation engines 29 passed; full pytest result in PR #86.
 
 ## ★ CURRENT RESUME POINT — 21 Dec 2026 (V2 Planning Closed & Parked; Return to V1 — Ben & Brayman Construction Priority)
 

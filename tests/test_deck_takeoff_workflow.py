@@ -53,6 +53,16 @@ LATER_VALID_UNTIL = (TODAY + timedelta(days=90)).isoformat()
 NEW_CATEGORIES = {"DECKING", "FASCIA", "RAILING", "GATE", "FOUNDATION", "CONNECTOR", "FASTENER"}
 
 
+@pytest.fixture(autouse=True)
+def _dates_follow_the_office_clock():
+    """A run that crosses office midnight must not keep the date it was collected on."""
+    global TODAY, RESPONSE_DATE, VALID_UNTIL, LATER_VALID_UNTIL
+    TODAY = local_today()
+    RESPONSE_DATE = TODAY.isoformat()
+    VALID_UNTIL = (TODAY + timedelta(days=45)).isoformat()
+    LATER_VALID_UNTIL = (TODAY + timedelta(days=90)).isoformat()
+
+
 @pytest.fixture
 def app(tmp_path):
     application = create_app(

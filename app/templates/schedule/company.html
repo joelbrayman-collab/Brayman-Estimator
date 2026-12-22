@@ -344,6 +344,6 @@
 {% endif %}
 </div>
 {% if hour_grid %}<script src="{{ url_for('static', filename='js/calendar-hours.js') }}" defer></script>{% endif %}
-{% if month_edges %}<script src="{{ url_for('static', filename='js/calendar-months.js') }}" defer></script>{% endif %}
+{% if month_edges %}<script src="{{ url_for('static', filename='js/calendar-months.js', v='months-2') }}" defer></script>{% endif %}
 <script src="{{ url_for('static', filename='js/calendar-days.js') }}" defer></script>
 {% endblock %}

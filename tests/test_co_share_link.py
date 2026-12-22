@@ -1,12 +1,13 @@
 """Office can hand a signing link to the customer itself when email cannot deliver (Joel, 19 Dec 2026).
 
-"Get link to copy or text" makes a fresh link and sends no email; the page then shows the link with a Copy button and a
+"Get link to copy or text" shows the signing link and sends no email; the page then shows the link with a Copy button and a
 Text button (an sms: link with the note already written). When the last email did not reach the customer the page says
 so in red and puts that button in front. Synthetic data only; mail is captured locally."""
 
 from __future__ import annotations
 
 import re
+from datetime import datetime
 from html import unescape
 from urllib.parse import unquote
 
@@ -26,7 +27,7 @@ def _box(page: str) -> str:
     return unescape(match.group(1))
 
 
-def test_get_link_sends_no_email_and_replaces_the_old_link(app, client):
+def test_get_link_sends_no_email_and_shows_the_same_link(app, client):
     change_order, request, old_path = _sent_co(app, client)
     before = len(_mail(app, "SIGNING_RESEND", SIGNER[1]))
     page = _html(client.post(f"/signing-requests/{request.id}/link", follow_redirects=True))
@@ -34,9 +35,9 @@ def test_get_link_sends_no_email_and_replaces_the_old_link(app, client):
     assert "No email was sent" in page
     url = _box(page)
     new_path = "/" + url.split("/", 3)[-1]
-    assert new_path != old_path
+    assert new_path == old_path, "the link already sent keeps working (PR #73)"
+    assert "to stop it, void the request" in page, "the office is told how to stop a link"
     signer = app.test_client()
-    assert signer.get(old_path).status_code in (404, 410)
     assert signer.get(new_path).status_code == 200
     assert SigningRequest.query.filter_by(source_record_id=change_order.id).count() == 1
     assert "RESENT" in _events(request.id)
@@ -101,14 +102,23 @@ def test_delivered_email_does_not_show_the_red_prompt(app, client):
     assert "data-calisign-email-failed" not in page
 
 
-def test_expired_or_signed_requests_cannot_make_a_link(app, client):
+def test_an_expired_request_is_renewed_and_a_voided_one_gives_no_link(app, client):
     change_order, request, path = _sent_co(app, client)
     request.expires_at = request.expires_at.replace(year=2020)
     db.session.commit()
     client = app.test_client()
     login_office_user(client)
     page = _html(client.post(f"/signing-requests/{request.id}/link", follow_redirects=True))
+    assert "data-signing-invitation" in page, "PR #73: asking again renews an expired, unsigned request"
+    db.session.expire_all()
+    assert db.session.get(SigningRequest, request.id).expires_at > datetime.utcnow()
+
+    client.post(f"/signing-requests/{request.id}/void", data={"void_reason": "synthetic"}, follow_redirects=True)
+    fresh = app.test_client()
+    login_office_user(fresh)
+    page = _html(fresh.post(f"/signing-requests/{request.id}/link", follow_redirects=True))
     assert "data-signing-invitation" not in page
+    assert app.test_client().get(path).status_code in (404, 410), "voiding is how a link is stopped"
 
 
 def test_text_button_is_built_from_the_customers_record_for_whoever_is_logged_in(app, client):

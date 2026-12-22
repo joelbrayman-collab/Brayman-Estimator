@@ -28,8 +28,8 @@ def test_getting_started_names_the_buttons_and_menus_the_pages_really_show(app, 
     labels = {
         "finance": [("/pricing-engine/", "New pricing draft")],
         "people": [("/getting-started", "People &amp; Access"), ("/settings/people", "Add a person")],
-        "subscribe": [("/schedule", "Outlook · Google · Apple Calendar"), ("/schedule/calendar-feed", "Turn on my calendar feed")],
-        "proposal": [("/getting-started", "Templates")],
+        "subscribe": [("/admin", "Calendar feed"), ("/schedule/calendar-feed", "Turn on my calendar feed")],
+        "proposal": [("/admin", "Document templates")],
         "crew_schedule": [("/schedule", "Set dates")],
     }
     for key, checks in labels.items():

@@ -335,8 +335,8 @@ def test_void_resend_expire_decline_integrated(app, client):
     after = html.split('data-signing-invitation="true"')[1]
     new_url = after.split('value="', 1)[1].split('"', 1)[0]
     new_path = "/" + new_url.split("/", 3)[-1]
-    assert old_path != new_path
-    assert client.get(old_path).status_code == 404
+    # A resend keeps the same link (PR #73): the earlier email and the new one both open the ceremony.
+    assert old_path == new_path
     assert client.get(new_path).status_code == 200
 
     expire_co = _approved_change_order(project, title="FG033-UAT SYNTHETIC SIGN-D EXPIRE")

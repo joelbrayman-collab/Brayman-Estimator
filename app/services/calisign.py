@@ -50,7 +50,7 @@ EVENT_LABELS = {
     EVENT_REQUEST_CREATED: "Request created",
     EVENT_APPROVED_FOR_SIGNATURE: "Approved for signature",
     EVENT_SENT: "Invitation sent",
-    EVENT_RESENT: "Invitation resent (new link; the previous link stopped working)",
+    EVENT_RESENT: "Invitation resent",
     EVENT_VIEWED: "Opened by the signer",
     EVENT_CONSENT_ACCEPTED: "Agreed to sign electronically",
     EVENT_SIGNED: "Signed",

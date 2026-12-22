@@ -167,10 +167,10 @@ test("office staff: no owner pages, the reason instead", async () => {
 
 test("Cal answers where am I and what comes next from the project page", async () => {
   const { pg } = sessions.ben;
-  await pg.goto(`${base}/projects/`);
-  const projectHref = await pg.locator(`a:has-text("${facts.job}")`).first().getAttribute("href");
+  await pg.goto(`${base}/projects/?view=all`);
+  const projectHref = await pg.locator("tr.projects-row", { hasText: facts.job }).first().getAttribute("data-href");
   await pg.goto(`${base}${projectHref}`);
-  await pg.click("#cal-launch");
+  await pg.click("#header-ds-search-q");
   await pg.fill("#cal-query", "What's next?");
   await pg.locator(".cal-find-btn").click();
   await pg.waitForFunction(() => /You are in/.test(document.querySelector("#cal-results").textContent));

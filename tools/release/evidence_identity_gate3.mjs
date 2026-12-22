@@ -19,9 +19,9 @@ export async function recordEarlyException(pg, shareId = null, exposure = "5000"
   return true;
 }
 
-// Projects list rows read "BC-YYYY-NNNN— Name" since the Brayman Project # (Joel, 30 Oct 2026): count the rows whose
-// name is exactly this project's name, with or without its number.
+// The Projects register is a table (Design Standard V1): the number and the name have their own columns and the whole
+// row opens the project. New jobs are prospective, so callers open the "All Projects" tab (/projects/?view=all).
 export async function projectRows(pg, name) {
-  return pg.locator(".projects-row-name").evaluateAll((rows, n) =>
-    rows.filter((r) => r.textContent.replace(/^\s*[A-Z0-9-]+-\d{4}-\d{4}\s*—\s*/, "").trim() === n).length, name);
+  return pg.locator(".projects-row .projects-col-name").evaluateAll((cells, n) =>
+    cells.filter((c) => c.textContent.trim() === n).length, name);
 }

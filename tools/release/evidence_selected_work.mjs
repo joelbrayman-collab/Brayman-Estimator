@@ -318,8 +318,8 @@ step("Guided: the internal cost, the wizard's pricing and the proposal carry onl
 step("Manual: project, estimate, Add work (Flooring) from the estimate, cost it, price it and propose it — no wizard", async () => {
   const { pg, errors } = await person("ben", DESK);
   await newProject(pg, MANUAL, false);
-  await go(pg, "/projects/");
-  const href = await pg.locator('a[href^="/projects/"]', { hasText: MANUAL }).first().getAttribute("href");
+  await go(pg, "/projects/?view=all");
+  const href = await pg.locator("tr.projects-row", { hasText: MANUAL }).first().getAttribute("data-href");
   W.manual = Number(href.split("#")[0].split("/")[2]);
   await go(pg, `/estimates/new?project_id=${W.manual}`);
   await pg.fill("input[name=estimate_number]", "EST-SW-1");

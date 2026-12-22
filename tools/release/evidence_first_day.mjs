@@ -454,6 +454,8 @@ step("11 estimate: lines, scope delivery, costing approved, company pricing appl
   assert.match(await pg.locator("main").innerText(), /SUBTOTAL\s*\$7880\.00/i);
   await shot(pg, "11-estimate", "lines");
   // Costing review asks who supplies and who builds each line first (Scope Delivery Review).
+  // Design Standard V1: the version page files costing and pricing under the "Pricing & Markup" tab.
+  await pg.getByRole("tab", { name: "Pricing & Markup" }).click();
   await submit(pg, pg.getByRole("link", { name: "Open Scope Delivery Review" }));
   for (let i = 0; i < LINES.length; i++) {
     await Promise.all([pg.waitForNavigation(), pg.locator("select[name=material_procurement]").nth(i).selectOption("CONTRACTOR_PURCHASED")]);
@@ -463,14 +465,15 @@ step("11 estimate: lines, scope delivery, costing approved, company pricing appl
   assert.match(await flash(pg), /Approved scope routing for 2/);
   await shot(pg, "11-estimate", "scope-delivery");
   await go(pg, W.versionUrl);
+  await pg.getByRole("tab", { name: "Pricing & Markup" }).click();
   await submit(pg, pg.locator("form[action$='/approve-all-costing'] button"));
   assert.match(await flash(pg), /Costing approved/);
   await submit(pg, pg.locator("form[action$='/apply-org-pricing'] button"));
   assert.match(await flash(pg), /pricing policy applied/);
   const text = await pg.locator("main").innerText();
-  assert.match(text, /Target gross margin: 0\.200000/);   // Ben's policy from step 3
-  assert.match(text, /TAX \(13\.00%\)/);
-  assert.match(text, /CUSTOMER TOTAL\s*\$11130\.50/);       // 7880 / 0.8 = 9850.00, + 13 % HST
+  assert.match(text, /Target gross margin:?\s+0\.200000/);   // Ben's policy from step 3
+  assert.match(text, /Tax\s+\$1280\.50 \(13\.00%\)/i);
+  assert.match(text, /Customer total\s+\$11130\.50/i);       // 7880 / 0.8 = 9850.00, + 13 % HST
   await shot(pg, "11-estimate", "priced");
   await go(pg, `/estimates/${W.estimateId}`);
   await noSideways(pg, "11 estimate summary, priced (desktop)");
@@ -489,7 +492,6 @@ step("12 proposal: a template, sign off, send to the client; the client accepts 
     await go(pg, "/proposal-templates");
     await submit(pg, pg.locator('main a[href="/proposal-templates/new"]').first());
     await pg.fill("[name=name]", "Standard residential (synthetic)");
-    await pg.fill("[name=default_intro_text]", "Thank you for the chance to quote your project.");
     await pg.fill("[name=default_payment_terms]", "30% deposit on acceptance; balance on completion.");
     await pg.check("[name=is_default]");
     await pg.check("[name=is_active]");

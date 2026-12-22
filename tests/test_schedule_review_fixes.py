@@ -15,8 +15,16 @@ from app import db
 from app.models.schedule import WorkScheduleItem
 from app.services.schedule import FIELD_SCOPE_COMPANY, assemble_field_schedule, create_schedule_item, update_schedule_window
 from tests.test_work_schedule_fg035 import _project, _work, app, client  # noqa: F401
+import pytest
 
 TODAY = local_today()
+
+
+@pytest.fixture(autouse=True)
+def _dates_follow_the_office_clock():
+    """A run that crosses office midnight must not keep the date it was collected on."""
+    global TODAY
+    TODAY = local_today()
 
 
 def _item(project, element, start, end=None):

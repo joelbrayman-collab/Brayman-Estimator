@@ -20,12 +20,19 @@
     var findUrl = panel.getAttribute("data-cal-find-url");
     var pending = null;
 
+    var quietFocus = false;
+
+    // The Cal button is hidden on wide screens and the header search box on phones; focus goes to the one on screen.
+    function onScreen(node) {
+        return !!node && node.getClientRects().length > 0;
+    }
+
     function open() {
         panel.hidden = false;
         if (launch) {
             launch.setAttribute("aria-expanded", "true");
         }
-        window.setTimeout(function () { (headerInput || input).focus(); }, 0);
+        window.setTimeout(function () { (onScreen(headerInput) ? headerInput : input).focus(); }, 0);
     }
 
     function close(returnFocus) {
@@ -37,7 +44,13 @@
             launch.setAttribute("aria-expanded", "false");
         }
         if (returnFocus) {
-            (launch || headerInput).focus();
+            if (onScreen(launch)) {
+                launch.focus();
+            } else if (headerInput && document.activeElement !== headerInput) {
+                quietFocus = true;
+                headerInput.focus();
+                quietFocus = false;
+            }
         }
     }
 
@@ -123,8 +136,13 @@
         });
     }
     if (headerInput && input) {
-        headerInput.addEventListener("focus", function () { open(); });
-        headerInput.addEventListener("input", function () { input.value = headerInput.value; });
+        headerInput.addEventListener("focus", function () { if (!quietFocus) { open(); } });
+        headerInput.addEventListener("click", function () { if (panel.hidden) { open(); } });
+        headerInput.addEventListener("input", function () {
+            input.value = headerInput.value;
+            // Esc empties a search box, which also counts as typing: an emptied box must not reopen the panel.
+            if (panel.hidden && headerInput.value) { open(); }
+        });
         var headerForm = document.getElementById("header-ds-search-form");
         if (headerForm) {
             headerForm.addEventListener("submit", function (event) {
@@ -132,6 +150,7 @@
                 input.value = headerInput.value;
                 var query = (headerInput.value || "").trim();
                 if (query) {
+                    if (panel.hidden) { open(); }
                     search(query);
                 }
             });
@@ -162,7 +181,9 @@
             return;
         }
         if (panel.contains(event.target) || (launch && launch.contains(event.target))
-            || (headerInput && headerInput.contains(event.target))) {
+            || (headerInput && headerInput.contains(event.target))
+            // "Ask Cal" on the workflow map opens the panel; that same click must not close it.
+            || (event.target.closest && event.target.closest("[data-wf-open-cal]"))) {
             return;
         }
         close(false);

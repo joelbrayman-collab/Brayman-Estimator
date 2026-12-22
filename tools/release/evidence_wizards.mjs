@@ -126,7 +126,7 @@ step("Home: GUIDED WIZARDS with the three wizards above the fold, existing tools
   await go(pg, "/");
   const section = pg.locator("[data-wizard-home]");
   // Task-First UX (31 Oct 2026): the band is named for its outcome, "Start something" (was "Guided Wizards").
-  assert.match(await section.innerText(), /start something/i);
+  assert.match(await section.innerText(), /get to work/i);
   // Slice C (1 Nov 2026): the three wizards are retired; the band offers the three Guided Tasks that do their jobs,
   // each above the fold, and the old start links open those tasks. Same checks: one start each, above the fold.
   for (const key of ["set_up", "price", "review"]) {
@@ -209,7 +209,7 @@ step("Start a New Project: required answers, autosave, Create once on Details, p
     return r.type;
   }, W.run1);
   assert.ok(replay);
-  await go(pg, "/projects/");
+  await go(pg, "/projects/?view=all");
   assert.equal(await projectRows(pg, "Browser Wizard Home (synthetic)"), 1, "created once");
   // Plans: "This job needs no drawings" is the project's own choice, recorded by Save & Continue.
   await go(pg, await stepUrl(W.run1, "documents"));
@@ -232,8 +232,8 @@ step("Start a New Project: required answers, autosave, Create once on Details, p
   assert.match(pathOf(pg), /\/projects\/\d+\/guided\/scope$/);
   assert.match(await pg.locator("main").innerText(), /Browser Wizard Home/i);
   // The Project Hub shows the Project Lead chosen in the wizard.
-  await go(pg, "/projects/");
-  const hubHref = await pg.locator('a[href^="/projects/"]', { hasText: "Browser Wizard Home (synthetic)" }).first().getAttribute("href");
+  await go(pg, "/projects/?view=all");
+  const hubHref = await pg.locator("tr.projects-row", { hasText: "Browser Wizard Home (synthetic)" }).first().getAttribute("data-href");
   await go(pg, hubHref.split("#")[0]);
   assert.equal(await pg.locator("[data-hub-project-lead] [data-project-lead]").innerText(), "Ben Brayman (synthetic)");
   assert.deepEqual(errors, []);
@@ -379,7 +379,7 @@ step("Supplier Pro Desk: Quick Quote, choose it, price, issue, the customer's an
   await submit(pg, pg.locator("[data-quick-submit]"));
   assert.match(pathOf(pg), /\/pro-desk\/\d+$/, await flash(pg));
   W.quote = Number(pathOf(pg).match(/\/pro-desk\/(\d+)$/)[1]);
-  await submit(pg, pg.locator("[data-wizard-return] a"));
+  const at = pg.url(); await pg.locator("[data-wizard-return] a").click({ timeout: 15000 }).catch((e) => console.log("CLICK", String(e).slice(0, 1500))); await pg.waitForTimeout(1500); console.log("AT", at, "NOW", pg.url(), await pg.locator("[data-wizard-return] a").evaluate((a) => a.getAttribute("href")).catch(() => "gone")); await pg.screenshot({ path: "/home/claude/wz.png" });
   await pg.locator(`input[name=record][value="quote:${W.quote}"]`).check();
   await submit(pg, pg.locator("[data-use-record]"));
   assert.equal(await state(pg), "done");

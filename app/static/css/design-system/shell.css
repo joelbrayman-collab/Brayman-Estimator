@@ -107,10 +107,6 @@ body[data-ds="1"] .shell-header[data-ds-header="1"] .header-icon-btn,
 body[data-ds="1"] .shell-header-ds .header-icon-btn { width: var(--control-height); height: var(--control-height); }
 body[data-ds="1"] .shell-header[data-ds-header="1"] .header-ds-search-form input:focus,
 body[data-ds="1"] .shell-header-ds .header-ds-search-form input:focus { outline: none; }
-body[data-ds="1"] .shell-header[data-ds-header="1"] .header-ds-search .cal-launch,
-body[data-ds="1"] .shell-header-ds .header-ds-search .cal-launch { display: none !important; }
-body[data-ds="1"] .shell-header[data-ds-header="1"] .cal-panel,
-body[data-ds="1"] .shell-header-ds .cal-panel { left: 0; right: 0; top: calc(100% + 4px); max-width: 475px; }
 body[data-ds="1"] .shell-header[data-ds-header="1"] .header-ds-actions,
 body[data-ds="1"] .shell-header-ds .header-ds-actions { display: flex; align-items: center; gap: 6px; justify-self: end; }
 body[data-ds="1"] .shell-header[data-ds-header="1"] .header-ds-profile,
@@ -225,3 +221,57 @@ body[data-ds="1"] .hc-top { padding: 8px var(--inset); gap: 0; }
     body[data-ds="1"] :where(.cost-category-view, .cal-scope) > a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px !important; min-width: 44px; }
     body[data-ds="1"] .cal-month-edge { min-height: 44px; display: flex; align-items: center; justify-content: center; }
 }
+
+/* Cal Find It. Wide screens open it from the search box, so the mascot button is not repeated and the panel hangs under the box.
+   Phones have no room for the box: the Cal button takes its place and the panel keeps its own fixed position. */
+@media (min-width: 641px) {
+    body[data-ds="1"] .shell-header[data-ds-header="1"] .header-ds-search .cal-launch,
+    body[data-ds="1"] .shell-header-ds .header-ds-search .cal-launch { display: none !important; }
+    body[data-ds="1"] .shell-header[data-ds-header="1"] .cal-panel,
+    body[data-ds="1"] .shell-header-ds .cal-panel { position: absolute; top: calc(100% + 4px); left: 50%; right: auto; transform: translateX(-50%); width: min(475px, calc(100vw - 32px)); }
+}
+@media (max-width: 640px) {
+    body[data-ds="1"] .shell-header[data-ds-header="1"],
+    body[data-ds="1"] .shell-header-ds { grid-template-columns: auto minmax(44px, 1fr) auto; padding-left: 8px; padding-right: 8px; gap: 4px; }
+    body[data-ds="1"] .shell-header[data-ds-header="1"] .header-ds-search-form,
+    body[data-ds="1"] .shell-header-ds .header-ds-search-form,
+    body[data-ds="1"] .shell-header[data-ds-header="1"] .header-ds-profile,
+    body[data-ds="1"] .shell-header-ds .header-ds-profile { display: none; }
+    body[data-ds="1"] .shell-header[data-ds-header="1"] .header-ds-search,
+    body[data-ds="1"] .shell-header-ds .header-ds-search { display: flex; justify-content: flex-end; }
+    body[data-ds="1"] .shell-header[data-ds-header="1"] .header-ds-actions,
+    body[data-ds="1"] .shell-header-ds .header-ds-actions { min-width: 0; overflow-x: auto; scrollbar-width: none; gap: 4px; }
+    body[data-ds="1"] .shell-header[data-ds-header="1"] .header-ds-actions > *,
+    body[data-ds="1"] .shell-header-ds .header-ds-actions > * { flex: none; }
+}
+
+/* The top bar normally keeps its title for screen readers only. On the Calendar that same slot carries the
+   My Calendar | Company Calendar switch, which has to be seen and clicked. */
+body[data-ds="1"] .shell-header[data-ds-header="1"] .ds-sr-header-title:has(.cal-scope-header) {
+    position: static; width: auto; height: auto; margin: 0; overflow: visible; clip-path: none;
+}
+@media (min-width: 1101px) {
+    body[data-ds="1"] .shell-header[data-ds-header="1"]:has(.cal-scope-header) { grid-template-columns: auto auto minmax(120px, 1fr) auto; }
+    body[data-ds="1"] .shell-header[data-ds-header="1"]:has(.cal-scope-header) .header-ds-left { order: -1; }
+}
+@media (max-width: 1100px) {
+    body[data-ds="1"] .shell-header[data-ds-header="1"]:has(.cal-scope-header) { height: auto; row-gap: 6px; padding-bottom: 8px; }
+    body[data-ds="1"] .shell-header[data-ds-header="1"] .ds-sr-header-title:has(.cal-scope-header) { grid-row: 2; grid-column: 1 / -1; display: flex; }
+}
+
+/* Calendar month on a laptop. The Back row and the calendar card took height the whole-month view needs, and at
+   the smallest row height the second entry ran into the week below: tighten the space above the grid and draw
+   the two entries compactly, so five or six weeks still show without scrolling and without overlapping. */
+@media (min-width: 701px) and (max-height: 860px) {
+    body[data-ds="1"] .shell-workspace:has(.cal-workspace) { padding-top: 6px; }
+    body[data-ds="1"] .shell-workspace:has(.cal-workspace) .ds-crumbrow { margin-bottom: 6px; }
+    body[data-ds="1"] .shell-workspace:has(.cal-workspace) .ds-back::after { inset: -12px -10px -6px; }
+    body[data-ds="1"] .cal-workspace { padding: 4px 8px; }
+    body[data-ds="1"] .cal-workspace .cal-toolbar { margin-bottom: 4px; }
+    body[data-ds="1"] .cal-workspace .cal-month-band { padding-top: 3px; padding-bottom: 3px; }
+    body[data-ds="1"] .cal-workspace .home-bands { inset: 27px 0 0; grid-auto-rows: 17px; row-gap: 2px; }
+    body[data-ds="1"] .cal-workspace .home-band { height: 17px; line-height: 15px; }
+}
+
+/* The Back link's enlarged touch area reaches below its row; "Return to the wizard" sits there and must stay clickable. */
+body[data-ds="1"] .wz-return { position: relative; z-index: 2; }

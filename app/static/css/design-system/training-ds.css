@@ -43,3 +43,8 @@ body.tc[data-ds="1"] :where(a, button, input, select, textarea, summary):focus-v
     outline: 2px solid #78561C;
     outline-offset: 2px;
 }
+/* Laptops: Back, the contractor logo and the whole menu stay on one row, so the page starts near the top. */
+@media (min-width: 1101px) {
+    body.tc[data-ds="1"] .tc-top { column-gap: 8px; }
+    body.tc[data-ds="1"] .tc-nav { column-gap: 4px; }
+}

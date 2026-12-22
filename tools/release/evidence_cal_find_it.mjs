@@ -25,6 +25,17 @@ async function signedIn(width, height) {
   await pg.waitForLoadState();
   return { ctx, pg, errors };
 }
+// Wide screens open Cal from the header search box; phones have the Cal button there instead.
+const opener = (width) => (width > 640 ? "#header-ds-search-q" : "#cal-launch");
+async function openCal(pg, width) {
+  await pg.click(opener(width));
+  await pg.locator("#cal-panel").waitFor({ state: "visible" });
+  await pg.waitForFunction(() => ["header-ds-search-q", "cal-query"].includes(document.activeElement?.id));
+}
+async function panelOnScreen(pg, width, height) {
+  const box = await pg.locator("#cal-panel").boundingBox();
+  assert.ok(box.x >= 0 && box.x + box.width <= width && box.y >= 0 && box.y + box.height <= height, JSON.stringify(box));
+}
 async function ask(pg, query) {
   await pg.fill("#cal-query", query);
   await pg.press("#cal-query", "Enter");
@@ -50,40 +61,48 @@ test("signed out: no Cal and the endpoint sends visitors to sign-in", async () =
 });
 
 for (const [label, width, height] of [["desktop", 1280, 900], ["phone", 390, 844]]) {
-  test(`${label}: header shows Cal, closed, and no disabled Search button`, async () => {
+  test(`${label}: header offers Cal, closed, and no disabled Search button`, async () => {
     const { ctx, pg, errors } = await signedIn(width, height);
-    assert.ok(await pg.locator("#cal-launch").isVisible());
+    assert.ok(await pg.locator(opener(width)).isVisible());
+    assert.ok(await pg.locator(width > 640 ? "#cal-launch" : "#header-ds-search-q").isHidden(), "one way in, not two");
     assert.ok(await pg.locator("#cal-panel").isHidden());
     assert.equal(await pg.locator('[aria-label="Search (coming soon)"]').count(), 0);
     assert.equal(await pg.locator(".header-actions .bi-search").count(), 0);
     const src = await pg.locator("#cal-launch img").getAttribute("src");
     assert.ok(src.includes("img/cal-assistant/cal-64.png"), src);
-    assert.ok(await pg.locator("#cal-launch img").evaluate((i) => i.complete && i.naturalWidth > 0));
     await noSideways(pg, width);
     assert.deepEqual(errors, []);
     await ctx.close();
   });
-  test(`${label}: opens on click with the query box focused; Esc closes and returns focus`, async () => {
+  test(`${label}: opens on screen with a query box focused; Esc closes and keeps focus there`, async () => {
     const { ctx, pg } = await signedIn(width, height);
     const url = pg.url();
-    await pg.click("#cal-launch");
-    assert.ok(await pg.locator("#cal-panel").isVisible());
-    await pg.waitForFunction(() => document.activeElement && document.activeElement.id === "cal-query");
-    const box = await pg.locator("#cal-panel").boundingBox();
-    assert.ok(box.x >= 0 && box.x + box.width <= width, JSON.stringify(box));
+    await openCal(pg, width);
+    await panelOnScreen(pg, width, height);
+    assert.ok(await pg.locator("#cal-panel img").first().evaluate((i) => i.complete && i.naturalWidth > 0));
     assert.ok((await pg.locator(".cal-find-btn").boundingBox()).height >= 44);
     await pg.keyboard.press("Escape");
-    assert.ok(await pg.locator("#cal-panel").isHidden());
-    assert.equal(await pg.evaluate(() => document.activeElement.id), "cal-launch");
-    await pg.click("#cal-launch");
+    await pg.locator("#cal-panel").waitFor({ state: "hidden" });
+    assert.equal(await pg.evaluate(() => `#${document.activeElement.id}`), opener(width));
+    await openCal(pg, width);
     await pg.mouse.click(20, height - 20);
     assert.ok(await pg.locator("#cal-panel").isHidden());
     assert.equal(pg.url(), url);
     await ctx.close();
   });
+  test(`${label}: typing in the box and pressing Enter shows results on screen`, async () => {
+    const { ctx, pg } = await signedIn(width, height);
+    await openCal(pg, width);
+    await pg.keyboard.type("stair calculator");
+    await pg.keyboard.press("Enter");
+    await pg.locator('#cal-results a.cal-result[href="/calculators/stairs"]').first().waitFor({ state: "visible" });
+    await panelOnScreen(pg, width, height);
+    await noSideways(pg, width);
+    await ctx.close();
+  });
   test(`${label}: the "Upcoming deliveries" example answers with the delivery schedule`, async () => {
     const { ctx, pg } = await signedIn(width, height);
-    await pg.click("#cal-launch");
+    await openCal(pg, width);
     const chip = pg.locator('[data-cal-example="Upcoming deliveries"]');
     assert.equal(await chip.count(), 1);
     await chip.click();
@@ -95,7 +114,7 @@ for (const [label, width, height] of [["desktop", 1280, 900], ["phone", 390, 844
   });
   test(`${label}: a tool result opens the page; nothing found is said plainly`, async () => {
     const { ctx, pg } = await signedIn(width, height);
-    await pg.click("#cal-launch");
+    await openCal(pg, width);
     await ask(pg, "zzqx unicorn ranch");
     assert.ok((await pg.locator("#cal-results").innerText()).includes("could not find"));
     assert.equal(await pg.locator("#cal-results a.cal-result").count(), 0);

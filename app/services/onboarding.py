@@ -184,7 +184,8 @@ STEPS: List[Step] = [
          "people_access.index", _people, day=3, day_title=DAY_3),
     Step("phones", "Set up their iPhones", "Field works on the iPhone like an app and caches Today, Capture and Receipts offline.",
          "On each iPhone: open the sign-in link in Safari, choose a password, then Share → Add to Home Screen "
-         "(CalibraytAI icon opens Field). Also add /useful-calculators/ to the Home Screen if needed. Capture photos "
+         "(CalibraytAI icon opens Field). Then open the CalibraytAI address ending in /useful-calculators/ in Safari, "
+         "Share → Add to Home Screen and keep the name Useful Calculators. Capture photos "
          "and Receipts work offline and sync when signal returns; Time and Extra Work require a connection. "
          "(Automated SMS texts are currently off on Production.) Mark done.",
          "people_access.index", day=3, day_title=DAY_3),

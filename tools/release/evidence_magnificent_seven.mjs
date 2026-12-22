@@ -186,10 +186,10 @@ step("Home: WHAT NEEDS MY ATTENTION? first and compact, the wizards' Start butto
   const { pg, errors } = await person("ben", DESK);
   await go(pg, "/");
   const attention = pg.locator("[data-needs-attention]");
-  assert.match(await attention.innerText(), /WHAT NEEDS MY ATTENTION\?/);
+  assert.match(await attention.innerText(), /Your Priorities/);
   const aBox = await attention.boundingBox();
   const wBox = await pg.locator("[data-wizard-home]").boundingBox();
-  assert.ok(aBox.y < wBox.y, "attention comes before the wizards");
+  assert.ok(wBox.y < aBox.y && aBox.y < DESK.height, "Get to Work, then the priorities, both on the first screen");
   // Slice C (1 Nov 2026): the band's starts are the three Guided Tasks (the wizards are retired); same check.
   for (const key of ["set_up", "price", "review"]) {
     const box = await pg.locator(`[data-guided-task="${key}"]`).boundingBox();

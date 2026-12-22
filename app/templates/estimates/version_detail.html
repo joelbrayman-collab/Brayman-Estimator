@@ -123,7 +123,7 @@
     <button type="button" role="tab" data-est-tab-btn="summary" aria-selected="false">Summary</button>
     <button type="button" role="tab" data-est-tab-btn="history" aria-selected="false">Version History</button>
 </div>{% endif %}
-<section class="form-panel pricing-summary" style="margin-bottom: 24px;" data-est-tab="pricing summary">
+<section class="form-panel pricing-summary" style="margin-bottom: 24px;" data-est-tab="estimate pricing summary">
     <h2>Estimate Totals</h2>
     {% if named_method_governs %}
     <p>Pricing method: <strong>{{ contractor_copy.pricing_method_label(pricing_snapshot.method) }}</strong>. The older overhead and profit percentages do not set this price.</p>
@@ -199,7 +199,7 @@
     {% endif %}
 </section>
 
-<section class="form-panel" id="costing-review" style="margin-bottom: 24px;" data-est-tab="pricing">
+<section class="form-panel" id="costing-review" style="margin-bottom: 24px;" data-est-tab="estimate pricing">
     <h2>{{ contractor_copy.COSTING_REVIEW_HEADING }}</h2>
     <div class="estimate-actions">
         <a class="button button-secondary" href="{{ url_for('approved_costs.review', id=estimate.id, version_id=version.id) }}">Use approved supplier costs on this estimate</a>
@@ -294,7 +294,7 @@
 {% from "estimates/_project_pricing.html" import project_pricing %}
 {{ project_pricing(project_economics, version, "", editable and version.status == 'Draft') }}
 
-<section class="form-panel" id="estimate-pricing" style="margin-bottom: 24px;" data-est-tab="pricing">
+<section class="form-panel" id="estimate-pricing" style="margin-bottom: 24px;" data-est-tab="estimate pricing">
     <h2>{{ contractor_copy.PRICING_HEADING }}</h2>
     {% if pricing_snapshot %}
     <p>

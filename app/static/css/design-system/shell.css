@@ -149,6 +149,8 @@ body[data-ds="1"] .breadcrumbs-list { display: flex; flex-wrap: wrap; align-item
 body[data-ds="1"] .breadcrumbs-list li { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; overflow-wrap: anywhere; }
 /* 44px touch target without enlarging the 20px visual row */
 body[data-ds="1"] .ds-back::after { content: ""; position: absolute; inset: -12px -10px; }
+body[data-ds="1"] .wz-return { position: relative; z-index: 2; margin: 0 0 12px; }
+body[data-ds="1"] .wz-return a { display: block; background: #fff7e0; border: 1px solid var(--gold, #d6a21e); border-radius: var(--radius-sm); padding: 8px 12px; font-weight: 700; color: var(--text); text-decoration: none; }
 
 /* Mobile (iPhone): rebuilt for touch and one-handed use, not a shrunk desktop. 44px targets, no horizontal overflow. */
 @media (max-width: 640px) {

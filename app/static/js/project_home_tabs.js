@@ -57,22 +57,29 @@
     if (t && known.indexOf(t) === -1) hiddenTabs[d.id] = true;
   });
 
+  var switching = false;
   function show(name, focus) {
-    if (known.indexOf(name) === -1) name = "overview";
-    screen.classList.add("hub-tabs-on");
-    screen.setAttribute("data-hub-active", name);
-    tabs.forEach(function (t) {
-      var on = t.getAttribute("data-hub-tab") === name;
-      t.setAttribute("aria-selected", on ? "true" : "false");
-      t.tabIndex = on ? 0 : -1;
-      if (on && focus) t.focus();
-    });
-    overviewBlocks.forEach(function (el) { el.hidden = name !== "overview"; });
-    Array.prototype.forEach.call(grid.querySelectorAll(":scope > details.ts-details"), function (d) {
-      var mine = d.getAttribute("data-hub-tab-of") === name && !hiddenTabs[d.id];
-      d.hidden = !mine;
-      if (mine && name !== "overview") d.open = true;
-    });
+    switching = true;
+    try {
+      if (known.indexOf(name) === -1) name = "overview";
+      screen.classList.add("hub-tabs-on");
+      screen.setAttribute("data-hub-active", name);
+      tabs.forEach(function (t) {
+        var on = t.getAttribute("data-hub-tab") === name;
+        t.setAttribute("aria-selected", on ? "true" : "false");
+        t.tabIndex = on ? 0 : -1;
+        if (on && focus) t.focus();
+      });
+      overviewBlocks.forEach(function (el) { el.hidden = name !== "overview"; });
+      Array.prototype.forEach.call(grid.querySelectorAll(":scope > details.ts-details"), function (d) {
+        var mine = d.getAttribute("data-hub-tab-of") === name && !hiddenTabs[d.id];
+        d.hidden = !mine;
+        if (mine && name !== "overview") d.open = true;
+        else if (!mine) d.open = false;
+      });
+    } finally {
+      switching = false;
+    }
   }
   function tabFor(hash) {
     if (!hash || hash.length < 2) return null;
@@ -195,19 +202,24 @@
   }
   var reconcileTimer;
   function reconcileOpenTabs() {
+    if (switching) return;
     var open = Array.prototype.filter.call(grid.querySelectorAll(":scope > details.ts-details"), function (d) {
       return d.open && !hiddenTabs[d.id];
     });
     if (!open.length) return;
-    var plans = document.getElementById("ts-plans");
-    if (plans && plans.open && !hiddenTabs["ts-plans"] &&
-        plans.querySelector("#drawing-requirement .drawing-requirement-actions button")) {
-      syncTabForSection(plans);
+    var openTabs = {};
+    open.forEach(function (d) {
+      var t = d.getAttribute("data-hub-tab-of");
+      if (t && known.indexOf(t) !== -1) openTabs[t] = true;
+    });
+    if (Object.keys(openTabs).length > 1) {
+      open.forEach(function (d) { d.hidden = false; });
       return;
     }
-    syncTabForSection(open[open.length - 1]);
+    syncTabForSection(open[0]);
   }
   function scheduleReconcile() {
+    if (switching) return;
     clearTimeout(reconcileTimer);
     reconcileTimer = setTimeout(reconcileOpenTabs, 0);
   }

@@ -1058,19 +1058,14 @@ M06 = Module(
                 "Preserve all agreed commercial terms and historical records — never backdate signatures or duplicate "
                 "Change Orders.",
             steps=(
-                Step(title="Create the customer and project", app=O, where="Customers → New client, then Projects → + Start New Project",
-                     do="Enter the customer details (including email), then create the Project with Status: Active and "
-                        "complete the Commercial Decision Gate",
+                Step(title="Create the customer, project and original contract baseline", app=O, where="Customers → New client, then Projects → + Start New Project",
+                     do="Enter the customer details (including email), create the Project with Status: Active, complete "
+                        "the Commercial Decision Gate, and verify or record the accepted estimate matching the original "
+                        "agreed contract value (without altering agreed commercial terms or duplicating an existing record)",
                      enter="Project name: Ellis Front Steps (training, existing job) <initials>; Client: Morgan Ellis (training); Status: Active",
-                     expect="Project created and the Project Hub opens.",
-                     if_wrong="Fields with * are required. Make the customer first under Customers → New client.",
+                     expect="Project created, the Project Hub opens, and the original contract baseline matches the signed agreement or accepted quote.",
+                     if_wrong="Fields with * are required. Make the customer first under Customers → New client, and review any existing Production estimate before creating another.",
                      shot="c06-project-new.png", endpoint="projects.create_project"),
-                Step(title="Record the accepted estimate / original contract value", app=O, where="The Project Hub → Estimates",
-                     do="Verify or record the accepted estimate matching the original agreed contract value (do not "
-                        "alter agreed commercial terms)",
-                     expect="The original contract baseline matches the signed agreement or accepted quote.",
-                     if_wrong="If an estimate already exists on Production, review it — do not create a duplicate.",
-                     shot="c06-project-gate.png", endpoint="projects.list_projects"),
                 Step(title="Complete or retain the contract (never backdate)", app=O, where="The Project Hub → Contract / Documents",
                      do="If a signed contract already exists on paper/PDF, upload it under Documents. If unsigned, "
                         "generate the Brayman V1 contract for Joel's review, then send through CaliSIGN for customer "

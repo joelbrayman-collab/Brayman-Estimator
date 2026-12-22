@@ -139,6 +139,7 @@ body[data-ds="1"] .project-task-screen .project-glance .glance-week { margin-lef
 body[data-ds="1"] .page-heading :where(a.button-link, a.button, button.button):not(:first-child):not(.button-primary):not(.button-destructive) { background: #fff; border: 1px solid var(--line); color: var(--ink); }
 body[data-ds="1"] .page-heading :where(a.button-link, a.button, button.button):not(:first-child):not(.button-primary):not(.button-destructive):hover { background: var(--row-hover); }
 body[data-ds="1"] .eyebrow { color: var(--muted); font-weight: 500; text-transform: none; letter-spacing: 0; font-size: 12px; line-height: 16px; }
+body[data-ds="1"] .estimate-total .eyebrow { text-transform: uppercase; letter-spacing: 0.04em; }
 body[data-ds="1"] .hub-section-label { color: var(--muted); font-weight: 600; letter-spacing: .02em; font-size: 12px; }
 body[data-ds="1"] :where(.dash-panel, .panel, .form-panel) h2 { font-size: 16px; line-height: 24px; font-weight: 700; margin: 0 0 8px; }
 body[data-ds="1"] :where(.dash-panel, .form-panel, .panel) { padding: 12px var(--inset); }

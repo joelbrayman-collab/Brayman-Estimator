@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import test, { after, afterEach, before } from "node:test";
-import { REPO, freePort, launch } from "./evidence_common.mjs";
+import { REPO, freePort, launch, pickCustomerProposalStartDate } from "./evidence_common.mjs";
 import { openSetUpSections, openSectionsIfProjectPage } from "./evidence_task_first.mjs";
 import { recordEarlyException } from "./evidence_identity_gate3.mjs";
 
@@ -489,7 +489,7 @@ step("12 proposal: a template, sign off, send to the client; the client accepts 
     await go(pg, "/proposal-templates");
     await submit(pg, pg.locator('main a[href="/proposal-templates/new"]').first());
     await pg.fill("[name=name]", "Standard residential (synthetic)");
-    await pg.fill("[name=default_intro_text]", "Thank you for the chance to quote your project.");
+    await pg.fill("[name=description]", "Thank you for the chance to quote your project.");
     await pg.fill("[name=default_payment_terms]", "30% deposit on acceptance; balance on completion.");
     await pg.check("[name=is_default]");
     await pg.check("[name=is_active]");
@@ -520,6 +520,7 @@ step("12 proposal: a template, sign off, send to the client; the client accepts 
   await shot(c.pg, "12-proposal", "customer");
   await c.pg.check("[name=accept]");
   await c.pg.fill("[name=confirmed_name]", CLIENT.name);
+  await pickCustomerProposalStartDate(c.pg);
   await submit(c.pg, c.pg.getByRole("button", { name: "Accept Proposal" }));
   assert.match(await c.pg.locator("body").innerText(), /Proposal accepted/);
   await shot(c.pg, "12-proposal", "accepted");

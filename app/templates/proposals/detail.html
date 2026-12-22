@@ -139,7 +139,7 @@
     <iframe class="prop-viewer-frame" title="Proposal {{ proposal.proposal_number }} preview" src="{{ url_for('proposals.preview_proposal', id=proposal.id, embed=1) }}" loading="lazy"></iframe>
 </section>
 {% endif %}
-<div data-prop-tab="approvals">
+<div data-prop-tab="proposal approvals">
 </section>
 {% endif %}
 {% include "proposals/partials/customer_issue_approval.html" %}

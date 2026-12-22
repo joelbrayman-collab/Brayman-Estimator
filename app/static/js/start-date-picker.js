@@ -21,7 +21,15 @@
   var icon = document.createElement("span"); icon.className = "sdp-icon"; icon.setAttribute("aria-hidden", "true"); icon.textContent = "\uD83D\uDCC5";
   var pop = document.createElement("div"); pop.className = "sdp-pop"; pop.hidden = true; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Choose the project start date");
   input.parentNode.insertBefore(wrap, input);
-  input.type = "hidden"; input.required = false; input.removeAttribute("min");
+  input.tabIndex = -1;
+  input.setAttribute("aria-hidden", "true");
+  input.style.cssText = "position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;margin:0;padding:0;border:0;";
+  input.removeAttribute("min");
+  input.addEventListener("invalid", function (e) {
+    e.preventDefault();
+    shown.setCustomValidity("Pick the date you would like the project to start.");
+    shown.reportValidity();
+  });
   wrap.appendChild(input); wrap.appendChild(shown); wrap.appendChild(icon); wrap.appendChild(pop);
 
   function label(d) { return d.toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" }); }

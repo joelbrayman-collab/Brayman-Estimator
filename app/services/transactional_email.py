@@ -32,6 +32,7 @@ from app.models.transactional_message import (
     TEMPLATE_CO_REVIEW_NOTICE,
     TEMPLATE_SIGNING_ALERT,
     TEMPLATE_PROPOSAL_ACCEPTED_ALERT,
+    TEMPLATE_PROPOSAL_AWAITING_APPROVAL,
     TEMPLATE_START_DATE_CONFIRMATION,
     TEMPLATE_START_REMINDER,
     TEMPLATE_DELIVERY_SCHEDULE,
@@ -278,7 +279,9 @@ def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
             + (f" (project: {project})" if project else "") + ".\n\n"
             "Review & Sign — open the secure link below to review the document and sign it electronically "
             "(CaliSIGN by CalibraytAI). No CalibraytAI account is needed.\n"
-            f"{expiry_line}"
+            + (f"The {variables.get('attachment_kind') or 'document'} is attached ({variables.get('attached_filename')}) "
+               "so you can see exactly what you are approving.\n" if variables.get("has_attachment") else "")
+            + f"{expiry_line}"
             f"Review and Sign Document: {url}\n"
         )
         return subject, body
@@ -388,6 +391,20 @@ def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
             + (f"Review the draft contract: {variables.get('contract_url')}\n" if variables.get("contract_url") else "")
             + ("\nThe draft contract could not be generated automatically. Open the contract page to see what is missing.\n"
                if variables.get("contract_missing") else "")
+        )
+        return subject, body
+    if template_id == TEMPLATE_PROPOSAL_AWAITING_APPROVAL:
+        org = str(variables.get("organization_name") or "Brayman Construction")
+        approver = str(variables.get("approver_name") or "The owner").strip() or "The owner"
+        project = str(variables.get("project_name") or "").strip()
+        number = str(variables.get("proposal_number") or "The proposal").strip()
+        total = str(variables.get("total_display") or "").strip()
+        subject = f"{org}: {number} is ready for review" + (f" - {project}" if project else "")
+        body = (
+            f"{approver} approved the estimate" + (f" for {project}" if project else "")
+            + (f" ({total} before tax)" if total else "") + ". The pricing is locked and the proposal has been built.\n\n"
+            f"{number} is waiting for your review. Once one of you approves it, it can be emailed to the client.\n"
+            + (f"Review the proposal: {variables.get('proposal_url')}\n" if variables.get("proposal_url") else "")
         )
         return subject, body
     if template_id == TEMPLATE_CO_REVIEW_NOTICE:
@@ -617,6 +634,12 @@ def _render_html(template_id: str, variables: Mapping[str, Any], subject: str) -
             tmpl = current_app.jinja_env.get_template(page)
             return tmpl.render(v=variables, brand=brand, subject=subject), ((logo,) if logo is not None else ())
         except Exception:  # noqa: BLE001
+            return None, ()
+    if template_id == TEMPLATE_PROPOSAL_AWAITING_APPROVAL:
+        try:
+            tmpl = current_app.jinja_env.get_template("emails/proposal_awaiting_approval.html")
+            return tmpl.render(v=variables, subject=subject), ()
+        except Exception:  # noqa: BLE001 - the text email still goes
             return None, ()
     if template_id == TEMPLATE_PROPOSAL_ACCEPTED_ALERT:
         try:

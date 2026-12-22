@@ -74,6 +74,21 @@
             <button type="submit" class="button is-primary">Sign off estimate</button>
         </form>
         {% endif %}
+        {% if approval_email and approval_email.pending and not version.signed_off_at %}
+        <span class="status status-pending" data-estimate-awaiting-approval>Waiting on {{ approval_email.pending.reviewer_name }} to approve</span>
+        {% elif approval_email and approval_email.can and not version.signed_off_at %}
+        <form method="post" action="{{ url_for('proposals.email_estimate_for_approval_route', estimate_id=estimate.id, version_id=version.id) }}" data-email-estimate-for-approval="true" class="estimate-email-approval">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if approval_email.candidates|length > 1 %}
+            <select name="reviewer_email" aria-label="Who approves this estimate">
+                {% for c in approval_email.candidates %}<option value="{{ c.email }}"{% if approval_email.default and approval_email.default.email == c.email %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+            </select>
+            {% else %}
+            <input type="hidden" name="reviewer_email" value="{{ approval_email.candidates[0].email }}">
+            {% endif %}
+            <button type="submit" class="button is-primary">Email {{ (approval_email.default.name if approval_email.default else approval_email.candidates[0].name).split(' ')[0] }} for approval</button>
+        </form>
+        {% endif %}
         <a class="button button-secondary" href="{{ url_for('proposals.create_proposal_route', estimate_id=estimate.id, version_id=version.id) }}">Create Proposal</a>
         <span class="action-divider" aria-hidden="true"></span>
         <a class="button button-secondary" href="{{ url_for('estimates.internal_cost_breakdown', id=estimate.id, version_id=version.id) }}">Internal Detailed Cost Breakdown</a>

@@ -1308,6 +1308,13 @@ def _after_executed(request: SigningRequest) -> None:
     except Exception:  # noqa: BLE001 - the signature stands; filing is retried when the review page opens
         db.session.rollback()
         current_app.logger.exception("Internal approval %s: signed copy not filed", request.id)
+    try:
+        from app.services.estimate_review_flow import on_internal_approval_executed
+
+        on_internal_approval_executed(request)
+    except Exception:  # noqa: BLE001 - the signature stands; the office can sign the estimate off by hand
+        db.session.rollback()
+        current_app.logger.exception("Internal approval %s: estimate sign-off after approval failed", request.id)
 
 
 def _expire_request_once(

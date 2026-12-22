@@ -169,10 +169,28 @@ def _builder_context(estimate, version, **extra):
         "costing_review": costing_review_context(version),
         "version_proposals": _version_proposals(version),
         "sign_off_blockers": _sign_off_blockers(version),
+        "approval_email": _approval_email_context(version),
         "project_economics": _project_economics(version),
     }
     context.update(extra)
     return context
+
+
+def _approval_email_context(version):
+    """The "Email <owner> for approval" button on the estimate (22 Dec 2026): who it goes to and whether it may be sent."""
+    from flask_login import current_user
+
+    from app.services import estimate_review_flow as ERF
+
+    try:
+        user = current_user._get_current_object()
+        can, why = ERF.can_send(version, user)
+        candidates, default = ERF.reviewer_options(version, user)
+        pending = ERF.pending_request(version)
+    except Exception:  # noqa: BLE001 - the page still opens without the button
+        return {"can": False, "why": "", "pending": None, "candidates": [], "default": None}
+    return {"can": bool(can and candidates), "why": why, "pending": pending, "candidates": candidates,
+            "default": default}
 
 
 def _project_economics(version):

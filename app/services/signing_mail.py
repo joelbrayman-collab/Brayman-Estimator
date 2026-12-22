@@ -136,12 +136,24 @@ def _organization_name(organization_id: str) -> str:
     return (org.display_name or org.legal_name or "CalibraytAI").strip() or "CalibraytAI"
 
 
+def _is_financial_summary_approval(request: SigningRequest) -> bool:
+    """An internal approval of the Internal Project Financial Summary: the project P&L the owner approves."""
+    if request.document_family != "INTERNAL_APPROVAL":
+        return False
+    from app.models.internal_summary import DOCUMENT_TYPE_FINANCIAL_SUMMARY, InternalSummaryRevision
+
+    revision = db.session.get(InternalSummaryRevision, request.source_record_id)
+    return revision is not None and revision.document_type == DOCUMENT_TYPE_FINANCIAL_SUMMARY
+
+
 def _document_kind(request: SigningRequest) -> str:
     if request.document_family == DOCUMENT_FAMILY_CHANGE_ORDER:
         return "Change Order"
     if request.document_family == DOCUMENT_FAMILY_CONTRACT:
         return "Contract"
     if request.document_family == "INTERNAL_APPROVAL":
+        if _is_financial_summary_approval(request):
+            return "project estimate approval package"
         return "document for internal approval"
     if request.document_family == "QUOTATION":
         return "Quotation"
@@ -213,6 +225,33 @@ def _customer_email(request: SigningRequest) -> Optional[str]:
     return None
 
 
+def _project_pl_attachment(request: SigningRequest, variables: dict) -> tuple:
+    """Joel (22 Dec 2026): every estimate emailed to the owner for approval carries the project P&L, so they see
+    exactly what they are approving. The P&L is the frozen Internal Project Financial Summary PDF."""
+    if not _is_financial_summary_approval(request):
+        return ()
+    try:
+        from app.services import internal_approval as IA
+        from app.models.internal_summary import InternalSummaryRevision
+        from app.services.signing import retrieve_frozen_artifact_bytes
+        from app.services.transactional_email import EmailAttachment
+
+        revision = db.session.get(InternalSummaryRevision, request.source_record_id)
+        artifact = IA.frozen_artifact(revision)
+        data = retrieve_frozen_artifact_bytes(artifact) if artifact is not None else b""
+        if not data or len(data) > _MAX_EMAIL_ATTACHMENT_BYTES:
+            return ()
+        project = db.session.get(Project, request.project_id)
+        name = "".join(ch for ch in (project.name if project is not None else "Project") if ch.isalnum() or ch in " ._-").strip()
+        filename = f"{name} - Project P&L {revision.label}.pdf"
+        variables["has_attachment"] = True
+        variables["attached_filename"] = filename
+        variables["attachment_kind"] = "project P&L"
+        return (EmailAttachment(filename=filename, content=data, content_type="application/pdf"),)
+    except Exception:  # noqa: BLE001 - the link still goes; the P&L is also behind it
+        return ()
+
+
 def send_signing_invitation_message(
     request: SigningRequest,
     path: str,
@@ -224,13 +263,16 @@ def send_signing_invitation_message(
     recipient = _customer_email(request)
     if not recipient:
         return None
+    variables = _context_variables(request, invitation_url=public_signing_url(path))
+    attachments = _project_pl_attachment(request, variables)
     try:
         return send_transactional_message(
             template_id,
             recipient,
-            variables=_context_variables(request, invitation_url=public_signing_url(path)),
+            variables=variables,
             related_type=RELATED_SIGNING_REQUEST,
             related_id=request.id,
+            attachments=attachments,
         )
     except Exception:
         return None

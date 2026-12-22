@@ -696,6 +696,33 @@ def sign_off_estimate_route(estimate_id, version_id):
     return redirect(url_for("proposals.view_proposal", id=proposal.id))
 
 
+@proposals_bp.route("/estimates/<int:estimate_id>/versions/<int:version_id>/email-for-approval", methods=["POST"])
+def email_estimate_for_approval_route(estimate_id, version_id):
+    """One tap (Joel, 22 Dec 2026): email the estimate, with its project P&L attached, to the owner for approval."""
+    from flask_login import current_user
+
+    from app.services import estimate_review_flow as ERF
+
+    estimate, version = get_estimate_and_version(estimate_id, version_id)
+    if estimate is None or version is None:
+        abort(404)
+    back = url_for("estimates.view_version", id=estimate.id, version_id=version.id)
+    try:
+        row, reviewer = ERF.send_for_approval(version, user=current_user._get_current_object(),
+                                              reviewer_email=request.form.get("reviewer_email", ""))
+    except ERF.EstimateReviewError as exc:
+        db.session.rollback()
+        flash(str(exc), "error")
+        return redirect(back)
+    except Exception as exc:  # noqa: BLE001 - a signing-engine refusal is shown, nothing half-done is kept
+        db.session.rollback()
+        flash(f"Not sent: {getattr(exc, 'code', exc)}", "error")
+        return redirect(back)
+    flash(f"Emailed to {reviewer.name} ({reviewer.email}) for approval with the project P&L attached. When they "
+          "approve it, the pricing locks and the proposal is built.", "success")
+    return redirect(back)
+
+
 @proposals_bp.route("/proposals/<int:id>/send-to-client", methods=["POST"])
 def send_to_client(id):
     from flask_login import current_user

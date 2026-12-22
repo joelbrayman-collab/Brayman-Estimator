@@ -9,7 +9,7 @@
 - **Release gate note:** the walk set now has 339 tests; pass `--browser-expected 339` (script default 263).
 - **Open owner decision:** since 15 Dec (aa3e06b5) the project Description prints under Scope of Work on the customer proposal and the input does not say so. `evidence_roles.mjs` (2 checks) expects it never to show. Unchanged until Joel decides.
 - **Flagged, unchanged:** an uploaded company logo gets a light plate (`.sidebar-logo--uploaded`), against Joel's no-plate rule.
-- Workspace runs (Linux, Playwright Chromium, CDN files served locally; not the Mac release gate): walks 339 tests, 337 passed, 2 failed (the decision above), 0 skipped; calculation engines 29 passed; full pytest result in PR #86.
+- Workspace runs (Linux, Playwright Chromium, CDN files served locally; not the Mac release gate): walks 339 tests, 337 passed, 2 failed (the decision above), 0 skipped; calculation engines 29 passed; full pytest on 5b338bf2: 4486 passed, 0 failed, 0 skipped.
 
 ## ★ CURRENT RESUME POINT — 21 Dec 2026 (V2 Planning Closed & Parked; Return to V1 — Ben & Brayman Construction Priority)
 

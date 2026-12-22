@@ -167,7 +167,7 @@
 {% if project_document_list is defined %}
 {% set _doc_total = namespace(n=0) %}{% for g in project_document_list %}{% set _doc_total.n = _doc_total.n + g.rows|length %}{% endfor %}
 <section class="project-docs-done" data-project-document-list aria-label="Project documents">
-    <div class="ph-panel-head"><h2>Project Documents <span class="na-count">({{ _doc_total.n }})</span></h2><span class="ph-panel-sub">Completed documents only</span></div>
+    <div class="ph-panel-head"><h2>Project Documents <span class="na-count">({{ _doc_total.n }})</span></h2><span class="ph-panel-sub">Signed and received documents</span></div>
     {% if project_document_list %}
     {% for g in project_document_list %}
     <div class="docs-group" data-document-group="{{ g.heading }}">
@@ -179,7 +179,7 @@
     </div>
     {% endfor %}
     {% else %}
-    <p class="na-empty">No completed documents on this job yet. Anything still in progress is in Outstanding Actions above.</p>
+    <p class="na-empty">No documents on this job yet. Anything still in progress is in Outstanding Actions above.</p>
     {% endif %}
 </section>
 {% endif %}

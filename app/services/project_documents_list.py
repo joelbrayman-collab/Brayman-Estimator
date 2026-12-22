@@ -56,10 +56,11 @@ def project_documents_list(scope, organization_id: str, project_id: int) -> list
             "type": type_label(d.document_type),
             "reference": d.reference_number or "",
             "source": SOURCE_LABELS.get(row.source_kind, "Filed document"),
-            # Same pills as the Change Orders list: green Complete, light blue Executed (a CaliSIGN signed copy).
-            "status": "Executed" if row.source_kind == SOURCE_SIGNING_EXECUTED else "Complete",
+            # Joel, 21 Dec 2026: a PDF we were sent is "Received", never "Complete". Only a CaliSIGN signed copy is a
+            # finished process: light blue Executed.
+            "status": "Executed" if row.source_kind == SOURCE_SIGNING_EXECUTED else "Received",
             "status_class": ("status-sign-executed" if row.source_kind == SOURCE_SIGNING_EXECUTED
-                             else "status-co-approved"),
+                             else "status-sign-unsigned"),
             "added": d.created_at,
             "added_by": d.created_by_name or "",
             "open": url_for("documents.detail", public_id=d.public_id),

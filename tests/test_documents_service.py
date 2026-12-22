@@ -465,3 +465,16 @@ def test_large_file_extraction_is_deferred_to_first_open(app, world):
     assert ingest.ensure_extracted(doc) is True
     assert DocumentDate.query.filter_by(document_id=doc.id, date_kind=DATE_INSPECTION_DUE).count() == 1
     assert ingest.ensure_extracted(doc) is False  # once only
+
+
+def test_an_estimate_is_not_offered_as_a_drawing_because_its_text_mentions_plans():
+    """22 Dec 2026: an estimate PDF was suggested as "Drawing / plan". A singular and its plural are one keyword group,
+    and the document's own heading counts like its name."""
+    body = ("Estimate R5\nProject: Geleynse deck\nWork is priced from the plans supplied. Framing, decking, rails.\n"
+            "Total $41,200.00 plus HST. See the attached plan sheet for layout.")
+    assert classify("Geleynse R5.pdf", CONTEXT_PROJECT, body)[0] == "ESTIMATE"
+    # one stray word is not enough to call something a drawing
+    assert classify("scan0009.pdf", CONTEXT_PROJECT, "Notes for the file\nPriced from the plans supplied.")[0] == "OTHER"
+    # a real drawing still is one: by its name, or by two different words in its text
+    assert classify("A-101 elevations.pdf", CONTEXT_PROJECT)[0] == "DRAWING"
+    assert classify("scan0007.pdf", CONTEXT_PROJECT, "SITE PLAN sheet A-2, north elevation")[0] == "DRAWING"

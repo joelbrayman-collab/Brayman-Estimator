@@ -154,15 +154,22 @@ def _words(value: str) -> set:
     return words | {w[:-1] for w in words if len(w) > 3 and w.endswith("s")}  # plurals: elevations, specs
 
 
+def _stem(word: str) -> str:
+    return word[:-1] if len(word) > 3 and word.endswith("s") else word
+
+
 def classify(filename: str, context_kind: str, text: str = "") -> tuple[str, Optional[str]]:
     """(type code, rule) for a file in a context. Pure function.
 
-    +3 per keyword tuple fully present in the filename, +1 if present in the first 2,000 characters of the text,
-    plus extension hints. Highest score >= 2 wins (one name keyword, or two in the text); ties go to registry order;
+    +3 per keyword group fully present in the filename, +3 per group in the document's own heading (its first line: an estimate says "Estimate" at the top), +1 per group elsewhere in the first 2,000 characters of the
+    text, plus extension hints. A singular and its plural ("plan", "plans") are ONE group, so a single word in the text
+    cannot score twice (22 Dec 2026: an estimate that mentioned "plans" once was offered as "Drawing / plan"). Highest
+    score >= 2 wins (one name or heading keyword, or two different groups in the text); ties go to registry order;
     otherwise OTHER.
     """
     stem = os.path.splitext(filename or "")[0]
     name_words = _words(stem.replace("_", " ").replace("-", " "))
+    head_words = _words(next((ln for ln in (text or "").splitlines() if ln.strip()), "")[:100])
     text_words = _words((text or "")[:2000])
     ext = os.path.splitext(filename or "")[1].lower()
     best = ("OTHER", None, 0)
@@ -171,12 +178,22 @@ def classify(filename: str, context_kind: str, text: str = "") -> tuple[str, Opt
             continue
         score = 0
         rule = None
+        counted = set()
         for keyword in doc_type.keywords:
             words = set(keyword)
+            group = frozenset(_stem(w) for w in words)
+            if group in counted:
+                continue
             if words <= name_words:
+                counted.add(group)
                 score += 3
                 rule = rule or f"{doc_type.code}:{'+'.join(keyword)}"
+            elif head_words and words <= head_words:
+                counted.add(group)
+                score += 3
+                rule = rule or f"{doc_type.code}:heading:{'+'.join(keyword)}"
             elif text_words and words <= text_words:
+                counted.add(group)
                 score += 1
                 rule = rule or f"{doc_type.code}:text:{'+'.join(keyword)}"
         hint = doc_type.extension_hints.get(ext)
@@ -185,7 +202,7 @@ def classify(filename: str, context_kind: str, text: str = "") -> tuple[str, Opt
             rule = rule or f"{doc_type.code}:ext{ext}"
         if score > best[2]:
             best = (doc_type.code, rule, score)
-    if best[2] >= 2:  # a name keyword (3), or two keyword groups found in the text
+    if best[2] >= 2:  # a name or heading keyword (3), or two different keyword groups in the text
         return best[0], best[1]
     return "OTHER", None
 

@@ -736,6 +736,29 @@ def send_to_client(id):
     return redirect(url_for("proposals.view_proposal", id=proposal.id) + "#client-acceptance")
 
 
+@proposals_bp.route("/proposals/<int:id>/send-for-signature", methods=["POST"])
+def send_for_signature(id):
+    """Send Ben's approved customer estimate to the client to sign on CaliSIGN (22 Dec 2026). The client's signature IS
+    the acceptance: it files the signed copy, accepts the proposal, generates the contract, alerts the office and emails
+    the client the executed PDF."""
+    from flask_login import current_user
+
+    from app.services import quotation_signing
+
+    proposal = _get_scoped_proposal_or_404(id)
+    try:
+        req = quotation_signing.send_for_signature(
+            proposal, user=current_user, invited_name=request.form.get("client_name", ""),
+            invited_email=request.form.get("client_email", ""))
+    except (quotation_signing.QuotationError, ProposalServiceError) as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("proposals.view_proposal", id=proposal.id))
+    flash(f"Sent to {request.form.get('client_name', '').strip() or 'the client'} to sign on CaliSIGN "
+          f"({req.request_number}). When they sign, the proposal is accepted, the contract is prepared, "
+          "and they are emailed their signed copy.", "success")
+    return redirect(url_for("proposals.view_proposal", id=proposal.id) + "#client-acceptance")
+
+
 # ------------------------------------------------------------------ Ben's approval for customer issue (3 Nov 2026)
 def _require_customer_estimate_access():
     from flask_login import current_user

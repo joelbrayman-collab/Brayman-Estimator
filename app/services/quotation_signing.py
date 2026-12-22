@@ -21,6 +21,7 @@ from app.models.signing import (
     AUTHORITY_PRODUCTION,
     DOCUMENT_FAMILY_QUOTATION,
     EVENT_REQUEST_CREATED,
+    STATUS_APPROVED_FOR_SIGNATURE,
     STATUS_CREATED,
     STATUS_EXECUTED,
     SigningConsentVersion,
@@ -203,3 +204,100 @@ def queue_signed_export(request, proposal):
         project, data=retrieve_executed_artifact_bytes(request.id, request.organization_id), extension=".pdf",
         folder_code="06", document_type="Signed-Quotation", revision=str(proposal.proposal_number),
         source_kind="SIGNING_REQUEST", source_id=request.id, on=(request.executed_at or datetime.utcnow()).date())
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Send the approved quotation to the client on CaliSIGN, and what a signature does (22 Dec 2026)
+def _open_request(proposal):
+    return (SigningRequest.query.filter_by(organization_id=proposal.organization_id,
+                                           document_family=DOCUMENT_FAMILY_QUOTATION, source_record_id=proposal.id)
+            .filter(SigningRequest.status.notin_(("VOIDED", "EXPIRED", "DECLINED"))).first())
+
+
+def send_for_signature(proposal, *, user, invited_name: str, invited_email: str) -> SigningRequest:
+    """Ben's approved customer estimate -> the client on CaliSIGN, in one office action.
+
+    Create (from the very bytes Ben approved) -> approve (a person) -> email the one-time signing link. The proposal is
+    issued exactly as Send to Client issues it, so the client can only act once. Safe to repeat: an unfinished request
+    carries on from where it stopped instead of failing. A request already out to the client is left alone."""
+    from app.services import proposal_acceptance as pa
+
+    if pa.acceptance_for(proposal) is not None:
+        raise QuotationError("This proposal has already been accepted.")
+    blockers = pa.proposal_send_blockers(proposal)
+    if blockers:
+        raise QuotationError("The proposal cannot be sent yet. " + " ".join(blockers))
+    request = _open_request(proposal)
+    if request is None:
+        request = create_quotation_request(proposal, user=user, invited_name=invited_name,
+                                           invited_email=invited_email)
+    _issue_proposal(proposal)
+    if request.status == STATUS_CREATED:
+        try:
+            approve_quotation(request.id, user=user)
+        except Exception as exc:  # noqa: BLE001 - the engine's own refusal, in words
+            raise QuotationError(_words(exc)) from exc
+        request = db.session.get(SigningRequest, request.id)
+    if request.status == STATUS_APPROVED_FOR_SIGNATURE:
+        try:
+            send_quotation(request.id, user=user)
+        except Exception as exc:  # noqa: BLE001
+            raise QuotationError(_words(exc)) from exc
+        request = db.session.get(SigningRequest, request.id)
+    return request
+
+
+def _words(exc) -> str:
+    """The engine's refusal in the office's plain words (the same copy the CaliSIGN routes flash)."""
+    code = getattr(exc, "code", None)
+    try:
+        from app.routes.signing import _OFFICE_ERROR_COPY
+
+        return _OFFICE_ERROR_COPY.get(code) or "That signing action could not be completed."
+    except Exception:  # noqa: BLE001
+        return str(exc) or "That signing action could not be completed."
+
+
+def _issue_proposal(proposal) -> None:
+    """The same issuing Send to Client does: status Issued, the estimate version locked, stage Proposal Sent."""
+    from app.services import proposal_acceptance as pa
+    from app.services.proposals import update_proposal
+
+    if proposal.status != "Issued":
+        update_proposal(proposal, status="Issued")
+    version = proposal.estimate_version
+    if version.status not in ("Issued", "Accepted"):
+        version.status = "Issued"
+        version.is_locked = True
+    pa._advance_stage(proposal, "Proposal Sent", event="proposal sent to the client on CaliSIGN")
+    db.session.commit()
+
+
+def record_acceptance_on_execution(request):
+    """A signed quotation IS the client's acceptance: record it exactly as Accept Proposal does (proposal Accepted,
+    estimate locked, stage Contracted, the other links revoked, the contract generated, Ben and Joel alerted). Once;
+    returns the acceptance or None when there is nothing to do."""
+    from app.models.signing import ROLE_CUSTOMER
+    from app.services import proposal_acceptance as pa
+
+    if request.document_family != DOCUMENT_FAMILY_QUOTATION or request.status != STATUS_EXECUTED:
+        return None
+    proposal = _proposal(request)
+    existing = pa.acceptance_for(proposal)
+    if existing is not None:
+        return existing
+    signer = next((p for p in request.participants if p.role == ROLE_CUSTOMER), None)
+    name = ((signer.confirmed_signer_name or signer.invited_name) if signer else "") or proposal.client_name or "Client"
+    return pa._complete_acceptance(
+        proposal, method=pa.ACCEPTANCE_VIA_CLIENT_LINK, link=None, accepted_name=name,
+        accepted_email=(signer.invited_email if signer else None),
+        client_ip=((getattr(signer, "completion_ip", None) or "")[:64] or None) if signer else None,
+        user_agent=((getattr(signer, "user_agent", None) or "")[:255] or None) if signer else None,
+        contract_actor=f"{request.created_by_identifier or 'Brayman Construction'} (generated on CaliSIGN signature "
+                       f"{request.request_number})")
+
+
+def complete_executed(request) -> None:
+    """After a quotation is executed: file the signed copy, then record the acceptance. Each step is independent."""
+    file_signed_quotation(request)
+    record_acceptance_on_execution(request)

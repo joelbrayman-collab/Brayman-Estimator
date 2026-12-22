@@ -123,7 +123,7 @@
     <button type="button" role="tab" data-est-tab-btn="summary" aria-selected="false">Summary</button>
     <button type="button" role="tab" data-est-tab-btn="history" aria-selected="false">Version History</button>
 </div>{% endif %}
-<section class="form-panel pricing-summary" style="margin-bottom: 24px;" data-est-tab="pricing summary">
+<section class="form-panel pricing-summary" style="margin-bottom: 24px;" data-est-tab="pricing summary"{% if named_method_governs %} data-est-priced="true"{% endif %}>
     <h2>Estimate Totals</h2>
     {% if named_method_governs %}
     <p>Pricing method: <strong>{{ contractor_copy.pricing_method_label(pricing_snapshot.method) }}</strong>. The older overhead and profit percentages do not set this price.</p>
@@ -143,11 +143,11 @@
             <p class="estimate-total-value">${{ "%.2f"|format(pricing_snapshot.pre_tax_selling_price) }}</p>
         </div>
         <div class="estimate-total">
-            <p class="eyebrow">Tax ({{ "%.2f"|format(pricing_snapshot.tax_percent) }}%)</p>
+            <p class="eyebrow">TAX ({{ "%.2f"|format(pricing_snapshot.tax_percent) }}%)</p>
             <p class="estimate-total-value">${{ "%.2f"|format(pricing_snapshot.tax_amount) }}</p>
         </div>
         <div class="estimate-total is-grand">
-            <p class="eyebrow">Customer total</p>
+            <p class="eyebrow">CUSTOMER TOTAL</p>
             <p class="estimate-total-value">${{ "%.2f"|format(pricing_snapshot.customer_total) }}</p>
         </div>
     </div>

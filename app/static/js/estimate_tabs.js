@@ -30,6 +30,16 @@
     select.appendChild(o);
   });
   if (first) first.parentNode.insertBefore(tool, first);
+  (function scopeDeliveryBanner() {
+    var link = document.querySelector("#costing-review a[href*=\"scope-delivery\"]");
+    if (!link || !first) return;
+    var banner = document.createElement("p");
+    banner.className = "est-scope-banner muted-copy";
+    banner.setAttribute("data-est-tab", "estimate");
+    banner.appendChild(document.createTextNode("Scope delivery is not finished for every line. "));
+    banner.appendChild(link.cloneNode(true));
+    tool.parentNode.insertBefore(banner, tool.nextSibling);
+  })();
 
   function applyFilter() {
     var q = search.value.trim().toLowerCase(), sec = select.value, shown = 0, total = 0;
@@ -105,6 +115,14 @@
     el.scrollIntoView({ block: "start" });
     return true;
   }
+  document.addEventListener("click", function (ev) {
+    var a = ev.target.closest("a[href]");
+    if (!a) return;
+    var b = a.closest("[data-est-tab]");
+    if (!b || !b.hidden) return;
+    var names = b.getAttribute("data-est-tab").split(" ");
+    if (names[0]) show(names[0], false);
+  }, true);
   tabs.forEach(function (t, i) {
     t.addEventListener("click", function (ev) { ev.preventDefault(); show(t.getAttribute("data-est-tab-btn"), false); });
     t.addEventListener("keydown", function (ev) {
@@ -118,7 +136,17 @@
   });
   bar.hidden = false;
   applyFilter();
-  if (!fromHash()) { var r = remembered(); show(tabs.some(function (t) { return t.getAttribute("data-est-tab-btn") === r; }) ? r : "estimate", false); }
+  if (!fromHash()) {
+    var r = remembered();
+    var hasLines = document.querySelector(".section-panel table.data-table tbody tr");
+    var costingReady = hasLines
+      && document.querySelector("#costing-review form[action*=\"approve-all-costing\"] button:not([disabled])")
+      && !document.querySelector("#costing-review a[href*=\"scope-delivery\"]");
+    var priced = document.querySelector(".pricing-summary[data-est-priced]");
+    var pick = (costingReady || priced) ? "pricing"
+      : (tabs.some(function (t) { return t.getAttribute("data-est-tab-btn") === r; }) ? r : "estimate");
+    show(pick, false);
+  }
   window.addEventListener("hashchange", fromHash);
   window.addEventListener("beforeprint", function () { blocks.forEach(function (b) { b.hidden = false; }); });
   window.addEventListener("afterprint", function () { show(current, false); });

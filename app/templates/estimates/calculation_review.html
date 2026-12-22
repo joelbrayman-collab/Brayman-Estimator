@@ -10,8 +10,8 @@
         <h1>{{ page.engine_name }}{% if page.variant_name %} — {{ page.variant_name }}{% endif %}</h1>
     </div>
     <div>
-        {% if return_to %}<a class="button-link" href="{{ return_to }}" data-back-to-stage>Back to the estimating stage</a>{% endif %}
-        <a class="button-link" href="{{ url_for('estimates.calculation_list', id=estimate.id, version_id=version.id) }}">Back to Add from calculation</a>
+        {% if return_to %}<a class="button-link button-plain" href="{{ return_to }}" data-back-to-stage>Back to the estimating stage</a>{% endif %}
+        <a class="button-link button-plain" href="{{ url_for('estimates.calculation_list', id=estimate.id, version_id=version.id) }}">Back to Add from calculation</a>
         <a class="button-link" href="{{ url_for('estimates.calculation_record', id=estimate.id, version_id=version.id, intake_id=intake.id) }}">Calculation details</a>
     </div>
 </div>

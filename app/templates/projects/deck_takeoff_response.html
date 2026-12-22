@@ -14,7 +14,7 @@
             Contact {{ record.contact or 'not given' }}.
         </p>
     </div>
-    <div><a class="button-link" href="{{ url_for('deck_takeoff.review', project_id=project.id) }}">Back to the takeoff</a></div>
+    <div><a class="button-link button-plain" href="{{ url_for('deck_takeoff.review', project_id=project.id) }}">Back to the takeoff</a></div>
 </div>
 
 {% if record.general_notes %}
@@ -87,7 +87,7 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label>Recorded by <input name="actor_display_name" value=""></label>
         {% if record.notes_review_required %}<label><input type="checkbox" name="notes_reviewed" value="yes" required> I have read the supplier's general notes and reviewed any substitution.</label>{% endif %}
-        <div class="form-actions"><button type="submit">Record the ready prices</button></div>
+        <div class="form-actions"><button type="submit" class="button-primary">Record the ready prices</button></div>
     </form>
 </div>
 {% else %}
@@ -115,7 +115,7 @@
                     <input type="hidden" name="canonical_material_id" value="{{ res.canonical_material_id }}">
                     {% include "partials/approver.html" %}
                     <button type="submit" name="status" value="APPROVED">Approve cost</button>
-                    <button type="submit" name="status" value="REJECTED">Reject</button>
+                    <button type="submit" name="status" value="REJECTED" class="button-destructive">Reject</button>
                 </form>
                 {% endif %}
             </td>

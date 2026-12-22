@@ -10,7 +10,7 @@
         <h1>ICF wall quantities</h1>
     </div>
     <div>
-        <a class="button-link" href="{{ url_for('estimates.calculation_list', id=estimate.id, version_id=version.id) }}">Back</a>
+        <a class="button-link button-plain" href="{{ url_for('estimates.calculation_list', id=estimate.id, version_id=version.id) }}">Back</a>
     </div>
 </div>
 
@@ -39,7 +39,7 @@
         <input id="corner_45" name="corner_45" inputmode="numeric" value="{{ values.corner_45 }}" required>
         <label for="labour_hours">Labour-hour allowance (optional)</label>
         <input id="labour_hours" name="labour_hours" inputmode="numeric" value="{{ values.labour_hours }}">
-        <button type="submit">Calculate</button>
+        <button type="submit" class="button-primary">Calculate</button>
     </form>
 </section>
 

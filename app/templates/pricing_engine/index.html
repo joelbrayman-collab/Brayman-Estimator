@@ -37,7 +37,7 @@
             <label>New default target gross margin (%)<input name="margin_percent" inputmode="decimal" required data-default-margin-input></label>
             <label>Reason<input name="reason" required maxlength="300" data-default-margin-reason></label>
         </div>
-        <button type="submit" data-save-default-margin>Approve as the company default</button>
+        <button type="submit" data-save-default-margin class="button-primary">Approve as the company default</button>
     </form>
     {% endif %}
     {% if company_defaults.pricing_method == "LABOUR_AT_RATE_MATERIAL_MARGIN" %}
@@ -53,7 +53,7 @@
             <label>Unclassified change-order item markup (%, blank = the material margin)<input name="unclassified_markup" inputmode="decimal" value="{{ '%.2f'|format(r.unclassified_markup * 100) if r.unclassified_markup is not none else '' }}" data-rule="unclassified_markup"></label>
             <label>Reason<input name="reason" required maxlength="300"></label>
         </div>
-        <button type="submit" data-save-pricing-rules>Approve the pricing rules</button>
+        <button type="submit" data-save-pricing-rules class="button-primary">Approve the pricing rules</button>
     </form>
     {% endif %}
 </section>

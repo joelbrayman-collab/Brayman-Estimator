@@ -36,7 +36,7 @@
                         {% if row.organization_id and row.status == 'ACTIVE' %}
                         <form method="post" action="{{ url_for('work_structure.retire_type', type_id=row.id) }}">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit">Retire</button>
+                            <button type="submit" class="button-destructive">Retire</button>
                         </form>
                         {% endif %}
                     </td>
@@ -57,7 +57,7 @@
                 </label>
             </div>
             <div class="form-actions">
-                <button type="submit">Add work type</button>
+                <button type="submit" class="button-primary">Add work type</button>
             </div>
         </form>
     </article>
@@ -87,7 +87,7 @@
                         {% if row.organization_id and row.status == 'ACTIVE' %}
                         <form method="post" action="{{ url_for('work_structure.retire_element_template', template_id=row.id) }}">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit">Retire</button>
+                            <button type="submit" class="button-destructive">Retire</button>
                         </form>
                         {% endif %}
                     </td>
@@ -112,7 +112,7 @@
                 </label>
             </div>
             <div class="form-actions">
-                <button type="submit">Add element</button>
+                <button type="submit" class="button-primary">Add element</button>
             </div>
         </form>
     </article>
@@ -144,7 +144,7 @@
                         {% if row.organization_id and row.status == 'ACTIVE' %}
                         <form method="post" action="{{ url_for('work_structure.retire_activity_template', template_id=row.id) }}">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit">Retire</button>
+                            <button type="submit" class="button-destructive">Retire</button>
                         </form>
                         {% endif %}
                     </td>
@@ -178,7 +178,7 @@
                 </label>
             </div>
             <div class="form-actions">
-                <button type="submit">Add activity</button>
+                <button type="submit" class="button-primary">Add activity</button>
             </div>
         </form>
     </article>

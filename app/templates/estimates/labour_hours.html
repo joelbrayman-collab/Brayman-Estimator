@@ -7,7 +7,7 @@
         <p class="eyebrow">{{ estimate.estimate_number }} · {{ version.display_label }}</p>
         <h1>Labour hours</h1>
     </div>
-    <div><a class="button-link" href="{{ url_for('estimates.view_version', id=estimate.id, version_id=version.id) }}">Back to the estimate version</a></div>
+    <div><a class="button-link button-plain" href="{{ url_for('estimates.view_version', id=estimate.id, version_id=version.id) }}">Back to the estimate version</a></div>
 </div>
 <section class="form-panel" style="margin-bottom: 24px;">
     <p>Type the labour hours for each item. Each item's labour becomes one line: hours × the labour rate. It is costed and priced like every other line.</p>
@@ -47,7 +47,7 @@
     <input id="override_rate" name="override_rate" inputmode="decimal" value="{{ form.get('override_rate', '') }}">
     <label for="override_reason">Reason for the project rate</label>
     <input id="override_reason" name="override_reason" value="{{ form.get('override_reason', '') }}">
-    <div class="form-actions"><button type="submit">Save labour hours</button></div>
+    <div class="form-actions"><button type="submit" class="button-primary">Save labour hours</button></div>
     {% else %}
     <p>Add items to the estimate first.</p>
     {% endif %}

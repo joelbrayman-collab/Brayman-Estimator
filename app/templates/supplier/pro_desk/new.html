@@ -19,6 +19,6 @@
     <label class="pd-inline"><input type="checkbox" name="consent_email" value="yes" {% if form.get('consent_email') == 'yes' %}checked{% endif %}> The customer agrees to receive this quotation by email.</label>
     <label class="pd-inline"><input type="checkbox" name="consent_text" value="yes" {% if form.get('consent_text') == 'yes' %}checked{% endif %}> The customer agrees to receive text messages about this quotation.</label>
     <label class="pd-inline"><input type="checkbox" name="demo_synthetic" value="yes" {% if form.get('demo_synthetic') == 'yes' %}checked{% endif %}> This is a training or demonstration quotation (synthetic customer).</label>
-    <p><button type="submit" class="button">Start the quotation</button></p>
+    <p><button type="submit" class="button button-primary">Start the quotation</button></p>
 </form>
 {% endblock %}

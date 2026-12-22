@@ -45,7 +45,7 @@
             <input type="hidden" name="estimate_version_id" value="{{ pair.estimate_version_id }}">
             <input type="hidden" name="proposal_id" value="{{ pair.proposal_id }}">
             <p>{{ pair.estimate_number }} · {{ pair.proposal_number }} · {{ pair.proposal_status }} · {{ pair.total }}</p>
-            <button type="submit">Generate contract</button>
+            <button type="submit" class="button-primary">Generate contract</button>
         </form>
         {% endfor %}
         {% else %}

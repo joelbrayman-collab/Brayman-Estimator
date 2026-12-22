@@ -113,7 +113,7 @@
             <span class="muted-copy">Your estimated direct cost to perform this extra work. Leave blank if not captured.</span>
         </label>
         {% endif %}
-        <button type="submit">Save Status</button>
+        <button type="submit" class="button-primary">Save Status</button>
     </form>
     {% if extra_work %}
     <div class="form-grid" style="margin-top: 12px;">
@@ -267,7 +267,7 @@
                 <td>
                     <a class="button-link" href="{{ url_for('project_controls.view_change_order', id=change_order.id, tab='items', edit_item=item.id) }}">Edit</a>
                     <form method="post" action="{{ url_for('project_controls.delete_item', id=change_order.id, item_id=item.id) }}" style="display:inline;">
-                        <button type="submit">Delete</button>
+                        <button type="submit" class="button-destructive">Delete</button>
                     </form>
                 </td>
                 {% endif %}
@@ -299,7 +299,7 @@
             {% if package_options %}<label>Work package <select name="guided_stage_id"><option value="">Not linked</option>{% for pid, label in package_options %}<option value="{{ pid }}">{{ label }}</option>{% endfor %}</select></label>{% endif %}
         </div>
         <div class="form-actions">
-            <button type="submit">Add Item</button>
+            <button type="submit" class="button-primary">Add Item</button>
         </div>
     </form>
 

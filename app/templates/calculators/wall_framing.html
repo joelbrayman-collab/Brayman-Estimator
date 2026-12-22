@@ -113,11 +113,11 @@
             <p>No supplier account is set up yet. Add one under Company → Suppliers to request a framing quote.</p>
             {% endif %}
         </fieldset>
-        <button type="submit" name="action" value="calculate">Calculate</button>
-        <button type="submit" name="action" value="review">Calculate and send to the estimate review</button>
-        {% if accounts %}<button type="submit" name="action" value="request" data-request-framing-quote>Calculate and request framing quote</button>{% endif %}
+        <button type="submit" name="action" value="calculate" class="button-primary">Calculate</button>
+        <button type="submit" name="action" value="review" class="button-primary">Calculate and send to the estimate review</button>
+        {% if accounts %}<button type="submit" name="action" value="request" data-request-framing-quote class="button-primary">Calculate and request framing quote</button>{% endif %}
         {% else %}
-        <button type="submit">Calculate</button>
+        <button type="submit" class="button-primary">Calculate</button>
         {% endif %}
     </form>
 </section>

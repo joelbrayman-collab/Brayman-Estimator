@@ -11,7 +11,7 @@
         <p class="muted-copy">{{ project.name }} · Package: {{ revision.package.name }}</p>
     </div>
     <div>
-        <a class="button-link" href="{{ url_for('plan_intelligence.revision_sheets', project_id=project.id, revision_id=revision.id) }}">Back to Sheet Index</a>
+        <a class="button-link button-plain" href="{{ url_for('plan_intelligence.revision_sheets', project_id=project.id, revision_id=revision.id) }}">Back to Sheet Index</a>
     </div>
 </div>
 
@@ -57,8 +57,8 @@
         {% endif %}
 
         <div class="form-actions" style="grid-column: span 2;">
-            <button type="submit">Create Sheet</button>
-            <a class="button-link" href="{{ url_for('plan_intelligence.revision_sheets', project_id=project.id, revision_id=revision.id) }}">Cancel</a>
+            <button type="submit" class="button-primary">Create Sheet</button>
+            <a class="button-link button-plain" href="{{ url_for('plan_intelligence.revision_sheets', project_id=project.id, revision_id=revision.id) }}">Cancel</a>
         </div>
     </form>
 </section>

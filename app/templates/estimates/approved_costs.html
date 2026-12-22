@@ -11,7 +11,7 @@
         <h1>Use approved costs on this estimate</h1>
     </div>
     <div>
-        <a class="button-link" href="{{ url_for('estimates.view_version', id=estimate.id, version_id=version.id) }}">Back to the estimate version</a>
+        <a class="button-link button-plain" href="{{ url_for('estimates.view_version', id=estimate.id, version_id=version.id) }}">Back to the estimate version</a>
     </div>
 </div>
 
@@ -89,7 +89,7 @@
         <label>New section name (if new)
             <input type="text" name="new_section_name" value="Materials">
         </label>
-        <div class="form-actions"><button type="submit">Add to the estimate at the approved cost</button></div>
+        <div class="form-actions"><button type="submit" class="button-primary">Add to the estimate at the approved cost</button></div>
     </form>
     {% endif %}
 </section>

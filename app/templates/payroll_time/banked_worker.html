@@ -20,7 +20,7 @@
     <label>Day off <input type="date" name="on_date" value="{{ today.isoformat() }}" required></label>
     <label>Hours <input type="number" name="hours" min="0.25" step="0.25" required></label>
     <label>What for <input type="text" name="reason" required></label>
-    <div class="acct-actions"><button type="submit">Record time off</button></div>
+    <div class="acct-actions"><button type="submit" class="button-primary">Record time off</button></div>
   </form>
   <form class="form-panel" method="post" action="{{ url_for('payroll_time.banked_hours_adjust', user_id=worker.id) }}" data-banked-adjust>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

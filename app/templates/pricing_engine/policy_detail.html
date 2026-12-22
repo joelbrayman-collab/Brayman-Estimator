@@ -46,7 +46,7 @@
     {% include "partials/approver.html" %}
     <div class="form-actions">
         {% if policy.approval_status in ("DRAFT", "WITHDRAWN") %}
-        <button type="submit" formaction="{{ url_for('pricing_engine.approve_policy', policy_id=policy.id) }}">Approve (human)</button>
+        <button type="submit" formaction="{{ url_for('pricing_engine.approve_policy', policy_id=policy.id) }}" class="button-primary">Approve (human)</button>
         {% endif %}
         {% if policy.approval_status == "ORG_APPROVED" %}
         <button class="button-primary" type="submit" formaction="{{ url_for('pricing_engine.set_default', policy_id=policy.id) }}">Use for this company</button>

@@ -29,7 +29,7 @@
 
 {% if task.status != "ARCHIVED" %}
 <form method="post" action="{{ url_for('labour_engine.archive_task', task_id=task.id) }}" class="form-panel">
-    <button type="submit">Archive task</button>
+    <button type="submit" class="button-destructive">Archive task</button>
 </form>
 {% endif %}
 

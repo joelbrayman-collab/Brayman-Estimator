@@ -331,6 +331,14 @@ def generate_navy_proposal_pdf(proposal, *, valid_until=None, invariant: bool = 
     number = proposal.proposal_number or ""
     logo = _logo_path()
     valid = valid_until or proposal.valid_until
+    # The company's own identity (name, phone, email, website) from its brand profile, on every page footer.
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+
+    brand_bits = [getattr(brand, "customer_facing_name", None), getattr(brand, "phone", None),
+                  getattr(brand, "email", None), getattr(brand, "website", None)]
+    brand_line = "  |  ".join(str(b).strip() for b in brand_bits if b and str(b).strip())
+    while brand_line and stringWidth(brand_line, "Helvetica", 8) > 300:
+        brand_line = brand_line.rsplit("  |  ", 1)[0] if "  |  " in brand_line else ""
 
     def chrome(canvas, doc):
         canvas.saveState()
@@ -354,6 +362,8 @@ def generate_navy_proposal_pdf(proposal, *, valid_until=None, invariant: bool = 
         canvas.setFont("Helvetica", 8)
         canvas.drawString(48, 29, f"{number}  |  Powered by CalibraytAI")
         canvas.drawRightString(564, 29, f"{canvas.getPageNumber():02d}")
+        if brand_line:
+            canvas.drawRightString(546, 29, brand_line)
         canvas.restoreState()
 
     buffer = BytesIO()
@@ -460,7 +470,7 @@ def generate_navy_proposal_pdf(proposal, *, valid_until=None, invariant: bool = 
         notes.append(Paragraph("<br/>".join("&#8226; " + _escape(i["name"]) for i in scope["included"]),
                                STYLES["body"]))
     if scope and scope.get("excluded"):
-        notes.append(Paragraph("Excluded / by others", STYLES["heading"]))
+        notes.append(Paragraph("Excluded / By Others", STYLES["heading"]))
         notes.append(Paragraph("<br/>".join(f"&#8226; <b>{_escape(x['name'])}</b>: {_escape(x['text'])}"
                                             for x in scope["excluded"]), STYLES["body"]))
     for heading, field in (("Clarifications", proposal.clarifications), ("Exclusions", proposal.exclusions),

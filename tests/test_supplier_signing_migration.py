@@ -20,6 +20,7 @@ from alembic.script import ScriptDirectory
 from app import create_app, db
 
 REVISION = "a4d5e6f7a8b9"
+LATER_COLUMNS = {"signing_participants": {"requested_start_date"}}  # h7f0a3c6d9e1 (23 Dec 2026)
 PRIOR = "q4c7l2n8t3a6"  # follows the customer structured address (reconciled onto main 28 Oct 2026)
 CHECKS = "ck_signing_frozen_artifacts_document_family,ck_signing_requests_document_family,ck_signing_participants_role"
 ROOT = Path(__file__).resolve().parents[1]
@@ -75,7 +76,8 @@ def test_upgrade_keeps_every_row_and_key_and_only_widens_the_three_checks(tmp_pa
     with application.app_context():
         inspector = sa.inspect(db.engine)
         for table in ("signing_frozen_artifacts", "signing_requests", "signing_participants"):
-            assert {c["name"] for c in inspector.get_columns(table)} == {c.name for c in db.metadata.tables[table].columns}
+            later = LATER_COLUMNS.get(table, set())  # columns that migrations after this revision add
+            assert {c["name"] for c in inspector.get_columns(table)} == {c.name for c in db.metadata.tables[table].columns} - later
         assert {u["name"] for u in inspector.get_unique_constraints("signing_participants")} == {"uq_signing_participants_request_sequence"}
         with db.engine.connect() as conn:
             assert conn.execute(sa.text("PRAGMA integrity_check")).scalar() == "ok"

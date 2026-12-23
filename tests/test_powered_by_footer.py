@@ -16,4 +16,4 @@ def test_change_order_pdf_has_powered_by_footer(app):
 
 def test_proposal_pdf_source_has_footer():
     root = Path(__file__).resolve().parents[1]
-    assert "Powered by CalibraytAI" in (root / "app/services/proposal_pdf.py").read_text()
+    assert "Powered by CalibraytAI" in (root / "app/services/proposal_pdf_navy.py").read_text()  # the proposal PDF is built there since 23 Dec 2026

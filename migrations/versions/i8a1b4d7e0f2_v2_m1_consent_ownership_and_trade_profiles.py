@@ -73,7 +73,78 @@ def upgrade():
         )
         op.create_index("ix_org_trade_profiles_org", "organization_trade_profiles", ["organization_id"])
 
+    _m1_company_admin(bind, sa.inspect(bind))
+
 
 def downgrade():
     # Expansion only: no destructive downgrade (V2 directive). Recover into a separate verified copy instead.
     pass
+
+
+def _m1_company_admin(bind, insp):
+    """Company lifecycle column and event trail, customer contacts and locations. New tables are empty; existing customers
+    are not copied into them (their own name, email, phone and address stay on clients, untouched)."""
+    org_cols = {c["name"] for c in insp.get_columns("organizations")}
+    if "lifecycle_status" not in org_cols:
+        with op.batch_alter_table("organizations") as batch:
+            batch.add_column(sa.Column("lifecycle_status", sa.String(20), nullable=False, server_default="ACTIVE"))
+    tables = set(insp.get_table_names())
+    if "organization_lifecycle_events" not in tables:
+        op.create_table(
+            "organization_lifecycle_events",
+            sa.Column("id", sa.Integer(), primary_key=True),
+            sa.Column("organization_id", sa.String(50), sa.ForeignKey("organizations.id", ondelete="RESTRICT"),
+                      nullable=False),
+            sa.Column("from_status", sa.String(20), nullable=False),
+            sa.Column("to_status", sa.String(20), nullable=False),
+            sa.Column("reason", sa.String(500), nullable=True),
+            sa.Column("changed_by_user_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="RESTRICT"),
+                      nullable=True),
+            sa.Column("created_at", sa.DateTime(), nullable=False),
+            sa.CheckConstraint(
+                "from_status IN ('ACTIVE','SUSPENDED','ARCHIVED') AND to_status IN ('ACTIVE','SUSPENDED','ARCHIVED')",
+                name="ck_organization_lifecycle_events_status"),
+        )
+        op.create_index("ix_organization_lifecycle_events_org", "organization_lifecycle_events", ["organization_id"])
+    if "client_contacts" not in tables:
+        op.create_table(
+            "client_contacts",
+            sa.Column("id", sa.Integer(), primary_key=True),
+            sa.Column("organization_id", sa.String(50), sa.ForeignKey("organizations.id", ondelete="RESTRICT"),
+                      nullable=False),
+            sa.Column("client_id", sa.Integer(), sa.ForeignKey("clients.id", ondelete="RESTRICT"), nullable=False),
+            sa.Column("name", sa.String(150), nullable=False),
+            sa.Column("role_title", sa.String(120), nullable=True),
+            sa.Column("email", sa.String(150), nullable=True),
+            sa.Column("phone", sa.String(50), nullable=True),
+            sa.Column("is_primary", sa.Boolean(), nullable=False, server_default=sa.false()),
+            sa.Column("is_active", sa.Boolean(), nullable=False, server_default=sa.true()),
+            sa.Column("notes", sa.Text(), nullable=True),
+            sa.Column("created_at", sa.DateTime(), nullable=False),
+            sa.Column("updated_at", sa.DateTime(), nullable=False),
+        )
+        op.create_index("ix_client_contacts_org", "client_contacts", ["organization_id"])
+        op.create_index("ix_client_contacts_client", "client_contacts", ["client_id"])
+    if "client_locations" not in tables:
+        op.create_table(
+            "client_locations",
+            sa.Column("id", sa.Integer(), primary_key=True),
+            sa.Column("organization_id", sa.String(50), sa.ForeignKey("organizations.id", ondelete="RESTRICT"),
+                      nullable=False),
+            sa.Column("client_id", sa.Integer(), sa.ForeignKey("clients.id", ondelete="RESTRICT"), nullable=False),
+            sa.Column("label", sa.String(120), nullable=False),
+            sa.Column("street_address", sa.String(255), nullable=True),
+            sa.Column("unit", sa.String(60), nullable=True),
+            sa.Column("city", sa.String(160), nullable=True),
+            sa.Column("province_state", sa.String(120), nullable=True),
+            sa.Column("postal_code", sa.String(20), nullable=True),
+            sa.Column("country", sa.String(120), nullable=True),
+            sa.Column("is_billing", sa.Boolean(), nullable=False, server_default=sa.false()),
+            sa.Column("is_service", sa.Boolean(), nullable=False, server_default=sa.false()),
+            sa.Column("access_notes", sa.Text(), nullable=True),
+            sa.Column("is_active", sa.Boolean(), nullable=False, server_default=sa.true()),
+            sa.Column("created_at", sa.DateTime(), nullable=False),
+            sa.Column("updated_at", sa.DateTime(), nullable=False),
+        )
+        op.create_index("ix_client_locations_org", "client_locations", ["organization_id"])
+        op.create_index("ix_client_locations_client", "client_locations", ["client_id"])

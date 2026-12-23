@@ -23,6 +23,9 @@ class Organization(db.Model):
     currency = db.Column(db.String(3), nullable=False, default="CAD")
     tax_jurisdiction = db.Column(db.String(100), default="Ontario (HST 13%)")
     is_active = db.Column(db.Boolean, nullable=False, default=True)
+    # V2 M1 lifecycle: ACTIVE / SUSPENDED / ARCHIVED. is_active stays in step (True only when ACTIVE) so every existing
+    # reader of is_active keeps working. Existing rows are ACTIVE (server default).
+    lifecycle_status = db.Column(db.String(20), nullable=False, default="ACTIVE", server_default="ACTIVE")
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     updated_at = db.Column(
         db.DateTime,

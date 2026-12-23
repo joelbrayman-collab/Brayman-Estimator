@@ -34,12 +34,15 @@
       <p class="ts-next-title">Approve this estimate at {{ money(f.customer_total) }} including HST</p>
       <p class="ts-next-why" data-approve-consequence>Approving confirms the costs, prices the job at {% if f.pricing_method == "LABOUR_AT_RATE_MATERIAL_MARGIN" %}{{ money(f.labour_rate) }} an hour for labour (no margin) and {{ '%.2f'|format(f.margin_percent|float) if f.margin_percent is not none else '—' }}% margin on materials{% else %}{{ '%.2f'|format(f.margin_percent|float) if f.margin_percent is not none else '—' }}% margin and {{ money(f.labour_rate) }} an hour{% endif %}, and locks {{ version.display_label }} at {{ money(f.customer_total) }}. The proposal is built from it. An approved estimate is never unlocked; a change is a new version.</p>
     </div>
+    <div class="ts-next-actions">
+    <a class="ts-view-estimate" href="{{ url_for('estimates.contractor_estimate_package', id=version.estimate_id, version_id=version.id) }}" target="_blank" rel="noopener" data-view-estimate>View Estimate</a>
     <form method="post" action="{{ url_for('guided_tasks.approve_estimate', project_id=project.id) }}" data-approve-estimate-form>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="version_id" value="{{ version.id }}">
       <input type="hidden" name="expected_total" value="{{ review.expected_total }}">
       <button type="submit" class="ts-primary" data-approve-estimate>Approve Estimate</button>
     </form>
+    </div>
   </section>
   {% else %}
   {% set _first = review.decisions[0] if review.decisions else None %}

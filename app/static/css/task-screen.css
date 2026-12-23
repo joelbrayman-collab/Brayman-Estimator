@@ -82,6 +82,24 @@
     text-align: center;
 }
 .ts-primary:hover { background: #2a2d33; }
+/* View Estimate: sits beside Approve Estimate; green so it reads as a safe "look first" action, not a decision. */
+.ts-next-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; justify-content: flex-end; }
+.ts-next-actions form { margin: 0; }
+.ts-view-estimate {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--touch-target);
+    padding: var(--space-2) var(--space-5);
+    border-radius: var(--radius-sm);
+    background: #1f7a4d;
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: normal;
+    text-align: center;
+}
+.ts-view-estimate:hover { background: #17613c; }
 
 /* Current state: "What Calibrayt already knows". */
 .ts-state {
@@ -147,7 +165,8 @@
 
 @media (max-width: 640px) {
     .ts-next { grid-template-columns: minmax(0, 1fr); }
-    .ts-primary { width: 100%; }
+    .ts-primary, .ts-view-estimate { width: 100%; }
+    .ts-next-actions { justify-content: stretch; }
     .ts-context-facts li + li::before { content: none; margin: 0; }
     .ts-context-facts { flex-direction: column; }
 }

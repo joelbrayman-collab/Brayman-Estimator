@@ -251,6 +251,22 @@ def _approve_form(page):
     return values
 
 
+def test_view_estimate_button_sits_beside_approve_and_opens_the_estimate_document(env):
+    _app, d, _ben = env
+    _template()
+    project, guided = _priced_job(d)
+    page = d.get(f"/projects/{project.id}/guided/pricing")
+    values = _approve_form(page)
+    link = re.search(r'<a[^>]*data-view-estimate[^>]*>View Estimate</a>', page)
+    assert link, "the View Estimate button"
+    href = re.search(r'href="([^"]+)"', link.group(0)).group(1)
+    assert re.fullmatch(rf"/estimates/\d+/versions/{values['version_id']}/contractor-package\.pdf", href)
+    assert 'target="_blank"' in link.group(0)
+    # beside Approve, in the same actions row, and it is not a second primary decision
+    assert page.index("data-view-estimate") < page.index("data-approve-estimate-form")
+    assert _primaries(page) == 1
+
+
 def test_review_this_estimate_has_one_approve_with_its_consequence(env):
     _app, d, _ben = env
     _template()

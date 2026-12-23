@@ -4,7 +4,7 @@ Joel's instruction: build it once, wire it end to end, keep it in the repository
 
 1. **Estimate emailed to the owner for approval.** On the estimate version page the office presses *Email <owner> for
    approval*. The owner gets a CaliSIGN link with the project P&L attached
-   (`app/services/estimate_review_flow.py`, `EstimateApprovalRequest`, migration `g6e9f2b5c8d0`).
+   (`app/services/estimate_review_flow.py`, `EstimateApprovalRequest`, migration `h7f0a3c6d9e1`).
 2. **The owner approves the estimate.** Approval signs the estimate off as the approver (locks the pricing) and builds the
    proposal automatically; Ben and Joel are emailed that the proposal is ready for review
    (`on_internal_approval_executed`, `TEMPLATE_PROPOSAL_AWAITING_APPROVAL`).
@@ -25,5 +25,5 @@ Joel's instruction: build it once, wire it end to end, keep it in the repository
    dates (`app/services/needs_attention.py`). Ben confirms the start date to the client afterwards
    (`start_date_confirmation`).
 
-Release: the governed gate on the Mac, then Joel's `MIGRATE` for `g6e9f2b5c8d0` and `h7f0a3c6d9e1` (and `f5d8e1a4b7c9` if
+Release: the governed gate on the Mac, then Joel's `MIGRATE` for `h7f0a3c6d9e1` (and `f5d8e1a4b7c9` if
 the live database does not have it yet). Production does not migrate on deploy; Practice does.

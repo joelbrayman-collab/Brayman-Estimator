@@ -121,6 +121,7 @@ BLOCK_SIGNER_NAME_REQUIRED = "SIGNER_NAME_REQUIRED"
 BLOCK_SIGNER_EMAIL_REQUIRED = "SIGNER_EMAIL_REQUIRED"
 BLOCK_CONSENT_VERSION_REQUIRED = "CONSENT_VERSION_REQUIRED"
 BLOCK_CONSENT_AUTHORITY_MISMATCH = "CONSENT_AUTHORITY_MISMATCH"
+BLOCK_CONSENT_NOT_OWNED = "CONSENT_NOT_OWNED_BY_COMPANY"  # V2 M1: this wording belongs to another company
 BLOCK_ARTIFACT_SHA_MISMATCH = "ARTIFACT_SHA_MISMATCH"
 BLOCK_ARTIFACT_NOT_RETAINED = "ARTIFACT_NOT_RETAINED"
 BLOCK_EXPIRY_REQUIRED = "EXPIRY_REQUIRED"
@@ -310,7 +311,37 @@ def _require_expiry(expires_at: Optional[datetime]) -> datetime:
     return expires_at
 
 
-def _pin_consent(consent_version_id: Optional[int], authority_class: str) -> SigningConsentVersion:
+def legacy_consent_owner_id() -> Optional[str]:
+    """Owner recorded on a newly created Brayman-worded consent text: the Brayman organisation when it exists (explicit
+    legacy binding; V2 M1), otherwise unowned. Never inferred from "the first organisation"."""
+    from app.models.organization import Organization
+    from app.services.organizations import DEFAULT_ORGANIZATION_ID
+
+    return DEFAULT_ORGANIZATION_ID if db.session.get(Organization, DEFAULT_ORGANIZATION_ID) is not None else None
+
+
+def consent_usable_by(version: SigningConsentVersion, organization_id: Optional[str]) -> bool:
+    """A company may sign only under wording it owns. Platform-owned text (no owner) is the synthetic training wording;
+    a legacy unowned production row is Brayman's, so only the Brayman organisation may still use it."""
+    from app.services.organizations import DEFAULT_ORGANIZATION_ID
+
+    if organization_id is None:
+        return True  # caller did not name a company (legacy call); nothing to compare
+    if version.organization_id is not None:
+        return version.organization_id == organization_id
+    if version.authority_class == AUTHORITY_SYNTHETIC_UAT:
+        return True
+    return organization_id == DEFAULT_ORGANIZATION_ID
+
+
+def require_consent_usable(version: SigningConsentVersion, organization_id: Optional[str]) -> SigningConsentVersion:
+    if not consent_usable_by(version, organization_id):
+        raise SigningServiceError(BLOCK_CONSENT_NOT_OWNED)
+    return version
+
+
+def _pin_consent(consent_version_id: Optional[int], authority_class: str,
+                 organization_id: Optional[str] = None) -> SigningConsentVersion:
     if consent_version_id is None:
         raise SigningServiceError(BLOCK_CONSENT_VERSION_REQUIRED)
     version = db.session.get(SigningConsentVersion, consent_version_id)
@@ -318,6 +349,8 @@ def _pin_consent(consent_version_id: Optional[int], authority_class: str) -> Sig
         raise SigningServiceError(BLOCK_CONSENT_VERSION_REQUIRED)
     if version.authority_class != authority_class:
         raise SigningServiceError(BLOCK_CONSENT_AUTHORITY_MISMATCH)
+    if not consent_usable_by(version, organization_id):
+        raise SigningServiceError(BLOCK_CONSENT_NOT_OWNED)
     return version
 
 
@@ -561,7 +594,7 @@ def create_change_order_signing_request(
     flag = _require_countersign_flag(countersign_required)
     authority = _require_authority_class(authority_class)
     expiry = _require_expiry(expires_at if expires_at is not None else default_expires_at())
-    consent = _pin_consent(consent_version_id, authority)
+    consent = _pin_consent(consent_version_id, authority, organization_id)
     change_order = get_change_order(change_order_id, organization_id=organization_id)
     if change_order is None:
         raise SigningServiceError(BLOCK_SOURCE_NOT_FOUND)
@@ -626,7 +659,7 @@ def create_contract_signing_request(
     flag = _require_countersign_flag(countersign_required)
     authority = _require_authority_class(authority_class)
     expiry = _require_expiry(expires_at if expires_at is not None else default_expires_at())
-    consent = _pin_consent(consent_version_id, authority)
+    consent = _pin_consent(consent_version_id, authority, organization_id)
     contract = db.session.get(GeneratedProjectContract, generated_contract_id)
     if contract is None:
         raise SigningServiceError(BLOCK_SOURCE_NOT_FOUND)
@@ -1894,6 +1927,7 @@ def ensure_brayman_v1_consent_version() -> SigningConsentVersion:
         version_code=CONSENT_BRAYMAN_V1_CODE,
         authority_class=AUTHORITY_PRODUCTION,
         body_text=CONSENT_BRAYMAN_V1_BODY,
+        organization_id=legacy_consent_owner_id(),
         created_by_identifier="brayman-v1-contract-signing",
     )
     db.session.add(row)
@@ -1920,6 +1954,7 @@ def ensure_brayman_change_order_consent_version() -> SigningConsentVersion:
     if row is not None:
         return row
     row = SigningConsentVersion(
+        organization_id=legacy_consent_owner_id(),
         version_code=CONSENT_BRAYMAN_CHANGE_ORDER_V1_CODE,
         authority_class=AUTHORITY_PRODUCTION,
         body_text=CONSENT_BRAYMAN_CHANGE_ORDER_V1_BODY,

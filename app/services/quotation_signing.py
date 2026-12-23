@@ -47,7 +47,10 @@ def ensure_quotation_consent_version() -> SigningConsentVersion:
     row = SigningConsentVersion.query.filter_by(version_code=CONSENT_QUOTATION_V1_CODE).first()
     if row is not None:
         return row
+    from app.services.signing import legacy_consent_owner_id
+
     row = SigningConsentVersion(version_code=CONSENT_QUOTATION_V1_CODE, authority_class=AUTHORITY_PRODUCTION,
+                                organization_id=legacy_consent_owner_id(),
                                 body_text=CONSENT_QUOTATION_V1_BODY, created_by_identifier="brayman-quotation-signing")
     db.session.add(row)
     db.session.flush()
@@ -125,6 +128,7 @@ def create_quotation_request(proposal, *, user, invited_name: str, invited_email
     authority = engine.change_order_authority_class()
     consent = ensure_quotation_consent_version() if authority == AUTHORITY_PRODUCTION \
         else engine.ensure_synthetic_consent_version()
+    engine.require_consent_usable(consent, organization_id)
     who = (getattr(user, "email", "") or "office")[:150]
     request = SigningRequest(
         organization_id=organization_id, request_number=engine._suggest_request_number(organization_id),

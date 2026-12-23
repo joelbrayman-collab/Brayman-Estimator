@@ -103,7 +103,10 @@ def ensure_internal_approval_consent_version() -> SigningConsentVersion:
     row = SigningConsentVersion.query.filter_by(version_code=CONSENT_INTERNAL_APPROVAL_V1_CODE).first()
     if row is not None:
         return row
+    from app.services.signing import legacy_consent_owner_id
+
     row = SigningConsentVersion(version_code=CONSENT_INTERNAL_APPROVAL_V1_CODE, authority_class=AUTHORITY_PRODUCTION,
+                                organization_id=legacy_consent_owner_id(),
                                 body_text=CONSENT_INTERNAL_APPROVAL_V1_BODY,
                                 created_by_identifier="internal-approval-signing")
     db.session.add(row)
@@ -375,6 +378,9 @@ def send_for_internal_approval(revision, *, user, approver_name: str, approver_e
     countersign = rule["signers"] == SIGNERS_APPROVER_AND_COUNTERSIGNER
     authority = change_order_authority_class()
     consent = _consent_for(authority)
+    from app.services.signing import require_consent_usable
+
+    require_consent_usable(consent, organization_id)
     now = datetime.utcnow()
     who = (getattr(user, "email", "") or _actor_name(user))[:150]
     request = SigningRequest(

@@ -137,12 +137,25 @@ class SigningConsentVersion(db.Model):
             name="ck_signing_consent_versions_authority_class",
         ),
         db.UniqueConstraint(
+            "organization_id",
             "version_code",
-            name="uq_signing_consent_versions_version_code",
+            name="uq_signing_consent_versions_org_version_code",
+        ),
+        db.Index(
+            "uq_signing_consent_versions_platform_code",
+            "version_code",
+            unique=True,
+            sqlite_where=db.text("organization_id IS NULL"),
+            postgresql_where=db.text("organization_id IS NULL"),
         ),
     )
 
     id = db.Column(db.Integer, primary_key=True)
+    # V2 M1: the company whose legal wording this is. NULL = platform-owned (the synthetic training text, and the
+    # legacy Brayman rows only until they are backfilled by the migration's explicit mapping).
+    organization_id = db.Column(
+        db.String(50), db.ForeignKey("organizations.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
     version_code = db.Column(db.String(80), nullable=False)
     authority_class = db.Column(db.String(20), nullable=False, index=True)
     body_text = db.Column(db.Text, nullable=False)

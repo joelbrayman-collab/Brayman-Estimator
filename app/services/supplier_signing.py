@@ -122,7 +122,10 @@ def ensure_supplier_consent_version() -> SigningConsentVersion:
     row = SigningConsentVersion.query.filter_by(version_code=CONSENT_SUPPLIER_V1_CODE).first()
     if row is not None:
         return row
+    from app.services.signing import legacy_consent_owner_id
+
     row = SigningConsentVersion(version_code=CONSENT_SUPPLIER_V1_CODE, authority_class=AUTHORITY_PRODUCTION,
+                                organization_id=legacy_consent_owner_id(),
                                 body_text=CONSENT_SUPPLIER_V1_BODY, created_by_identifier="supplier-signing-v1")
     db.session.add(row)
     db.session.flush()
@@ -207,6 +210,9 @@ def _open(order, *, family: str, source_id: int, pdf: bytes, first_side: str, cr
 
     authority = _authority(order)
     consent = _consent(authority)
+    from app.services.signing import require_consent_usable
+
+    require_consent_usable(consent, order.organization_id)
     artifact = _store_frozen(organization_id=order.organization_id, document_family=family, source_record_id=source_id,
                              data=pdf, extension=".pdf", media_type=PDF_MEDIA_TYPE)
     project = db.session.get(Project, order.project_id)

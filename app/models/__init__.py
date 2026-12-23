@@ -265,6 +265,7 @@ from app.plan_intelligence.models import (
 )
 # Company documents and the equipment register (RDIMS, 31 Oct 2026).
 from app.models.equipment import OrganizationEquipment, OrganizationEquipmentEvent
+from app.models.trade_profile import OrganizationTradeProfile, TradeProfile
 from app.models.documents import (
     Document,
     DocumentDate,
@@ -474,4 +475,6 @@ __all__ = [
     "DocumentVersion",
     "OrganizationEquipment",
     "OrganizationEquipmentEvent",
+    "TradeProfile",
+    "OrganizationTradeProfile",
 ]

@@ -180,31 +180,6 @@ def _proposal_form_from_model(proposal):
     }
 
 
-def _stamp_office_copy(pdf_bytes):
-    """Mark every page of a proposal that has not been sent to the client."""
-    from io import BytesIO
-
-    from pypdf import PdfReader, PdfWriter
-    from reportlab.pdfgen import canvas
-
-    reader = PdfReader(BytesIO(pdf_bytes))
-    writer = PdfWriter()
-    for page in reader.pages:
-        width, height = float(page.mediabox.width), float(page.mediabox.height)
-        mark = BytesIO()
-        sheet = canvas.Canvas(mark, pagesize=(width, height))
-        sheet.setFillColorRGB(0.75, 0.1, 0.1)
-        sheet.setFont("Helvetica-Bold", 9)
-        sheet.drawCentredString(width / 2, height - 14,
-                                "OFFICE COPY — NOT ISSUED. Proposals go to clients only through CalibraytAI.")
-        sheet.save()
-        page.merge_page(PdfReader(BytesIO(mark.getvalue())).pages[0])
-        writer.add_page(page)
-    out = BytesIO()
-    writer.write(out)
-    return out.getvalue()
-
-
 def _customer_issue_context(proposal):
     """Ben's approval of the customer estimate for issue (CaliSIGN internal approval, 3 Nov 2026)."""
     from flask_login import current_user
@@ -497,7 +472,8 @@ def proposal_brand_logo(id):
 @proposals_bp.route("/proposals/<int:id>/pdf")
 def download_proposal_pdf(id):
     proposal = _get_scoped_proposal_or_404(id)
-    pdf_buffer = generate_proposal_pdf(proposal)
+    # Joel, 17 Oct 2026: only a proposal sent from CalibraytAI goes to a client; every other copy says so on each page.
+    pdf_buffer = generate_proposal_pdf(proposal, office_copy=proposal.status not in ISSUED_BY_FLOW_ONLY)
     from io import BytesIO as _BytesIO
 
     from app.models.construction_drawing import ATTACH_PROPOSAL
@@ -506,9 +482,6 @@ def download_proposal_pdf(id):
     attachment = current_attachment(ATTACH_PROPOSAL, proposal.id)
     if attachment is not None:
         pdf_buffer = _BytesIO(append_drawings(pdf_buffer.getvalue(), attachment))
-    if proposal.status not in ISSUED_BY_FLOW_ONLY:
-        # Joel, 17 Oct 2026: only a proposal sent from CalibraytAI goes to a client.
-        pdf_buffer = _BytesIO(_stamp_office_copy(pdf_buffer.getvalue()))
     filename = sanitize_pdf_filename(proposal)
     return send_file(
         pdf_buffer,

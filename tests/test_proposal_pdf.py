@@ -184,7 +184,7 @@ def test_pdf_multi_section_generation(proposal):
     assert "Structural Concrete" in text
     assert "Mobilization" in text
     assert "Formwork" in text
-    assert "Grand Total" in text
+    assert "Grand total" in text
     assert "Subtotal" in text
     assert "CONSTRUCTION ESTIMATE" in text
     assert "Proposal Pricing" not in text
@@ -199,7 +199,7 @@ def test_pdf_uses_customer_document_language(proposal):
     text = _pdf_text(generate_proposal_pdf(proposal).getvalue())
     assert "CONSTRUCTION ESTIMATE" in text
     assert "Proposal Pricing" not in text
-    assert "Pricing" in text
+    assert "Estimate summary" in text
     assert "Status:" not in text
     assert "Draft" not in text
     assert "Issued" not in text
@@ -207,7 +207,7 @@ def test_pdf_uses_customer_document_language(proposal):
     assert "TRUE_GROSS_MARGIN" not in text
     assert "Overhead" not in text
     assert "Profit" not in text
-    assert "CUSTOMER" in text
+    assert "Prepared for" in text
     assert proposal.title not in text
     assert proposal.proposal_number in text
 
@@ -215,7 +215,7 @@ def test_pdf_uses_customer_document_language(proposal):
 def test_pdf_detailed_pricing_visible_when_enabled(proposal):
     assert proposal.show_detailed_pricing is True
     text = _pdf_text(generate_proposal_pdf(proposal).getvalue())
-    assert "Unit Price" in text
+    assert "Unit price" in text
     assert "Amount" in text
     assert "Mobilization" in text
 
@@ -242,7 +242,7 @@ def test_pdf_detailed_pricing_hidden_when_disabled(proposal):
     update_proposal(proposal, show_detailed_pricing=False)
     text = _pdf_text(generate_proposal_pdf(proposal).getvalue())
     assert "Mobilization" in text
-    assert "Unit Price" not in text
+    assert "Unit price" not in text
     assert "Amount" not in text
     assert "Markup" not in text
 
@@ -263,7 +263,7 @@ def test_pdf_tax_visibility(proposal):
     update_proposal(proposal, show_tax=False)
     text = _pdf_text(generate_proposal_pdf(proposal).getvalue())
     assert "Tax (" not in text
-    assert "Grand Total" in text
+    assert "Grand total" in text
 
 
 def test_pdf_missing_custom_logo_falls_back_safely(app, proposal, template):
@@ -298,7 +298,7 @@ def test_pdf_missing_all_logos_does_not_fail(app, proposal):
     pdf = generate_proposal_pdf(proposal).getvalue()
     assert pdf.startswith(b"%PDF")
     text = _pdf_text(pdf)
-    assert "Grand Total" in text
+    assert "Grand total" in text
     assert proposal.proposal_number in text
     assert "Brayman Construction" in text
 
@@ -316,7 +316,7 @@ def test_pdf_missing_optional_narrative_sections_do_not_fail(proposal):
 
     text = _pdf_text(generate_proposal_pdf(proposal).getvalue())
     assert "Introduction" not in text
-    assert "Grand Total" in text
+    assert "Grand total" in text
 
 
 def test_pdf_uses_snapshot_after_estimate_changes(estimate, proposal):

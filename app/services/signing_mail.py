@@ -137,13 +137,22 @@ def _organization_name(organization_id: str) -> str:
 
 
 def _is_financial_summary_approval(request: SigningRequest) -> bool:
-    """An internal approval of the Internal Project Financial Summary: the project P&L the owner approves."""
+    """The owner's approval of an estimate emailed for approval (Email <owner> for approval, 22 Dec 2026): an internal
+    approval of the Internal Project Financial Summary that the estimate-approval flow opened. Every other internal
+    approval keeps its own wording and carries no attachment."""
     if request.document_family != "INTERNAL_APPROVAL":
         return False
+    from app.models.estimate_approval_request import EstimateApprovalRequest
     from app.models.internal_summary import DOCUMENT_TYPE_FINANCIAL_SUMMARY, InternalSummaryRevision
 
     revision = db.session.get(InternalSummaryRevision, request.source_record_id)
-    return revision is not None and revision.document_type == DOCUMENT_TYPE_FINANCIAL_SUMMARY
+    if revision is None or revision.document_type != DOCUMENT_TYPE_FINANCIAL_SUMMARY:
+        return False
+    from flask import g, has_app_context
+
+    if has_app_context() and getattr(g, "estimate_approval_email", False):  # the invitation going out right now
+        return True
+    return EstimateApprovalRequest.query.filter_by(signing_request_id=request.id).first() is not None  # a resend
 
 
 def _document_kind(request: SigningRequest) -> str:

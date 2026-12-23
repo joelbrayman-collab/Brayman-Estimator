@@ -105,8 +105,14 @@ def send_for_approval(version, *, user, reviewer_email: str):
         revision = _revision_for(version, user)
         if any(r.status in IA._ACTIVE for r in IA.requests_for(revision)):
             raise EstimateReviewError("This estimate's P&L is already out for approval.")
-        issue = IA.send_for_internal_approval(revision, user=user, approver_name=reviewer.name,
-                                              approver_email=reviewer.email)
+        from flask import g
+
+        g.estimate_approval_email = True  # tells the invitation email it is the estimate approval (P&L attached)
+        try:
+            issue = IA.send_for_internal_approval(revision, user=user, approver_name=reviewer.name,
+                                                  approver_email=reviewer.email)
+        finally:
+            g.estimate_approval_email = False
     except IA.InternalApprovalError as exc:
         db.session.rollback()
         raise EstimateReviewError(str(exc)) from exc

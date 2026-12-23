@@ -16,10 +16,10 @@
   var wrap = document.createElement("div"); wrap.className = "sdp";
   var shown = document.createElement("input");
   shown.type = "text"; shown.readOnly = true; shown.className = "form-control sdp-field";
-  shown.placeholder = "Choose a start date"; shown.setAttribute("aria-haspopup", "dialog");
-  shown.setAttribute("aria-label", "Project start date");
+  shown.placeholder = "Choose a date"; shown.setAttribute("aria-haspopup", "dialog");
+  shown.setAttribute("aria-label", "Date the project will be ready to start");
   var icon = document.createElement("span"); icon.className = "sdp-icon"; icon.setAttribute("aria-hidden", "true"); icon.textContent = "\uD83D\uDCC5";
-  var pop = document.createElement("div"); pop.className = "sdp-pop"; pop.hidden = true; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Choose the project start date");
+  var pop = document.createElement("div"); pop.className = "sdp-pop"; pop.hidden = true; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Choose the date the project will be ready to start");
   input.parentNode.insertBefore(wrap, input);
   input.classList.add("sdp-native");
   input.setAttribute("min", iso(min));
@@ -42,7 +42,7 @@
       if (day.getDay() === 0 || day.getDay() === 6) cls += " is-weekend";
       html += '<button type="button" class="' + cls + '" data-day="' + iso(day) + '"' + (off ? " disabled" : "") + ">" + d + "</button>";
     }
-    html += '</div><div class="sdp-foot">Pick the earliest date you would like us to begin.</div>';
+    html += '</div><div class="sdp-foot">Pick the date your project will be ready for us to start.</div>';
     pop.innerHTML = html;
   }
   function open() { render(); pop.hidden = false; shown.setAttribute("aria-expanded", "true"); }
@@ -61,6 +61,6 @@
   if (selected) shown.value = label(selected);
   var form = shown.form;
   if (form) form.addEventListener("submit", function (e) {
-    if (!input.value) { e.preventDefault(); shown.setCustomValidity("Pick the date you would like the project to start."); shown.reportValidity(); open(); }
+    if (!input.value) { e.preventDefault(); shown.setCustomValidity("Pick the date your project will be ready to start."); shown.reportValidity(); open(); }
   });
 })();

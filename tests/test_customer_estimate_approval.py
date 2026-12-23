@@ -118,8 +118,11 @@ def _send(c, proposal, rev, who="owner", approver=BEN):
     return c[who].flashes()
 
 
-def _sign(c, link, name=BEN[0]):
-    c["public"].post(link + "/sign", data={"consent_accepted": "yes", "confirmed_signer_name": name}, status=200)
+def _sign(c, link, name=BEN[0], start=None):
+    data = {"consent_accepted": "yes", "confirmed_signer_name": name}
+    if start:  # a quotation also carries the date the customer's project will be ready to start
+        data["requested_start_date"] = start
+    c["public"].post(link + "/sign", data=data, status=200)
     db.session.expire_all()
 
 

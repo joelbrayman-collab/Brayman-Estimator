@@ -72,15 +72,15 @@
         {% set _cemail = client_link.sent_to_email if client_link else (proposal.client_email or '') %}
         {% if _cemail %}<input type="hidden" name="client_email" value="{{ _cemail }}">{% else %}<label>Client email <input type="email" name="client_email" required></label>{% endif %}
         <input type="hidden" name="valid_days" value="30">
-        <button type="submit" class="button button-primary" data-quick-send-client="true">Send to Client{% if _cemail %} ({{ _cemail }}){% endif %}</button>
+        <button type="submit" class="button" data-quick-send-client="true">Send to Client{% if _cemail %} ({{ _cemail }}){% endif %}</button>
     </form>
     <form method="post" action="{{ url_for('proposals.send_for_signature', id=proposal.id) }}" class="form-actions" data-quick-signature-form="true">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="client_name" value="{{ client_link.sent_to_name if client_link else proposal.client_name }}">
         {% if _cemail %}<input type="hidden" name="client_email" value="{{ _cemail }}">{% else %}<label>Client email <input type="email" name="client_email" required></label>{% endif %}
-        <button type="submit" class="button" data-quick-send-signature="true">Send for signature (CaliSIGN){% if _cemail %} ({{ _cemail }}){% endif %}</button>
+        <button type="submit" class="button button-primary" data-quick-send-signature="true">Send for signature (CaliSIGN){% if _cemail %} ({{ _cemail }}){% endif %}</button>
     </form>
-    <p class="muted-copy">Send to Client emails the Accept Proposal link. Send for signature sends the approved estimate to be signed on CaliSIGN; their signature accepts the proposal and they get their signed copy.</p>
+    <p class="muted-copy">Send for signature sends the approved proposal to the client to sign on CaliSIGN and choose the date their project will be ready to start; their signature accepts the proposal, the contract is prepared, you are told to schedule the project, and they get their signed copy. Send to Client instead emails an Accept Proposal link.</p>
     {% endif %}
     {% elif customer_issue and customer_issue.state == "awaiting" %}
     <p data-quick-review-state="awaiting"><strong>Out for review.</strong> Send to Client turns on when it is approved.</p>

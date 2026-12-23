@@ -247,6 +247,21 @@ def send_for_signature(proposal, *, user, invited_name: str, invited_email: str)
     return request
 
 
+class StartDateRequired(QuotationError):
+    """The customer has not given a usable start date."""
+
+
+def parse_start_date(raw):
+    """The start date the customer picks on the signing page: required, a real date, not in the past. Same rules and
+    wording as Accept Proposal on the proposal link."""
+    from app.services import proposal_acceptance as pa
+
+    try:
+        return pa.parse_requested_start(raw)
+    except pa.ProposalAcceptanceError as exc:
+        raise StartDateRequired(str(exc)) from exc
+
+
 def _words(exc) -> str:
     """The engine's refusal in the office's plain words (the same copy the CaliSIGN routes flash)."""
     code = getattr(exc, "code", None)
@@ -291,6 +306,7 @@ def record_acceptance_on_execution(request):
     return pa._complete_acceptance(
         proposal, method=pa.ACCEPTANCE_VIA_CLIENT_LINK, link=None, accepted_name=name,
         accepted_email=(signer.invited_email if signer else None),
+        requested_start_date=(signer.requested_start_date if signer else None),
         client_ip=((getattr(signer, "completion_ip", None) or "")[:64] or None) if signer else None,
         user_agent=((getattr(signer, "user_agent", None) or "")[:255] or None) if signer else None,
         contract_actor=f"{request.created_by_identifier or 'Brayman Construction'} (generated on CaliSIGN signature "

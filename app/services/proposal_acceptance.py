@@ -524,13 +524,13 @@ def parse_requested_start(raw) -> "date":
 
     text = (raw or "").strip()
     if not text:
-        raise ProposalAcceptanceError("Tell us when you would like the project to start.")
+        raise ProposalAcceptanceError("Tell us when your project will be ready to start.")
     try:
         day = datetime.strptime(text, "%Y-%m-%d").date()
     except ValueError:
-        raise ProposalAcceptanceError("Enter the start date as a date, for example 2027-03-15.") from None
+        raise ProposalAcceptanceError("Enter the date as a date, for example 2027-03-15.") from None
     if day < _date.today() - timedelta(days=1):
-        raise ProposalAcceptanceError("The start date cannot be in the past.")
+        raise ProposalAcceptanceError("The ready-to-start date cannot be in the past.")
     return day
 
 

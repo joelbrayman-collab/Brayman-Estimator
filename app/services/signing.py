@@ -1229,6 +1229,7 @@ def accept_and_sign(
     consent_accepted: bool,
     client_ip: Optional[str],
     user_agent: Optional[str],
+    requested_start=None,
 ) -> SigningRequest:
     access = resolve_customer_access(
         credential,
@@ -1236,6 +1237,12 @@ def accept_and_sign(
         user_agent=user_agent,
         allow_completed=False,
     )
+    start_day = None
+    if access.request.document_family == DOCUMENT_FAMILY_QUOTATION:
+        # A signed quotation is the client's acceptance, and an acceptance carries the start date they chose.
+        from app.services.quotation_signing import parse_start_date
+
+        start_day = parse_start_date(requested_start)
     if not consent_accepted:
         raise SigningServiceError(BLOCK_CONSENT_NOT_ACCEPTED)
     name = (confirmed_signer_name or "").strip()
@@ -1250,6 +1257,8 @@ def accept_and_sign(
     participant.completion_ip = _client_ip(client_ip)
     participant.user_agent = _user_agent(user_agent)
     participant.token_consumed_at = now
+    if start_day is not None:
+        participant.requested_start_date = start_day
     request.status = STATUS_SIGNED
     _append_event(
         request,

@@ -421,7 +421,7 @@ def test_customer_pdf_firewall_and_no_overhead_profit_rows(app):
         template=_template(),
     )
     text = _pdf_text(generate_proposal_pdf(proposal).getvalue())
-    assert "Grand Total" in text
+    assert "Grand total" in text
     assert "Subtotal" in text
     assert "Overhead" not in text
     assert "Profit" not in text

@@ -7,6 +7,7 @@ and the executed copy is filed in the project's Documents. Synthetic names only.
 from __future__ import annotations
 
 import hashlib
+from datetime import date, timedelta
 
 import pytest
 
@@ -19,6 +20,9 @@ from app.services import quotation_signing as Q
 from app.services.signing import retrieve_frozen_artifact_bytes
 from tests.test_customer_estimate_approval import BEN, CUSTOMER, _freeze, _rev10_job, _send, _sign
 from tests.test_internal_approval_calisign import _link, _mail, env  # noqa: F401 - env is a fixture
+
+
+READY = (date.today() + timedelta(days=45)).isoformat()
 
 
 def _owner(env_):
@@ -72,7 +76,7 @@ def test_quotation_full_flow_with_audit_trail_and_signed_copy_filed(env):
     response = c["public"].http.get(link + "/document")
     assert response.status_code == 200
     assert hashlib.sha256(response.data).hexdigest() == rev.pdf_sha256
-    _sign(c, link, CUSTOMER[0])
+    _sign(c, link, CUSTOMER[0], start=READY)
     request = db.session.get(SigningRequest, request.id)
     assert request.status == STATUS_EXECUTED
     events = [e.event_type for e in SigningEvent.query.filter_by(signing_request_id=request.id).order_by(SigningEvent.id)]
@@ -125,13 +129,14 @@ def test_send_for_signature_from_the_proposal_then_the_signature_accepts_the_pro
     assert SigningRequest.query.filter_by(document_family="QUOTATION").count() == 1
     link = _link(_mail(app)[-1])
     assert ProposalAcceptance.query.count() == 0
-    _sign(c, link, CUSTOMER[0])
+    _sign(c, link, CUSTOMER[0], start=READY)
     request = db.session.get(SigningRequest, request.id)
     assert request.status == STATUS_EXECUTED
     proposal = db.session.get(Proposal, proposal.id)
     assert proposal.status == "Accepted"
     acceptance = ProposalAcceptance.query.one()
     assert acceptance.accepted_name == CUSTOMER[0] and acceptance.proposal_id == proposal.id
+    assert acceptance.requested_start_date == date.fromisoformat(READY)  # the date the project will be ready to start
     assert Q.file_signed_quotation(request) is not None  # filed (idempotent)
     from app.services import proposal_acceptance as pa
 
@@ -146,3 +151,42 @@ def test_send_for_signature_from_the_proposal_then_the_signature_accepts_the_pro
     # The Accept Proposal path is now closed: it was already accepted.
     with pytest.raises(pa.ProposalAcceptanceError):
         pa.record_office_acceptance(proposal, user=_user(), channel="Phone", client_name="X", note="dup")
+
+
+def test_signing_a_quotation_asks_when_the_project_will_be_ready_and_will_not_sign_without_it(env):
+    """Joel, 23 Dec 2026: the customer says when the project will be ready to start; Ben then schedules it. The date is
+    required to sign, in plain words, and a refused signing leaves the request open."""
+    app, c, _u = env
+    project, proposal, rev = _authorize(env)
+    c["owner"].post(f"/proposals/{proposal.id}/send-for-signature",
+                    data={"client_name": CUSTOMER[0], "client_email": CUSTOMER[1]})
+    link = _link(_mail(app)[-1])
+    page = c["public"].http.get(link).get_data(as_text=True)
+    assert "When will you be ready to start?" in page and 'name="requested_start_date"' in page
+    assert "start-date-picker.js" in page  # the calendar pop-out
+    refused = c["public"].http.post(link + "/sign", data={"consent_accepted": "yes",
+                                                            "confirmed_signer_name": CUSTOMER[0]})
+    assert refused.status_code == 400 and "when your project will be ready to start" in refused.get_data(as_text=True)
+    past = c["public"].http.post(link + "/sign", data={"consent_accepted": "yes", "confirmed_signer_name": CUSTOMER[0],
+                                                         "requested_start_date": "2020-01-01"})
+    assert past.status_code == 400 and "cannot be in the past" in past.get_data(as_text=True)
+    request = SigningRequest.query.filter_by(document_family="QUOTATION", source_record_id=proposal.id).one()
+    assert db.session.get(SigningRequest, request.id).status == "SENT"  # still open, nothing signed
+
+
+def test_ben_is_told_to_schedule_the_project_with_the_ready_date_when_the_client_signs(env):
+    """The schedule notice to Ben and Joel (built 21 Dec) fires from a CaliSIGN signature and carries the ready date."""
+    from app.models.transactional_message import TEMPLATE_PROPOSAL_ACCEPTED_ALERT, TransactionalMessage
+
+    app, c, _u = env
+    app.config["OUTGOING_DOCUMENT_CC"] = "joel@example.invalid, ben@example.invalid"
+    project, proposal, rev = _authorize(env)
+    c["owner"].post(f"/proposals/{proposal.id}/send-for-signature",
+                    data={"client_name": CUSTOMER[0], "client_email": CUSTOMER[1]})
+    _sign(c, _link(_mail(app)[-1]), CUSTOMER[0], start=READY)
+    rows = TransactionalMessage.query.filter_by(template_id=TEMPLATE_PROPOSAL_ACCEPTED_ALERT).all()
+    assert {r.to_email for r in rows} >= {"joel@example.invalid", "ben@example.invalid"}
+    from app.models.signing import SigningParticipant
+
+    signer = SigningParticipant.query.filter_by(role="CUSTOMER").one()
+    assert signer.requested_start_date == date.fromisoformat(READY)

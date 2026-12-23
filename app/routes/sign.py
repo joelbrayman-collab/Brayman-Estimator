@@ -27,6 +27,7 @@ from app.models.signing import (
     STATUS_SIGNED,
 )
 from app.project_controls.repository import get_change_order
+from app.services.quotation_signing import StartDateRequired
 from app.services.signing import (
     BLOCK_ARTIFACT_NOT_RETAINED,
     BLOCK_ARTIFACT_SHA_MISMATCH,
@@ -119,6 +120,10 @@ def _ceremony_context(access):
         "family_label": family_label,
         "consent": signing_request.consent_version,
         "customer_signer_name": customer_name,
+        "needs_start_date": signing_request.document_family == "QUOTATION",
+        "today_iso": __import__("datetime").date.today().isoformat(),
+        "start_error": None,
+        "typed_start": "",
         "countersigner_name": _countersigner_name(signing_request),
         "customer_signed_on": _human_date(access.participant.signed_at),
         "countersigned_on": _human_date(signing_request.countersigned_at),
@@ -244,6 +249,7 @@ def executed(credential):
 def sign_accept(credential):
     consent_accepted = (request.form.get("consent_accepted") or "") == "yes"
     confirmed_name = request.form.get("confirmed_signer_name") or ""
+    typed_start = request.form.get("requested_start_date") or ""
     try:
         signing_request = accept_and_sign(
             credential,
@@ -251,7 +257,19 @@ def sign_accept(credential):
             consent_accepted=consent_accepted,
             client_ip=_client_ip(),
             user_agent=_user_agent(),
+            requested_start=typed_start,
         )
+    except StartDateRequired as exc:
+        try:
+            access = resolve_customer_access(credential, client_ip=_client_ip(), user_agent=_user_agent(),
+                                             allow_completed=False)
+        except SigningServiceError as inner:
+            return _fail_closed(inner.code)
+        context = _ceremony_context(access)
+        context["credential"] = credential
+        context["start_error"] = str(exc)
+        context["typed_start"] = typed_start
+        return render_template("signing/ceremony.html", **context), 400
     except SigningServiceError as exc:
         if exc.code in (BLOCK_CONSENT_NOT_ACCEPTED, BLOCK_CONFIRMED_NAME_REQUIRED):
             try:

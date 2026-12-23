@@ -4,7 +4,7 @@
     <div data-proposal-accepted="true">
         <h2 class="h4">Proposal accepted</h2>
         <p class="mb-1">Accepted by <strong>{{ acceptance.accepted_name }}</strong> on {{ acceptance.accepted_at|local_time("%B %d, %Y at %H:%M") }}.</p>
-        {% if acceptance.requested_start_date %}<p class="mb-1">Requested start: <strong>{{ acceptance.requested_start_date.strftime("%B %d, %Y") }}</strong>.</p>{% endif %}
+        {% if acceptance.requested_start_date %}<p class="mb-1">Ready to start: <strong>{{ acceptance.requested_start_date.strftime("%B %d, %Y") }}</strong>.</p>{% endif %}
         <p class="text-muted mb-0">Thank you. {{ brand.customer_facing_name or "Brayman Construction" }} will send the contract for your electronic signature.</p>
     </div>
     {% elif decline %}
@@ -28,9 +28,9 @@
         <label class="form-label mb-0">Your full name
             <input class="form-control" type="text" name="confirmed_name" autocomplete="name" required value="{{ typed_name or '' }}">
         </label>
-        <label class="form-label mb-0">When would you like the project to start?
+        <label class="form-label mb-0">When will your project be ready to start?
             <input class="form-control" type="date" name="requested_start" required min="{{ today_iso }}" value="{{ typed_start or '' }}" data-requested-start="true">
-            <span class="form-text">Required. Pick the earliest date you would like us to begin; we will confirm the schedule with you.</span>
+            <span class="form-text">Required. Pick the date your project will be ready for us to start; we will then schedule the work and confirm the dates with you.</span>
         </label>
         <button type="submit" class="btn btn-dark btn-lg">Accept Proposal</button>
     </form>

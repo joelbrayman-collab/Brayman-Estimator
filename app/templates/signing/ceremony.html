@@ -112,8 +112,20 @@
                     </label>
                 </section>
 
+                {% if needs_start_date %}
+                <section class="sign-panel" aria-labelledby="sign-step-start" data-calisign-start-date>
+                    <link rel="stylesheet" href="{{ url_for('static', filename='css/start-date-picker.css') }}">
+                    <h2 class="sign-step-title" id="sign-step-start"><span class="sign-step-num" aria-hidden="true">3</span>When will you be ready to start?</h2>
+                    <p class="sign-muted">Pick the date your project will be ready for us to start. Brayman Construction will then schedule the work and confirm the dates with you.</p>
+                    {% if start_error %}<p class="sign-error" role="alert">{{ start_error }}</p>{% endif %}
+                    <label class="sign-label" for="requested_start_date">Ready to start on</label>
+                    <input class="sign-input" id="requested_start_date" name="requested_start_date" type="date" required min="{{ today_iso }}" value="{{ typed_start or '' }}" data-requested-start="true">
+                    <script src="{{ url_for('static', filename='js/start-date-picker.js') }}" defer></script>
+                </section>
+                {% endif %}
+
                 <section class="sign-panel" aria-labelledby="sign-step-adopt" data-calisign-adopt>
-                    <h2 class="sign-step-title" id="sign-step-adopt"><span class="sign-step-num" aria-hidden="true">3</span>Adopt your signature</h2>
+                    <h2 class="sign-step-title" id="sign-step-adopt"><span class="sign-step-num" aria-hidden="true">{{ 4 if needs_start_date else 3 }}</span>Adopt your signature</h2>
                     {% if error_code == "CONFIRMED_NAME_REQUIRED" %}
                     <p class="sign-error" role="alert">Please type your name.</p>
                     {% endif %}
@@ -137,7 +149,7 @@
                 </section>
 
                 <section class="sign-panel sign-final" aria-labelledby="sign-step-sign">
-                    <h2 class="sign-step-title" id="sign-step-sign"><span class="sign-step-num" aria-hidden="true">4</span>Sign &amp; Accept</h2>
+                    <h2 class="sign-step-title" id="sign-step-sign"><span class="sign-step-num" aria-hidden="true">{{ 5 if needs_start_date else 4 }}</span>Sign &amp; Accept</h2>
                     <p class="sign-muted">Selecting Sign &amp; Accept signs this {{ family_label|lower }} with the name above. {% if signing_request.countersign_required %}{{ org_name }} countersigns after you.{% endif %}</p>
                     <button class="sign-btn sign-btn-primary" type="submit" data-sign-submit>Sign &amp; Accept</button>
                 </section>

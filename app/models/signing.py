@@ -407,6 +407,9 @@ class SigningParticipant(db.Model):
     user_agent = db.Column(db.String(500), nullable=True)
     consent_accepted_at = db.Column(db.DateTime, nullable=True)
     viewed_at = db.Column(db.DateTime, nullable=True)
+    # The date the customer asks the project to start, chosen on the quotation signing page (23 Dec 2026). Deferred so a
+    # page that does not need it still loads before its migration has been run (the 21 Dec 2026 incident).
+    requested_start_date = db.deferred(db.Column(db.Date, nullable=True))
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
 
     request = db.relationship("SigningRequest", back_populates="participants")

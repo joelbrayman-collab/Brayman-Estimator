@@ -267,6 +267,7 @@ from app.plan_intelligence.models import (
 from app.models.equipment import OrganizationEquipment, OrganizationEquipmentEvent
 from app.models.trade_profile import OrganizationTradeProfile, TradeProfile
 from app.models.company_admin import ClientContact, ClientLocation, OrganizationLifecycleEvent, ScopedSetting
+from app.models.admin_mfa import UserRecoveryCode, UserTotpCredential
 from app.models.documents import (
     Document,
     DocumentDate,
@@ -482,4 +483,6 @@ __all__ = [
     "ClientLocation",
     "OrganizationLifecycleEvent",
     "ScopedSetting",
+    "UserRecoveryCode",
+    "UserTotpCredential",
 ]

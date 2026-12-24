@@ -168,3 +168,27 @@ def _m1_company_admin(bind, insp):
             sa.CheckConstraint("scope_type IN ('PLATFORM','COMPANY','COMPANY_TRADE')", name="ck_scoped_settings_scope"),
         )
         op.create_index("ix_scoped_settings_org", "scoped_settings", ["organization_id"])
+
+    if "user_totp_credentials" not in tables:
+        op.create_table(
+            "user_totp_credentials",
+            sa.Column("id", sa.Integer(), primary_key=True),
+            sa.Column("user_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, unique=True),
+            sa.Column("secret_sealed", sa.Text(), nullable=False),
+            sa.Column("confirmed_at", sa.DateTime(), nullable=True),
+            sa.Column("last_used_step", sa.Integer(), nullable=True),
+            sa.Column("failed_count", sa.Integer(), nullable=False, server_default="0"),
+            sa.Column("locked_until", sa.DateTime(), nullable=True),
+            sa.Column("created_at", sa.DateTime(), nullable=False),
+            sa.Column("updated_at", sa.DateTime(), nullable=False),
+        )
+    if "user_recovery_codes" not in tables:
+        op.create_table(
+            "user_recovery_codes",
+            sa.Column("id", sa.Integer(), primary_key=True),
+            sa.Column("user_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="RESTRICT"), nullable=False),
+            sa.Column("code_hash", sa.String(255), nullable=False),
+            sa.Column("used_at", sa.DateTime(), nullable=True),
+            sa.Column("created_at", sa.DateTime(), nullable=False),
+        )
+        op.create_index("ix_user_recovery_codes_user", "user_recovery_codes", ["user_id"])

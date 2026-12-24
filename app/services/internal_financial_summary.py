@@ -842,9 +842,9 @@ def file_sent_summary(version, proposal, *, user=None, number=None):
     context = resolve_context(approval.organization_id, CONTEXT_PROJECT, version.estimate.project.id)
     actor = ingest.Actor.of(user) if user is not None else ingest.SYSTEM
     document = ingest.file_document(approval.organization_id, actor, blob=blob, context=context,
-                                    title=f"{TITLE} — {revision.label} sent to client ({version.display_label})",
+                                    title=f"{TITLE} — {revision.display_name} sent to client ({version.display_label})",
                                     type_code=DOCUMENT_TYPE, record_kind="PROPOSAL", record_id=proposal.id,
-                                    description=f"What was quoted to the client as {revision.label}. Internal "
+                                    description=f"What was quoted to the client as {revision.display_name}. Internal "
                                                 "contractor document; not for customers, suppliers or field crew.",
                                     sensitivity=document_sensitivity(labelled),
                                     sensitivity_reason=sensitivity_reason(labelled))

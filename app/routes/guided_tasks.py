@@ -255,7 +255,7 @@ def freeze_summary_revision(project_id):
     project, _guided, version = _review_version(project_id)
     try:
         revision = IA.freeze_revision(version, user=current_user._get_current_object())
-        flash(f"{revision.label} frozen. Send it for internal approval when you are ready.", "success")
+        flash(f"{revision.display_name} frozen. Send it for internal approval when you are ready.", "success")
     except IA.InternalApprovalError as exc:
         db.session.rollback()
         flash(str(exc), "error")
@@ -285,7 +285,7 @@ def send_summary_for_approval(project_id, revision_id):
         issue = IA.send_for_internal_approval(revision, user=current_user._get_current_object(),
                                               approver_name=request.form.get("approver_name", ""),
                                               approver_email=request.form.get("approver_email", ""))
-        flash(f"{revision.label} sent to {issue.request.participants[0].invited_email} for internal approval "
+        flash(f"{revision.display_name} sent to {issue.request.participants[0].invited_email} for internal approval "
               f"({issue.request.request_number}).", "success")
     except IA.InternalApprovalError as exc:
         db.session.rollback()
@@ -342,13 +342,13 @@ def countersign_summary_revision(project_id, revision_id):
         abort(403)
     state = IA.status_of(revision)
     if state["state"] != "awaiting_countersign":
-        flash(f"{revision.label} is not waiting for a countersignature.", "error")
+        flash(f"{revision.display_name} is not waiting for a countersignature.", "error")
     else:
         try:
             countersign_and_execute(state["request"].id, organization_id=revision.organization_id,
                                     actor_kind=ACTOR_HUMAN, actor_user_id=current_user.id,
                                     actor_identifier=current_user.email)
-            flash(f"{revision.label} countersigned: the internal approval is complete.", "success")
+            flash(f"{revision.display_name} countersigned: the internal approval is complete.", "success")
         except SigningServiceError as exc:
             db.session.rollback()
             flash(f"Not countersigned: {exc.code}", "error")

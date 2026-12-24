@@ -333,7 +333,7 @@ def _issue_expiry(proposal, authorization, requested, requested_days=None):
         asked = f"a {requested_days}-day link" if requested_days else "a link"
         note = (f"You asked for {asked}; the link applied is {applied_days} day{'s' if applied_days != 1 else ''}, "
                 f"valid until {approved.strftime('%B %d, %Y').replace(' 0', ' ')}, the date in the estimate approved "
-                f"as {revision.label}, so the client receives exactly the approved estimate.")
+                f"as {revision.display_name}, so the client receives exactly the approved estimate.")
     return expires_at, note
 
 

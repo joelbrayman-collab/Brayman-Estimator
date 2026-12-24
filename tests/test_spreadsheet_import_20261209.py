@@ -1,3 +1,4 @@
+import functools
 import io
 from decimal import Decimal
 
@@ -10,7 +11,10 @@ from app.services.documents.ingest import Actor, file_document, prepare_upload
 from tests.documents_support import ORG, STAFF, TODAY, app, ctx, make_world, signed_in  # noqa: F401
 
 
+@functools.lru_cache(maxsize=None)
 def tes_bytes(*, sheet="House TES"):
+    # Cached: openpyxl and zip stamp the current second, so two builds across a second boundary differed and
+    # "the same file uploaded twice" failed intermittently (full Mac run, 24 Dec 2026). One build per sheet name.
     import openpyxl
 
     wb = openpyxl.Workbook()

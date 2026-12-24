@@ -148,11 +148,11 @@ def test_the_full_internal_approval_lifecycle_rev10_signed_rev11_separate(env):
     assert request.consent_version.version_code == IA.CONSENT_INTERNAL_APPROVAL_V1_CODE
     mails = _mail(app)
     assert len(mails) == 1 and APPROVER[1] in mails[0]
-    assert "document for internal approval" in mails[0] and "Internal Project Financial Summary REV10" in mails[0]
+    assert "document for internal approval" in mails[0] and rev10.display_name in mails[0]
     link = _link(mails[0])
     # The approver opens the link on a laptop with no Calibrayt account.
     page = c["public"].get(link)
-    assert "Internal approval" in page and "Internal Project Financial Summary REV10" in page
+    assert "Internal approval" in page and rev10.display_name in page
     assert "you approve this internal document electronically" in page
     response = c["public"].http.get(link + "/document")
     assert response.status_code == 200 and response.data == frozen_bytes  # the exact frozen PDF

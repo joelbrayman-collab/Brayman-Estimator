@@ -120,7 +120,7 @@ def test_mi_a_lapsed_date_is_not_authorized_before_sending(env, monkeypatch):
     monkeypatch.setattr(local_time, "local_today", lambda: later)  # sent a month later: the date has lapsed
     status = IA.customer_issue_status(db.session.get(Proposal, proposal.id))
     assert status["state"] == "validity_unachievable" and not status["authorized"]
-    assert status["label"] == "Not authorized for customer issue: validity date cannot be honoured; freeze a new REV"
+    assert status["label"] == "Not authorized for customer issue: validity date cannot be honoured; freeze a new copy"
     page = c["owner"].get(f"/proposals/{proposal.id}")
     assert 'data-customer-issue-state="validity_unachievable"' in page and "data-freeze-customer-estimate" in page
     rev2 = _freeze(c, proposal)  # a new REV with a date a link can carry, approved on its own

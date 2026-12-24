@@ -47,6 +47,7 @@ from typing import Callable, Optional
 from flask import current_app, has_request_context, url_for
 
 from app import db
+from app.services import revision_display  # noqa: F401
 from app.models import Project
 from app.models.field_operations import (
     EXCEPTION_OPEN,
@@ -1084,6 +1085,22 @@ def _calisign(ctx):
         elif req.status == STATUS_APPROVED_FOR_SIGNATURE:
             items.append(_item("signing", f"{doc} {req.request_number} approved, not sent for signature yet",
                                _label(project), "Ready to send", "", href(req), "Send for e-signature", **common))
+        elif req.status == STATUS_SENT and req.document_family == "INTERNAL_APPROVAL":
+            # Joel, 24 Dec 2026: say what is waiting and on whom (the approver, never "Customer").
+            from app.models.internal_summary import InternalSummaryRevision
+
+            revision = db.session.get(InternalSummaryRevision, req.source_record_id)
+            approver = next((p.invited_name for p in sorted(req.participants, key=lambda p: p.sequence)
+                             if p.invited_name), "the approver")
+            what_is = ("customer estimate" if revision is not None and revision.is_customer_estimate
+                       else "estimate summary")
+            named = revision.display_name if revision is not None else what_is
+            item = _item("signing", f"{named[:1].upper()}{named[1:]} was sent to {approver} for approval and is not "
+                         f"signed yet ({req.request_number})", _label(project),
+                         f"Waiting for {approver} to sign", ("Expires " + _day(expires)) if expires else "", href(req),
+                         "Open the approval", sort_date=expires, waiting_on=WAITING_ON_OTHERS, **common)
+            item["owner"] = approver
+            items.append(item)
         elif req.status == STATUS_SENT:
             soon = expires is not None and expires <= ctx.today + timedelta(days=SIGNING_EXPIRY_SOON_DAYS)
             items.append(_item("signing", f"{doc} {req.request_number} waiting for signature"

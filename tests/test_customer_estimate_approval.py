@@ -160,11 +160,11 @@ def test_rev10_customer_estimate_is_frozen_signed_by_ben_and_authorized_for_cust
     assert [p.role for p in request.participants] == [ROLE_APPROVER]
     assert IA.customer_issue_status(proposal)["state"] == "awaiting"
     mails = _mail(app)
-    assert len(mails) == 1 and BEN[1] in mails[0] and "Customer estimate REV10" in mails[0]
+    assert len(mails) == 1 and BEN[1] in mails[0] and rev10.display_name in mails[0]
     link = _link(mails[0])
     # Ben opens the link signed out and reviews the exact frozen PDF.
     ceremony = c["public"].get(link)
-    assert "Internal approval" in ceremony and "Customer estimate REV10" in ceremony
+    assert "Internal approval" in ceremony and rev10.display_name in ceremony
     assert "you approve this internal document electronically" in ceremony
     response = c["public"].http.get(link + "/document")
     assert response.status_code == 200 and response.data == frozen
@@ -182,7 +182,7 @@ def test_rev10_customer_estimate_is_frozen_signed_by_ben_and_authorized_for_cust
     # Authorized for customer issue, shown on the proposal (and at the send form), estimate and pricing pages.
     status = IA.customer_issue_status(db.session.get(Proposal, proposal.id))
     assert status["state"] == "authorized" and status["revision"].id == rev10.id
-    assert status["label"] == f"REV10 approved by {BEN[0]}: authorized for customer issue"
+    assert status["label"] == f"{rev10.display_name} approved by {BEN[0]}: authorized for customer issue"
     page = c["owner"].get(f"/proposals/{proposal.id}")
     assert _state(page, "data-customer-issue-state") == "authorized" and "authorized for customer issue" in page
     assert _state(page, "data-send-customer-issue") == "authorized"
@@ -213,7 +213,7 @@ def test_rev10_customer_estimate_is_frozen_signed_by_ben_and_authorized_for_cust
                            data={"client_name": CUSTOMER[0], "client_email": CUSTOMER[1], "valid_days": "30"})
     assert sent.status_code == 302
     flashes = c["owner"].flashes()
-    assert f"Customer issue: REV10 approved by {BEN[0]}: authorized for customer issue." in flashes, flashes
+    assert f"Customer issue: {rev10.display_name} approved by {BEN[0]}: authorized for customer issue." in flashes, flashes
     from app.services.internal_financial_summary import quoted_revisions
 
     assert [r["label"] for r in quoted_revisions(guided.estimate)] == ["REV10"]
@@ -224,7 +224,7 @@ def test_rev10_customer_estimate_is_frozen_signed_by_ben_and_authorized_for_cust
                      user_id=None)
     db.session.commit()
     estimate_page = c["owner"].get(f"/estimates/{guided.estimate_id}")
-    assert "Approved REV10; current estimate differs, not authorized" in estimate_page
+    assert f"Approved {rev10.display_name}; current estimate differs, not authorized" in estimate_page
     assert _state(estimate_page, "data-customer-issue-status") == "stale"
     guided = G.get_guided(ORG, project.id)
     c["owner"].post(f"/projects/{project.id}/guided/stages/{guided.top_stages[0].id}/add_cost",
@@ -238,7 +238,7 @@ def test_rev10_customer_estimate_is_frozen_signed_by_ben_and_authorized_for_cust
     new_proposal = Proposal.query.filter_by(estimate_id=guided.estimate_id).order_by(Proposal.id.desc()).first()
     assert new_proposal.id != proposal.id and new_proposal.estimate_version_id != proposal.estimate_version_id
     stale = IA.customer_issue_status(new_proposal)
-    assert stale["state"] == "stale" and stale["label"] == "Approved REV10; current estimate differs, not authorized"
+    assert stale["state"] == "stale" and stale["label"] == f"Approved {rev10.display_name}; current estimate differs, not authorized"
     rev11 = _freeze(c, new_proposal)
     assert rev11.label == "REV11" and rev11.pdf_sha256 != rev10.pdf_sha256
     assert IA.status_of(rev11)["state"] == "not_sent" and IA.requests_for(rev11) == []
@@ -247,9 +247,9 @@ def test_rev10_customer_estimate_is_frozen_signed_by_ben_and_authorized_for_cust
     assert retrieve_frozen_artifact_bytes(IA.frozen_artifact(rev10_again)) == frozen
     status = IA.customer_issue_status(new_proposal)
     assert status["state"] == "stale" and status["label"].startswith(
-        "Approved REV10; current estimate differs, not authorized")
+        f"Approved {rev10.display_name}; current estimate differs, not authorized")
     page = c["owner"].get(f"/proposals/{new_proposal.id}")
-    assert "Approved REV10; current estimate differs, not authorized" in page
+    assert f"Approved {rev10.display_name}; current estimate differs, not authorized" in page
     assert 'data-customer-estimate-revision="REV11" data-revision-state="not_sent"' in page
     with pytest.raises(ValueError, match="never changes"):
         rev10_again.pdf_sha256 = "0" * 64
@@ -267,7 +267,7 @@ def test_other_bytes_for_the_same_estimate_version_are_not_authorized(env, monke
     original = IA.customer_estimate_pdf
     monkeypatch.setattr(IA, "customer_estimate_pdf", lambda p, v=None: original(p, v) + b"\n% other bytes\n")
     status = IA.customer_issue_status(proposal, fresh=True)  # a renderer change: re-rendered, never cached
-    assert status["state"] == "stale" and status["label"] == f"Approved {rev.label}; current estimate differs, not authorized"
+    assert status["state"] == "stale" and status["label"] == f"Approved {rev.display_name}; current estimate differs, not authorized"
     # A change to the proposal's content (same estimate version) is a new REV that needs its own approval.
     monkeypatch.setattr(IA, "customer_estimate_pdf", original)
     from app.services.proposals import update_proposal

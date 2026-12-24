@@ -148,3 +148,23 @@ def _m1_company_admin(bind, insp):
         )
         op.create_index("ix_client_locations_org", "client_locations", ["organization_id"])
         op.create_index("ix_client_locations_client", "client_locations", ["client_id"])
+
+
+    if "scoped_settings" not in tables:
+        op.create_table(
+            "scoped_settings",
+            sa.Column("id", sa.Integer(), primary_key=True),
+            sa.Column("setting_key", sa.String(120), nullable=False),
+            sa.Column("scope_type", sa.String(20), nullable=False),
+            sa.Column("scope_ref", sa.String(120), nullable=False),
+            sa.Column("organization_id", sa.String(50), sa.ForeignKey("organizations.id", ondelete="RESTRICT"),
+                      nullable=True),
+            sa.Column("trade_key", sa.String(40), nullable=True),
+            sa.Column("value_json", sa.Text(), nullable=False),
+            sa.Column("updated_by_user_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="RESTRICT"), nullable=True),
+            sa.Column("created_at", sa.DateTime(), nullable=False),
+            sa.Column("updated_at", sa.DateTime(), nullable=False),
+            sa.UniqueConstraint("setting_key", "scope_type", "scope_ref", name="uq_scoped_settings_key_scope"),
+            sa.CheckConstraint("scope_type IN ('PLATFORM','COMPANY','COMPANY_TRADE')", name="ck_scoped_settings_scope"),
+        )
+        op.create_index("ix_scoped_settings_org", "scoped_settings", ["organization_id"])

@@ -82,3 +82,33 @@ class ClientLocation(db.Model):
     updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     client = db.relationship("Client")
+
+
+SCOPE_PLATFORM = "PLATFORM"
+SCOPE_COMPANY = "COMPANY"
+SCOPE_COMPANY_TRADE = "COMPANY_TRADE"
+SETTING_SCOPES = (SCOPE_PLATFORM, SCOPE_COMPANY, SCOPE_COMPANY_TRADE)
+
+
+class ScopedSetting(db.Model):
+    """One configuration value at one scope. Resolution (most specific wins): COMPANY_TRADE, then COMPANY, then PLATFORM.
+    scope_ref is never NULL ('-' for the platform, the company id, or '<company id>|<trade key>') so uniqueness holds on
+    SQLite and PostgreSQL alike."""
+
+    __tablename__ = "scoped_settings"
+    __table_args__ = (
+        db.UniqueConstraint("setting_key", "scope_type", "scope_ref", name="uq_scoped_settings_key_scope"),
+        db.CheckConstraint("scope_type IN ('PLATFORM','COMPANY','COMPANY_TRADE')", name="ck_scoped_settings_scope"),
+        db.Index("ix_scoped_settings_org", "organization_id"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    setting_key = db.Column(db.String(120), nullable=False)
+    scope_type = db.Column(db.String(20), nullable=False)
+    scope_ref = db.Column(db.String(120), nullable=False)
+    organization_id = db.Column(db.String(50), db.ForeignKey("organizations.id", ondelete="RESTRICT"), nullable=True)
+    trade_key = db.Column(db.String(40), nullable=True)
+    value_json = db.Column(db.Text, nullable=False)
+    updated_by_user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="RESTRICT"), nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)

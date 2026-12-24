@@ -1093,9 +1093,9 @@ def _calisign(ctx):
                              if p.invited_name), "the approver")
             what_is = ("customer estimate" if revision is not None and revision.is_customer_estimate
                        else "estimate summary")
-            label = f" {revision.label}" if revision is not None else ""
-            item = _item("signing", f"The {what_is}{label} was sent to {approver} for approval and is not signed yet "
-                         f"({req.request_number})", _label(project),
+            named = revision.display_name if revision is not None else what_is
+            item = _item("signing", f"{named[:1].upper()}{named[1:]} was sent to {approver} for approval and is not "
+                         f"signed yet ({req.request_number})", _label(project),
                          f"Waiting for {approver} to sign", ("Expires " + _day(expires)) if expires else "", href(req),
                          "Open the approval", sort_date=expires, waiting_on=WAITING_ON_OTHERS, **common)
             item["owner"] = approver

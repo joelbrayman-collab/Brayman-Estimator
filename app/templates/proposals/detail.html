@@ -102,7 +102,7 @@
     <div><dt>Status</dt><dd><span class="status">{{ proposal.status }}</span></dd></div>
     <div><dt>Template</dt><dd>{{ proposal.proposal_template.name }}</dd></div>
     <div><dt>Created</dt><dd>{{ proposal.created_at.strftime("%b %d, %Y") }}</dd></div>
-    <div><dt>Revision</dt><dd>{% if customer_issue_revisions %}{{ customer_issue_revisions[-1].revision.label }}{% else %}—{% endif %}</dd></div>
+    <div><dt>Estimate copy sent for approval</dt><dd>{% if customer_issue_revisions %}{{ customer_issue_revisions[-1].revision.display_name }}{% else %}—{% endif %}</dd></div>
     <div><dt>Valid until</dt><dd>{{ proposal.valid_until.strftime("%b %d, %Y") if proposal.valid_until else "—" }}</dd></div>
     <div><dt>Issued</dt><dd>{{ proposal.issued_at.strftime("%b %d, %Y") if proposal.issued_at else "Not issued" }}</dd></div>
 </dl>
@@ -157,10 +157,10 @@
     <h2>Revision History</h2>
     {% if customer_issue_revisions %}
     <table class="data-table">
-        <thead><tr><th>REV</th><th>Status</th><th>Frozen</th></tr></thead>
+        <thead><tr><th>Saved copy</th><th>Status</th><th>Frozen</th></tr></thead>
         <tbody>
         {% for row in customer_issue_revisions %}
-        <tr><td>{{ row.revision.label }}</td>
+        <tr><td>{{ row.revision.display_name }}</td>
             <td>{{ row.status.label }}{% if row.status.signed_by %} — {{ row.status.signed_by }}{% endif %}</td>
             <td>{{ row.revision.created_at|local_time("%B %d, %Y %H:%M") }} by {{ row.revision.created_by_name }}</td></tr>
         {% endfor %}

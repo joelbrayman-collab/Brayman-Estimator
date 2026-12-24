@@ -188,9 +188,9 @@ def test_every_price_sent_is_kept_as_a_revision_and_the_next_revision_carries_th
     sent = (Document.query.join(DocumentLink, DocumentLink.document_id == Document.id)
             .filter(Document.document_type == "INTERNAL_FINANCIAL_SUMMARY", DocumentLink.record_kind == "PROPOSAL",
                     DocumentLink.record_id == proposal.id).one())
-    assert "REV1 sent to client" in sent.title
+    assert "saved copy 1" in sent.title and "sent to client" in sent.title
     page = d.get(f"/projects/{project.id}/guided/pricing")
-    assert "data-scenario-locked" in page and "REV1" in page and "data-save-scenario" not in page
+    assert "data-scenario-locked" in page and "Saved copy 1" in page and "data-save-scenario" not in page
     # The client counters: the next revision is the working copy; REV1 stays exactly as sent.
     rev1_total = v1.pricing_snapshot.customer_total
     G.start_revision(G.get_guided(ORG, project.id), reason="Client countered (synthetic)", actor="Owner Synthetic")

@@ -161,7 +161,7 @@ def require_revision_access(user, revision) -> None:
         return
     _require_economics(user, revision.organization_id)
     if revision.employee_detail and not _employee_detail_allowed(user, revision.organization_id):
-        raise InternalApprovalError(f"{revision.label} shows the crew's loaded rates. Only someone who may see "
+        raise InternalApprovalError(f"{revision.display_name} shows the crew's loaded rates. Only someone who may see "
                                     "employee cost can open or act on it.")
 
 
@@ -335,8 +335,8 @@ def document_title(request: SigningRequest) -> str:
         return request.request_number
     if revision.is_customer_estimate:
         data = revision.data
-        return f"Customer estimate {revision.label} ({data.get('proposal_number', '')})".replace(" ()", "")
-    return f"Internal Project Financial Summary {revision.label}"
+        return f"{revision.display_name} ({data.get('proposal_number', '')})".replace(" ()", "")
+    return revision.display_name
 
 
 # ---------------------------------------------------------------------------------------------- sending
@@ -360,17 +360,17 @@ def send_for_internal_approval(revision, *, user, approver_name: str, approver_e
     if revision.origin != ORIGIN_FROZEN:
         raise InternalApprovalError("Freeze the working summary first; the price sent to the client is a record only.")
     if revision.employee_detail and not _employee_detail_allowed(user, organization_id):
-        raise InternalApprovalError(f"{revision.label} shows the crew's loaded rates. Only someone who may see "
+        raise InternalApprovalError(f"{revision.display_name} shows the crew's loaded rates. Only someone who may see "
                                     "employee cost can send it; freeze the crew-total version instead.")
     if any(r.status in _ACTIVE or r.status == STATUS_EXECUTED for r in requests_for(revision)):
-        raise InternalApprovalError(f"{revision.label} is already out for approval or approved.")
+        raise InternalApprovalError(f"{revision.display_name} is already out for approval or approved.")
     try:
         name, email = _require_signer(invited_name=approver_name, invited_email=approver_email)
     except Exception as exc:  # noqa: BLE001 - the signing engine's own refusal, in words
         raise InternalApprovalError("Enter the approver's name and email address.") from exc
     artifact = frozen_artifact(revision)
     if artifact is None or artifact.sha256 != revision.pdf_sha256:
-        raise InternalApprovalError(f"{revision.label}'s frozen PDF is not in signing custody.")
+        raise InternalApprovalError(f"{revision.display_name}'s frozen PDF is not in signing custody.")
     rule = governance(document_type)
     countersign = rule["signers"] == SIGNERS_APPROVER_AND_COUNTERSIGNER
     authority = change_order_authority_class()
@@ -441,7 +441,7 @@ def file_signed_copy(request):
     signer = next((p for p in request.participants if p.role == ROLE_APPROVER), None)
     document = ingest.file_document(
         request.organization_id, ingest.SYSTEM, blob=blob, context=context,
-        title=f"Internal Project Financial Summary {revision.label} — approved by "
+        title=f"{revision.display_name} — approved by "
               f"{(signer.confirmed_signer_name if signer else '') or 'the approver'}",
         type_code=DOCUMENT_TYPE, record_kind="SIGNING_REQUEST", record_id=request.id,
         description=f"Signed internal approval {request.request_number} (CaliSIGN). Internal contractor document: "
@@ -515,7 +515,7 @@ def client_validity_date(proposal, approved_validity):
 
 
 MAX_LINK_DAYS = 90
-CANNOT_BE_HONOURED = "Not authorized for customer issue: validity date cannot be honoured; freeze a new REV"
+CANNOT_BE_HONOURED = "Not authorized for customer issue: validity date cannot be honoured; freeze a new copy"
 
 
 def validity_can_be_honoured(proposal, approved_validity) -> bool:
@@ -714,7 +714,7 @@ def customer_issue_status(proposal, *, fresh: bool = False) -> dict:
     if current is not None and current_state["state"] == "approved":
         return {"state": "authorized", "authorized": True, "revision": current, "approved": current,
                 "status": current_state, "sha256": current.pdf_sha256, "valid_until": client_date,
-                "label": f"{current.label} approved by {current_state['signed_by'] or 'the approver'}: "
+                "label": f"{current.display_name} approved by {current_state['signed_by'] or 'the approver'}: "
                          f"{AUTHORIZED_FOR_CUSTOMER_ISSUE.lower()}"}
     if current is None:
         for rev in mine:
@@ -726,23 +726,23 @@ def customer_issue_status(proposal, *, fresh: bool = False) -> dict:
                 return {"state": "validity_differs", "authorized": False, "revision": None, "approved": rev,
                         "status": None, "valid_until": seen,
                         "label": f"Not authorized for customer issue: the validity date differs (the customer sees "
-                                 f"{_when(seen)}; {rev.label} was approved with {_when(approved_date)}); freeze a new "
-                                 "REV"}
+                                 f"{_when(seen)}; {rev.display_name} was approved with {_when(approved_date)}); "
+                                 "freeze a new copy"}
             break
     approved = next((r for r in rows if status_of(r)["state"] == "approved"), None)
     if approved is not None:
-        label = f"Approved {approved.label}; current estimate differs, not authorized"
+        label = f"Approved {approved.display_name}; current estimate differs, not authorized"
         if current is not None:
-            label += f" ({current.label}: {current_state['label'].lower()})"
+            label += f" ({current.display_name}: {current_state['label'].lower()})"
         return {"state": "stale", "authorized": False, "revision": current, "approved": approved,
                 "status": current_state, "label": label}
     if current is not None:
         state = "awaiting" if current_state["state"] in ("awaiting_approver", "awaiting_countersign") else "not_sent"
         return {"state": state, "authorized": False, "revision": current, "approved": None,
                 "status": current_state,
-                "label": f"{current.label} {current_state['label'].lower()}: not authorized for customer issue yet"}
-    label = (f"Not authorized for customer issue: {rows[0].label} was an earlier copy and the estimate has changed "
-             "since; freeze the current estimate")
+                "label": f"{current.display_name} {current_state['label'].lower()}: not authorized for customer issue yet"}
+    label = (f"Not authorized for customer issue: {rows[0].display_name} is out of date because the estimate has "
+             "changed since; freeze the current estimate")
     return {"state": "not_frozen", "authorized": False, "revision": None, "approved": None, "label": label}
 
 
@@ -804,7 +804,7 @@ def customer_issue_status_for_estimate(estimate) -> Optional[dict]:
         approved = next((r for r in rows if status_of(r)["state"] == "approved"), None)
         if approved is not None:
             return {"state": "stale", "authorized": False, "revision": None, "approved": approved, "proposal": None,
-                    "label": f"Approved {approved.label}; current estimate differs, not authorized"}
+                    "label": f"Approved {approved.display_name}; current estimate differs, not authorized"}
         return {"state": "not_frozen", "authorized": False, "revision": None, "approved": None, "proposal": None,
                 "label": "Not authorized for customer issue: the current estimate has no customer estimate yet"}
     except Exception:  # noqa: BLE001 - a status line never breaks the page it is on
@@ -839,7 +839,7 @@ def _file_signed_customer_estimate(request, revision):
             request.organization_id, ingest.SYSTEM,
             blob=ingest.prepare_upload(f"Customer_Estimate_{revision.label}_{number}.pdf",
                                        retrieve_frozen_artifact_bytes(frozen)),
-            context=context, title=f"Customer estimate {revision.label} {number} — exact PDF approved for customer issue",
+            context=context, title=f"{revision.display_name} {number} — exact PDF approved for customer issue",
             type_code="ESTIMATE", record_kind="PROPOSAL", record_id=revision.proposal_id,
             description=f"The exact customer estimate PDF ({revision.label}, SHA-256 {frozen.sha256}) that {who} "
                         f"approved for issue to the customer (CaliSIGN {request.request_number}).")
@@ -847,7 +847,7 @@ def _file_signed_customer_estimate(request, revision):
         request.organization_id, ingest.SYSTEM,
         blob=ingest.prepare_upload(f"Customer_Estimate_{revision.label}_{number}_approved_{request.request_number}.pdf",
                                    retrieve_executed_artifact_bytes(request.id, request.organization_id)),
-        context=context, title=f"Customer estimate {revision.label} {number} — approved for customer issue by {who}",
+        context=context, title=f"{revision.display_name} {number} — approved for customer issue by {who}",
         type_code="ESTIMATE", record_kind="SIGNING_REQUEST", record_id=request.id,
         description=f"Signed internal approval {request.request_number} (CaliSIGN): {who}'s approval to issue this "
                     "estimate to the customer. It is not the customer's acceptance.")

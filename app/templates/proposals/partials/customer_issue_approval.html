@@ -11,14 +11,14 @@
     {% if customer_issue %}
     <p data-customer-issue-state="{{ customer_issue.state }}"><strong>{{ customer_issue.label }}.</strong></p>
     {% endif %}
-    <p class="muted-copy">The exact customer estimate PDF is frozen as a REV and signed by the approver through a CaliSIGN link. This is the company's internal approval to issue it; it is not the client's acceptance.</p>
+    <p class="muted-copy">The exact customer estimate PDF is frozen as a saved copy and signed by the approver through a CaliSIGN link. This is the company's internal approval to issue it; it is not the client's acceptance.</p>
     {% if customer_issue_revisions %}
     <table class="data-table">
-        <thead><tr><th>REV</th><th>Status</th><th>Frozen</th><th>PDF</th></tr></thead>
+        <thead><tr><th>Saved copy</th><th>Status</th><th>Frozen</th><th>PDF</th></tr></thead>
         <tbody>
         {% for row in customer_issue_revisions %}
         <tr data-customer-estimate-revision="{{ row.revision.label }}" data-revision-state="{{ row.status.state }}">
-            <td>{{ row.revision.label }}</td>
+            <td>{{ row.revision.display_name }}</td>
             <td>{{ row.status.label }}{% if row.status.signed_by %} — {{ row.status.signed_by }}{% endif %}</td>
             <td>{{ row.revision.created_at|local_time("%B %d, %Y %H:%M") }} by {{ row.revision.created_by_name }}</td>
             <td>{% if customer_issue_can_act %}<a href="{{ url_for('proposals.customer_estimate_revision_pdf', id=proposal.id, revision_id=row.revision.id) }}">{{ "Signed copy" if row.status.state == "approved" else "Frozen PDF" }}</a>{% endif %}</td>
@@ -29,7 +29,7 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <label>Approver name <input type="text" name="approver_name" required></label>
                 <label>Approver email <input type="email" name="approver_email" required></label>
-                <div class="form-actions"><button type="submit" class="button is-primary">Send {{ row.revision.label }} for approval</button></div>
+                <div class="form-actions"><button type="submit" class="button is-primary">Send for approval</button></div>
             </form>
         </td></tr>
         {% endif %}

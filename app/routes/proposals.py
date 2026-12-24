@@ -791,7 +791,7 @@ def freeze_customer_estimate_route(id):
     proposal = _get_scoped_proposal_or_404(id)
     try:
         revision = IA.freeze_customer_estimate(proposal, user=current_user._get_current_object())
-        flash(f"Customer estimate {revision.label} frozen. Send it for approval before it is issued to the customer.",
+        flash(f"{revision.display_name} frozen. Send it for approval before it is issued to the customer.",
               "success")
     except IA.InternalApprovalError as exc:
         db.session.rollback()
@@ -836,7 +836,7 @@ def send_customer_estimate_for_approval(id, revision_id):
         issue = IA.send_for_internal_approval(revision, user=current_user._get_current_object(),
                                               approver_name=request.form.get("approver_name", ""),
                                               approver_email=request.form.get("approver_email", ""))
-        flash(f"Customer estimate {revision.label} sent to {issue.request.participants[0].invited_email} for "
+        flash(f"{revision.display_name} sent to {issue.request.participants[0].invited_email} for "
               f"approval ({issue.request.request_number}).", "success")
     except IA.InternalApprovalError as exc:
         db.session.rollback()

@@ -135,7 +135,7 @@ test("1: the office freezes the working summary as REV1 and sends it for interna
 test("2: the approver's email is the normal CaliSIGN invitation with the one-time link", async () => {
   const mail = invitation(facts.approver[1], 1);
   assert.match(mail.text, /document for internal approval/);
-  assert.match(mail.text, /Internal Project Financial Summary REV1/);
+  assert.match(mail.text, /internal project financial summary, saved copy 1/i);
   assert.match(mail.text, /No CalibraytAI account is needed/);
   W.link1 = mail.link;
   assert.ok(W.link1.startsWith(`${base}/sign/`));
@@ -180,7 +180,7 @@ test("6: the office sees REV1 approved and its signed copy in the project's Docu
   await go(pg, review());
   assert.equal(await pg.locator("[data-summary-revision=REV1]").getAttribute("data-revision-state"), "approved");
   await go(pg, `/projects/${facts.project_id}/documents?view=list`);
-  assert.match(await pg.locator("body").innerText(), /Internal Project Financial Summary REV1 — approved by/);
+  assert.match(await pg.locator("body").innerText(), /internal project financial summary, saved copy 1 — approved by/i);
   await screen(pg, "office-documents-signed-rev1-1280");
 });
 
@@ -193,7 +193,7 @@ test("7: a change becomes REV2, sent and signed on a 390 px phone; REV1 stays ap
   await freezeAndSend(pg, "REV2");
   assert.equal(await pg.locator("[data-summary-revision=REV1]").getAttribute("data-revision-state"), "approved");
   const mail = invitation(facts.approver[1], 2);
-  assert.match(mail.text, /REV2/);
+  assert.match(mail.text, /saved copy 2/);
   const phone = (await approverPhone()).pg;
   await go(phone, mail.link);
   await noSideways(phone, "ceremony phone");
@@ -241,7 +241,7 @@ test("8: the office freezes the exact customer estimate and sends it to Ben from
 
 test("9: signed out on a laptop, Ben reviews the exact frozen estimate PDF; the link opens nothing else (1280×800)", async () => {
   const mail = invitation(facts.ben[1], 1);
-  assert.match(mail.text, /Customer estimate REV1/);
+  assert.match(mail.text, /customer estimate, saved copy 1/i);
   W.estimateLink = mail.link;
   const ctx = await browser.newContext({ viewport: { width: LAPTOP[0], height: LAPTOP[1] } });
   const pg = await ctx.newPage();
@@ -249,7 +249,7 @@ test("9: signed out on a laptop, Ben reviews the exact frozen estimate PDF; the 
   sessions.benLaptop = { ctx, pg };
   await go(pg, W.estimateLink);
   const body = await pg.locator("body").innerText();
-  assert.match(body, /Customer estimate REV1/);
+  assert.match(body, /customer estimate, saved copy 1/i);
   assert.ok(!/\$55\.77|margin|Worker A/i.test(body), "no internal figures on the ceremony page");
   const doc = await pg.context().request.get(W.estimateLink + "/document");
   assert.equal(doc.status(), 200);
@@ -290,7 +290,7 @@ test("11: authorized for customer issue on the proposal (and its send form), est
   await go(pg, `/projects/${facts.estimate_project_id}/guided/pricing`);
   assert.equal(await pg.locator("[data-customer-issue-status]").getAttribute("data-customer-issue-status"), "authorized");
   await go(pg, `/projects/${facts.estimate_project_id}/documents?view=list`);
-  assert.match(await pg.locator("body").innerText(), /Customer estimate REV1 .* approved for customer issue by Ben Approver Synthetic/);
+  assert.match(await pg.locator("body").innerText(), /customer estimate, saved copy 1 .* approved for customer issue by Ben Approver Synthetic/i);
   await screen(pg, "office-estimate-documents-1280");
   const phone = (await approverPhone()).pg;  // a phone with no office session still reaches nothing
   await go(phone, proposalPage());

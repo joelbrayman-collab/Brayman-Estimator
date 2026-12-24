@@ -2,6 +2,12 @@
    Distinct from the client's acceptance below: it never sets or implies it. #}
 <section class="form-panel" id="customer-issue-approval" data-customer-issue-approval="true" style="margin-bottom: 24px;">
     <h2>Approval for customer issue</h2>
+    <p class="muted-copy" data-customer-issue-steps="true"><strong>What this page is for:</strong> before the proposal goes to the customer, the
+        estimate is frozen as it will be printed, then approved by signature (usually Ben). Steps: 1) freeze the current estimate,
+        2) send it to the approver, 3) once signed, send the proposal to the client below.
+        {% if customer_issue and customer_issue.state in ("not_frozen", "stale") %}<br><strong>Right now:</strong> the estimate has changed since the last
+        frozen copy, so freeze the current one with the gold button below.{% elif customer_issue and customer_issue.state == "awaiting" %}<br><strong>Right now:</strong> waiting for the approver to sign.
+        {% elif customer_issue and customer_issue.state == "not_sent" %}<br><strong>Right now:</strong> the estimate is frozen; send it to the approver.{% endif %}</p>
     {% if customer_issue %}
     <p data-customer-issue-state="{{ customer_issue.state }}"><strong>{{ customer_issue.label }}.</strong></p>
     {% endif %}

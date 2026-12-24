@@ -741,8 +741,8 @@ def customer_issue_status(proposal, *, fresh: bool = False) -> dict:
         return {"state": state, "authorized": False, "revision": current, "approved": None,
                 "status": current_state,
                 "label": f"{current.label} {current_state['label'].lower()}: not authorized for customer issue yet"}
-    label = (f"Not authorized for customer issue: {rows[0].label} does not match the current estimate; "
-             "freeze the current estimate")
+    label = (f"Not authorized for customer issue: {rows[0].label} was an earlier copy and the estimate has changed "
+             "since; freeze the current estimate")
     return {"state": "not_frozen", "authorized": False, "revision": None, "approved": None, "label": label}
 
 

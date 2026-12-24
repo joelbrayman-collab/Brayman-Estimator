@@ -192,3 +192,26 @@ def _m1_company_admin(bind, insp):
             sa.Column("created_at", sa.DateTime(), nullable=False),
         )
         op.create_index("ix_user_recovery_codes_user", "user_recovery_codes", ["user_id"])
+
+    if "stored_objects" not in tables:
+        op.create_table(
+            "stored_objects",
+            sa.Column("id", sa.Integer(), primary_key=True),
+            sa.Column("organization_id", sa.String(50), sa.ForeignKey("organizations.id", ondelete="RESTRICT"),
+                      nullable=False),
+            sa.Column("storage_backend", sa.String(20), nullable=False),
+            sa.Column("storage_key", sa.String(500), nullable=False),
+            sa.Column("sha256", sa.String(64), nullable=False),
+            sa.Column("byte_size", sa.Integer(), nullable=False),
+            sa.Column("media_type", sa.String(120), nullable=True),
+            sa.Column("source_table", sa.String(80), nullable=True),
+            sa.Column("source_id", sa.String(80), nullable=True),
+            sa.Column("verified_at", sa.DateTime(), nullable=True),
+            sa.Column("relocated_from_json", sa.Text(), nullable=False),
+            sa.Column("created_at", sa.DateTime(), nullable=False),
+            sa.UniqueConstraint("storage_backend", "storage_key", name="uq_stored_objects_backend_key"),
+            sa.CheckConstraint("storage_backend IN ('LOCAL_DISK','OBJECT_STORE')", name="ck_stored_objects_backend"),
+            sa.CheckConstraint("byte_size >= 0", name="ck_stored_objects_size"),
+        )
+        op.create_index("ix_stored_objects_org", "stored_objects", ["organization_id"])
+        op.create_index("ix_stored_objects_source", "stored_objects", ["organization_id", "source_table", "source_id"])

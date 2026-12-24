@@ -49,11 +49,11 @@ def test_upgrade_binds_brayman_production_wording_and_keeps_every_row(tmp_path):
         tables = {r[0] for r in c.execute(sa.text("SELECT name FROM sqlite_master WHERE type='table'"))}
         assert {"trade_profiles", "organization_trade_profiles", "organization_lifecycle_events", "client_contacts",
                 "client_locations", "scoped_settings",
-                "user_totp_credentials", "user_recovery_codes"} <= tables
+                "user_totp_credentials", "user_recovery_codes", "stored_objects"} <= tables
         # every existing company is ACTIVE after the upgrade; no existing customer was copied into the new tables
         assert c.execute(sa.text("SELECT DISTINCT lifecycle_status FROM organizations")).fetchall() == [("ACTIVE",)]
         for t in ("organization_lifecycle_events", "client_contacts", "client_locations", "scoped_settings",
-                  "user_totp_credentials", "user_recovery_codes"):
+                  "user_totp_credentials", "user_recovery_codes", "stored_objects"):
             assert c.execute(sa.text(f"SELECT COUNT(*) FROM {t}")).scalar() == 0
         # platform-owned codes stay unique; a company-owned code may repeat another company's
         with pytest.raises(sa.exc.IntegrityError):

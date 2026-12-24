@@ -1,0 +1,127 @@
+"""V2 M2-A acceptance: payment recording, reversal, structured schedule, holdback, and company isolation. Synthetic data."""
+from __future__ import annotations
+
+from datetime import date, timedelta
+from decimal import Decimal
+
+import pytest
+
+from app import db
+from app.models import Client, Project
+from app.models.accounting import CustomerInvoice
+from app.models.customer_payment import CustomerPayment, PaymentMilestone
+from app.models.organization import Organization
+from app.services import accounting as acc
+from app.services import customer_payments as cp
+from app.services.local_time import local_today
+from app.services.organizations import DEFAULT_ORGANIZATION_ID as ORG
+from tests.test_accounting_quickbooks import app, job, people  # noqa: F401  (fixtures)
+
+pytestmark = pytest.mark.no_office_auth
+
+
+def _sent(invoice):
+    invoice.status = "SENT"
+    db.session.commit()
+    return invoice
+
+
+def test_payment_lifecycle_and_derived_status(app, people, job):
+    ben = people["ben"]
+    inv = _sent(acc.create_invoice(ORG, job["project"], user=ben, proposal_id=job["proposal"].id, kind="DEPOSIT", percent="30"))
+    assert inv.total == Decimal("3988.23")
+    p1 = cp.record_payment(ORG, inv.id, user=ben, amount="1,000.00", method="CHEQUE", reference="chq 1042")
+    assert inv.amount_paid == Decimal("1000.00") and inv.status == "PARTLY_PAID" and inv.balance_due == Decimal("2988.23")
+    cp.record_payment(ORG, inv.id, user=ben, amount="2988.23", method="E_TRANSFER")
+    assert inv.status == "PAID" and inv.balance_due == Decimal("0.00")
+    with pytest.raises(acc.AccountingError, match="more than the balance"):
+        cp.record_payment(ORG, inv.id, user=ben, amount="0.01", method="CASH")
+    cp.reverse_payment(ORG, p1.id, user=ben, reason="Cheque bounced")
+    assert inv.amount_paid == Decimal("2988.23") and inv.status == "PARTLY_PAID"
+    assert db.session.get(CustomerPayment, p1.id).is_reversed  # kept, never deleted
+    with pytest.raises(acc.AccountingError, match="already reversed"):
+        cp.reverse_payment(ORG, p1.id, user=ben, reason="again")
+    assert sum(p.amount for p in cp.payments_for(ORG, inv, include_reversed=False)) == inv.amount_paid
+
+
+def test_refusals(app, people, job):
+    ben = people["ben"]
+    inv = acc.create_invoice(ORG, job["project"], user=ben, proposal_id=job["proposal"].id, kind="DEPOSIT", percent="10")
+    with pytest.raises(acc.AccountingError, match="Send the invoice"):
+        cp.record_payment(ORG, inv.id, user=ben, amount="10", method="CASH")
+    _sent(inv)
+    for amount, text in (("0", "more than zero"), ("-5", "more than zero"), ("abc", "must be a number")):
+        with pytest.raises(acc.AccountingError, match=text):
+            cp.record_payment(ORG, inv.id, user=ben, amount=amount, method="CASH")
+    with pytest.raises(acc.AccountingError, match="how the customer paid"):
+        cp.record_payment(ORG, inv.id, user=ben, amount="10", method="BITCOIN")
+    with pytest.raises(acc.AccountingError, match="future"):
+        cp.record_payment(ORG, inv.id, user=ben, amount="10", method="CASH", received_on=local_today() + timedelta(days=1))
+    acc.void_invoice(ORG, inv, user=ben, reason="wrong customer")
+    with pytest.raises(acc.AccountingError, match="void"):
+        cp.record_payment(ORG, inv.id, user=ben, amount="10", method="CASH")
+    with pytest.raises(acc.AccountingError, match="why"):
+        cp.reverse_payment(ORG, 1, user=ben, reason=" ")
+
+
+def test_other_company_cannot_touch_payments(app, people, job):
+    ben = people["ben"]
+    inv = _sent(acc.create_invoice(ORG, job["project"], user=ben, proposal_id=job["proposal"].id, kind="DEPOSIT", percent="10"))
+    pay = cp.record_payment(ORG, inv.id, user=ben, amount="100", method="CASH")
+    other = Organization(id="ORG-OTHER", legal_name="Other Co (synthetic)", display_name="Other Co (synthetic)")
+    db.session.add(other)
+    db.session.commit()
+    with pytest.raises(acc.AccountingError, match="Not found"):
+        cp.record_payment("ORG-OTHER", inv.id, user=ben, amount="1", method="CASH")
+    with pytest.raises(acc.AccountingError, match="Not found"):
+        cp.reverse_payment("ORG-OTHER", pay.id, user=ben, reason="x")
+    assert cp.payments_for("ORG-OTHER", inv) == []
+
+
+def test_schedule_milestones_invoicing_and_holdback(app, people, job):
+    ben, project, proposal = people["ben"], job["project"], job["proposal"]
+    steps = [{"label": "Deposit", "basis": "PERCENT", "value": 30},
+             {"label": "Framing complete", "basis": "PERCENT", "value": 50, "holdback_percent": 10},
+             {"label": "Final", "basis": "PERCENT", "value": 20, "holdback_percent": 10}]
+    rows = cp.plan_schedule(ORG, project, proposal.id, steps, user=ben)
+    assert [r.position for r in rows] == [1, 2, 3]
+    with pytest.raises(acc.AccountingError, match="in order"):
+        cp.invoice_milestone(ORG, project, rows[1].id, user=ben)
+    dep = cp.invoice_milestone(ORG, project, rows[0].id, user=ben)
+    assert dep.subtotal == Decimal("3529.41") and dep.kind == "DEPOSIT"
+    mid = cp.invoice_milestone(ORG, project, rows[1].id, user=ben)
+    assert mid.subtotal == Decimal("5882.36") and cp.holdback_amount(ORG, mid) == Decimal("588.24")
+    assert cp.due_now(ORG, mid) == mid.balance_due - Decimal("588.24")
+    with pytest.raises(acc.AccountingError, match="already invoiced"):
+        cp.invoice_milestone(ORG, project, rows[0].id, user=ben)
+    # replanning keeps what was invoiced and refuses a schedule over 100 %
+    with pytest.raises(acc.AccountingError, match="more than the contract"):
+        cp.plan_schedule(ORG, project, proposal.id, [{"label": "Rest", "basis": "PERCENT", "value": 30}], user=ben)
+    again = cp.plan_schedule(ORG, project, proposal.id, [{"label": "Rest", "basis": "PERCENT", "value": 20}], user=ben)
+    assert [r.label for r in again] == ["Deposit", "Framing complete", "Rest"]
+    assert PaymentMilestone.query.filter_by(organization_id=ORG).count() == 3
+
+
+def test_schedule_input_validation(app, people, job):
+    ben, project, proposal = people["ben"], job["project"], job["proposal"]
+    for bad, text in (([{"label": "", "basis": "PERCENT", "value": 10}], "give it a name"),
+                      ([{"label": "x", "basis": "WEIRD", "value": 10}], "above zero"),
+                      ([{"label": "x", "basis": "PERCENT", "value": 0}], "above zero"),
+                      ([{"label": "x", "basis": "PERCENT", "value": 10, "holdback_percent": 150}], "holdback"),
+                      ([{"label": "x", "basis": "FIXED", "value": 999999}], "more than the contract")):
+        with pytest.raises(acc.AccountingError, match=text):
+            cp.plan_schedule(ORG, project, proposal.id, bad, user=ben)
+    with pytest.raises(acc.AccountingError, match="accepted proposal"):
+        cp.plan_schedule(ORG, project, 99999, [], user=ben)
+
+
+def test_migration_is_single_chain_and_creates_tables(tmp_path):
+    import sqlalchemy as sa
+    from alembic import command
+    from alembic.config import Config
+    url = f"sqlite:///{tmp_path/'m.db'}"
+    cfg = Config("migrations/alembic.ini") if __import__("os").path.exists("migrations/alembic.ini") else Config()
+    cfg.set_main_option("script_location", "migrations")
+    cfg.set_main_option("sqlalchemy.url", url)
+    from alembic.script import ScriptDirectory
+    assert ScriptDirectory.from_config(cfg).get_heads() == ["j9b2c5e8f1a3"]

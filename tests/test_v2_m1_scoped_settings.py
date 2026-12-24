@@ -65,3 +65,44 @@ def test_bad_input_is_refused(orgs):
     with pytest.raises(ss.ScopedSettingError) as e:
         ss.set_setting("  ", 1, scope_type="PLATFORM")
     assert e.value.code == "KEY_REQUIRED"
+
+
+def test_confidential_settings_never_inherit_from_the_platform_or_another_company(orgs):
+    a, b = orgs
+    for key in ("finance.bank_name", "email.recipients.estimate_approval", "confidential.notes", "tax.registration_number"):
+        assert ss.is_confidential(key)
+        with pytest.raises(ss.ScopedSettingError) as e:
+            ss.set_setting(key, "x", scope_type="PLATFORM")
+        assert e.value.code == "CONFIDENTIAL_NOT_PLATFORM"
+    ss.set_setting("email.recipients.estimate_approval", ["ben@a.example"], scope_type="COMPANY", organization_id=a)
+    assert ss.get_setting("email.recipients.estimate_approval", a) == ["ben@a.example"]
+    assert ss.get_setting("email.recipients.estimate_approval", b) is None  # company B never sees A's recipients
+    assert ss.get_setting("email.recipients.estimate_approval", b, default=[]) == []
+    assert ss.get_setting("email.recipients.estimate_approval") is None
+    assert ss.effective_source("email.recipients.estimate_approval", b) is None
+    # a stray platform row (e.g. written by some other path) is still ignored for a confidential key
+    from app.models.company_admin import ScopedSetting
+    db.session.add(ScopedSetting(setting_key="finance.bank_name", scope_type="PLATFORM", scope_ref="-", value_json='"LEAK"'))
+    db.session.commit()
+    assert ss.get_setting("finance.bank_name", a) is None and ss.effective_source("finance.bank_name", a) is None
+
+
+def test_company_trade_override_of_a_confidential_setting_stays_inside_that_company(orgs):
+    a, b = orgs
+    ss.set_setting("finance.payment_terms", "net 30", scope_type="COMPANY", organization_id=a)
+    ss.set_setting("finance.payment_terms", "net 10", scope_type="COMPANY_TRADE", organization_id=a, trade_key="electrical")
+    assert ss.get_setting("finance.payment_terms", a, "electrical") == "net 10"
+    assert ss.get_setting("finance.payment_terms", a, "plumbing") == "net 30"
+    assert ss.get_setting("finance.payment_terms", b, "electrical") is None
+
+
+def test_credentials_and_secrets_are_refused_for_every_scope(orgs):
+    a, _ = orgs
+    for key in ("credentials.smtp_password", "secret.api", "api_key.stripe", "token.qbo", "password.reset"):
+        for kwargs in (dict(scope_type="PLATFORM"), dict(scope_type="COMPANY", organization_id=a)):
+            with pytest.raises(ss.ScopedSettingError) as e:
+                ss.set_setting(key, "hunter2", **kwargs)
+            assert e.value.code == "SECRET_NOT_STORED_HERE"
+    assert ss.get_setting("labour.rate", a) is None  # safe keys are unaffected
+    ss.set_setting("labour.rate", 70, scope_type="PLATFORM")
+    assert ss.get_setting("labour.rate", a) == 70

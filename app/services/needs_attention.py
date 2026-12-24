@@ -47,6 +47,7 @@ from typing import Callable, Optional
 from flask import current_app, has_request_context, url_for
 
 from app import db
+from app.services import revision_display  # noqa: F401
 from app.models import Project
 from app.models.field_operations import (
     EXCEPTION_OPEN,

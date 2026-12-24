@@ -208,6 +208,7 @@ def _register_office_auth(app: Flask) -> None:
     from app.cli.build import build_cli
     from app.cli.legal_content import legal_content_cli
     from app.cli.signing import signing_cli
+    from app.services import revision_display  # noqa: F401  (attaches the plain document name for saved copies)
     from app.routes.auth import auth_bp
 
     app.register_blueprint(auth_bp)

@@ -75,26 +75,6 @@ class InternalSummaryRevision(db.Model):
         return f"REV{self.revision_number}"
 
     @property
-    def display_name(self) -> str:
-        """What a person reads (Joel, 24 Dec 2026): never the internal "REV2". Says which document and whose, e.g.
-        "Bart Geleynse customer estimate, saved copy 2"."""
-        who, version_text = "", ""
-        try:
-            from app.models import EstimateVersion, Project
-
-            project = db.session.get(Project, self.project_id)
-            client = getattr(project, "client", None)
-            who = (getattr(client, "name", "") or getattr(project, "name", "") or "").strip()
-            version = db.session.get(EstimateVersion, self.estimate_version_id)
-            version_text = getattr(version, "display_label", "") or ""
-        except Exception:  # a label must never break a page
-            pass
-        kind = "customer estimate" if self.document_type == DOCUMENT_TYPE_CUSTOMER_ESTIMATE else "internal project financial summary"
-        text = f"{who} {kind}".strip() if who else kind.capitalize()
-        text += f", saved copy {self.revision_number}"
-        return text
-
-    @property
     def is_customer_estimate(self) -> bool:
         return self.document_type == DOCUMENT_TYPE_CUSTOMER_ESTIMATE
 

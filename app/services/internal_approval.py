@@ -34,6 +34,7 @@ from datetime import datetime, timedelta
 from typing import List, Optional
 
 from app import db
+from app.services import revision_display  # noqa: F401
 from app.models.internal_summary import (
     DOCUMENT_TYPE_CUSTOMER_ESTIMATE,
     DOCUMENT_TYPE_FINANCIAL_SUMMARY,

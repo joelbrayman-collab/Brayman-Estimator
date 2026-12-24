@@ -95,7 +95,62 @@ def new_invoice(project_id):
 def invoice(invoice_id):
     inv = _invoice_or_404(invoice_id)
     events = [e for e in svc.history(_org(), 500) if e.record_key == inv.number]
-    return render_template("accounting/invoice.html", invoice=inv, events=events, job=svc.job_reference(inv.project))
+    from app.models.customer_payment import PAYMENT_METHOD_LABELS
+    from app.services import customer_payments as cps
+    org = _org()
+    return render_template("accounting/invoice.html", invoice=inv, events=events, job=svc.job_reference(inv.project),
+                           payments=cps.payments_for(org, inv), methods=PAYMENT_METHOD_LABELS,
+                           holdback=cps.holdback_amount(org, inv), due_now=cps.due_now(org, inv))
+
+
+@accounting_bp.route("/invoices/<int:invoice_id>/payments", methods=["POST"])
+def record_payment(invoice_id):
+    from datetime import date as _date
+    from app.services import customer_payments as cps
+    inv = _invoice_or_404(invoice_id)
+    try:
+        raw = (request.form.get("received_on") or "").strip()
+        try:
+            day = _date.fromisoformat(raw) if raw else None
+        except ValueError:
+            raise svc.AccountingError("Enter the date as year-month-day.")
+        cps.record_payment(_org(), inv.id, user=current_user, amount=request.form.get("amount", ""),
+                           method=request.form.get("method", ""), received_on=day,
+                           reference=request.form.get("reference", ""), note=request.form.get("note", ""))
+    except svc.AccountingError as exc:
+        flash(str(exc), "error")
+    else:
+        flash("Payment recorded.", "success")
+    return redirect(url_for("accounting.invoice", invoice_id=inv.id))
+
+
+@accounting_bp.route("/payments/<int:payment_id>/reverse", methods=["POST"])
+def reverse_payment(payment_id):
+    from app.models.customer_payment import CustomerPayment
+    from app.services import customer_payments as cps
+    pay = db.session.get(CustomerPayment, payment_id)
+    if pay is None or pay.organization_id != _org():
+        abort(404)
+    try:
+        cps.reverse_payment(_org(), pay.id, user=current_user, reason=request.form.get("reason", ""))
+    except svc.AccountingError as exc:
+        flash(str(exc), "error")
+    else:
+        flash("Payment reversed. The original stays in the history.", "success")
+    return redirect(url_for("accounting.invoice", invoice_id=pay.invoice_id))
+
+
+@accounting_bp.route("/invoices/<int:invoice_id>/sent", methods=["POST"])
+def mark_sent(invoice_id):
+    from app.services import customer_payments as cps
+    inv = _invoice_or_404(invoice_id)
+    try:
+        cps.mark_sent(_org(), inv, user=current_user)
+    except svc.AccountingError as exc:
+        flash(str(exc), "error")
+    else:
+        flash(f"Invoice {inv.number} marked as sent. You can now record payments against it.", "success")
+    return redirect(url_for("accounting.invoice", invoice_id=inv.id))
 
 
 @accounting_bp.route("/invoices/<int:invoice_id>/void", methods=["POST"])

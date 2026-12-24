@@ -14,11 +14,49 @@
     <tr><td data-label="Before HST">Before HST</td><td class="num" data-subtotal>${{ '{:,.2f}'.format(invoice.subtotal) }}</td></tr>
     <tr><td data-label="HST">HST {{ invoice.tax_percent }} % ({{ invoice.tax_code }})</td><td class="num" data-tax>${{ '{:,.2f}'.format(invoice.tax_amount) }}</td></tr>
     <tr><td data-label="Total"><strong>Total</strong></td><td class="num" data-total><strong>${{ '{:,.2f}'.format(invoice.total) }}</strong></td></tr>
-    <tr><td data-label="Paid">Paid (from QuickBooks)</td><td class="num">${{ '{:,.2f}'.format(invoice.amount_paid) }}</td></tr>
+    <tr><td data-label="Paid">Paid</td><td class="num">${{ '{:,.2f}'.format(invoice.amount_paid) }}</td></tr>
+    <tr><td data-label="Balance due">Balance due</td><td class="num" data-balance>${{ '{:,.2f}'.format(invoice.balance_due) }}</td></tr>
+    {% if holdback > 0 %}<tr><td data-label="Holdback">Holdback kept until release</td><td class="num" data-holdback>${{ '{:,.2f}'.format(holdback) }}</td></tr>
+    <tr><td data-label="Due now">Due now (balance less holdback)</td><td class="num" data-due-now>${{ '{:,.2f}'.format(due_now) }}</td></tr>{% endif %}
     <tr><td data-label="Status">Status</td><td class="num" data-status>{{ invoice.status_label }}</td></tr>
   </table>
   {% if invoice.void_reason %}<p><strong>Void:</strong> {{ invoice.void_reason }}</p>{% endif %}
 </div>
+{% if invoice.status == 'DRAFT' %}
+<form class="form-panel" method="post" action="{{ url_for('accounting.mark_sent', invoice_id=invoice.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h3>Payments</h3>
+  <p class="muted-copy">This invoice is a draft. Mark it as sent once it has gone to the customer, then you can record what they pay.</p>
+  <div class="acct-actions"><button class="button" type="submit">Mark as sent</button></div>
+</form>
+{% elif invoice.status != 'VOID' %}
+<div class="form-panel" data-payments>
+  <h3>Payments</h3>
+  {% if payments %}<table class="acct-table">
+    <thead><tr><th>Received</th><th>How</th><th>Reference</th><th class="num">Amount</th><th></th></tr></thead>
+    {% for p in payments %}<tr data-payment{% if p.is_reversed %} data-reversed{% endif %}>
+      <td data-label="Received">{{ p.received_on.strftime('%d %b %Y') }}</td><td data-label="How">{{ p.method_label }}</td>
+      <td data-label="Reference">{{ p.reference }}</td>
+      <td data-label="Amount" class="num">{% if p.is_reversed %}<s>${{ '{:,.2f}'.format(p.amount) }}</s> reversed: {{ p.reversal_reason }}{% else %}${{ '{:,.2f}'.format(p.amount) }}{% endif %}</td>
+      <td>{% if not p.is_reversed %}<form method="post" action="{{ url_for('accounting.reverse_payment', payment_id=p.id) }}" class="acct-actions">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="text" name="reason" maxlength="500" placeholder="Why reverse it?" aria-label="Why reverse this payment">
+        <button class="button button-secondary" type="submit">Reverse</button></form>{% endif %}</td></tr>{% endfor %}
+  </table>{% else %}<p class="muted-copy">No payments recorded yet.</p>{% endif %}
+  {% if invoice.balance_due > 0 %}
+  <form method="post" action="{{ url_for('accounting.record_payment', invoice_id=invoice.id) }}" data-record-payment>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h4>Record a payment</h4>
+    <div class="acct-actions">
+      <label>Amount <input type="text" name="amount" inputmode="decimal" required value="{{ '%.2f'|format(due_now if due_now > 0 else invoice.balance_due) }}"></label>
+      <label>How paid <select name="method" required>{% for k, v in methods.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+      <label>Date received <input type="date" name="received_on"></label>
+      <label>Cheque or reference # <input type="text" name="reference" maxlength="120"></label>
+      <button class="button" type="submit">Record payment</button>
+    </div>
+  </form>{% endif %}
+</div>
+{% endif %}
 <form class="form-panel" method="post" action="{{ url_for('accounting.correction', invoice_id=invoice.id) }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <h3>Record a correction</h3>

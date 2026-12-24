@@ -48,6 +48,18 @@ def _resync(org: str, invoice: CustomerInvoice) -> None:
         invoice.status = INVOICE_SENT
 
 
+def mark_sent(org: str, invoice: CustomerInvoice, *, user) -> CustomerInvoice:
+    _actor(user)
+    if invoice.organization_id != org:
+        raise AccountingError("Not found.")
+    if invoice.status != INVOICE_DRAFT:
+        raise AccountingError("Only a draft invoice can be marked as sent.")
+    invoice.status = INVOICE_SENT
+    _event(org, EVENT_INVOICE, "marked sent", user, record_key=invoice.number)
+    db.session.commit()
+    return invoice
+
+
 def record_payment(org: str, invoice_id, *, user, amount, method, received_on=None, reference="", note="") -> CustomerPayment:
     actor = _actor(user)
     invoice = _invoice(org, invoice_id)

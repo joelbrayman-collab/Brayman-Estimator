@@ -125,3 +125,27 @@ def test_migration_is_single_chain_and_creates_tables(tmp_path):
     cfg.set_main_option("sqlalchemy.url", url)
     from alembic.script import ScriptDirectory
     assert ScriptDirectory.from_config(cfg).get_heads() == ["j9b2c5e8f1a3"]
+
+
+def test_invoice_screen_payment_workflow(app, people, job):
+    ben = people["ben"]
+    inv = acc.create_invoice(ORG, job["project"], user=ben, proposal_id=job["proposal"].id, kind="DEPOSIT", percent="30")
+    client = app.test_client()
+    from tests.auth_fixtures import login_office_user
+    login_office_user(client, email="ben.office@example.invalid", password="office-test-password")
+    page = client.get(f"/accounting/invoices/{inv.id}")
+    assert page.status_code == 200 and b"Mark as sent" in page.data and b"Record a payment" not in page.data
+    assert client.post(f"/accounting/invoices/{inv.id}/payments", data={"amount": "5", "method": "CASH"}, follow_redirects=True).status_code == 200
+    assert db.session.get(CustomerInvoice, inv.id).amount_paid == 0  # draft refuses
+    client.post(f"/accounting/invoices/{inv.id}/sent")
+    page = client.get(f"/accounting/invoices/{inv.id}")
+    assert b"Record a payment" in page.data and b"No payments recorded yet" in page.data
+    r = client.post(f"/accounting/invoices/{inv.id}/payments", follow_redirects=True,
+                    data={"amount": "1000", "method": "CHEQUE", "reference": "1042", "received_on": "2026-12-20"})
+    assert b"Payment recorded" in r.data and b"1042" in r.data and b"$2,988.23" in r.data
+    bad = client.post(f"/accounting/invoices/{inv.id}/payments", follow_redirects=True, data={"amount": "1", "method": "CASH", "received_on": "20-12-2026"})
+    assert b"year-month-day" in bad.data
+    pay = CustomerPayment.query.one()
+    client.post(f"/accounting/payments/{pay.id}/reverse", data={"reason": "Bounced"}, follow_redirects=True)
+    assert db.session.get(CustomerInvoice, inv.id).amount_paid == 0
+    assert client.post("/accounting/payments/999/reverse", data={"reason": "x"}).status_code == 404

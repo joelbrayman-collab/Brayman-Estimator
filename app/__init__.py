@@ -241,6 +241,9 @@ def _register_office_auth(app: Flask) -> None:
     user_logged_in.connect(_signed_in, app, weak=False)
     user_logged_out.connect(_signed_out, app, weak=False)
     app.before_request(enforce_idle_timeout)
+    from app.services.mfa_enforcement import gate as _mfa_gate
+
+    app.before_request(_mfa_gate)  # V2-101: administrators finish two-factor first (off unless V2_ENFORCE_ADMIN_MFA)
 
     from app.services.local_time import register as register_local_time
 

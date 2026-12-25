@@ -1,0 +1,25 @@
+{% extends "auth/layout.html" %}
+{% block auth_title %}Two-factor sign-in{% endblock %}
+{% block auth_body %}
+        <h1>Two-factor sign-in</h1>
+        {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<div class="alert alert-{{ category }}" role="alert">{{ message }}</div>{% endfor %}{% endwith %}
+        {% if state == "scan" %}
+        <p>Administrators sign in with a code as well as a password. Add CalibraytAI to an authenticator app on your phone (add an account, then enter this setup key), then type the 6-digit code it shows.</p>
+        <p>Setup key: <strong data-mfa-secret>{{ secret }}</strong></p>
+        <form method="post" action="{{ url_for('auth.mfa_enrol') }}" class="login-form" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="code">6-digit code</label>
+            <input id="code" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="10">
+            <button type="submit" class="button login-primary">Turn on two-factor</button>
+        </form>
+        {% elif state == "codes" %}
+        <p>Two-factor sign-in is on. Save these recovery codes somewhere safe. Each works once if you lose your phone, and they are not shown again.</p>
+        <ul data-recovery-codes>{% for c in codes %}<li><code>{{ c }}</code></li>{% endfor %}</ul>
+        <p class="login-secondary"><a class="login-secondary-link" href="{{ url_for('main.dashboard') }}">Continue to the office</a></p>
+        {% elif state == "done" %}
+        <p>Two-factor sign-in is on for your account. Recovery codes left: <strong>{{ remaining }}</strong>.</p>
+        <p class="login-secondary"><a class="login-secondary-link" href="{{ url_for('main.dashboard') }}">Back to the office</a></p>
+        {% else %}
+        <p>Two-factor sign-in cannot be set up on this site yet. Ask the person who runs the platform.</p>
+        {% endif %}
+{% endblock %}

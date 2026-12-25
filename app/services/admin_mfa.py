@@ -88,6 +88,15 @@ def begin_enrollment(user_id: int, account: str) -> dict:
     return {"secret": secret, "uri": provisioning_uri(secret, account)}
 
 
+def pending_setup(user_id: int, account: str) -> Optional[dict]:
+    """The setup key of an enrolment that was started but not confirmed (so a mistyped code does not change it)."""
+    cred = _credential(user_id)
+    if cred is None or cred.confirmed_at:
+        return None
+    secret = secret_box.open_sealed(cred.secret_sealed)
+    return {"secret": secret, "uri": provisioning_uri(secret, account)}
+
+
 def _check_code(cred: UserTotpCredential, code: str, now: float) -> Optional[int]:
     secret = _decode(secret_box.open_sealed(cred.secret_sealed))
     code = (code or "").strip().replace(" ", "")

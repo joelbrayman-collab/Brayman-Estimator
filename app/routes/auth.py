@@ -2,7 +2,7 @@
 
 from urllib.parse import urlparse
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_user, logout_user
 
 from app.presentation import contractor_copy
@@ -91,8 +91,18 @@ def login():
                 "auth/login.html",
                 opening_v1=opening_v1_config(url_for),
             )
+        from app.services import admin_mfa, mfa_enforcement
+
+        mfa_enforcement.clear()  # a new password sign-in always starts without the second step
         login_user(user, remember=False)
-        return redirect(safe_next_url(request.form.get("next") or request.args.get("next")))
+
+        nxt = request.form.get("next") or request.args.get("next")
+        if mfa_enforcement.required_for(user):
+            if admin_mfa.is_enrolled(user.id):
+                session[mfa_enforcement.SESSION_PENDING] = user.id
+                return redirect(url_for("auth.login_mfa", next=nxt or None))
+            return redirect(url_for("auth.mfa_enrol"))
+        return redirect(safe_next_url(nxt))
 
     return render_template(
         "auth/login.html",
@@ -100,10 +110,78 @@ def login():
     )
 
 
+MFA_MESSAGES = {
+    "LOCKED": "Too many wrong codes. Wait 15 minutes and try again.",
+    "BAD": "That code did not work. Enter the current 6-digit code, or one of your recovery codes.",
+}
+
+
+@auth_bp.route("/login/code", methods=["GET", "POST"])
+def login_mfa():
+    """Second step for administrators: the authenticator code, or a single-use recovery code."""
+    from app import db
+    from app.services import admin_mfa, mfa_enforcement
+
+    if not current_user.is_authenticated:
+        return redirect(url_for("auth.login"))
+    if not admin_mfa.is_enrolled(current_user.id):
+        return redirect(url_for("auth.mfa_enrol"))
+    if mfa_enforcement.passed(current_user):
+        return redirect(safe_next_url(request.args.get("next")))
+    if request.method == "POST":
+        try:
+            ok = admin_mfa.verify(current_user.id, request.form.get("code", ""))
+        except admin_mfa.MfaError:
+            db.session.commit()
+            flash(MFA_MESSAGES["LOCKED"], "error")
+            return render_template("auth/mfa_code.html", next=request.args.get("next") or ""), 429
+        db.session.commit()
+        if ok:
+            mfa_enforcement.mark_passed(current_user)
+            return redirect(safe_next_url(request.form.get("next") or request.args.get("next")))
+        flash(MFA_MESSAGES["BAD"], "error")
+    return render_template("auth/mfa_code.html", next=request.args.get("next") or "")
+
+
+@auth_bp.route("/account/security/two-factor", methods=["GET", "POST"])
+def mfa_enrol():
+    """Enrol an authenticator. The recovery codes are shown once, on the page that confirms the first code."""
+    from app import db
+    from app.services import admin_mfa, mfa_enforcement
+
+    if not current_user.is_authenticated:
+        return redirect(url_for("auth.login", next=request.path))
+    uid = current_user.id
+    if admin_mfa.is_enrolled(uid) and request.method == "GET":
+        return render_template("auth/mfa_enrol.html", state="done", remaining=admin_mfa.remaining_recovery_codes(uid))
+    if request.method == "POST":
+        try:
+            codes = admin_mfa.confirm_enrollment(uid, request.form.get("code", ""))
+        except admin_mfa.MfaError as exc:
+            db.session.commit()
+            flash(MFA_MESSAGES["LOCKED"] if exc.code == "LOCKED" else MFA_MESSAGES["BAD"], "error")
+        else:
+            db.session.commit()
+            mfa_enforcement.mark_passed(current_user)
+            return _no_store(render_template("auth/mfa_enrol.html", state="codes", codes=codes))
+    try:
+        start = admin_mfa.pending_setup(uid, current_user.email) \
+            or admin_mfa.begin_enrollment(uid, current_user.email)
+        db.session.commit()
+    except admin_mfa.MfaError as exc:
+        flash("Two-factor sign-in cannot be set up on this site yet." if exc.code == "SERVER_KEY_MISSING"
+              else "Two-factor sign-in is already set up.", "error")
+        return render_template("auth/mfa_enrol.html", state="unavailable")
+    return _no_store(render_template("auth/mfa_enrol.html", state="scan", secret=start["secret"], uri=start["uri"]))
+
+
 @auth_bp.route("/logout", methods=["POST"])
 def logout():
+    from app.services import mfa_enforcement
+
     if current_user.is_authenticated:
         logout_user()
+    mfa_enforcement.clear()
     return redirect(url_for("auth.login"))
 
 

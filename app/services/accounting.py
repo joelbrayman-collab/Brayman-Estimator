@@ -12,7 +12,7 @@ QuickBooks credential:
 - No duplicates: each record has a stable CalibraytAI key; a record already exported is left out of the
   next file unless the office deliberately includes it again (with a reason, kept in the history).
 - Reconciliation: upload QuickBooks' Invoice List report (CSV). Matched / amount differs / not in
-  QuickBooks / not in CalibraytAI / in QuickBooks twice; payment status comes from the open balance.
+  QuickBooks / not in CalibraytAI / in QuickBooks twice. Compare local payments before using an open balance.
 - Every export, import, invoice action and correction is in accounting_events (append-only).
 """
 
@@ -36,6 +36,7 @@ from app.models.accounting import (
     EVENT_INVOICE,
     INVOICE_DRAFT,
     INVOICE_EXPORTED,
+    INVOICE_SENT,
     INVOICE_KIND_CHANGE_ORDER,
     INVOICE_KIND_FINAL,
     INVOICE_KINDS,
@@ -454,14 +455,16 @@ def _decimal(text) -> Optional[Decimal]:
     if not t:
         return None
     try:
-        return Decimal(t).quantize(CENT)
+        value = Decimal(t).quantize(CENT)
+        return value if value.is_finite() else None
     except InvalidOperation:
         return None
 
 
 def reconcile(org, *, filename, content: bytes, user) -> Dict:
     """Read QuickBooks' Invoice List (or Transaction List by Customer) CSV and compare with CalibraytAI's
-    exported invoices. Updates payment status from the open balance. Nothing is deleted or rewritten."""
+    exported invoices. A cumulative balance is evidence, never a second local transaction."""
+    from app.models.customer_payment import CustomerPayment
     if not content:
         raise AccountingError("Choose the CSV you exported from QuickBooks.")
     if len(content) > MAX_REPORT_BYTES:
@@ -490,8 +493,16 @@ def reconcile(org, *, filename, content: bytes, user) -> Dict:
     ours = {i.number: i for i in CustomerInvoice.query.filter(CustomerInvoice.organization_id == org,
                                                                   CustomerInvoice.status != INVOICE_VOID).all()}
     exported = _already(org, RECORD_INVOICE)
+    # Include fully reversed histories. A stale report must never reinstate a reversal.
+    local_paid = {}
+    for invoice_id, amount, reversed_at in db.session.query(
+        CustomerPayment.invoice_id, CustomerPayment.amount, CustomerPayment.reversed_at
+    ).filter(CustomerPayment.organization_id == org):
+        local_paid.setdefault(invoice_id, Decimal("0.00"))
+        if reversed_at is None:
+            local_paid[invoice_id] += amount
     result = {"matched": [], "differs": [], "missing_in_quickbooks": [], "unknown_in_calibraytai": [], "duplicates": [],
-              "paid": [], "partly_paid": []}
+              "paid": [], "partly_paid": [], "payment_conflicts": [], "invalid_balances": []}
     for num, hits in seen.items():
         if len(hits) > 1:
             result["duplicates"].append({"number": num, "count": len(hits)})
@@ -499,21 +510,46 @@ def reconcile(org, *, filename, content: bytes, user) -> Dict:
         if inv is None:
             result["unknown_in_calibraytai"].append({"number": num, "amount": str(hits[0]["amount"])})
             continue
+        if len(hits) != 1:
+            continue
         qb = hits[0]
-        if qb["amount"] is None or abs(qb["amount"] - _money(inv.total)) > CENT / 2:
+        if qb["amount"] != _money(inv.total):
             result["differs"].append({"number": num, "ours": str(inv.total), "quickbooks": str(qb["amount"])})
-        else:
+            continue
+        if i_open is None:
             result["matched"].append(num)
-        if qb["open"] is not None and qb["amount"] is not None:
-            paid = (qb["amount"] - qb["open"]).quantize(CENT)
-            inv.amount_paid = max(Decimal("0"), min(paid, _money(inv.total)))
-            inv.payment_checked_at = datetime.utcnow()
-            if qb["open"] <= 0:
+            continue
+        if qb["open"] is None or not Decimal("0") <= qb["open"] <= qb["amount"]:
+            result["invalid_balances"].append(num)
+            continue
+        paid = (qb["amount"] - qb["open"]).quantize(CENT)
+        if inv.id in local_paid:
+            ledger = local_paid[inv.id]
+            if ledger != paid or ledger != inv.amount_paid:
+                result["payment_conflicts"].append({
+                    "number": num, "local": str(ledger), "quickbooks": str(paid),
+                    "invoice_paid": str(inv.amount_paid),
+                })
+                continue
+        elif inv.status != INVOICE_DRAFT:
+            # Existing invoices without local payments still use the V1 CSV balance.
+            inv.amount_paid = paid
+            if qb["open"] == 0:
                 inv.status = INVOICE_PAID
-                result["paid"].append(num)
             elif paid > 0:
                 inv.status = INVOICE_PARTLY_PAID
-                result["partly_paid"].append(num)
+            elif inv.status in (INVOICE_PAID, INVOICE_PARTLY_PAID):
+                inv.status = INVOICE_EXPORTED if num in exported else INVOICE_SENT
+        else:
+            if paid:
+                result["invalid_balances"].append(num)
+                continue
+        result["matched"].append(num)
+        inv.payment_checked_at = datetime.utcnow()
+        if inv.status == INVOICE_PAID:
+            result["paid"].append(num)
+        elif inv.status == INVOICE_PARTLY_PAID:
+            result["partly_paid"].append(num)
     for num, inv in ours.items():
         if num in exported and num not in seen:
             result["missing_in_quickbooks"].append(num)

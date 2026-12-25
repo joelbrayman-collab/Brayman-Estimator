@@ -650,8 +650,8 @@ M04 = Module(
                 Step(title="Check QuickBooks", app=O, where="Accounting → Check QuickBooks",
                      do="Choose that file, press Check",
                      expect="Each invoice: match, amount differs, exported but not in QuickBooks, in QuickBooks but not in "
-                            "CalibraytAI, or in QuickBooks more than once.",
-                     if_wrong="Amount differs: fix it in QuickBooks, then Record a correction on the invoice here.",
+                            "CalibraytAI, in QuickBooks more than once, or flagged for payment review.",
+                     if_wrong="Compare receipts and balances first. Resolve differences at the source and record the correction.",
                      shot="c04-check-quickbooks.png", endpoint="accounting.reconcile"),
             ),
             exercise="After the BMR concrete order is confirmed (module 8), download Bills from purchase orders and check "
@@ -1990,7 +1990,7 @@ UAT_CASES = (
     _u("uat-c04-check", "c04", "Check QuickBooks", "Time & Money → Accounting → Check QuickBooks",
        "Upload a QuickBooks Invoice List CSV (sandbox) and press Check.",
        "Each invoice is shown as match, amount differs, exported but not in QuickBooks, in QuickBooks but not in "
-       "CalibraytAI, or in QuickBooks more than once.", OFFICE),
+       "CalibraytAI, in QuickBooks more than once, or flagged for payment review.", OFFICE),
     _u("uat-c05-appointments", "c05", "Company and personal appointments", "Calendar → + New Appointment",
        "Add a Company site visit and a Personal appointment for tomorrow.",
        "You see both; a colleague sees the company appointment on Company Calendar and never the personal one.", OFFICE),

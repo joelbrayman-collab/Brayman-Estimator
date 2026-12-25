@@ -216,7 +216,7 @@ STEPS: List[Step] = [
          "Compare estimated vs. actual labour hours and export clean CSV records to QuickBooks Online.",
          "Open each active Project → Performance to review estimated vs. actual hours. For QuickBooks: Time & Money → "
          "Accounting → Download CSV (Customers, Invoices, Bills) and import in QuickBooks (Gear → Import data), then "
-         "check Time & Money → Reconcile. (Live QBO OAuth API, QuickBooks Time auto-sync, and full Living Project P&L "
+         "open Accounting → Check QuickBooks. Compare flagged payments with receipts before correcting them. (Live QBO OAuth API, QuickBooks Time auto-sync, and full Living Project P&L "
          "net-profit rollup are still under development — do not rely on them yet.)",
          "accounting.index", _accounting, day=5, day_title=DAY_5),
 ]

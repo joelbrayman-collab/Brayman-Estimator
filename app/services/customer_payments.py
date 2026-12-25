@@ -34,6 +34,14 @@ def payments_for(org: str, invoice: CustomerInvoice, *, include_reversed=True) -
     return q.order_by(CustomerPayment.received_on, CustomerPayment.id).all()
 
 
+def _check_local_balance(org: str, invoice: CustomerInvoice) -> None:
+    # Older QuickBooks-only balances have no corresponding local payment rows.
+    # Do not let a local edit silently replace that history.
+    rows = payments_for(org, invoice, include_reversed=False)
+    if sum((row.amount for row in rows), Decimal("0")) != invoice.amount_paid:
+        raise AccountingError("The paid balance differs from local payments. Reconcile it in QuickBooks first.")
+
+
 def _resync(org: str, invoice: CustomerInvoice) -> None:
     paid = sum((_money(p.amount) for p in payments_for(org, invoice, include_reversed=False)), Decimal("0"))
     invoice.amount_paid = paid
@@ -80,6 +88,7 @@ def record_payment(org: str, invoice_id, *, user, amount, method, received_on=No
     day = received_on or local_today()
     if day > local_today():
         raise AccountingError("The payment date cannot be in the future.")
+    _check_local_balance(org, invoice)
     row = CustomerPayment(organization_id=org, invoice_id=invoice.id, amount=value, method=method, received_on=day,
                           reference=" ".join((reference or "").split())[:120], note=(note or "").strip()[:2000],
                           recorded_by_user_id=getattr(user, "id", None), recorded_by_name=actor)
@@ -102,8 +111,9 @@ def reverse_payment(org: str, payment_id, *, user, reason) -> CustomerPayment:
         raise AccountingError("Not found.")
     if row.is_reversed:
         raise AccountingError("That payment is already reversed.")
-    row.reversed_at, row.reversed_by_name, row.reversal_reason = datetime.utcnow(), actor, reason[:500]
     invoice = _invoice(org, row.invoice_id)
+    _check_local_balance(org, invoice)
+    row.reversed_at, row.reversed_by_name, row.reversal_reason = datetime.utcnow(), actor, reason[:500]
     _resync(org, invoice)
     _event(org, EVENT_INVOICE, "payment reversed", user, record_key=invoice.number,
            detail={"amount": str(row.amount)}, note=reason)

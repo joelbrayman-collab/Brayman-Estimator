@@ -73,3 +73,21 @@ def test_the_same_version_code_may_exist_for_two_companies_but_not_twice_for_one
     with pytest.raises(Exception):
         db.session.commit()
     db.session.rollback()
+
+
+def test_subcontract_checks_consent_before_rendering_or_freezing(app, monkeypatch):
+    from types import SimpleNamespace
+    from app.services import subcontract_signing as sub
+    from app.models.signing import SigningRequest
+
+    ensure_default_organization()
+    other = _second_org()
+    commitment = SimpleNamespace(
+        organization_id=other.id, status=sub.COMMITMENT_APPROVED, signing_document_id=None,
+        project=SimpleNamespace(client_id=1, organization_id=other.id),
+    )
+    monkeypatch.setattr(sub, "subcontract_pdf", lambda *_: pytest.fail("rendered before consent check"))
+    with pytest.raises(sub.SubcontractSigningError, match="own approved signing consent"):
+        sub.open_subcontract_signing(commitment, user=SimpleNamespace(id=1))
+    assert commitment.signing_document_id is None
+    assert SigningRequest.query.filter_by(organization_id=other.id).count() == 0

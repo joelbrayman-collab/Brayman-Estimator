@@ -72,10 +72,18 @@ def open_subcontract_signing(commitment, *, user) -> SigningRequest:
     project = commitment.project
     if project.client_id is None:
         raise SubcontractSigningError("The project needs its customer before a subcontract is signed.")
+    from app.services.signing import SigningServiceError, require_consent_usable
+
+    if not commitment.organization_id or project.organization_id != commitment.organization_id:
+        raise SubcontractSigningError("Choose a project belonging to this company.")
+    consent = ensure_supplier_consent_version()
+    try:
+        require_consent_usable(consent, commitment.organization_id)
+    except SigningServiceError as exc:
+        raise SubcontractSigningError("This company needs its own approved signing consent.") from exc
     pdf = subcontract_pdf(commitment)
     artifact = _store_frozen(organization_id=commitment.organization_id, document_family=DOCUMENT_FAMILY_SUBCONTRACT,
                              source_record_id=commitment.id, data=pdf, extension=".pdf", media_type=PDF_MEDIA_TYPE)
-    consent = ensure_supplier_consent_version()
     now = datetime.utcnow()
     who = (getattr(user, "email", "") or getattr(user, "display_name", "") or "")[:150]
     request = SigningRequest(

@@ -323,7 +323,10 @@ def test_existing_plan_rows_upgrade_as_uploaded(tmp_path):
 
     with application.app_context():
         upgrade(revision="k1f2a3b4c5d6")
-        ensure_default_organization()
+        # The foundation migration seeds this row. The current ORM expects later columns.
+        assert db.session.execute(
+            text("SELECT id FROM organizations WHERE id = :org"), {"org": DEFAULT_ORGANIZATION_ID}
+        ).scalar_one() == DEFAULT_ORGANIZATION_ID
         # The client row as the schema of that revision has it (raw SQL, like the project below: the Client model
         # has since gained columns, e.g. the structured address of q4c7l2n8t3a6).
         client_id = db.session.execute(

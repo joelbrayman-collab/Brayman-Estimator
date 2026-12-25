@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Setup | CalibraytAI{% endblock %}
+{% block page_title %}Setup{% endblock %}
+{% block content %}
+<section class="page-header"><div><h2 class="page-title">{{ org.display_name }}: setup</h2>
+  <p class="page-purpose">What is done and what comes next, read from the company's own records.</p></div>
+  <a class="button button-secondary" href="{{ url_for('platform_companies.index') }}">Companies</a></section>
+<div class="form-panel"><ol data-setup-steps>{% for s in steps %}<li data-step="{{ s.key }}" data-done="{{ 'yes' if s.done else 'no' }}"><strong>{{ s.title }}</strong>: {{ 'Done' if s.done else s.hint }}</li>{% endfor %}</ol></div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Companies | CalibraytAI{% endblock %}
+{% block page_title %}Companies{% endblock %}
+{% block content %}
+<section class="page-header"><div><h2 class="page-title">Companies on this platform</h2>
+  <p class="page-purpose">Each company has its own people, customers and records. Nothing is shared between them.</p></div>
+  <a class="button" href="{{ url_for('platform_companies.new') }}">Create a company</a></section>
+<div class="form-panel"><table class="acct-table" data-companies><thead><tr><th>Company</th><th>Status</th><th></th></tr></thead><tbody>
+{% for o in companies %}<tr data-company="{{ o.id }}"><td data-label="Company">{{ o.display_name }}<br><span class="muted-copy">{{ o.legal_name }} · {{ o.id }}</span></td>
+<td data-label="Status">{{ (o.lifecycle_status or 'ACTIVE')|title }}</td><td><a href="{{ url_for('platform_companies.setup', org_id=o.id) }}">Setup progress</a></td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

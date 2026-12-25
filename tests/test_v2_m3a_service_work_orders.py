@@ -256,3 +256,80 @@ def test_field_today_screen_shows_the_call_in_company_time(app, world, monkeypat
     assert "URGENT" in html and "09:00" in html and "Pat Alder" in html and "Leaking tap" in html
     sw.assign(ORG, o.id, user=world["boss"], assign_to=world["tech"].id, start=datetime(2026, 12, 26, 14, 0))
     assert "data-field-service-calls" not in c.get("/field/today").data.decode()
+
+
+# ---- V2-061 calendar views and the technician's own steps ----------------------------------------------------------
+
+def test_calendar_rows_company_my_isolation_and_project_filter(app, world):
+    boss, tech = world["boss"], world["tech"]
+    mine = _new(world, urgency="URGENT", assign_to=boss.id, start=datetime(2026, 12, 26, 14, 0))
+    theirs = _new(world, assign_to=tech.id, start=datetime(2026, 12, 26, 18, 30))
+    other_co = sw.create(OTHER, user=boss, client_id=world["c2"].id, location_id=world["loc2"].id, summary="Other company job")
+    d = datetime(2026, 12, 26).date()
+    company = sw.calendar_rows(ORG, d, d, boss.id, mine=False)
+    assert [r["id"] for r in company] == [mine.id, theirs.id]
+    assert company[0]["start_min"] == 9 * 60 and company[0]["time_label"] == "9:00 AM" and company[0]["title"].startswith("URGENT SC-")
+    assert company[1]["start_min"] == 13 * 60 + 30 and company[1]["date"] == d
+    assert [r["id"] for r in sw.calendar_rows(ORG, d, d, boss.id, mine=True)] == [mine.id]
+    assert sw.calendar_rows(ORG, d + timedelta(days=1), d + timedelta(days=2), boss.id, mine=False) == []
+    assert other_co.id not in [r["id"] for r in company] and sw.calendar_rows(OTHER, d, d, boss.id, mine=False) == []
+    # late evening local belongs to the local day, not the UTC day
+    late = _new(world, assign_to=boss.id, start=datetime(2026, 12, 27, 3, 30))  # 22:30 on the 26th in Toronto
+    assert late.id in [r["id"] for r in sw.calendar_rows(ORG, d, d, boss.id, mine=False)]
+
+
+def test_service_calls_show_on_day_week_and_month_calendar_pages(app, world):
+    c = _client(app)
+    o = _new(world, urgency="URGENT", assign_to=world["boss"].id, start=datetime(2026, 12, 26, 14, 0))
+    for query in ("view=day&date=2026-12-26&scope=company", "view=week&date=2026-12-26&scope=company",
+                  "view=month&date=2026-12-26&scope=company", "view=week&date=2026-12-26&scope=mine"):
+        html = c.get("/schedule?" + query).data.decode()
+        assert o.number in html and "Leaking tap" in html, query
+    # another day's page does not
+    assert o.number not in c.get("/schedule?view=day&date=2026-12-29&scope=company").data.decode()
+    # a project's own calendar does not carry customer service calls
+    assert o.number not in c.get(f"/schedule?view=week&date=2026-12-26&project_id=1").data.decode()
+
+
+def test_only_the_current_assignee_can_start_or_finish_a_call(app, world):
+    boss, tech = world["boss"], world["tech"]
+    o = _new(world, assign_to=tech.id, start=datetime(2026, 12, 26, 14, 0))
+    with pytest.raises(sw.ServiceError, match="no longer assigned to you"):
+        sw.technician_advance(ORG, o.id, user=boss, to_status="IN_PROGRESS")        # not the assignee (even the boss)
+    sw.technician_advance(ORG, o.id, user=tech, to_status="IN_PROGRESS", seen_status="SCHEDULED")
+    with pytest.raises(sw.ServiceError, match="cannot move"):
+        sw.technician_advance(ORG, o.id, user=tech, to_status="COMPLETED")           # completing stays with the office
+    with pytest.raises(sw.ServiceError, match="has changed since"):
+        sw.technician_advance(ORG, o.id, user=tech, to_status="AWAITING_APPROVAL", seen_status="SCHEDULED")
+    # reassigned while the technician still has the page open: the old tap is refused and changes nothing
+    o.status, o.assigned_user_id, o.assigned_name = "SCHEDULED", boss.id, "Boss"   # the office reassigned it and reset it
+    db.session.commit()
+    with pytest.raises(sw.ServiceError, match="no longer assigned to you"):
+        sw.technician_advance(ORG, o.id, user=tech, to_status="IN_PROGRESS")
+    assert sw.get(ORG, o.id).status == "SCHEDULED"
+    assert [e.action for e in sw.history(ORG, o)].count("started") == 1
+
+
+def test_another_company_cannot_move_a_call(app, world):
+    tech = world["tech"]
+    o = _new(world, assign_to=tech.id, start=datetime(2026, 12, 26, 14, 0))
+    with pytest.raises(sw.ServiceError):
+        sw.technician_advance(OTHER, o.id, user=tech, to_status="IN_PROGRESS")
+    assert sw.get(ORG, o.id).status == "SCHEDULED"
+
+
+def test_field_screen_buttons_follow_the_assignee(app, world, monkeypatch):
+    import app.routes.field as fld
+    c = _client(app)
+    boss = world["boss"]
+    o = _new(world, assign_to=boss.id, start=datetime(2026, 12, 26, 14, 0))
+    monkeypatch.setattr(fld, "local_today", lambda: datetime(2026, 12, 26).date())
+    html = c.get("/field/today").data.decode()
+    assert 'data-service-step="start"' in html and "Start this job" in html
+    r = c.post(f"/field/service/{o.id}/start", data={"seen_status": "SCHEDULED"}, follow_redirects=True)
+    assert b"Started." in r.data and sw.get(ORG, o.id).status == "IN_PROGRESS"
+    assert 'data-service-step="done"' in c.get("/field/today").data.decode()
+    o2 = sw.get(ORG, o.id); o2.assigned_user_id = world["tech"].id; db.session.commit()
+    r = c.post(f"/field/service/{o.id}/done", data={"seen_status": "IN_PROGRESS"}, follow_redirects=True)
+    assert b"no longer assigned to you" in r.data and sw.get(ORG, o.id).status == "IN_PROGRESS"
+    assert c.post(f"/field/service/{o.id}/bogus").status_code == 404

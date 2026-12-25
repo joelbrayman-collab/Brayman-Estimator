@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Create a company | CalibraytAI{% endblock %}
+{% block page_title %}Create a company{% endblock %}
+{% block content %}
+<section class="page-header"><div><h2 class="page-title">Create a company</h2>
+  <p class="page-purpose">Name the company, choose its trade and give its administrator's email. The administrator sets their own password from a one-time link. Nothing is sent by email from here.</p></div>
+  <a class="button button-secondary" href="{{ url_for('platform_companies.index') }}">Companies</a></section>
+{% if result %}
+<div class="form-panel" data-company-created><h3>{{ result.organization.display_name }} is ready</h3>
+  <p>Company number <strong>{{ result.organization.id }}</strong>. Administrator: {{ result.admin.display_name }} ({{ result.admin.email }}).</p>
+  <p>Give {{ result.admin.display_name }} this one-time link to choose a password. It works once and expires. It is shown only on this page.</p>
+  <p><code data-set-password-link>{{ result.set_password_path }}</code></p>
+  <a class="button" href="{{ url_for('platform_companies.setup', org_id=result.organization.id) }}">See their setup checklist</a></div>
+{% else %}
+<form method="post" class="form-panel" data-new-company><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Company legal name <input type="text" name="legal_name" maxlength="255" required value="{{ form.get('legal_name', '') }}"></label>
+  <label>Name people see (optional) <input type="text" name="display_name" maxlength="255" value="{{ form.get('display_name', '') }}"></label>
+  <label>Address (optional) <input type="text" name="address" maxlength="255" value="{{ form.get('address', '') }}"></label>
+  <label>Region (optional) <input type="text" name="region" maxlength="100" value="{{ form.get('region', '') }}"></label>
+  <label>Currency <select name="currency"><option value="CAD">Canadian dollars</option><option value="USD" {{ 'selected' if form.get('currency') == 'USD' }}>US dollars</option></select></label>
+  <label>Main trade <select name="trade_key" required><option value="">Choose…</option>{% for t in trades %}<option value="{{ t.key }}" {{ 'selected' if form.get('trade_key') == t.key }}>{{ t.name }}</option>{% endfor %}</select></label>
+  <label>Administrator's name <input type="text" name="admin_name" maxlength="150" required value="{{ form.get('admin_name', '') }}"></label>
+  <label>Administrator's email <input type="email" name="admin_email" maxlength="255" required value="{{ form.get('admin_email', '') }}"></label>
+  <button class="button" type="submit">Create company</button></form>
+{% endif %}
+{% endblock %}

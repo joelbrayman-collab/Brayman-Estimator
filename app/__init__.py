@@ -656,6 +656,7 @@ def create_app(config=None):
     from app.routes.service_work_orders import service_bp
     from app.routes.training import training_bp
     from app.routes.company_attention import company_attention_bp
+    from app.routes.platform_companies import platform_companies_bp
     from app.routes.business_owner_assessment import decision_tools_bp
     from app.routes.useful_calculators import useful_calculators_bp
     from app.routes.calculators import calculators_bp
@@ -716,6 +717,7 @@ def create_app(config=None):
     app.register_blueprint(service_bp)
     app.register_blueprint(training_bp)
     app.register_blueprint(company_attention_bp)
+    app.register_blueprint(platform_companies_bp)
     app.register_blueprint(decision_tools_bp)
     app.register_blueprint(calculators_bp)
     app.register_blueprint(useful_calculators_bp)

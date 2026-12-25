@@ -521,6 +521,10 @@ def calendar_rows(organization_id: str, start: date, end: date, viewer, project_
         }
         row["label"] = row["title"] if appt.all_day else f"{row['short_time']} {row['title']}"
         rows.append(row)
+    if project_id is None:  # service calls belong to a customer's address, not to a project
+        from app.services import service_work_orders as _sw
+        rows.extend(_sw.calendar_rows(organization_id, start, end, viewer_id, mine=mine))
+        rows.sort(key=lambda r: (r["date"], r["start_min"]))
     return rows
 
 

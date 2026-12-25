@@ -246,6 +246,22 @@ def today():
     )
 
 
+@field_bp.route("/service/<int:order_id>/<step>", methods=["POST"])
+def service_step(order_id, step):
+    from app.services import service_work_orders as sw
+    to = {"start": "IN_PROGRESS", "done": "AWAITING_APPROVAL"}.get(step)
+    if to is None:
+        abort(404)
+    try:
+        sw.technician_advance(_organization().id, order_id, user=current_user, to_status=to,
+                              note=request.form.get("note", ""), seen_status=request.form.get("seen_status") or None)
+    except sw.ServiceError as exc:
+        flash(str(exc), "error")
+    else:
+        flash("Started." if to == "IN_PROGRESS" else "Sent for the customer to confirm.", "success")
+    return redirect(url_for("field.today"))
+
+
 def _my_service_calls(organization_id):
     from app.services import service_work_orders as sw
     return sw.calls_for_technician(organization_id, current_user.id, local_today())

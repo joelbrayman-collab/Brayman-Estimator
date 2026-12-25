@@ -246,3 +246,64 @@ def calls_for_technician(org: str, user_id, day) -> List[ServiceWorkOrder]:
         ServiceWorkOrder.scheduled_start >= lo, ServiceWorkOrder.scheduled_start < hi).all()
     rows.sort(key=lambda o: (o.urgency != "URGENT", o.scheduled_start, o.id))
     return rows
+
+
+CALL_LENGTH = timedelta(hours=1)  # a call occupies an hour on the grid unless it is moved on
+
+
+def calendar_rows(org: str, start, end, viewer_id, *, mine: bool) -> List[dict]:
+    """Service calls as rows of the company calendar (same row shape as an appointment, so Day, Week and Month show them
+    beside projects and appointments). Company view: every open call in the window. My view: only the viewer's own.
+    start/end are company-clock dates (inclusive)."""
+    from datetime import time as _time, timezone as _tz
+    from app.services.local_time import company_timezone, to_local
+    zone = company_timezone()
+    lo = datetime.combine(start, _time.min, tzinfo=zone).astimezone(_tz.utc).replace(tzinfo=None)
+    hi = datetime.combine(end + timedelta(days=1), _time.min, tzinfo=zone).astimezone(_tz.utc).replace(tzinfo=None)
+    q = ServiceWorkOrder.query.filter(
+        ServiceWorkOrder.organization_id == org,
+        ServiceWorkOrder.status.in_((SWO_SCHEDULED, SWO_IN_PROGRESS, SWO_AWAITING_APPROVAL)),
+        ServiceWorkOrder.scheduled_start >= lo, ServiceWorkOrder.scheduled_start < hi)
+    if mine:
+        q = q.filter(ServiceWorkOrder.assigned_user_id == (int(viewer_id) if viewer_id is not None else -1))
+    rows = []
+    for o in q.order_by(ServiceWorkOrder.scheduled_start, ServiceWorkOrder.id).all():
+        local = to_local(o.scheduled_start)
+        start_min = local.hour * 60 + local.minute
+        end_min = min(24 * 60, start_min + int(CALL_LENGTH.total_seconds() // 60))
+        hour = local.hour % 12 or 12
+        short = f"{hour}:{local.minute:02d} {'AM' if local.hour < 12 else 'PM'}"
+        title = ("URGENT " if o.urgency == "URGENT" else "") + f"{o.number} {o.summary}"
+        rows.append({
+            "kind": "appointment", "service": True, "id": o.id, "date": local.date(), "all_day": False,
+            "start_min": start_min, "end_min": end_min, "time_label": short, "short_time": short.replace(":00 ", " "),
+            "category": "appointment", "type": "SERVICE", "personal": False, "can_manage": False,
+            "href": f"/service/{o.id}", "project_id": None, "title": title, "type_label": "Service call",
+            "location": o.location.label if o.location else "", "person": o.assigned_name or "",
+            "attendees": [], "client_name": o.client.name if o.client else "", "project_name": "",
+            "label": f"{short.replace(':00 ', ' ')} {title}"})
+    return rows
+
+
+# ---- the technician's own steps (Field) ----------------------------------------------------------------------------
+
+TECH_STEPS = {SWO_SCHEDULED: SWO_IN_PROGRESS, SWO_IN_PROGRESS: SWO_AWAITING_APPROVAL}
+
+
+def technician_advance(org: str, order_id, *, user, to_status, note="", seen_status=None) -> ServiceWorkOrder:
+    """Start the job, or send it for the customer's sign-off. Only the person it is assigned to right now may do either;
+    a call that has since been reassigned, cancelled or moved on refuses the old person's tap. Completing, pricing and
+    cancelling stay with the office."""
+    _actor(user)
+    order = get(org, order_id)
+    if order.assigned_user_id is None or int(order.assigned_user_id) != int(getattr(user, "id", 0) or 0):
+        raise ServiceError("This call is no longer assigned to you.")
+    if seen_status is not None and order.status != seen_status:
+        raise ServiceError("This call has changed since you opened it. Check it and try again.")
+    if TECH_STEPS.get(order.status) != to_status:
+        raise ServiceError(f"A call that is {order.status_label.lower()} cannot move to that step.")
+    before, order.status = order.status, to_status
+    _event(org, order, "started" if to_status == SWO_IN_PROGRESS else "work done", user, from_status=before,
+           to_status=to_status, note=(note or "").strip()[:500] or None)
+    db.session.commit()
+    return order

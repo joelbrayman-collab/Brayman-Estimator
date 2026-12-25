@@ -213,3 +213,46 @@ def test_summer_time_and_bad_input(app, world):
     assert sw.list_orders(ORG)[0].scheduled_start == datetime(2027, 7, 15, 13, 0)  # EDT is UTC-4
     r = c.post("/service/new", data=dict(data, start="tomorrow morning"))
     assert b"year-month-day" in r.data
+
+
+def test_field_today_lists_my_calls_and_reassignment_withdraws_them(app, world):
+    from app.models.user import UserMembership as UM
+    from tests.auth_fixtures import login_office_user
+    tech = world["tech"]
+    tech.password_hash = __import__("werkzeug.security", fromlist=["x"]).generate_password_hash("tech-pass-123")
+    db.session.commit()
+    o = _new(world, urgency="URGENT", assign_to=tech.id, start=datetime(2026, 12, 26, 14, 0), contact_id=world["con"].id)
+    sw.create(ORG, user=world["boss"], client_id=world["c1"].id, location_id=world["loc"].id, summary="Next day",
+              assign_to=tech.id, start=datetime(2026, 12, 27, 14, 0))
+    assert [x.id for x in sw.calls_for_technician(ORG, tech.id, datetime(2026, 12, 26).date())] == [o.id]
+    assert sw.calls_for_technician(ORG, tech.id, datetime(2026, 12, 25).date()) == []   # 23:30 on the 25th local is 04:30 UTC on the 26th
+    late = sw.create(ORG, user=world["boss"], client_id=world["c1"].id, location_id=world["loc"].id, summary="Late night",
+                     assign_to=tech.id, start=datetime(2026, 12, 26, 4, 30))
+    assert late.id in [x.id for x in sw.calls_for_technician(ORG, tech.id, datetime(2026, 12, 25).date())]
+    boss = world["boss"]
+    sw.assign(ORG, o.id, user=boss, assign_to=boss.id, start=datetime(2026, 12, 26, 14, 0))
+    assert o.id not in [x.id for x in sw.calls_for_technician(ORG, tech.id, datetime(2026, 12, 26).date())]
+    assert [x.id for x in sw.calls_for_technician(ORG, boss.id, datetime(2026, 12, 26).date())] == [o.id]
+
+
+def test_a_stale_reschedule_is_refused_after_someone_reassigns(app, world):
+    o = _new(world, assign_to=world["tech"].id, start=datetime(2026, 12, 26, 14, 0))
+    sw.assign(ORG, o.id, user=world["boss"], assign_to=world["boss"].id, start=datetime(2026, 12, 26, 16, 0))
+    with pytest.raises(sw.ServiceError, match="Someone else changed"):
+        sw.assign(ORG, o.id, user=world["boss"], assign_to=world["tech"].id, start=datetime(2026, 12, 26, 18, 0),
+                  seen_assignee=world["tech"].id)
+    assert sw.get(ORG, o.id).assigned_user_id == world["boss"].id
+    sw.assign(ORG, o.id, user=world["boss"], assign_to=world["tech"].id, start=datetime(2026, 12, 26, 18, 0),
+              seen_assignee=world["boss"].id)
+
+
+def test_field_today_screen_shows_the_call_in_company_time(app, world, monkeypatch):
+    import app.routes.field as fld
+    monkeypatch.setattr(fld, "local_today", lambda: datetime(2026, 12, 26).date())
+    c = _client(app)
+    o = _new(world, urgency="URGENT", assign_to=world["boss"].id, start=datetime(2026, 12, 26, 14, 0), contact_id=world["con"].id)
+    html = c.get("/field/today").data.decode()
+    assert "data-field-service-calls" in html and f'data-service-call="{o.number}"' in html
+    assert "URGENT" in html and "09:00" in html and "Pat Alder" in html and "Leaking tap" in html
+    sw.assign(ORG, o.id, user=world["boss"], assign_to=world["tech"].id, start=datetime(2026, 12, 26, 14, 0))
+    assert "data-field-service-calls" not in c.get("/field/today").data.decode()

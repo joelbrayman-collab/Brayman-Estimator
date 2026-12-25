@@ -242,7 +242,13 @@ def today():
         actor_name=current_user.display_name,
         quick_actions=_quick_actions(organization, project),
         reminder=_crew_reminder(organization.id),
+        service_calls=_my_service_calls(organization.id),
     )
+
+
+def _my_service_calls(organization_id):
+    from app.services import service_work_orders as sw
+    return sw.calls_for_technician(organization_id, current_user.id, local_today())
 
 
 def _quick_actions(organization, project):

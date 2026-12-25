@@ -12,7 +12,7 @@
   {% if order.cancel_reason %} Cancelled: {{ order.cancel_reason }}{% endif %}</p></div>
 {% if order.status in ('OPEN', 'SCHEDULED') %}
 <form method="post" action="{{ url_for('service_work_orders.assign', order_id=order.id) }}" class="form-panel" data-assign>
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h3>{{ 'Reschedule' if order.status == 'SCHEDULED' else 'Send someone' }}</h3>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="seen_assignee" value="{{ order.assigned_user_id or '' }}"><h3>{{ 'Reschedule' if order.status == 'SCHEDULED' else 'Send someone' }}</h3>
   <label>Who <select name="assign_to" required>{% for p in people %}<option value="{{ p.id }}" {{ 'selected' if (form.get('assign_to') == p.id|string if form.get('assign_to') else p.id == order.assigned_user_id) }}>{{ p.display_name or p.email }}</option>{% endfor %}</select></label>
   <label>When <input type="datetime-local" name="start" required value="{{ form.get('start', '') }}"></label>
   <label><input type="checkbox" name="confirm_conflict" value="1" {{ 'checked' if form.get('confirm_conflict') == '1' }}> Book them even if they are already booked then</label>

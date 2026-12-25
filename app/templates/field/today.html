@@ -32,6 +32,15 @@
     </form>
 </section>
 {% endif %}
+{% if service_calls %}
+<section class="field-panel" data-field-service-calls>
+    <h2>Service calls today</h2>
+    <ul class="field-reminder-list">
+    {% for o in service_calls %}<li data-service-call="{{ o.number }}">{% if o.urgency == 'URGENT' %}<strong>URGENT</strong> {% endif %}{{ o.scheduled_start|local_time('%H:%M', zone_label=False) }} · {{ o.summary }}<br>
+        <span class="field-muted">{{ o.client.name }}, {{ o.location.label }}{% if o.location.street_address %}, {{ o.location.street_address }}{% endif %}{% if o.contact %} · Contact {{ o.contact.name }}{% endif %}{% if o.location.access_notes %} · {{ o.location.access_notes }}{% endif %}</span></li>{% endfor %}
+    </ul>
+</section>
+{% endif %}
 <section class="field-panel field-today-work" data-field-today-work>
     <h1>{{ my_work_heading }}</h1>
     {% if not schedule.cards %}

@@ -169,9 +169,11 @@ def _dispatch(org, order, user, assignee_id, start, confirm_conflict):
            to_status=SWO_SCHEDULED, note=f"{order.assigned_name} at {format_local(start, '%Y-%m-%d %H:%M')}")
 
 
-def assign(org: str, order_id, *, user, assign_to, start, confirm_conflict=False) -> ServiceWorkOrder:
+def assign(org: str, order_id, *, user, assign_to, start, confirm_conflict=False, seen_assignee=None) -> ServiceWorkOrder:
     _actor(user)
     order = get(org, order_id)
+    if seen_assignee is not None and str(order.assigned_user_id or "") != str(seen_assignee):
+        raise ServiceError("Someone else changed who this call is assigned to while you were looking at it. Check the page and try again.")
     if order.status not in (SWO_OPEN, SWO_SCHEDULED):
         raise ServiceError("A call that has started or finished cannot be rescheduled here.")
     _dispatch(org, order, user, assign_to, start, confirm_conflict)
@@ -227,3 +229,20 @@ def cancel(org: str, order_id, *, user, reason) -> ServiceWorkOrder:
     _event(org, order, "cancelled", user, from_status=before, to_status=SWO_CANCELLED, note=reason)
     db.session.commit()
     return order
+
+
+def calls_for_technician(org: str, user_id, day) -> List[ServiceWorkOrder]:
+    """The calls on this person's Field Today for one company-clock day: scheduled or under way, urgent first.
+    Reassigning a call moves it off the old person's list at once (the query is by current assignee)."""
+    from datetime import time as _time
+    from app.services.local_time import company_timezone
+    from datetime import timezone as _tz
+    zone = company_timezone()
+    lo = datetime.combine(day, _time.min, tzinfo=zone).astimezone(_tz.utc).replace(tzinfo=None)
+    hi = datetime.combine(day + timedelta(days=1), _time.min, tzinfo=zone).astimezone(_tz.utc).replace(tzinfo=None)
+    rows = ServiceWorkOrder.query.filter(
+        ServiceWorkOrder.organization_id == org, ServiceWorkOrder.assigned_user_id == int(user_id),
+        ServiceWorkOrder.status.in_((SWO_SCHEDULED, SWO_IN_PROGRESS)),
+        ServiceWorkOrder.scheduled_start >= lo, ServiceWorkOrder.scheduled_start < hi).all()
+    rows.sort(key=lambda o: (o.urgency != "URGENT", o.scheduled_start, o.id))
+    return rows

@@ -107,7 +107,8 @@ def assign(order_id):
     org = _org()
     try:
         sw.assign(org, order.id, user=current_user, assign_to=request.form.get("assign_to"),
-                  start=_when(request.form.get("start")), confirm_conflict=request.form.get("confirm_conflict") == "1")
+                  start=_when(request.form.get("start")), confirm_conflict=request.form.get("confirm_conflict") == "1",
+                  seen_assignee=request.form.get("seen_assignee"))
     except sw.ServiceError as exc:
         db.session.rollback()
         flash(str(exc), "error")

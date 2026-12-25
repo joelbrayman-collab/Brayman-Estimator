@@ -101,6 +101,8 @@ class CustomerInvoice(db.Model):
     amount_paid = db.Column(db.Numeric(14, 2), nullable=False, default=Decimal("0"))
     payment_checked_at = db.Column(db.DateTime, nullable=True)
     void_reason = db.Column(db.Text, nullable=True)
+    billed_to_name = db.Column(db.String(150), nullable=True)   # V2-016: the customer contact it is billed to; fixed once sent
+    billed_to_email = db.Column(db.String(150), nullable=True)
     created_by_user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_by_name = db.Column(db.String(160), nullable=False)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)

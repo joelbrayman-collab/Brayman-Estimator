@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "workflow_map/_map.html" import workflow_map %}
-{% block title %}Workflow Guide | Brayman Construction Platform{% endblock %}
+{% block title %}Workflow Guide | {{ platform_name() }}{% endblock %}
 {% block page_title %}Workflow Guide{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/workflow-map.css', v=wf.version) }}">{% endblock %}
 {% block breadcrumbs %}{% endblock %}

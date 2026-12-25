@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Review Sheet {{ sheet.number or sheet.id }} | {{ project.name }} | Brayman Construction Platform{% endblock %}
+{% block title %}Review Sheet {{ sheet.number or sheet.id }} | {{ project.name }} | {{ platform_name() }}{% endblock %}
 {% block page_title %}Sheet Review{% endblock %}
 
 {% block content %}

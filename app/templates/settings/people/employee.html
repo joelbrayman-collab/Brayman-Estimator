@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ person.full_name if person else "Add an employee" }} — cost profile | Brayman Construction Platform{% endblock %}
+{% block title %}{{ person.full_name if person else "Add an employee" }} — cost profile | {{ platform_name() }}{% endblock %}
 {% block page_title %}{{ "Employee cost profile" if person else "Add an employee" }}{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guided-estimating.css') }}">{% endblock %}
 {% block content %}

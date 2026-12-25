@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Price This Job | Brayman Construction Platform{% endblock %}
+{% block title %}Price This Job | {{ platform_name() }}{% endblock %}
 {% block page_title %}Price This Job{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guided-estimating.css') }}">{% endblock %}
 {% block content %}

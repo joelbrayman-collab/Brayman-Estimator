@@ -646,9 +646,9 @@ def _resolve_actor_user_id(
     )
 
 
-def cc_addresses_for_customer_email(signer_email: str = "") -> tuple:
-    """Active CC addresses that transactional_email will copy when CaliSIGN emails the customer."""
-    return office_copy_addresses(TEMPLATE_SIGNING_INVITATION, (signer_email or "").strip().lower())
+def cc_addresses_for_customer_email(signer_email: str = "", organization_id=None) -> tuple:
+    """Active CC addresses that transactional_email will copy when CaliSIGN emails the customer (ORG-001 only)."""
+    return office_copy_addresses(TEMPLATE_SIGNING_INVITATION, (signer_email or "").strip().lower(), organization_id)
 
 
 def approve_and_send_change_order_via_review_link(

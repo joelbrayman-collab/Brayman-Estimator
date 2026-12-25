@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ wizard.title }}: {{ step.title }} | Brayman Construction Platform{% endblock %}
+{% block title %}{{ wizard.title }}: {{ step.title }} | {{ platform_name() }}{% endblock %}
 {% block page_title %}{{ wizard.title }}{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/wizards.css', v='cnp-1') }}">{% endblock %}
 {% block breadcrumbs %}{% endblock %}

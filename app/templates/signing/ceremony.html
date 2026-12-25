@@ -116,7 +116,7 @@
                 <section class="sign-panel" aria-labelledby="sign-step-start" data-calisign-start-date>
                     <link rel="stylesheet" href="{{ url_for('static', filename='css/start-date-picker.css') }}">
                     <h2 class="sign-step-title" id="sign-step-start"><span class="sign-step-num" aria-hidden="true">3</span>When will you be ready to start?</h2>
-                    <p class="sign-muted">Pick the date your project will be ready for us to start. Brayman Construction will then schedule the work and confirm the dates with you.</p>
+                    <p class="sign-muted">Pick the date your project will be ready for us to start. {{ (organization.display_name if organization else None) or 'We' }} will then schedule the work and confirm the dates with you.</p>
                     {% if start_error %}<p class="sign-error" role="alert">{{ start_error }}</p>{% endif %}
                     <label class="sign-label" for="requested_start_date">Ready to start on</label>
                     <input class="sign-input" id="requested_start_date" name="requested_start_date" type="date" required min="{{ today_iso }}" value="{{ typed_start or '' }}" data-requested-start="true">

@@ -184,6 +184,24 @@ def _parse_expiry_days(raw, default: int = DEFAULT_INVITATION_DAYS) -> datetime:
     return datetime.utcnow() + timedelta(days=days)
 
 
+def _chosen_signer(organization_id, project_id):
+    """(name, email, error): the typed signer, or the saved contact the office picked (V2-016). A contact that is not this
+    customer's refuses the send with a plain message; nothing is sent to it."""
+    from app.models.project import Project
+    from app.services.recipients import RecipientError, resolve_contact
+
+    name, email = request.form.get("signer_name", ""), request.form.get("signer_email", "")
+    chosen = request.form.get("signer_contact_id", "")
+    if not chosen:
+        return name, email, None
+    project = Project.query.filter_by(id=project_id, organization_id=organization_id).first()
+    try:
+        found = resolve_contact(organization_id, getattr(project, "client_id", None), chosen)
+    except RecipientError as exc:
+        return name, email, str(exc)
+    return (found[0], found[1], None) if found else (name, email, None)
+
+
 @signing_office_bp.route(
     "/project-controls/change-orders/<int:change_order_id>/send-for-signature",
     methods=["POST"],
@@ -195,14 +213,18 @@ def send_for_signature(change_order_id):
         abort(404)
     actor_kind, actor_user_id, actor_identifier = _actor()
     countersign_required = (request.form.get("countersign_required") or "").strip() == "yes"
+    signer_name, signer_email, signer_problem = _chosen_signer(organization_id, getattr(change_order, "project_id", None))
+    if signer_problem:
+        flash(signer_problem, "error")
+        return redirect(_co_url(change_order_id))
     try:
         issue = office_send_change_order_for_signature(
             change_order_id,
             organization_id=organization_id,
             actor_user_id=actor_user_id,
             actor_identifier=actor_identifier,
-            invited_name=request.form.get("signer_name", ""),
-            invited_email=request.form.get("signer_email", ""),
+            invited_name=signer_name,
+            invited_email=signer_email,
             countersign_required=countersign_required,
             expires_at=_parse_expiry_days(request.form.get("expiry_days"), CHANGE_ORDER_INVITATION_DAYS),
         )
@@ -230,14 +252,18 @@ def send_contract_for_signature(project_id, contract_id):
     back = url_for("projects.review_contract", id=project_id, _anchor=f"contract-snapshot-{contract_id}")
     actor_kind, actor_user_id, actor_identifier = _actor()
     countersign_required = (request.form.get("countersign_required") or "").strip() == "yes"
+    signer_name, signer_email, signer_problem = _chosen_signer(organization_id, project_id)
+    if signer_problem:
+        flash(signer_problem, "error")
+        return redirect(back)
     try:
         issue = office_send_contract_for_signature(
             contract_id,
             organization_id=organization_id,
             actor_user_id=actor_user_id,
             actor_identifier=actor_identifier,
-            invited_name=request.form.get("signer_name", ""),
-            invited_email=request.form.get("signer_email", ""),
+            invited_name=signer_name,
+            invited_email=signer_email,
             countersign_required=countersign_required,
             expires_at=_parse_expiry_days(request.form.get("expiry_days")),
         )

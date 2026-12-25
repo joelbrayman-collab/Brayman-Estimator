@@ -23,7 +23,8 @@
 <h2>Sites</h2>
 {% if sites %}<div class="register-card"><table class="register-table" data-sites><thead><tr><th>Site</th><th>Address</th><th>Used for</th><th></th></tr></thead><tbody>
 {% for s in sites %}<tr data-site="{{ s.id }}"><td>{{ s.label }}</td><td>{{ [s.street_address, s.unit, s.city, s.province_state, s.postal_code]|select|join(", ") }}</td><td>{{ "Billing" if s.is_billing }}{{ " " if s.is_billing and s.is_service }}{{ "Service" if s.is_service }}</td>
-<td><form method="post" action="{{ url_for('clients.remove_site', client_id=client.id, site_id=s.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Remove</button></form></td></tr>{% endfor %}
+<td><a href="{{ url_for('projects.create_project', client_id=client.id, site_id=s.id) }}" data-start-project-here>Start a project here</a>
+<form method="post" action="{{ url_for('clients.remove_site', client_id=client.id, site_id=s.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Remove</button></form></td></tr>{% endfor %}
 </tbody></table></div>{% else %}<p class="page-purpose">No sites yet. Add each building or address we work at.</p>{% endif %}
 <form method="post" action="{{ url_for('clients.add_site', client_id=client.id) }}" class="form-panel" data-add-site><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label>Site name <input name="label" value="{{ form.get('label','') }}" required></label>

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{% if company_name %}{{ company_name }} {% endif %}Home | Brayman Construction Platform{% endblock %}
+{% block title %}{% if company_name %}{{ company_name }} {% endif %}Home | {{ platform_name() }}{% endblock %}
 {# The company name is already in the top bar's company box (and the browser tab title); the bar title is just Home. #}
 {% block page_title %}Home{% endblock %}
 

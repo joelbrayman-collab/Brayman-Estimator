@@ -239,6 +239,8 @@ def test_the_v1_release_5_revision_adds_six_empty_tables_and_keeps_every_row(tmp
     from tests.test_supplier_po_cancel_delivered import _config, _rows as _db_rows, _seed
 
     revision, prior = "v5c1a7e3d9b2", "pd1a2b3c4d5e"
+    # Columns that a LATER revision adds (additive, nullable): l1d4e7a0b3c5 = V2 invoice "bill to" contact.
+    later_columns = {"customer_invoices": {"billed_to_name", "billed_to_email"}}
     new = {"proposal_declines", "people_access_events", "organization_onboarding_steps", "customer_invoices",
            "accounting_export_records", "accounting_events"}
     db_path = tmp_path / "v1rel5.db"
@@ -256,7 +258,7 @@ def test_the_v1_release_5_revision_adds_six_empty_tables_and_keeps_every_row(tmp
         for table in new:
             assert rows.pop(table) == []
             assert {c["name"] for c in sa.inspect(db.engine).get_columns(table)} == \
-                {c.name for c in db.metadata.tables[table].columns}, table
+                {c.name for c in db.metadata.tables[table].columns} - later_columns.get(table, set()), table
         assert rows == original
         with db.engine.begin() as conn:
             assert conn.execute(sa.text("PRAGMA integrity_check")).scalar() == "ok"

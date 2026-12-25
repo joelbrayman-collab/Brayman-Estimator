@@ -701,6 +701,9 @@ def send_to_client(id):
     from flask_login import current_user
 
     proposal = _get_scoped_proposal_or_404(id)
+    chosen = _chosen_recipient(proposal)
+    if chosen is False:
+        return redirect(url_for("proposals.view_proposal", id=proposal.id))
     try:
         days = int(request.form.get("valid_days") or 30)
     except ValueError:
@@ -709,8 +712,8 @@ def send_to_client(id):
         sent = send_proposal_to_client(
             proposal,
             user=current_user,
-            client_name=request.form.get("client_name", ""),
-            client_email=request.form.get("client_email", ""),
+            client_name=(chosen[0] if chosen else request.form.get("client_name", "")),
+            client_email=(chosen[1] if chosen else request.form.get("client_email", "")),
             days=days,
         )
     except ProposalServiceError as exc:
@@ -736,6 +739,19 @@ def send_to_client(id):
     return redirect(url_for("proposals.view_proposal", id=proposal.id) + "#client-acceptance")
 
 
+def _chosen_recipient(proposal):
+    """The saved contact the office picked as the recipient (V2-016): (name, email), None when none was picked, or False
+    after flashing a plain refusal when the pick is not this customer's contact."""
+    from app.services.recipients import RecipientError, resolve_contact
+
+    project = proposal.estimate.project if getattr(proposal, "estimate", None) else None
+    try:
+        return resolve_contact(proposal.organization_id, getattr(project, "client_id", None), request.form.get("recipient_contact_id"))
+    except RecipientError as exc:
+        flash(str(exc), "error")
+        return False
+
+
 @proposals_bp.route("/proposals/<int:id>/send-for-signature", methods=["POST"])
 def send_for_signature(id):
     """Send Ben's approved customer estimate to the client to sign on CaliSIGN (22 Dec 2026). The client's signature IS
@@ -746,10 +762,13 @@ def send_for_signature(id):
     from app.services import quotation_signing
 
     proposal = _get_scoped_proposal_or_404(id)
+    chosen = _chosen_recipient(proposal)
+    if chosen is False:
+        return redirect(url_for("proposals.view_proposal", id=proposal.id))
     try:
         req = quotation_signing.send_for_signature(
-            proposal, user=current_user, invited_name=request.form.get("client_name", ""),
-            invited_email=request.form.get("client_email", ""))
+            proposal, user=current_user, invited_name=(chosen[0] if chosen else request.form.get("client_name", "")),
+            invited_email=(chosen[1] if chosen else request.form.get("client_email", "")))
     except (quotation_signing.QuotationError, ProposalServiceError) as exc:
         flash(str(exc), "error")
         return redirect(url_for("proposals.view_proposal", id=proposal.id))

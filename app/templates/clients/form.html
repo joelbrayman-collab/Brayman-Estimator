@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{% if client %}{{ client.name }}{% else %}New Client{% endif %} | Brayman Construction Platform{% endblock %}
+{% block title %}{% if client %}{{ client.name }}{% else %}New Client{% endif %} | {{ platform_name() }}{% endblock %}
 
 {% block page_title %}Client{% endblock %}
 

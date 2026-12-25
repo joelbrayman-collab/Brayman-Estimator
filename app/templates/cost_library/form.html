@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ "Edit Cost Item" if cost_item else "New Cost Item" }} | Brayman Construction Platform{% endblock %}
+{% block title %}{{ "Edit Cost Item" if cost_item else "New Cost Item" }} | {{ platform_name() }}{% endblock %}
 
 {% block page_title %}{{ contractor_copy.WHAT_WE_PAY_NAV_TITLE }}{% endblock %}
 

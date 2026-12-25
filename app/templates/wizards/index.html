@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Guided Tasks | Brayman Construction Platform{% endblock %}
+{% block title %}Guided Tasks | {{ platform_name() }}{% endblock %}
 {% block page_title %}Guided Tasks{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/wizards.css') }}">{% endblock %}
 {% block content %}

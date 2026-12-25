@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Measure & Calibrate Sheet {{ sheet.number or sheet.id }} | {{ project.name }} | Brayman Construction Platform{% endblock %}
+{% block title %}Measure & Calibrate Sheet {{ sheet.number or sheet.id }} | {{ project.name }} | {{ platform_name() }}{% endblock %}
 {% block page_title %}Sheet Scale Calibration & Measurement{% endblock %}
 
 {% block content %}

@@ -30,5 +30,5 @@
 <form method="post" action="{{ url_for('service_work_orders.cancel', order_id=order.id) }}" class="form-panel">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h3>Cancel this call</h3>
   <label>Why <input type="text" name="reason" maxlength="500" required></label><button type="submit" class="button button-secondary">Cancel call</button></form>{% endif %}
-<div class="form-panel"><h3>History</h3><ul data-history>{% for e in events %}<li>{{ e.occurred_at.strftime('%d %b %H:%M') }} · {{ e.actor_name }} · {{ e.action }}{% if e.note %} · {{ e.note }}{% endif %}</li>{% endfor %}</ul></div>
+<div class="form-panel"><h3>History</h3><ul data-history>{% for e in events %}<li>{{ e.occurred_at|local_time('%d %b %H:%M') }} · {{ e.actor_name }} · {{ e.action }}{% if e.note %} · {{ e.note }}{% endif %}</li>{% endfor %}</ul></div>
 {% endblock %}

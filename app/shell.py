@@ -114,7 +114,7 @@ def register_shell_context(app):
             "company_name": company_name,
             "sidebar_logo_url": sidebar_logo_url,
             "sidebar_logo_is_uploaded": sidebar_logo_is_uploaded,
-            "product_name": "Brayman Construction Platform",
+            "product_name": "Brayman Construction Platform" if _product_name() == "Brayman Construction Platform" else _product_name(),
             "contractor_copy": contractor_copy,
             "help_content": help_content,
             "cal_copy": cal_copy,
@@ -192,3 +192,11 @@ def _step_bar(endpoint, authenticated):
         if current_app.testing:
             raise
         return None
+
+
+def _product_name() -> str:
+    from app.services.organizations import DEFAULT_ORGANIZATION_ID, get_current_organization_id
+    try:
+        return "Brayman Construction Platform" if get_current_organization_id() == DEFAULT_ORGANIZATION_ID else "CalibraytAI"
+    except Exception:
+        return "Brayman Construction Platform"

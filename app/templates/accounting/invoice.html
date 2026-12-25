@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Invoice {{ invoice.number }} | Brayman Construction Platform{% endblock %}
+{% block title %}Invoice {{ invoice.number }} | {{ platform_name() }}{% endblock %}
 {% block page_title %}Invoice {{ invoice.number }}{% endblock %}
 {% block content %}
 {% include "accounting/_style.html" %}
@@ -22,6 +22,14 @@
   </table>
   {% if invoice.void_reason %}<p><strong>Void:</strong> {{ invoice.void_reason }}</p>{% endif %}
 </div>
+<section class="form-panel" data-bill-to>
+  <h3>Bill to</h3>
+  {% if invoice.billed_to_name %}<p data-billed-to>{{ invoice.billed_to_name }}{% if invoice.billed_to_email %} — {{ invoice.billed_to_email }}{% endif %}</p>{% else %}<p class="muted-copy" data-billed-to>The customer on file.</p>{% endif %}
+  {% if invoice.status == 'DRAFT' %}{% set _rc = recipient_contacts(invoice.project) %}{% if _rc %}
+  <form method="post" action="{{ url_for('accounting.bill_to', invoice_id=invoice.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Bill to one of the customer's contacts <select name="contact_id" data-bill-to-contact><option value="">The customer on file</option>{% for c in _rc %}<option value="{{ c.id }}" {{ 'selected' if invoice.billed_to_email == c.email }}>{{ c.name }}{% if c.role %} ({{ c.role }}){% endif %}{% if c.main %}, main contact{% endif %} — {{ c.email }}</option>{% endfor %}</select></label>
+    <div class="acct-actions"><button class="button" type="submit">Save</button></div></form>{% endif %}{% endif %}
+</section>
 {% if invoice.status == 'DRAFT' %}
 <form class="form-panel" method="post" action="{{ url_for('accounting.mark_sent', invoice_id=invoice.id) }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

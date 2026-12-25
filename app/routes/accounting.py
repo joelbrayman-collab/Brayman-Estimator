@@ -180,6 +180,19 @@ def reverse_payment(payment_id):
     return redirect(url_for("accounting.invoice", invoice_id=pay.invoice_id))
 
 
+@accounting_bp.route("/invoices/<int:invoice_id>/bill-to", methods=["POST"])
+def bill_to(invoice_id):
+    from app.services import customer_payments as cps
+    inv = _invoice_or_404(invoice_id)
+    try:
+        cps.set_bill_to(_org(), inv, user=current_user, contact_id=request.form.get("contact_id"))
+    except svc.AccountingError as exc:
+        flash(str(exc), "error")
+    else:
+        flash("Billed to " + (inv.billed_to_name or "the customer on file") + ".", "success")
+    return redirect(url_for("accounting.invoice", invoice_id=inv.id))
+
+
 @accounting_bp.route("/invoices/<int:invoice_id>/sent", methods=["POST"])
 def mark_sent(invoice_id):
     from app.services import customer_payments as cps

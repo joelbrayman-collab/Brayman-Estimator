@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ "Edit Change Order" if change_order else "New Change Order" }} | Brayman Construction Platform{% endblock %}
+{% block title %}{{ "Edit Change Order" if change_order else "New Change Order" }} | {{ platform_name() }}{% endblock %}
 {% block page_title %}{{ "Edit Change Order" if change_order else "New Change Order" }}{% endblock %}
 
 {% block content %}

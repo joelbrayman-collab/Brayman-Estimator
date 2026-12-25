@@ -759,7 +759,10 @@ def create_project():
                 flash(f"Error creating project: {str(e)}", "error")
             return _wizard_create_failed(wizard_run) or _form_again()
 
-    return render_template("projects/form.html", clients=clients, values={}, **options)
+    from app.services.company_admin import project_values_for_site
+
+    start_values = project_values_for_site(org_id, request.args.get("client_id"), request.args.get("site_id"))
+    return render_template("projects/form.html", clients=clients, values=start_values, **options)
 
 
 # Set Up This Project (Task-First UX, Slice C, 1 Nov 2026): the company defaults the screen pre-fills (the same

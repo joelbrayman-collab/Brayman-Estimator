@@ -214,6 +214,10 @@ def sms_default_people(sender_name: str = "") -> list[dict]:
 
     from flask import current_app
 
+    from app.services.transactional_email import _is_brayman_scope
+
+    if not _is_brayman_scope(None):  # the standing group is Brayman's own (V2-002)
+        return []
     raw = str(current_app.config.get("CO_TEXT_GROUP_NUMBERS") or os.environ.get("CO_TEXT_GROUP_NUMBERS") or "")
     people: list[dict] = []
     for piece in raw.replace(";", ",").replace("\n", ",").split(","):

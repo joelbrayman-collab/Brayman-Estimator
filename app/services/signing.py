@@ -543,6 +543,19 @@ def _source_authority_class(contract: GeneratedProjectContract) -> str:
     return package.authority_class
 
 
+def _countersign_identity(request) -> tuple:
+    """Brayman's own constants for ORG-001 (issued documents unchanged); the signing company's name for any other company."""
+    from app.models.organization import Organization
+    from app.services.organizations import DEFAULT_ORGANIZATION_ID
+
+    org_id = getattr(request, "organization_id", None)
+    if not org_id or org_id == DEFAULT_ORGANIZATION_ID:
+        return ORG_COUNTERSIGN_NAME, ORG_COUNTERSIGN_EMAIL
+    org = db.session.get(Organization, org_id)
+    name = ((org.display_name or org.legal_name) if org else "") or org_id
+    return f"{name} countersign", f"signing-countersign+{org_id.lower()}@calibrayt.invalid"
+
+
 def _add_participants(
     request: SigningRequest,
     *,
@@ -566,8 +579,8 @@ def _add_participants(
                 signing_request_id=request.id,
                 sequence=2,
                 role=ROLE_ORGANIZATION_COUNTERSIGN,
-                invited_name=ORG_COUNTERSIGN_NAME,
-                invited_email=ORG_COUNTERSIGN_EMAIL,
+                invited_name=_countersign_identity(request)[0],
+                invited_email=_countersign_identity(request)[1],
                 user_id=countersign_user_id,
             )
         )

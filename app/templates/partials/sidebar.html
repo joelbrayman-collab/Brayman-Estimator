@@ -5,7 +5,7 @@
             <img
                 class="sidebar-logo{% if sidebar_logo_is_uploaded %} sidebar-logo--uploaded{% endif %}"
                 src="{{ sidebar_logo_url or url_for('static', filename='branding/brayman-construction-logo-dark.png') }}"
-                alt="{{ company_name or 'Brayman Construction' }}"
+                alt="{{ company_name or platform_name() }}"
                 width="150"
                 height="65"
             >

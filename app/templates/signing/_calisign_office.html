@@ -3,8 +3,9 @@
    presents it with the approved CaliSIGN identity (docs/branding/calisign/README.md). Every action posts to the
    existing signing_office routes. #}
 {% from "partials/calisign.html" import calisign_identifier, calisign_mark %}
-{% macro calisign_office_panel(overlay, family, source_id, send_url, document_label, document_kind, project, prefill=None, prefill_note="", invitation_url="", show_invitation=False, countersign_party="Brayman", text_label="", text_detail="", text_sender="") %}
+{% macro calisign_office_panel(overlay, family, source_id, send_url, document_label, document_kind, project, prefill=None, prefill_note="", invitation_url="", show_invitation=False, countersign_party="", text_label="", text_detail="", text_sender="") %}
 {% set view = calisign_view(family, source_id) %}
+{% set countersign_party = countersign_party or ("Brayman" if platform_name().startswith("Brayman") else calisign_company()) %}
 {% set fallback = calisign_client_prefill(project) %}
 {% set signer = prefill or fallback %}
 <section class="calisign-panel" data-calisign-panel="{{ family|lower }}" data-signing-overlay="true" data-signing-label="{{ overlay.hub_label }}" data-signing-status="{{ overlay.request_status or '' }}" aria-labelledby="calisign-title-{{ family|lower }}-{{ source_id }}">
@@ -134,7 +135,13 @@
                 <div><dt>Client</dt><dd>{{ project.client.name if project and project.client else "—" }}</dd></div>
             </dl>
             {% if prefill_note %}<p class="calisign-note" {{ prefill_note[0] }}="true">{{ prefill_note[1] }}</p>{% elif signer and signer.source == "client" %}<p class="calisign-note" data-signer-from-client="true">Filled in from the project's customer. Check it, then send.</p>{% endif %}
+            {% set _contacts = recipient_contacts(project) %}
             <div class="calisign-fields">
+                {% if _contacts %}<label>Send to one of the customer's contacts
+                    <select name="signer_contact_id" data-send-to-contact>
+                        <option value="">Use the name and email typed below</option>
+                        {% for c in _contacts %}<option value="{{ c.id }}">{{ c.name }}{% if c.role %} ({{ c.role }}){% endif %}{% if c.main %}, main contact{% endif %} — {{ c.email }}</option>{% endfor %}
+                    </select></label>{% endif %}
                 <label>Signer name <span class="calisign-req" aria-hidden="true">*</span>
                     <input type="text" name="signer_name" required aria-required="true" autocomplete="name" value="{{ signer.name if signer else '' }}"></label>
                 <label>Signer email <span class="calisign-req" aria-hidden="true">*</span>

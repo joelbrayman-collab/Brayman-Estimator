@@ -98,3 +98,22 @@ def test_customer_list_and_edit_link_to_the_screen_and_search_isolated(world):
     _fresh(); lst = ca.get("/clients/").data.decode()
     assert "Alder Homes" in lst and "Birch Towers" not in lst and f"/clients/{a}/contacts-sites" in lst
     _fresh(); assert f"/clients/{a}/contacts-sites" in ca.get(f"/clients/{a}").data.decode()
+
+
+def test_a_project_can_start_at_a_saved_site_and_other_companys_site_is_ignored(world):
+    ca, cb, a, b = world["ca"], world["cb"], world["a"], world["b"]
+    _fresh(); ca.post(f"/clients/{a}/sites", data={"label": "Warehouse", "street_address": "88 Dock Rd", "unit": "Bay 3", "city": "Kingston",
+                                                    "province_state": "Ontario", "postal_code": "K7L 1A1", "access_notes": "Gate 4821"})
+    site = ClientLocation.query.filter_by(client_id=a, label="Warehouse").one()
+    _fresh(); page = ca.get(f"/clients/{a}/contacts-sites").data.decode()
+    assert f"/projects/new?client_id={a}&amp;site_id={site.id}" in page or f"/projects/new?client_id={a}&site_id={site.id}" in page
+    _fresh(); form = ca.get(f"/projects/new?client_id={a}&site_id={site.id}").data.decode()
+    assert 'value="88 Dock Rd Bay 3"' in form and 'value="Kingston"' in form and 'value="K7L 1A1"' in form
+    assert "data-starting-at-site" in form and "Warehouse" in form and "Gate 4821" in form
+    assert f'value="{a}" selected' in form
+    # company B asking for A's site (or A's customer) gets an empty form, never A's address
+    _fresh(); other = cb.get(f"/projects/new?client_id={a}&site_id={site.id}").data.decode()
+    assert "88 Dock Rd" not in other and "data-starting-at-site" not in other
+    # a removed site is no longer offered
+    _fresh(); ca.post(f"/clients/{a}/sites/{site.id}/remove"); _fresh()
+    assert "88 Dock Rd" not in ca.get(f"/projects/new?client_id={a}&site_id={site.id}").data.decode()

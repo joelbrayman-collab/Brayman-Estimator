@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ stage.section_name }} — {{ project.name }} | Brayman Construction Platform{% endblock %}
+{% block title %}{{ stage.section_name }} — {{ project.name }} | {{ platform_name() }}{% endblock %}
 {% block page_title %}{{ stage.section_name }}{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/guided-estimating.css') }}">{% endblock %}
 {% block content %}

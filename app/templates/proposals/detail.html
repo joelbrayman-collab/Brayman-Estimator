@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ proposal.proposal_number }} | Brayman Construction Platform{% endblock %}
+{% block title %}{{ proposal.proposal_number }} | {{ platform_name() }}{% endblock %}
 
 {% block page_title %}Proposal{% endblock %}
 
@@ -71,12 +71,14 @@
         <input type="hidden" name="client_name" value="{{ client_link.sent_to_name if client_link else proposal.client_name }}">
         {% set _cemail = client_link.sent_to_email if client_link else (proposal.client_email or '') %}
         {% if _cemail %}<input type="hidden" name="client_email" value="{{ _cemail }}">{% else %}<label>Client email <input type="email" name="client_email" required></label>{% endif %}
+        {% set _rc = recipient_contacts(proposal.estimate.project if proposal.estimate else none) %}{% if _rc %}<label>Send to <select name="recipient_contact_id" data-send-to-contact><option value="">The client on file{% if _cemail %} ({{ _cemail }}){% endif %}</option>{% for c in _rc %}<option value="{{ c.id }}">{{ c.name }}{% if c.role %} ({{ c.role }}){% endif %}{% if c.main %}, main contact{% endif %} — {{ c.email }}</option>{% endfor %}</select></label>{% endif %}
         <input type="hidden" name="valid_days" value="30">
         <button type="submit" class="button" data-quick-send-client="true">Send to Client{% if _cemail %} ({{ _cemail }}){% endif %}</button>
     </form>
     <form method="post" action="{{ url_for('proposals.send_for_signature', id=proposal.id) }}" class="form-actions" data-quick-signature-form="true">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="client_name" value="{{ client_link.sent_to_name if client_link else proposal.client_name }}">
+        {% set _rc = recipient_contacts(proposal.estimate.project if proposal.estimate else none) %}{% if _rc %}<label>Send to <select name="recipient_contact_id" data-send-to-contact><option value="">The client on file{% if _cemail %} ({{ _cemail }}){% endif %}</option>{% for c in _rc %}<option value="{{ c.id }}">{{ c.name }}{% if c.role %} ({{ c.role }}){% endif %}{% if c.main %}, main contact{% endif %} — {{ c.email }}</option>{% endfor %}</select></label>{% endif %}
         {% if _cemail %}<input type="hidden" name="client_email" value="{{ _cemail }}">{% else %}<label>Client email <input type="email" name="client_email" required></label>{% endif %}
         <button type="submit" class="button button-primary" data-quick-send-signature="true">Send for signature (CaliSIGN){% if _cemail %} ({{ _cemail }}){% endif %}</button>
     </form>

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Receipt {{ receipt.number }} | Brayman Construction Platform{% endblock %}
+{% block title %}Receipt {{ receipt.number }} | {{ platform_name() }}{% endblock %}
 {% block page_title %}Receipt {{ receipt.number }}{% endblock %}
 {% block content %}
 {% include "operations/_style.html" %}

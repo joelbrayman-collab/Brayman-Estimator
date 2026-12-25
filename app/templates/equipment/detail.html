@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "documents/_list.html" import document_rows, docs_style %}
-{% block title %}{{ item.name }} | Brayman Construction Platform{% endblock %}
+{% block title %}{{ item.name }} | {{ platform_name() }}{% endblock %}
 {% block page_title %}Equipment{% endblock %}
 {% block content %}
 {{ docs_style() }}

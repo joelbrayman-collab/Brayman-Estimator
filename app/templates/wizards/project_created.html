@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {# Start a New Project · Project Created (Compact Open a New Project, 28 Oct 2026): the completion state after
    Finish on Review — not a sixth step. Open Project is first; Create Another Project starts a fresh run. #}
-{% block title %}Project Created: {{ project.name }} | Brayman Construction Platform{% endblock %}
+{% block title %}Project Created: {{ project.name }} | {{ platform_name() }}{% endblock %}
 {% block page_title %}Start a New Project{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/wizards.css', v='cnp-1') }}">{% endblock %}
 {% block breadcrumbs %}{% endblock %}

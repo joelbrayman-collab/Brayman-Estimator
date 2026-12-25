@@ -275,6 +275,30 @@ def _register_office_auth(app: Flask) -> None:
     app.add_template_global(sms_default_people, "calisign_sms_default_people")
     app.add_template_global(supplier_status, "calisign_supplier_status")
     app.add_template_global(company_name, "calisign_company")
+
+    def platform_name():
+        """The name in the browser tab and page chrome: Brayman's own wording for ORG-001 (approved UI unchanged), the
+        product name for every other company (V2-002)."""
+        from app.services.organizations import DEFAULT_ORGANIZATION_ID, get_current_organization_id
+        try:
+            return "Brayman Construction Platform" if get_current_organization_id() == DEFAULT_ORGANIZATION_ID else "CalibraytAI"
+        except Exception:
+            return "Brayman Construction Platform"
+
+    app.add_template_global(platform_name, "platform_name")
+
+    def recipient_contacts(project):
+        """The project's customer's saved contacts with an email, for the Send-to picker (V2-016)."""
+        from app.services.organizations import get_current_organization_id
+        from app.services.recipients import contact_options
+
+        client = getattr(project, "client", None) if project is not None else None
+        try:
+            return contact_options(get_current_organization_id(), getattr(client, "id", None))
+        except Exception:  # noqa: BLE001 - the picker is optional
+            return []
+
+    app.add_template_global(recipient_contacts, "recipient_contacts")
     from app.services.change_order_review import cc_addresses_for_customer_email
 
     app.add_template_global(cc_addresses_for_customer_email, "calisign_cc_addresses")

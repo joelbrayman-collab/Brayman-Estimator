@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{% if item %}{{ contractor_copy.SCHEDULE_EDIT }}{% else %}{{ contractor_copy.SCHEDULE_ADD }}{% endif %} | Brayman Construction Platform{% endblock %}
+{% block title %}{% if item %}{{ contractor_copy.SCHEDULE_EDIT }}{% else %}{{ contractor_copy.SCHEDULE_ADD }}{% endif %} | {{ platform_name() }}{% endblock %}
 {% block page_title %}{% if item %}{{ contractor_copy.SCHEDULE_EDIT }}{% else %}{{ contractor_copy.SCHEDULE_ADD }}{% endif %}{% endblock %}
 
 {% block content %}

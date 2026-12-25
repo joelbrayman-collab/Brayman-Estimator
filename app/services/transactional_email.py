@@ -163,10 +163,25 @@ OFFICE_COPY_TEMPLATES = frozenset({
 })
 
 
-def office_copy_addresses(template_id: str, recipient: str) -> tuple:
+def _is_brayman_scope(organization_id=None) -> bool:
+    """The OUTGOING_DOCUMENT_CC list (Joel and Ben) belongs to ORG-001 only (V2-002). With no company given, the signed-in
+    company decides; with none of that, the legacy default stands."""
+    from app.services.organizations import DEFAULT_ORGANIZATION_ID, get_current_organization_id
+
+    org = str(organization_id or "").strip()
+    if not org:
+        try:
+            org = get_current_organization_id()
+        except Exception:  # noqa: BLE001 - no request: the single-tenant default
+            org = DEFAULT_ORGANIZATION_ID
+    return org == DEFAULT_ORGANIZATION_ID
+
+
+def office_copy_addresses(template_id: str, recipient: str, organization_id=None) -> tuple:
     """Addresses copied on this message, de-duplicated, never the recipient. On a test (allowlist) site, only
-    allowlisted addresses are copied, so a practice send never reaches a real inbox."""
-    if template_id not in OFFICE_COPY_TEMPLATES:
+    allowlisted addresses are copied, so a practice send never reaches a real inbox. Only ORG-001's own messages copy
+    its office list; another company's customers are never copied to Brayman's people."""
+    if template_id not in OFFICE_COPY_TEMPLATES or not _is_brayman_scope(organization_id):
         return ()
     allowlist = _allowlist()
     out = []
@@ -975,7 +990,7 @@ def send_transactional_message(
         from_email=from_email,
         from_name=from_name,
         reply_to=reply_to,
-        cc_emails=office_copy_addresses(template_id, recipient),
+        cc_emails=office_copy_addresses(template_id, recipient, vars_map.get("organization_id")),
         subject=subject,
         text_body=text_body,
         variables=vars_map,

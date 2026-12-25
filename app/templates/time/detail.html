@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Time {{ row.entry.work_date.isoformat() }} | Brayman Construction Platform{% endblock %}
+{% block title %}Time {{ row.entry.work_date.isoformat() }} | {{ platform_name() }}{% endblock %}
 {% block page_title %}{{ contractor_copy.TIME_HEADING }}{% endblock %}
 
 {% block content %}

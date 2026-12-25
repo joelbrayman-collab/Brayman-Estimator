@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "documents/_list.html" import docs_style %}
-{% block title %}{{ document.title }} | Brayman Construction Platform{% endblock %}
+{% block title %}{{ document.title }} | {{ platform_name() }}{% endblock %}
 {% block page_title %}Document{% endblock %}
 {% block content %}
 {{ docs_style() }}

@@ -204,7 +204,7 @@ def send_proposal_awaiting_alert(row, proposal) -> list:
             "proposal_url": public_signing_url(url_for("proposals.view_proposal", id=proposal.id)),
         }
         sent = []
-        for recipient in signing_alert_recipients():
+        for recipient in signing_alert_recipients(row.organization_id):
             try:
                 message = send_transactional_message(
                     TEMPLATE_PROPOSAL_AWAITING_APPROVAL, recipient, variables=variables,

@@ -709,7 +709,7 @@ def send_status(proposal: Proposal) -> Optional[dict]:
         return None
     row = proposal_mail_message(link)
     when = local_date(link.sent_at).strftime("%b %d, %Y").replace(" 0", " ") if link.sent_at else ""
-    copies = office_copy_addresses(TEMPLATE_PROPOSAL_INVITATION, (link.sent_to_email or "").lower())
+    copies = office_copy_addresses(TEMPLATE_PROPOSAL_INVITATION, (link.sent_to_email or "").lower(), getattr(proposal, "organization_id", None))
     out = {"to_name": link.sent_to_name, "to_email": link.sent_to_email, "when": when, "copies": list(copies),
            "viewed": bool(link.first_viewed_at), "reason": ""}
     if message_was_delivered(row):
@@ -769,7 +769,7 @@ def send_accepted_alert(acceptance: ProposalAcceptance) -> list:
                                 if acceptance.requested_start_date else ""),
         }
         sent = []
-        for recipient in signing_alert_recipients():
+        for recipient in signing_alert_recipients(proposal.organization_id):
             try:
                 row = send_transactional_message(
                     TEMPLATE_PROPOSAL_ACCEPTED_ALERT, recipient, variables=variables,

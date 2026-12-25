@@ -10,7 +10,7 @@
 
 {% macro area(a) -%}{{ a.sqft }} ft² ({{ a.m2 }} m²){%- endmacro %}
 
-{% block title %}{{ page.title }} | Brayman Construction Platform{% endblock %}
+{% block title %}{{ page.title }} | {{ platform_name() }}{% endblock %}
 {% block page_title %}{{ page.title }}{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/calculators.css') }}">{% endblock %}
 

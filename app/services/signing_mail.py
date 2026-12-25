@@ -287,7 +287,33 @@ def send_signing_invitation_message(
         return None
 
 
-def signing_alert_recipients() -> list[str]:
+def _own_office_addresses(organization_id: str) -> list[str]:
+    """A company other than ORG-001: its own Instance Owner and System Administrators, nobody else."""
+    from app.models.organization import Organization
+    from app.models.user import User, UserMembership
+
+    org = db.session.get(Organization, organization_id)
+    out: list[str] = []
+    if org is None:
+        return out
+    ids = set()
+    if org.instance_owner_membership_id:
+        ids.add(org.instance_owner_membership_id)
+    try:
+        from app.services.people_access import _admin_membership_ids
+
+        ids |= set(_admin_membership_ids(organization_id))
+    except Exception:  # noqa: BLE001 - the owner still gets it
+        pass
+    for m in UserMembership.query.filter(UserMembership.id.in_(ids), UserMembership.organization_id == organization_id,
+                                         UserMembership.is_active.is_(True)).all():
+        u = db.session.get(User, m.user_id)
+        if u is not None and u.is_active and "@" in (u.email or "") and u.email.lower() not in out:
+            out.append(u.email.lower())
+    return out
+
+
+def signing_alert_recipients(organization_id=None) -> list[str]:
     """Who the office alert goes to: CO_SIGNING_ALERT_EMAILS if set, always with the change-order reviewer (Ben) and the
     company's document-copy list (OUTGOING_DOCUMENT_CC: Joel and Ben), so both get it without any new setting."""
     import os
@@ -295,6 +321,10 @@ def signing_alert_recipients() -> list[str]:
     from flask import current_app
 
     from app.services.change_order_review import resolve_reviewer
+    from app.services.transactional_email import _is_brayman_scope
+
+    if not _is_brayman_scope(organization_id):
+        return _own_office_addresses(str(organization_id))
 
     raw = [
         str(current_app.config.get("CO_SIGNING_ALERT_EMAILS") or os.environ.get("CO_SIGNING_ALERT_EMAILS") or ""),
@@ -334,7 +364,7 @@ def send_signing_alert(request: SigningRequest, outcome: str) -> list[Transactio
             variables["record_url"] = public_signing_url(path)
         except Exception:  # noqa: BLE001 - no link beats no alert
             variables["record_url"] = ""
-        for recipient in signing_alert_recipients():
+        for recipient in signing_alert_recipients(request.organization_id):
             try:
                 row = send_transactional_message(
                     TEMPLATE_SIGNING_ALERT,

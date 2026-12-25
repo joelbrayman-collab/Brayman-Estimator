@@ -39,6 +39,7 @@
     {% else %}
     <form method="post" action="{{ url_for('proposals.send_to_client', id=proposal.id) }}" class="form-grid" data-proposal-send="true">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% set _rc = recipient_contacts(proposal.estimate.project if proposal.estimate else none) %}{% if _rc %}<label>Send to one of the customer's contacts <select name="recipient_contact_id" data-send-to-contact><option value="">Use the name and email below</option>{% for c in _rc %}<option value="{{ c.id }}">{{ c.name }}{% if c.role %} ({{ c.role }}){% endif %}{% if c.main %}, main contact{% endif %} — {{ c.email }}</option>{% endfor %}</select></label>{% endif %}
         <label>Client name <input type="text" name="client_name" value="{{ client_link.sent_to_name if client_link else proposal.client_name }}" required></label>
         <label>Client email <input type="email" name="client_email" value="{{ client_link.sent_to_email if client_link else (proposal.client_email or '') }}" required></label>
         <label>Link valid for (days) <input type="number" name="valid_days" value="30" min="1" max="90"></label>

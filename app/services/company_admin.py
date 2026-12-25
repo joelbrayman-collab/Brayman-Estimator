@@ -147,6 +147,24 @@ def deactivate_location(organization_id: str, location_id: int) -> ClientLocatio
     return loc
 
 
+def project_values_for_site(organization_id: str, client_id, site_id):
+    """The project form's own field values for starting a job at one of the customer's saved sites (V2-017); {} when the
+    site is not this customer's active site in this company (the form then simply opens empty)."""
+    try:
+        cid, sid = int(client_id), int(site_id)
+    except (TypeError, ValueError):
+        return {}
+    loc = ClientLocation.query.filter_by(id=sid, client_id=cid, organization_id=organization_id, is_active=True).first()
+    client = db.session.get(Client, cid)
+    if loc is None or client is None or client.organization_id != organization_id:
+        return {}
+    street = " ".join(x for x in [loc.street_address, loc.unit] if x)
+    return {"client_id": str(cid), "street": street, "municipality": loc.city or "", "province_state": loc.province_state or "",
+            "postal_zip": loc.postal_code or "", "country": loc.country or "",
+            "address": ", ".join(x for x in [street, loc.city, loc.province_state, loc.postal_code] if x),
+            "site_label": loc.label, "site_access_notes": loc.access_notes or ""}
+
+
 def locations_for(organization_id: str, client_id: int, *, include_inactive: bool = False):
     _client_in(organization_id, client_id)
     q = ClientLocation.query.filter_by(organization_id=organization_id, client_id=client_id)

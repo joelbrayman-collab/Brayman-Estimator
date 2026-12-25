@@ -67,6 +67,26 @@ def _resync(org: str, invoice: CustomerInvoice) -> None:
         invoice.status = INVOICE_SENT
 
 
+def set_bill_to(org: str, invoice: CustomerInvoice, *, user, contact_id) -> CustomerInvoice:
+    """Choose which saved contact of the customer a DRAFT invoice is billed to (V2-016). Blank clears it. Once the invoice is
+    sent it keeps who it was billed to: later contact edits never rewrite an issued invoice."""
+    from app.services.recipients import RecipientError, resolve_contact
+
+    _actor(user)
+    if invoice.organization_id != org:
+        raise AccountingError("Not found.")
+    if invoice.status != INVOICE_DRAFT:
+        raise AccountingError("This invoice has been sent, so who it is billed to can no longer change.")
+    try:
+        found = resolve_contact(org, invoice.client_id, contact_id)
+    except RecipientError as exc:
+        raise AccountingError(str(exc))
+    invoice.billed_to_name, invoice.billed_to_email = (found if found else (None, None))
+    _event(org, EVENT_INVOICE, "bill-to " + ("set" if found else "cleared"), user, record_key=invoice.number)
+    db.session.commit()
+    return invoice
+
+
 def mark_sent(org: str, invoice: CustomerInvoice, *, user) -> CustomerInvoice:
     _actor(user)
     if invoice.organization_id != org:

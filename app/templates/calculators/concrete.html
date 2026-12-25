@@ -1,6 +1,6 @@
 {% extends calculator_layout | default("base.html") %}
 
-{% block title %}Concrete calculator | Brayman Construction Platform{% endblock %}
+{% block title %}Concrete calculator | {{ platform_name() }}{% endblock %}
 {% block page_title %}Concrete calculator{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/calculators.css') }}">{% endblock %}
 

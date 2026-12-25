@@ -333,3 +333,64 @@ def test_field_screen_buttons_follow_the_assignee(app, world, monkeypatch):
     r = c.post(f"/field/service/{o.id}/done", data={"seen_status": "IN_PROGRESS"}, follow_redirects=True)
     assert b"no longer assigned to you" in r.data and sw.get(ORG, o.id).status == "IN_PROGRESS"
     assert c.post(f"/field/service/{o.id}/bogus").status_code == 404
+
+
+# ---- V2-061 / V2-059 regressions asked for by Codex (25 Dec): cancel leaves the calendar; Field-only people are refused /service exactly ----
+
+def test_cancelling_a_call_removes_it_from_every_calendar_view_and_frees_the_slot(app, world):
+    boss = world["boss"]
+    c = _client(app)
+    o = _new(world, assign_to=boss.id, start=datetime(2026, 12, 26, 14, 0))
+    d = datetime(2026, 12, 26).date()
+    assert [r["id"] for r in sw.calendar_rows(ORG, d, d, boss.id, mine=False)] == [o.id]
+    sw.cancel(ORG, o.id, user=boss, reason="Customer fixed it")
+    assert sw.calendar_rows(ORG, d, d, boss.id, mine=False) == [] and sw.calendar_rows(ORG, d, d, boss.id, mine=True) == []
+    for query in ("view=day&date=2026-12-26&scope=company", "view=week&date=2026-12-26&scope=company",
+                  "view=month&date=2026-12-26&scope=company", "view=day&date=2026-12-26&scope=mine"):
+        assert o.number not in c.get("/schedule?" + query).data.decode(), query
+    # the record and its history stay; the technician's Field Today no longer lists it; the same slot can be booked again
+    assert sw.get(ORG, o.id).status == "CANCELLED" and "cancelled" in [e.action for e in sw.history(ORG, o)]
+    again = _new(world, assign_to=boss.id, start=datetime(2026, 12, 26, 14, 0))
+    assert [r["id"] for r in sw.calendar_rows(ORG, d, d, boss.id, mine=False)] == [again.id]
+    # a cancelled call cannot be started from Field
+    with pytest.raises(sw.ServiceError):
+        sw.technician_advance(ORG, o.id, user=boss, to_status="IN_PROGRESS")
+    # another company's cancel does not touch it
+    with pytest.raises(sw.ServiceError):
+        sw.cancel(OTHER, again.id, user=boss, reason="not mine")
+    assert sw.get(ORG, again.id).status == "SCHEDULED"
+
+
+def test_field_only_person_is_refused_service_pages_exactly_but_keeps_their_own_step(app, world):
+    from app.services.access_domains import set_field_only
+    from app.models.user import UserMembership as UM
+    from app.services.password_reset import complete_password_reset, issue_link_without_email
+    from flask import g
+    tech, boss = world["tech"], world["boss"]
+    from app.services.instance_authority import set_instance_owner
+    bm = UM.query.filter_by(user_id=boss.id, organization_id=ORG).one()
+    set_instance_owner(ORG, bm.id, boss)
+    m = UM.query.filter_by(user_id=tech.id, organization_id=ORG).one()
+    set_field_only(m.id, True, boss)
+    o = _new(world, assign_to=tech.id, start=datetime(2026, 12, 26, 14, 0))
+    path, _ = issue_link_without_email(tech)
+    complete_password_reset(path.split("#", 1)[1], "A-long-synthetic-pass-2026!", confirm_password="A-long-synthetic-pass-2026!")
+    g.pop("_login_user", None)
+    c = app.test_client()
+    assert c.post("/login", data={"email": tech.email, "password": "A-long-synthetic-pass-2026!"}).status_code == 302
+    g.pop("_login_user", None)
+    # office pages: redirected to Field Today (never a 200, never the call's details)
+    for url in ("/service", "/service/new", f"/service/{o.id}"):
+        r = c.get(url)
+        assert r.status_code == 302 and r.headers["Location"].endswith("/field/today"), (url, r.status_code, r.headers.get("Location"))
+    # office actions: refused outright, nothing changes
+    for url, data in ((f"/service/{o.id}/assign", {"assign_to": str(boss.id)}), (f"/service/{o.id}/move", {}),
+                      (f"/service/{o.id}/pricing", {"price": "1"}), (f"/service/{o.id}/cancel", {"reason": "x"}), ("/service/new", {"summary": "x"})):
+        assert c.post(url, data=data).status_code == 403, url
+    db.session.expire_all()
+    got = sw.get(ORG, o.id)
+    assert got.status == "SCHEDULED" and got.assigned_user_id == tech.id
+    # what they ARE allowed: their own Start step on Field
+    assert c.post(f"/field/service/{o.id}/start", data={"seen_status": "SCHEDULED"}).status_code in (302, 303)
+    db.session.expire_all()
+    assert sw.get(ORG, o.id).status == "IN_PROGRESS"

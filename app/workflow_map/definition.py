@@ -315,9 +315,11 @@ CONTRACTOR_STAGES: Tuple[Stage, ...] = (
                  "c02-company-brand", "c02-pricing-hst", "c02-people", "c02-access", "c02-crews",
                  "c03-invite-worker", "c03-activate-phone", "c03-home-screen", "c03-field-first-look",
                  "c04-accounting-page", "c04-quickbooks-setup", "c04-hours-policy", "c05-calendars",
-                 "c05-phone-calendar", "c08-suppliers", "c09-cost-library"),
+                 "c05-phone-calendar", "c08-suppliers", "c09-cost-library",
+                 "c17-brand-and-team", "c17-contacts-and-sites"),
         uat=("uat-c01-sign-in", "uat-c01-register", "uat-c02-people", "uat-c02-pricing", "uat-c02-office-no-people",
-             "uat-c03-activate", "uat-c03-phones-step", "uat-c05-feed", "uat-c04-hours-policy"),
+             "uat-c03-activate", "uat-c03-phones-step", "uat-c05-feed", "uat-c04-hours-policy",
+             "uat-c17-company-team", "uat-c17-contacts-sites"),
         roles=OFFICE_ROLES,
     ),
     Stage(

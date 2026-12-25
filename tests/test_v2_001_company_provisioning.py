@@ -125,7 +125,7 @@ def test_setup_checklist_reads_the_company_own_data(app, owner):
     out = cp.provision_company(owner, **dict(NEW, trade_key=key, address="1 Main St", region="Ottawa"))
     org = out["organization"].id
     state = {s["key"]: s["done"] for s in cp.setup_progress(org)}
-    assert state == {"company": True, "trade": True, "team": False, "customer": False, "address": False}
+    assert state == {"company": True, "trade": True, "brand": False, "team": False, "customer": False, "address": False}
     client = Client(organization_id=org, name="First Customer"); db.session.add(client); db.session.flush()
     db.session.add(ClientLocation(organization_id=org, client_id=client.id, label="House", is_service=True)); db.session.commit()
     state = {s["key"]: s["done"] for s in cp.setup_progress(org)}

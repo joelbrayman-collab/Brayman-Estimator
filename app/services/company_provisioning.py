@@ -96,13 +96,16 @@ def setup_progress(organization_id: str) -> list:
         raise ProvisioningError("Company not found.")
     trade = trade_profiles.primary_profile(organization_id)
     people = UM.query.filter_by(organization_id=organization_id, is_active=True).count()
+    from app.models.brand_profile import OrganizationBrandProfile
+    branded = OrganizationBrandProfile.query.filter_by(organization_id=organization_id).count() > 1  # saved by the owner after the starting version
     customers = Client.query.filter_by(organization_id=organization_id).count()
     places = ClientLocation.query.filter_by(organization_id=organization_id, is_active=True).count()
     steps = [
         ("company", "Confirm your company details", bool(org.primary_address and org.default_region),
          "Add the company address and region.", "/getting-started"),
+        ("brand", "Your name, logo and colours", branded, "Save how customers see your company on proposals and documents.", "/settings/brand-profile"),
         ("trade", "Your trade", trade is not None, "Choose the trade this company works in.", "/getting-started"),
-        ("team", "Add your team", people > 1, "Invite the people who will use the platform.", "/people"),
+        ("team", "Add your team", people > 1, "Invite the people who will use the platform.", "/settings/people"),
         ("customer", "Add your first customer", customers > 0, "Add a customer to quote or send someone to.", "/clients"),
         ("address", "Add the customer's service address", places > 0, "Where the work happens.", "/clients"),
     ]

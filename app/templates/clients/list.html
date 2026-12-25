@@ -27,6 +27,7 @@
             <th>Email</th>
             <th>Phone</th>
             <th class="is-number">Projects</th>
+            <th>Contacts and sites</th>
         </tr>
     </thead>
     <tbody>
@@ -37,6 +38,7 @@
             <td data-label="Email"{% if not client.email %} class="is-empty"{% endif %}>{% if client.email %}<a href="mailto:{{ client.email }}">{{ client.email }}</a>{% else %}—{% endif %}</td>
             <td data-label="Phone"{% if not client.phone %} class="is-empty"{% endif %}>{% if client.phone %}<a href="tel:{{ client.phone }}">{{ client.phone }}</a>{% else %}—{% endif %}</td>
             <td data-label="Projects" class="is-number">{{ client.projects|length }}</td>
+            <td data-label="Contacts and sites"><a href="{{ url_for('clients.contacts_sites', client_id=client.id) }}">Contacts and sites</a></td>
         </tr>
         {% endfor %}
     </tbody>

@@ -359,6 +359,7 @@ EXPECTED_FIELD_ONLY_ENDPOINTS = {
     "settings.current_brand_logo",  # the contractor brand logo in the Field header (org-scoped, no commercial data)
     "field.field_root",
     "field.today",
+    "field.service_step",  # V2-059: the assigned technician starts or finishes their own service call
     "field.print_today",
     "field.week",
     "field.month",

@@ -1,0 +1,96 @@
+"""Contractor module 17: set up a company, invite the team and keep customer contacts and sites (V2-001, 002, 005, 006,
+015, 016, 017). Kept apart from the other lesson files so they merge cleanly; attached once in content._load."""
+from __future__ import annotations
+
+from app.models.training import PATHWAY_CONTRACTOR, ROLE_OFFICE, ROLE_OWNER
+from app.training.content import APP_OFFICE, Lesson, Module, Step, UatCase
+
+ROLES = (ROLE_OWNER, ROLE_OFFICE)
+HELP = "Still stuck? Write a note under My notes and feedback."
+
+C17 = Module(
+    key="c17", pathway=PATHWAY_CONTRACTOR, number=17, title="Your company, your team, your customers",
+    summary="The company administrator saves the company name, logo and colours, invites an office person and a crew "
+            "member (the crew member sees Field only, never wages), removes access when someone leaves, and keeps every "
+            "contact and every job site for each customer.",
+    roles=ROLES,
+    lessons=(
+        Lesson(
+            key="c17-brand-and-team", title="Brand the company and invite your team",
+            what="Save how customers see the company, then add one office person and one crew member.",
+            why="Customers see your name and logo on every proposal. The crew sees only the work: no wages, prices or "
+                "office pages. Removing someone ends their access straight away.",
+            steps=(
+                Step(title="Open the brand profile", app=APP_OFFICE, where="Settings → Brand Profile",
+                     do="Open Brand Profile", endpoint="settings.brand_profile",
+                     expect="A form with company name, tagline, address, phone, email, website, two colours and a logo.",
+                     if_wrong="Page not found? Only the company administrator can open it. " + HELP),
+                Step(title="Save the brand", app=APP_OFFICE, where="Brand Profile",
+                     do="Fill in the name and colours. Press Save", enter="Your own company name and colours",
+                     expect="Brand Profile saved. The setup checklist now ticks 'Your name, logo and colours'.",
+                     if_wrong="A red message names the box to fix. Fix it and press Save again."),
+                Step(title="Add an office person", app=APP_OFFICE, where="Settings → People & Access → Add a person",
+                     do="Type the name and email. Leave Field only unticked. Add", endpoint="people_access.new",
+                     expect="The person is listed. You are shown a one-time link to give them so they choose their own password.",
+                     if_wrong="Email already used? That person already signs in to another company: use a different address."),
+                Step(title="Add a crew member", app=APP_OFFICE, where="Settings → People & Access → Add a person",
+                     do="Type the name and email. Tick Field only. Add",
+                     expect="The person is listed as Field only: Field pages and their own account, no office pages, no wages.",
+                     if_wrong="Not marked Field only? Open the person and press Mark Field only."),
+                Step(title="Remove access", app=APP_OFFICE, where="People & Access → the person → Deactivate",
+                     do="Press Deactivate", expect="They are signed out at once and cannot sign in. Reactivate brings them back.",
+                     if_wrong="You cannot deactivate yourself or the company owner. Ask the owner."),
+            ),
+            exercise="Brand your practice company, add one office person and one Field-only crew member, check the crew "
+                     "member cannot open People & Access, then deactivate and reactivate them.",
+        ),
+        Lesson(
+            key="c17-contacts-and-sites", title="Customer contacts and sites",
+            what="Keep several contacts and several job sites for one customer.",
+            why="Property managers and builders have a site contact, a billing contact and a project manager, and many "
+                "buildings. Pick the right ones when you quote, bill or log a service call.",
+            steps=(
+                Step(title="Open the customer", app=APP_OFFICE, where="Clients → the customer → Contacts and sites",
+                     do="Press Contacts and sites", endpoint="clients.list_clients",
+                     expect="Two lists, Contacts and Sites, each with an Add form.",
+                     if_wrong="Customer not listed? Add it first with New Client."),
+                Step(title="Add contacts", app=APP_OFFICE, where="Contacts and sites → Add contact",
+                     do="Add a site contact, a billing contact and a project manager. Tick main contact on one",
+                     expect="All three are listed; one says (main contact). Make main changes it; Remove takes one off the list.",
+                     if_wrong="Name box empty? Every contact needs a name."),
+                Step(title="Add sites", app=APP_OFFICE, where="Contacts and sites → Add site",
+                     do="Add two sites with their access notes, for example a gate code",
+                     expect="Both sites are listed. On New service call, the Site list offers both.",
+                     if_wrong="Site name empty? Give it a name such as Warehouse."),
+            ),
+            exercise="Give one practice customer three contacts and two sites, change the main contact, remove one site, "
+                     "then start a service call and check only the remaining site is offered.",
+        ),
+    ),
+)
+
+UAT_CASES = (
+    UatCase(key="uat-c17-company-team", pathway=PATHWAY_CONTRACTOR, module_key="c17",
+            title="Brand the company, invite office and crew, remove access", start="Settings → Brand Profile",
+            action="Save the brand, add an office person and a Field-only person, sign in as the Field-only person, "
+                   "then deactivate them.",
+            expected="Brand saved; the Field-only person reaches Field but not People & Access or any wage page; after "
+                     "Deactivate they cannot sign in.", roles=ROLES),
+    UatCase(key="uat-c17-contacts-sites", pathway=PATHWAY_CONTRACTOR, module_key="c17",
+            title="Several contacts and sites for one customer", start="Clients → a customer → Contacts and sites",
+            action="Add three contacts and two sites, change the main contact, remove one site, start a service call.",
+            expected="One main contact at all times; the removed site is not offered on the service call.", roles=ROLES),
+)
+
+
+def attach(modules, uat_cases):
+    out = list(modules)
+    if all(m.key != C17.key for m in out):
+        last = max((i for i, m in enumerate(out) if m.pathway == C17.pathway), default=len(out) - 1)
+        out.insert(last + 1, C17)
+    cases = list(uat_cases)
+    have = {c.key for c in cases}
+    for case in UAT_CASES:
+        if case.key not in have:
+            cases.append(case)
+    return tuple(out), tuple(cases)

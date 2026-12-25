@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Contacts and sites | CalibraytAI{% endblock %}
+{% block page_title %}Contacts and sites{% endblock %}
+{% block content %}
+<section class="ds-page-header"><div class="ds-page-header-text"><h1 class="page-title">{{ client.name }}: contacts and sites</h1>
+  <p class="page-purpose">Everyone we deal with at this customer, and every place we work for them. Pick them when you quote, bill or log a service call.</p></div>
+  <a class="ch-btn" href="{{ url_for('clients.edit_client', client_id=client.id) }}">Customer details</a></section>
+
+<h2>Contacts</h2>
+{% if contacts %}<div class="register-card"><table class="register-table" data-contacts><thead><tr><th>Name</th><th>Role</th><th>Email</th><th>Phone</th><th></th></tr></thead><tbody>
+{% for c in contacts %}<tr data-contact="{{ c.id }}"><td>{{ c.name }}{% if c.is_primary %} <strong data-main>(main contact)</strong>{% endif %}</td><td>{{ c.role_title or "" }}</td><td>{{ c.email or "" }}</td><td>{{ c.phone or "" }}</td>
+<td>{% if not c.is_primary %}<form method="post" action="{{ url_for('clients.primary_contact', client_id=client.id, contact_id=c.id) }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Make main</button></form>{% endif %}
+<form method="post" action="{{ url_for('clients.remove_contact', client_id=client.id, contact_id=c.id) }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Remove</button></form></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="page-purpose">No contacts yet. Add the person to call, the person who pays, or both.</p>{% endif %}
+<form method="post" action="{{ url_for('clients.add_contact', client_id=client.id) }}" class="form-panel" data-add-contact><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Name <input name="name" value="{{ form.get('name','') }}" required></label>
+  <label>Role (site contact, billing, project manager) <input name="role_title" value="{{ form.get('role_title','') }}"></label>
+  <label>Email <input name="email" type="email" value="{{ form.get('email','') }}"></label>
+  <label>Phone <input name="phone" value="{{ form.get('phone','') }}"></label>
+  <label><input type="checkbox" name="is_primary" value="yes"> Make this the main contact</label>
+  <div class="form-actions"><button type="submit">Add contact</button></div></form>
+
+<h2>Sites</h2>
+{% if sites %}<div class="register-card"><table class="register-table" data-sites><thead><tr><th>Site</th><th>Address</th><th>Used for</th><th></th></tr></thead><tbody>
+{% for s in sites %}<tr data-site="{{ s.id }}"><td>{{ s.label }}</td><td>{{ [s.street_address, s.unit, s.city, s.province_state, s.postal_code]|select|join(", ") }}</td><td>{{ "Billing" if s.is_billing }}{{ " " if s.is_billing and s.is_service }}{{ "Service" if s.is_service }}</td>
+<td><form method="post" action="{{ url_for('clients.remove_site', client_id=client.id, site_id=s.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Remove</button></form></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="page-purpose">No sites yet. Add each building or address we work at.</p>{% endif %}
+<form method="post" action="{{ url_for('clients.add_site', client_id=client.id) }}" class="form-panel" data-add-site><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Site name <input name="label" value="{{ form.get('label','') }}" required></label>
+  <label>Street address <input name="street_address" value="{{ form.get('street_address','') }}"></label>
+  <label>Unit <input name="unit" value="{{ form.get('unit','') }}"></label>
+  <label>City <input name="city" value="{{ form.get('city','') }}"></label>
+  <label>Province or state <input name="province_state" value="{{ form.get('province_state','') }}"></label>
+  <label>Postal code <input name="postal_code" value="{{ form.get('postal_code','') }}"></label>
+  <label>Access notes (gate code, who to ask) <textarea name="access_notes">{{ form.get('access_notes','') }}</textarea></label>
+  <label><input type="checkbox" name="is_billing" value="yes"> Billing address</label>
+  <div class="form-actions"><button type="submit">Add site</button></div></form>
+{% endblock %}

@@ -117,3 +117,7 @@ Private bytes: `instance/signing_artifacts/` (gitignored).
 - HTML CaliSIGN emails beside the text versions; supplier invitation `SIGNING_SUPPLIER_INVITATION` (Hub link).
 - No migration; no engine, token, freeze, hash or consent change. Details: `docs/operations/calisign-native-esignature.md`.
 - **NOT DEPLOYED.**
+
+### V2 candidate · 25 December 2026
+
+Before freezing a subcontract, validate that the commitment and project belong to the same company and that the signing consent is usable there. Refuse the request before generating a document on mismatch. See [independent retest instructions](../verification/V2-RECOVERY-20261225.md).

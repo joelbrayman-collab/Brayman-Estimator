@@ -1955,3 +1955,7 @@ A–J: [FG-023](feature-gates/FG-023-monitor-v1-estimated-versus-actual.md) **CL
 - Post-release (`postrelease_check.sh --label v1rel7`): running SHA `53bf10d`; revision `w7d3b9c1e5a8`; 188 tables, 3,679 rows (backup rows plus the new empty table); 19 proposals; integrity ok; public and Cal signed-out checks ok. Released 10:56 EDT. New static files (calculators.css, calculator-link.js, the concrete page script, the View project plan icon) served live. Signed-in checks need Joel's sign-in.
 - Rollback: redeploy `97d9c0d` (`dep-dbd73mi9lscs73egcpbg`), which runs unchanged with the added table; database restore only with Joel's approval from `pre-migrate-v1rel7-20261023-145421.db`.
 - Open: the public website's concrete calculator still shows cubic yards for imperial measurements (separate website update, if wanted).
+
+### 25 December 2026 · V2 isolated recovery candidate
+
+[Recovery handoff](verification/V2-RECOVERY-20261225.md) covers the subcontract consent check, historical migration fixtures and QuickBooks balance conflict. Cursor review under the read-only review template must retest these on the integrated SHA. No operational release, deployment or milestone closure.

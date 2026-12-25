@@ -948,3 +948,7 @@ The active stop is Linda Bushel — governed geometry reconciliation. It is in p
 - [feature-gates/FG-006-historical-estimate-ingestion-phase-b.md](feature-gates/FG-006-historical-estimate-ingestion-phase-b.md)
 - [feature-gates/FG-007-m011-organization-foundation-and-project-commercial-context.md](feature-gates/FG-007-m011-organization-foundation-and-project-commercial-context.md)
 - [architecture/organization-and-calibration-architecture.md](architecture/organization-and-calibration-architecture.md)
+
+### 25 December 2026 · V2 isolated recovery candidate
+
+[Recovery handoff](verification/V2-RECOVERY-20261225.md) covers the subcontract consent check, historical migration fixtures and QuickBooks balance conflict. Cursor review under the read-only review template must retest these on the integrated SHA. No operational release, deployment or milestone closure.

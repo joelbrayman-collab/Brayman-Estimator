@@ -1668,3 +1668,13 @@ Do not backfill earlier slices from this recording. Capture begins with current 
 | EVERYDAY TASKS | How do I tell CalibraytAI what work comes first? What does this Schedule warning mean? How do I move work after reviewing a warning? |
 | HELP / VOICE | Future topics only. |
 | Do not | Final Manual prose. Unstable screenshots. Help / Voice / Manual product. Automatic date movement. |
+
+### MANUAL IMPACT — V2 payment reconciliation (2026-12-25, isolated candidate)
+
+- Office users compare customer payments with a QuickBooks Invoice List at Accounting → Check QuickBooks.
+- A difference shows local receipts, invoice paid and QuickBooks paid. No local balance changes on conflict.
+- Check the receipts before correcting a mismatch. A reversed payment remains in history.
+- Draft, duplicate, mismatched or invalid report entries cannot post payments.
+- Desktop and mobile Office share the result page. Field permissions stay unchanged.
+- No change to printed output. Capture the result screen after acceptance.
+- Training and onboarding point to the check. Rehearse disputed, reversed and externally recorded payments.

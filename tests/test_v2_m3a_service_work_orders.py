@@ -139,3 +139,77 @@ def test_migration_adds_only_new_empty_tables_and_follows_m2a(tmp_path):
         with engine.connect() as conn:
             assert conn.execute(sa.text("SELECT COUNT(*) FROM service_work_orders")).scalar() == 0
         assert {c["name"] for c in insp.get_columns("service_work_orders")} >= {"organization_id", "number", "location_id"}
+
+
+# ---- V2-059 regression: the office types its own clock; conflicts must be found across booked and immediate dispatch ----
+
+def _client(app):
+    from tests.auth_fixtures import login_office_user
+    c = app.test_client()
+    login_office_user(c)
+    return c
+
+
+def test_booked_9am_toronto_conflicts_with_immediate_dispatch_at_14_utc(app, world, monkeypatch):
+    """Dec 26 09:00 Toronto (EST, UTC-5) is 14:00 UTC. A booking typed in the office is stored as 14:00 UTC, so an immediate dispatch
+    at 14:00 UTC to the same technician is a conflict (it used to miss it: 09:00 was stored as if it were UTC)."""
+    c = _client(app)
+    data = {"client_id": world["c1"].id, "location_id": world["loc"].id, "summary": "Booked job",
+            "assign_to": world["tech"].id, "start": "2026-12-26T09:00"}
+    assert c.post("/service/new", data=data, follow_redirects=False).status_code == 302
+    booked = sw.list_orders(ORG)[0]
+    assert booked.scheduled_start == datetime(2026, 12, 26, 14, 0)
+    clash = sw.conflicts(ORG, world["tech"].id, datetime(2026, 12, 26, 14, 0))
+    assert [o.id for o in clash] == [booked.id]
+    import app.services.service_work_orders as mod
+
+    monkeypatch.setattr(mod, "_now", lambda: datetime(2026, 12, 26, 14, 0))
+    with pytest.raises(sw.ServiceError, match="already booked"):
+        sw.create(ORG, user=world["boss"], client_id=world["c1"].id, location_id=world["loc"].id, summary="Burst pipe",
+                  urgency="URGENT", assign_to=world["tech"].id)
+    assert len(sw.list_orders(ORG)) == 1  # the refused call was not left behind
+
+
+def test_screens_show_the_company_clock_not_utc(app, world):
+    c = _client(app)
+    o = _new(world, assign_to=world["tech"].id, start=datetime(2026, 12, 26, 14, 0))
+    assert b"26 Dec 2026 09:00" in c.get(f"/service/{o.id}").data
+    assert b"26 Dec 09:00" in c.get("/service").data
+    assert "2026-12-26 09:00" in sw.history(ORG, o)[-1].note
+
+
+def test_a_refused_double_booking_keeps_what_was_typed_and_confirms_in_one_step(app, world):
+    c = _client(app)
+    _new(world, assign_to=world["tech"].id, start=datetime(2026, 12, 26, 14, 0))
+    data = {"client_id": world["c1"].id, "location_id": world["loc"].id, "contact_id": world["con"].id, "summary": "Second job",
+            "assign_to": world["tech"].id, "start": "2026-12-26T09:30", "urgency": "URGENT"}
+    r = c.post("/service/new", data=data)
+    html = r.data.decode()
+    assert r.status_code == 200 and "already booked" in html
+    assert f'value="{world["tech"].id}" selected' in html and f'value="{world["con"].id}" selected' in html
+    assert f'value="{world["loc"].id}" selected' in html and 'value="2026-12-26T09:30"' in html and 'value="URGENT" selected' in html
+    assert len(sw.list_orders(ORG)) == 1
+    r = c.post("/service/new", data=dict(data, confirm_conflict="1"))
+    assert r.status_code == 302 and len(sw.list_orders(ORG)) == 2
+
+
+def test_a_refused_reschedule_keeps_who_and_when(app, world):
+    c = _client(app)
+    _new(world, assign_to=world["tech"].id, start=datetime(2026, 12, 26, 14, 0))
+    other = _new(world)
+    r = c.post(f"/service/{other.id}/assign", data={"assign_to": world["tech"].id, "start": "2026-12-26T10:00"})
+    html = r.data.decode()
+    assert r.status_code == 200 and "already booked" in html and 'value="2026-12-26T10:00"' in html
+    assert f'value="{world["tech"].id}" selected' in html
+    r = c.post(f"/service/{other.id}/assign", data={"assign_to": world["tech"].id, "start": "2026-12-26T10:00", "confirm_conflict": "1"})
+    assert r.status_code == 302 and sw.get(ORG, other.id).scheduled_start == datetime(2026, 12, 26, 15, 0)
+
+
+def test_summer_time_and_bad_input(app, world):
+    c = _client(app)
+    data = {"client_id": world["c1"].id, "location_id": world["loc"].id, "summary": "July job",
+            "assign_to": world["tech"].id, "start": "2027-07-15T09:00"}
+    c.post("/service/new", data=data)
+    assert sw.list_orders(ORG)[0].scheduled_start == datetime(2027, 7, 15, 13, 0)  # EDT is UTC-4
+    r = c.post("/service/new", data=dict(data, start="tomorrow morning"))
+    assert b"year-month-day" in r.data

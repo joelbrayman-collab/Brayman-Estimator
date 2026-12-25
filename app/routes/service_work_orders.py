@@ -11,6 +11,7 @@ from datetime import datetime
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 
+from app import db
 from app.models import Client
 from app.models.company_admin import ClientContact, ClientLocation
 from app.models.service_work_order import SWO_STATUS_LABELS, URGENCIES
@@ -39,13 +40,12 @@ def _people(org):
 
 
 def _when(raw):
-    raw = (raw or "").strip()
-    if not raw:
-        return None
-    try:
-        return datetime.fromisoformat(raw)
-    except ValueError:
+    """The time typed in the office is the company's clock; it is stored as UTC like every other time."""
+    from app.services.local_time import local_input_to_utc
+    value = local_input_to_utc(raw)
+    if value is not None and not isinstance(value, datetime):
         raise sw.ServiceError("Enter the time as year-month-day and hour:minute.")
+    return value
 
 
 @service_bp.route("")
@@ -86,7 +86,8 @@ def detail(order_id):
     org = _org()
     from app.services.service_work_orders import TRANSITIONS
     return render_template("service_work_orders/detail.html", order=order, events=sw.history(org, order),
-                           people=_people(org), next_steps=TRANSITIONS.get(order.status, ()), labels=SWO_STATUS_LABELS)
+                           people=_people(org), next_steps=TRANSITIONS.get(order.status, ()), labels=SWO_STATUS_LABELS,
+                           form={})
 
 
 def _act(order_id, fn, ok):
@@ -102,9 +103,20 @@ def _act(order_id, fn, ok):
 
 @service_bp.route("/<int:order_id>/assign", methods=["POST"])
 def assign(order_id):
-    return _act(order_id, lambda o: sw.assign(_org(), o.id, user=current_user, assign_to=request.form.get("assign_to"),
-                                              start=_when(request.form.get("start")),
-                                              confirm_conflict=request.form.get("confirm_conflict") == "1"), "Dispatched.")
+    order = _order_or_404(order_id)
+    org = _org()
+    try:
+        sw.assign(org, order.id, user=current_user, assign_to=request.form.get("assign_to"),
+                  start=_when(request.form.get("start")), confirm_conflict=request.form.get("confirm_conflict") == "1")
+    except sw.ServiceError as exc:
+        db.session.rollback()
+        flash(str(exc), "error")
+        # Show the page again with what was typed (who, when) so a double-booking can be confirmed in one click.
+        return render_template("service_work_orders/detail.html", order=sw.get(org, order_id), events=sw.history(org, order),
+                               people=_people(org), next_steps=sw.TRANSITIONS.get(order.status, ()), labels=SWO_STATUS_LABELS,
+                               form=request.form)
+    flash("Dispatched.", "success")
+    return redirect(url_for("service_work_orders.detail", order_id=order.id))
 
 
 @service_bp.route("/<int:order_id>/move", methods=["POST"])

@@ -5,6 +5,7 @@ that company, and the location and contact must belong to the same customer. Sta
 written to an append-only history; a cancelled call keeps its record and says why."""
 from __future__ import annotations
 
+from app.services.local_time import format_local
 from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import List, Optional
@@ -32,6 +33,10 @@ TRANSITIONS = {
 
 class ServiceError(Exception):
     """A plain-language refusal the screen can show as it is."""
+
+
+def _now() -> datetime:
+    return datetime.utcnow()
 
 
 def _actor(user) -> str:
@@ -139,7 +144,11 @@ def create(org: str, *, user, client_id, location_id, summary, contact_id=None, 
         raise ServiceError("Could not number the call. Try again.")
     _event(org, order, "logged", user, to_status=SWO_OPEN, note="Urgent" if urgency == "URGENT" else None)
     if assign_to:
-        _dispatch(org, order, user, assign_to, start or datetime.utcnow(), confirm_conflict)
+        try:
+            _dispatch(org, order, user, assign_to, start or _now(), confirm_conflict)
+        except ServiceError:
+            db.session.rollback()  # a refused dispatch must not leave a logged call behind: retrying would duplicate it
+            raise
     db.session.commit()
     return order
 
@@ -157,7 +166,7 @@ def _dispatch(org, order, user, assignee_id, start, confirm_conflict):
     order.scheduled_start = start
     order.status = SWO_SCHEDULED
     _event(org, order, "assigned" if before == SWO_OPEN else "rescheduled", user, from_status=before,
-           to_status=SWO_SCHEDULED, note=f"{order.assigned_name} at {start:%Y-%m-%d %H:%M}")
+           to_status=SWO_SCHEDULED, note=f"{order.assigned_name} at {format_local(start, '%Y-%m-%d %H:%M')}")
 
 
 def assign(org: str, order_id, *, user, assign_to, start, confirm_conflict=False) -> ServiceWorkOrder:

@@ -9,6 +9,6 @@
 <table class="acct-table" data-service-calls><thead><tr><th>Call</th><th>Customer</th><th>Address</th><th>What</th><th>Who and when</th><th>Status</th></tr></thead><tbody>
 {% for o in orders %}<tr data-call="{{ o.number }}"><td><a href="{{ url_for('service_work_orders.detail', order_id=o.id) }}">{{ o.number }}</a>{% if o.urgency == 'URGENT' %} <strong>URGENT</strong>{% endif %}</td>
 <td>{{ o.client.name }}</td><td>{{ o.location.label }}</td><td>{{ o.summary }}</td>
-<td>{% if o.assigned_name %}{{ o.assigned_name }}{% if o.scheduled_start %}, {{ o.scheduled_start.strftime('%d %b %H:%M') }}{% endif %}{% else %}Not assigned{% endif %}</td><td data-status>{{ o.status_label }}</td></tr>
+<td>{% if o.assigned_name %}{{ o.assigned_name }}{% if o.scheduled_start %}, {{ o.scheduled_start|local_time('%d %b %H:%M') }}{% endif %}{% else %}Not assigned{% endif %}</td><td data-status>{{ o.status_label }}</td></tr>
 {% else %}<tr><td colspan="6" class="muted-copy">No calls yet.</td></tr>{% endfor %}</tbody></table></div>
 {% endblock %}

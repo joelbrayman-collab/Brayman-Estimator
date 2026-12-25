@@ -6,6 +6,10 @@
 <section class="page-header"><div><h2 class="page-title">Invoices</h2>
   <p class="page-purpose">Every invoice, with its payment status from the last check against QuickBooks.</p></div>
   <a class="button button-secondary" href="{{ url_for('accounting.index') }}">Accounting</a></section>
+<div class="form-panel" data-aging><h3>Who owes what</h3>
+  <div class="acct-scroll"><table class="acct-table"><thead><tr>{% for key, label in aging_labels %}<th class="num">{{ label }}</th>{% endfor %}<th class="num">Total owing</th></tr></thead>
+  <tbody><tr>{% for key, label in aging_labels %}<td class="num" data-bucket="{{ key }}" data-label="{{ label }}">${{ '{:,.2f}'.format(aging.buckets[key]) }}</td>{% endfor %}<td class="num" data-aging-total data-label="Total owing">${{ '{:,.2f}'.format(aging.total) }}</td></tr></tbody></table></div>
+  <p class="muted-copy">Counts what is due now: held-back amounts are left out until released, and draft or void invoices are not included.</p></div>
 <div class="form-panel"><div class="acct-scroll"><table class="acct-table" data-invoices>
   <thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Job</th><th class="num">Before HST</th><th class="num">HST</th><th class="num">Total</th><th class="num">Paid</th><th>Status</th></tr></thead>
   <tbody>{% for inv in invoices %}

@@ -14769,3 +14769,7 @@ Memorializes important ChatGPT / Cursor work. This is **not** a verbatim transcr
 ### 25 December 2026 · V2 isolated recovery candidate
 
 [Recovery handoff](verification/V2-RECOVERY-20261225.md) covers the subcontract consent check, historical migration fixtures and QuickBooks balance conflict. Cursor review under the read-only review template must retest these on the integrated SHA. No operational release, deployment or milestone closure.
+
+### 25 December 2026 · V2-006 integration and M2 payment guards
+
+Owner V2-006 directive executed on `v2/integration-r3`: Codex commits `0a71495`, `90a5d09`, `e2504d1`, `d3bcbbe` fast-forwarded in (integration `dac5c808`), then V2-083 hardening: payment recording and reversal now lock the invoice row and re-read it, an identical payment within two minutes is refused unless the user confirms a second payment, and invoices show receivables aging (holdback excluded). No schema change, no deployment. Tests: `python -m pytest -q tests/test_v2_m2a_customer_payments.py tests/test_accounting_quickbooks.py tests/test_task_first_ux.py tests/test_v2_payment_reconciliation.py` → 31 passed (Python 3.13 sandbox; independent verification still required).

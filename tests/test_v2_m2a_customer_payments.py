@@ -171,3 +171,51 @@ def test_schedule_screen_plan_and_invoice_steps(app, people, job):
     second = PaymentMilestone.query.order_by(PaymentMilestone.position).all()[2]
     assert b"in order" in client.post(url, data={"action": "invoice", "milestone_id": str(second.id)}, follow_redirects=True).data
     assert client.get(f"/accounting/projects/{job['project'].id}/schedule/99999").status_code == 404
+
+
+def test_duplicate_submission_is_refused_unless_confirmed(app, people, job):
+    ben = people["ben"]
+    inv = _sent(acc.create_invoice(ORG, job["project"], user=ben, proposal_id=job["proposal"].id, kind="DEPOSIT", percent="30"))
+    cp.record_payment(ORG, inv.id, user=ben, amount="500.00", method="CHEQUE", reference="chq 77")
+    with pytest.raises(acc.AccountingError, match="just recorded"):  # a double-click or browser resubmit
+        cp.record_payment(ORG, inv.id, user=ben, amount="500.00", method="CHEQUE", reference="chq 77")
+    assert len(cp.payments_for(ORG, inv)) == 1 and inv.amount_paid == Decimal("500.00")
+    cp.record_payment(ORG, inv.id, user=ben, amount="500.00", method="CHEQUE", reference="chq 77", confirm_duplicate=True)
+    assert inv.amount_paid == Decimal("1000.00")
+    # a different cheque number is a different payment and needs no confirmation
+    cp.record_payment(ORG, inv.id, user=ben, amount="500.00", method="CHEQUE", reference="chq 78")
+    assert inv.amount_paid == Decimal("1500.00")
+
+
+def test_stale_second_writer_cannot_overpay_or_double_reverse(app, people, job):
+    """Two writers act on the same invoice from stale views: the second must see the first's effect, not overpay."""
+    ben = people["ben"]
+    inv = _sent(acc.create_invoice(ORG, job["project"], user=ben, proposal_id=job["proposal"].id, kind="DEPOSIT", percent="30"))
+    total = inv.balance_due
+    cp.record_payment(ORG, inv.id, user=ben, amount=str(total), method="EFT")
+    db.session.expire_all()  # the second writer starts from a view loaded before the first committed
+    with pytest.raises(acc.AccountingError, match="more than the balance"):
+        cp.record_payment(ORG, inv.id, user=ben, amount="10.00", method="CASH", reference="late")
+    pay = cp.payments_for(ORG, inv)[0]
+    cp.reverse_payment(ORG, pay.id, user=ben, reason="Returned by bank")
+    db.session.expire_all()
+    with pytest.raises(acc.AccountingError, match="already reversed"):
+        cp.reverse_payment(ORG, pay.id, user=ben, reason="duplicate click")
+    assert inv.amount_paid == Decimal("0.00")
+
+
+def test_aging_buckets_exclude_holdback_draft_and_other_company(app, people, job):
+    ben = people["ben"]
+    inv = _sent(acc.create_invoice(ORG, job["project"], user=ben, proposal_id=job["proposal"].id, kind="DEPOSIT", percent="30"))
+    draft = acc.create_invoice(ORG, job["project"], user=ben, proposal_id=job["proposal"].id, kind="PROGRESS", percent="10")
+    inv.due_date = local_today() - timedelta(days=45)
+    db.session.commit()
+    cp.record_payment(ORG, inv.id, user=ben, amount="1000.00", method="EFT")
+    out = cp.aging(ORG)
+    assert [r["invoice"].id for r in out["rows"]] == [inv.id] and draft.id not in [r["invoice"].id for r in out["rows"]]
+    assert out["buckets"]["D31_60"] == inv.balance_due == out["total"]
+    assert sum(out["buckets"].values()) == out["total"]
+    assert cp.aging("ORG-OTHER")["total"] == Decimal("0.00")
+    inv.due_date = local_today() + timedelta(days=5)
+    db.session.commit()
+    assert cp.aging(ORG)["buckets"]["CURRENT"] == inv.balance_due

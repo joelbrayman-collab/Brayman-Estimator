@@ -6,7 +6,7 @@ and status always equal the sum of its unreversed payments, so the books can be 
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import List, Optional
 
@@ -20,8 +20,19 @@ from app.services.local_time import local_today
 CENT = Decimal("0.01")
 
 
-def _invoice(org: str, invoice_id) -> CustomerInvoice:
-    invoice = db.session.get(CustomerInvoice, int(invoice_id)) if str(invoice_id or "").isdigit() else None
+DUPLICATE_WINDOW = timedelta(minutes=2)
+
+
+def _invoice(org: str, invoice_id, *, lock: bool = False) -> CustomerInvoice:
+    """Load one company's invoice. lock=True takes a row lock (FOR UPDATE on PostgreSQL) and refreshes it, so two
+    simultaneous payments or reversals on the same invoice are applied one after the other, each seeing the other."""
+    invoice = None
+    if str(invoice_id or "").isdigit():
+        if lock:
+            invoice = (db.session.query(CustomerInvoice).filter_by(id=int(invoice_id))
+                       .with_for_update().populate_existing().first())
+        else:
+            invoice = db.session.get(CustomerInvoice, int(invoice_id))
     if invoice is None or invoice.organization_id != org:
         raise AccountingError("Not found.")
     return invoice
@@ -68,9 +79,10 @@ def mark_sent(org: str, invoice: CustomerInvoice, *, user) -> CustomerInvoice:
     return invoice
 
 
-def record_payment(org: str, invoice_id, *, user, amount, method, received_on=None, reference="", note="") -> CustomerPayment:
+def record_payment(org: str, invoice_id, *, user, amount, method, received_on=None, reference="", note="",
+                   confirm_duplicate: bool = False) -> CustomerPayment:
     actor = _actor(user)
-    invoice = _invoice(org, invoice_id)
+    invoice = _invoice(org, invoice_id, lock=True)
     if invoice.status == INVOICE_VOID:
         raise AccountingError("This invoice is void and cannot take a payment.")
     if invoice.status == INVOICE_DRAFT:
@@ -89,6 +101,17 @@ def record_payment(org: str, invoice_id, *, user, amount, method, received_on=No
     if day > local_today():
         raise AccountingError("The payment date cannot be in the future.")
     _check_local_balance(org, invoice)
+    ref = " ".join((reference or "").split())[:120]
+    if not confirm_duplicate:
+        recent = datetime.utcnow() - DUPLICATE_WINDOW
+        twin = CustomerPayment.query.filter(
+            CustomerPayment.organization_id == org, CustomerPayment.invoice_id == invoice.id,
+            CustomerPayment.reversed_at.is_(None), CustomerPayment.amount == value,
+            CustomerPayment.method == method, CustomerPayment.received_on == day,
+            CustomerPayment.reference == ref, CustomerPayment.created_at >= recent).first()
+        if twin is not None:
+            raise AccountingError("This exact payment was just recorded. If the customer really paid twice, "
+                                  "confirm it is a second payment.")
     row = CustomerPayment(organization_id=org, invoice_id=invoice.id, amount=value, method=method, received_on=day,
                           reference=" ".join((reference or "").split())[:120], note=(note or "").strip()[:2000],
                           recorded_by_user_id=getattr(user, "id", None), recorded_by_name=actor)
@@ -111,7 +134,10 @@ def reverse_payment(org: str, payment_id, *, user, reason) -> CustomerPayment:
         raise AccountingError("Not found.")
     if row.is_reversed:
         raise AccountingError("That payment is already reversed.")
-    invoice = _invoice(org, row.invoice_id)
+    invoice = _invoice(org, row.invoice_id, lock=True)
+    db.session.refresh(row)
+    if row.is_reversed:
+        raise AccountingError("That payment is already reversed.")
     _check_local_balance(org, invoice)
     row.reversed_at, row.reversed_by_name, row.reversal_reason = datetime.utcnow(), actor, reason[:500]
     _resync(org, invoice)
@@ -205,3 +231,38 @@ def holdback_amount(org: str, invoice: CustomerInvoice) -> Decimal:
 def due_now(org: str, invoice: CustomerInvoice) -> Decimal:
     """What the customer owes today: the balance less any holdback not yet paid (never below zero)."""
     return max(Decimal("0.00"), invoice.balance_due - holdback_amount(org, invoice)).quantize(CENT)
+
+
+# ---- receivables aging (V2-083) -----------------------------------------------------------------------------------
+
+AGING_BUCKETS = (("CURRENT", "Not yet due"), ("D1_30", "1–30 days late"), ("D31_60", "31–60 days late"),
+                 ("D61_90", "61–90 days late"), ("D90_PLUS", "Over 90 days late"))
+
+
+def _bucket(days_late: int) -> str:
+    if days_late <= 0:
+        return "CURRENT"
+    return "D1_30" if days_late <= 30 else "D31_60" if days_late <= 60 else "D61_90" if days_late <= 90 else "D90_PLUS"
+
+
+def aging(org: str, *, today=None, project_id=None) -> dict:
+    """Unpaid receivables by how late they are, one company only. Draft and void invoices are excluded; an invoice's
+    holdback is not counted as owing until it is released. Returns {"buckets": {key: Decimal}, "rows": [...],
+    "total": Decimal}; every row carries its invoice, days late and amount owing so the screen can show the same
+    figures it sums."""
+    today = today or local_today()
+    q = CustomerInvoice.query.filter(CustomerInvoice.organization_id == org,
+                                     CustomerInvoice.status.in_((INVOICE_SENT, INVOICE_PARTLY_PAID)))
+    if project_id:
+        q = q.filter(CustomerInvoice.project_id == int(project_id))
+    buckets = {key: Decimal("0.00") for key, _l in AGING_BUCKETS}
+    rows = []
+    for inv in q.order_by(CustomerInvoice.due_date, CustomerInvoice.id).all():
+        owing = due_now(org, inv)
+        if owing <= 0:
+            continue
+        late = (today - inv.due_date).days
+        key = _bucket(late)
+        buckets[key] += owing
+        rows.append({"invoice": inv, "days_late": max(late, 0), "bucket": key, "owing": owing})
+    return {"buckets": buckets, "rows": rows, "total": sum(buckets.values(), Decimal("0.00"))}

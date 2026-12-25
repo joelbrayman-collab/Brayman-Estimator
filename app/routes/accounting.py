@@ -63,7 +63,9 @@ def index():
 
 @accounting_bp.route("/invoices")
 def invoices():
-    return render_template("accounting/invoices.html", invoices=svc.invoices(_org()))
+    from app.services import customer_payments as cps
+    return render_template("accounting/invoices.html", invoices=svc.invoices(_org()), aging=cps.aging(_org()),
+                           aging_labels=cps.AGING_BUCKETS)
 
 
 @accounting_bp.route("/projects/<int:project_id>/invoices/new", methods=["GET", "POST"])
@@ -153,7 +155,8 @@ def record_payment(invoice_id):
             raise svc.AccountingError("Enter the date as year-month-day.")
         cps.record_payment(_org(), inv.id, user=current_user, amount=request.form.get("amount", ""),
                            method=request.form.get("method", ""), received_on=day,
-                           reference=request.form.get("reference", ""), note=request.form.get("note", ""))
+                           reference=request.form.get("reference", ""), note=request.form.get("note", ""),
+                           confirm_duplicate=request.form.get("confirm_duplicate") == "1")
     except svc.AccountingError as exc:
         flash(str(exc), "error")
     else:

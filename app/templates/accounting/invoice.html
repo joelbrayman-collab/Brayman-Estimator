@@ -52,6 +52,7 @@
       <label>How paid <select name="method" required>{% for k, v in methods.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
       <label>Date received <input type="date" name="received_on"></label>
       <label>Cheque or reference # <input type="text" name="reference" maxlength="120"></label>
+      <label><input type="checkbox" name="confirm_duplicate" value="1"> This is a second, separate payment of the same amount</label>
       <button class="button" type="submit">Record payment</button>
     </div>
   </form>{% endif %}

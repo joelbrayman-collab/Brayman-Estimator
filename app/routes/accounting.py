@@ -103,6 +103,43 @@ def invoice(invoice_id):
                            holdback=cps.holdback_amount(org, inv), due_now=cps.due_now(org, inv))
 
 
+@accounting_bp.route("/projects/<int:project_id>/schedule/<int:proposal_id>", methods=["GET", "POST"])
+def payment_schedule(project_id, proposal_id):
+    from app.services import customer_payments as cps
+    org = _org()
+    project = db.session.get(Project, project_id)
+    if project is None or project.organization_id != org:
+        abort(404)
+    proposal = next((p for p in svc.accepted_proposals(org, project.id) if p.id == proposal_id), None)
+    if proposal is None:
+        abort(404)
+    if request.method == "POST":
+        action = request.form.get("action", "plan")
+        try:
+            if action == "invoice":
+                inv = cps.invoice_milestone(org, project, request.form.get("milestone_id"), user=current_user)
+                flash(f"Invoice {inv.number} made for that step.", "success")
+                return redirect(url_for("accounting.invoice", invoice_id=inv.id))
+            steps = []
+            labels = request.form.getlist("label")
+            for i, label in enumerate(labels):
+                value = (request.form.getlist("value")[i] if i < len(request.form.getlist("value")) else "").strip()
+                if not label.strip() and not value:
+                    continue  # an empty row is just unused space
+                steps.append({"label": label, "basis": request.form.getlist("basis")[i],
+                              "value": value, "holdback_percent": (request.form.getlist("holdback_percent")[i] or "0")})
+            cps.plan_schedule(org, project, proposal.id, steps, user=current_user)
+            flash("Payment schedule saved.", "success")
+        except (svc.AccountingError, IndexError) as exc:
+            flash(str(exc) if isinstance(exc, svc.AccountingError) else "Check each step has a name, an amount and a type.", "error")
+        return redirect(url_for("accounting.payment_schedule", project_id=project.id, proposal_id=proposal.id))
+    contract, _tax = svc._proposal_subtotal_and_tax(proposal)
+    rows = cps.milestones(org, proposal.id)
+    planned = sum(((contract * m.value / 100) if m.basis == "PERCENT" else m.value for m in rows), 0)
+    return render_template("accounting/payment_schedule.html", project=project, proposal=proposal, contract=contract,
+                           rows=rows, planned=planned, job=svc.job_reference(project))
+
+
 @accounting_bp.route("/invoices/<int:invoice_id>/payments", methods=["POST"])
 def record_payment(invoice_id):
     from datetime import date as _date

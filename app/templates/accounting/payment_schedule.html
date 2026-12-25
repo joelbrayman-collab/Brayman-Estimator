@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Payment schedule | Brayman Construction Platform{% endblock %}
+{% block page_title %}Payment schedule{% endblock %}
+{% block content %}
+{% include "accounting/_style.html" %}
+<section class="page-header"><div><h2 class="page-title">Payment schedule</h2>
+  <p class="page-purpose">{{ job }} · Proposal {{ proposal.proposal_number or proposal.id }}. Break the contract into the payments the customer agreed to. Each step becomes an invoice when you are ready to bill it.</p></div>
+  <a class="button button-secondary" href="{{ url_for('accounting.new_invoice', project_id=project.id) }}">Invoices</a></section>
+<div class="form-panel" data-schedule-summary>
+  <p>Contract before HST: <strong data-contract>${{ '{:,.2f}'.format(contract) }}</strong> · Planned: <strong data-planned>${{ '{:,.2f}'.format(planned) }}</strong> · Not yet planned: <strong data-unplanned>${{ '{:,.2f}'.format(contract - planned) }}</strong></p>
+</div>
+{% if rows %}<div class="form-panel" data-schedule-steps><h3>Steps</h3>
+<table class="acct-table"><thead><tr><th>#</th><th>Step</th><th>Amount</th><th>Holdback</th><th>Status</th><th></th></tr></thead>
+{% for m in rows %}<tr data-step>
+  <td data-label="#">{{ m.position }}</td><td data-label="Step">{{ m.label }}</td>
+  <td data-label="Amount" class="num">{% if m.basis == 'PERCENT' %}{{ m.value|round(3)|string|replace('.000','') }} % = ${{ '{:,.2f}'.format(contract * m.value / 100) }}{% else %}${{ '{:,.2f}'.format(m.value) }}{% endif %}</td>
+  <td data-label="Holdback" class="num">{{ m.holdback_percent|round(3)|string|replace('.000','') }} %</td>
+  <td data-label="Status">{{ {'PLANNED': 'Not billed yet', 'INVOICED': 'Invoiced', 'CANCELLED': 'Cancelled'}[m.state] }}</td>
+  <td>{% if m.state == 'PLANNED' %}<form method="post" class="acct-actions"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="invoice"><input type="hidden" name="milestone_id" value="{{ m.id }}"><button class="button" type="submit">Make invoice</button></form>
+    {% elif m.invoice_id %}<a href="{{ url_for('accounting.invoice', invoice_id=m.invoice_id) }}">Open invoice</a>{% endif %}</td></tr>{% endfor %}
+</table></div>{% endif %}
+<form class="form-panel" method="post" data-schedule-form>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="plan">
+  <h3>{% if rows %}Change the steps not yet billed{% else %}Plan the steps{% endif %}</h3>
+  <p class="muted-copy">Steps already invoiced stay as they are. Saving replaces only the steps not yet billed. Percent steps are a share of the contract before HST. Holdback is the share the customer keeps back until release.</p>
+  {% for i in range(6) %}<div class="acct-actions" data-step-row>
+    <label>Step <input type="text" name="label" maxlength="160" placeholder="{{ ['Deposit', 'Framing complete', 'Final'][i] if i < 3 else '' }}"></label>
+    <label>Type <select name="basis"><option value="PERCENT">Percent of contract</option><option value="FIXED">Dollar amount</option></select></label>
+    <label>Amount <input type="text" name="value" inputmode="decimal"></label>
+    <label>Holdback % <input type="text" name="holdback_percent" inputmode="decimal" value="0"></label></div>{% endfor %}
+  <div class="acct-actions"><button class="button" type="submit">Save schedule</button></div>
+</form>
+{% endblock %}

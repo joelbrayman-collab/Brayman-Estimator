@@ -149,3 +149,25 @@ def test_invoice_screen_payment_workflow(app, people, job):
     client.post(f"/accounting/payments/{pay.id}/reverse", data={"reason": "Bounced"}, follow_redirects=True)
     assert db.session.get(CustomerInvoice, inv.id).amount_paid == 0
     assert client.post("/accounting/payments/999/reverse", data={"reason": "x"}).status_code == 404
+
+
+def test_schedule_screen_plan_and_invoice_steps(app, people, job):
+    from tests.auth_fixtures import login_office_user
+    client = app.test_client()
+    login_office_user(client, email="ben.office@example.invalid", password="office-test-password")
+    url = f"/accounting/projects/{job['project'].id}/schedule/{job['proposal'].id}"
+    assert b"Plan the steps" in client.get(url).data
+    assert b"Plan the payment schedule" in client.get(f"/accounting/projects/{job['project'].id}/invoices/new").data
+    data = {"action": "plan", "label": ["Deposit", "Framing", "Final", "", "", ""], "basis": ["PERCENT"] * 6,
+            "value": ["30", "50", "20", "", "", ""], "holdback_percent": ["0", "10", "10", "0", "0", "0"]}
+    r = client.post(url, data=data, follow_redirects=True)
+    assert b"Payment schedule saved" in r.data and b"Not billed yet" in r.data and b"$11,764.71" in r.data
+    over = dict(data, value=["30", "50", "40", "", "", ""])
+    assert b"more than the contract" in client.post(url, data=over, follow_redirects=True).data
+    first = PaymentMilestone.query.order_by(PaymentMilestone.position).first()
+    r = client.post(url, data={"action": "invoice", "milestone_id": str(first.id)}, follow_redirects=True)
+    assert b"made for that step" in r.data and b"3,529.41" in r.data
+    assert b"Open invoice" in client.get(url).data
+    second = PaymentMilestone.query.order_by(PaymentMilestone.position).all()[2]
+    assert b"in order" in client.post(url, data={"action": "invoice", "milestone_id": str(second.id)}, follow_redirects=True).data
+    assert client.get(f"/accounting/projects/{job['project'].id}/schedule/99999").status_code == 404

@@ -8,6 +8,7 @@
   <a class="button button-secondary" href="{{ url_for('projects.view_project', id=project.id) }}">Back to the project</a></section>
 
 {% if proposals %}
+<p class="muted-copy">Billing in steps? {% for p in proposals %}<a href="{{ url_for('accounting.payment_schedule', project_id=project.id, proposal_id=p.id) }}">Plan the payment schedule for {{ p.proposal_number }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
 <form class="form-panel" method="post" data-invoice-from-proposal>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <h3>From the accepted proposal</h3>

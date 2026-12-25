@@ -1,0 +1,141 @@
+"""V2 M3-A acceptance: service calls (quick job, dispatch, urgent), isolation between companies, state rules. Synthetic data."""
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+from decimal import Decimal
+
+import pytest
+
+from app import db
+from app.models import Client
+from app.models.company_admin import ClientContact, ClientLocation
+from app.models.organization import Organization
+from app.models.user import User, UserMembership
+from app.services import service_work_orders as sw
+from app.services.organizations import DEFAULT_ORGANIZATION_ID as ORG
+from tests.auth_fixtures import ensure_office_user
+from tests.test_change_order_review_workflow import app  # noqa: F401  (shared fixture)
+
+pytestmark = pytest.mark.no_office_auth
+OTHER = "ORG-SYNTH-2"
+
+
+@pytest.fixture
+def world(app):
+    boss = ensure_office_user()
+    tech = User(email="tech@example.com", display_name="Tess Tech", password_hash="x", is_active=True)
+    db.session.add(tech)
+    db.session.add(Organization(id=OTHER, legal_name="Second Co Ltd", display_name="Second Co"))
+    db.session.flush()
+    db.session.add(UserMembership(user_id=tech.id, organization_id=ORG, is_active=True))
+    c1 = Client(organization_id=ORG, name="Alder Homes")
+    c2 = Client(organization_id=OTHER, name="Alder Homes")  # same name in another company
+    db.session.add_all([c1, c2])
+    db.session.flush()
+    loc = ClientLocation(organization_id=ORG, client_id=c1.id, label="Main house", is_service=True)
+    loc2 = ClientLocation(organization_id=OTHER, client_id=c2.id, label="Main house", is_service=True)
+    con = ClientContact(organization_id=ORG, client_id=c1.id, name="Pat Alder")
+    db.session.add_all([loc, loc2, con])
+    db.session.commit()
+    return dict(boss=boss, tech=tech, c1=c1, c2=c2, loc=loc, loc2=loc2, con=con)
+
+
+def _new(w, **kw):
+    return sw.create(ORG, user=w["boss"], client_id=w["c1"].id, location_id=w["loc"].id, summary="Leaking tap", **kw)
+
+
+def test_quick_job_and_urgent_dispatch_in_one_step(app, world):
+    start = datetime(2026, 12, 26, 9, 0)
+    o = _new(world, urgency="URGENT", assign_to=world["tech"].id, start=start, contact_id=world["con"].id)
+    assert o.number == "SC-0001" and o.status == "SCHEDULED" and o.urgency == "URGENT"
+    assert o.assigned_name == "Tess Tech" and o.scheduled_start == start
+    assert [e.action for e in sw.history(ORG, o)] == ["logged", "assigned"]
+    assert _new(world).number == "SC-0002"
+
+
+def test_isolation_between_companies(app, world):
+    with pytest.raises(sw.ServiceError, match="customer"):
+        sw.create(ORG, user=world["boss"], client_id=world["c2"].id, location_id=world["loc2"].id, summary="x")
+    with pytest.raises(sw.ServiceError, match="service addresses"):  # location of another company
+        sw.create(ORG, user=world["boss"], client_id=world["c1"].id, location_id=world["loc2"].id, summary="x")
+    o = _new(world)
+    with pytest.raises(sw.ServiceError, match="Not found"):
+        sw.get(OTHER, o.id)
+    with pytest.raises(sw.ServiceError, match="Not found"):
+        sw.cancel(OTHER, o.id, user=world["boss"], reason="nope")
+    assert sw.list_orders(OTHER) == []
+    with pytest.raises(sw.ServiceError, match="works in this company"):  # a person who is not a member here
+        sw.assign(ORG, o.id, user=world["boss"], assign_to=999, start=datetime(2026, 12, 26, 9, 0))
+
+
+def test_conflicts_warn_and_can_be_confirmed_and_reschedule_moves_the_same_slot(app, world):
+    t = datetime(2026, 12, 26, 9, 0)
+    a = _new(world, assign_to=world["tech"].id, start=t)
+    b = _new(world)
+    with pytest.raises(sw.ServiceError, match="already booked"):
+        sw.assign(ORG, b.id, user=world["boss"], assign_to=world["tech"].id, start=t + timedelta(minutes=30))
+    sw.assign(ORG, b.id, user=world["boss"], assign_to=world["tech"].id, start=t + timedelta(minutes=30), confirm_conflict=True)
+    sw.assign(ORG, a.id, user=world["boss"], assign_to=world["tech"].id, start=t + timedelta(days=1))  # moves; no clash with itself
+    assert sw.get(ORG, a.id).scheduled_start == t + timedelta(days=1)
+    assert [e.action for e in sw.history(ORG, a)] == ["logged", "assigned", "rescheduled"]
+
+
+def test_state_rules_pricing_and_completion(app, world):
+    o = _new(world, assign_to=world["tech"].id, start=datetime(2026, 12, 26, 9, 0))
+    with pytest.raises(sw.ServiceError, match="cannot move"):
+        sw.advance(ORG, o.id, "COMPLETED", user=world["boss"])
+    sw.advance(ORG, o.id, "IN_PROGRESS", user=world["boss"])
+    sw.advance(ORG, o.id, "AWAITING_APPROVAL", user=world["boss"])
+    sw.advance(ORG, o.id, "IN_PROGRESS", user=world["boss"], note="customer changed scope")  # back to work
+    sw.advance(ORG, o.id, "AWAITING_APPROVAL", user=world["boss"])
+    sw.advance(ORG, o.id, "CONFIRMED", user=world["boss"])
+    with pytest.raises(sw.ServiceError, match="flat rate or time"):
+        sw.advance(ORG, o.id, "COMPLETED", user=world["boss"])
+    with pytest.raises(sw.ServiceError, match="more than zero"):
+        sw.set_pricing(ORG, o.id, user=world["boss"], mode="FLAT_RATE", flat_rate="0")
+    sw.set_pricing(ORG, o.id, user=world["boss"], mode="FLAT_RATE", flat_rate="$185.00")
+    assert sw.get(ORG, o.id).flat_rate_amount == Decimal("185.00")
+    sw.advance(ORG, o.id, "COMPLETED", user=world["boss"])
+    with pytest.raises(sw.ServiceError, match="can no longer be cancelled"):
+        sw.cancel(ORG, o.id, user=world["boss"], reason="oops")
+
+
+def test_cancel_needs_a_reason_keeps_the_record_and_frees_the_slot(app, world):
+    t = datetime(2026, 12, 26, 9, 0)
+    o = _new(world, assign_to=world["tech"].id, start=t)
+    with pytest.raises(sw.ServiceError, match="why"):
+        sw.cancel(ORG, o.id, user=world["boss"], reason=" ")
+    sw.cancel(ORG, o.id, user=world["boss"], reason="Customer fixed it")
+    o = sw.get(ORG, o.id)
+    assert o.status == "CANCELLED" and o.cancel_reason == "Customer fixed it" and o.scheduled_start is None
+    assert sw.conflicts(ORG, world["tech"].id, t) == []  # slot released
+    assert sw.history(ORG, o)[-1].action == "cancelled" and len(sw.history(ORG, o)) == 3
+    with pytest.raises(sw.ServiceError, match="cannot move|cannot be rescheduled"):
+        sw.assign(ORG, o.id, user=world["boss"], assign_to=world["tech"].id, start=t)
+
+
+def test_migration_adds_only_new_empty_tables_and_follows_m2a(tmp_path):
+    import sqlalchemy as sa
+    from alembic import command
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+    from app import create_app
+
+    db_path = tmp_path / "disposable.db"
+    application = create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": f"sqlite:///{db_path}"})
+    cfg = Config("migrations/alembic.ini" if __import__("os").path.exists("migrations/alembic.ini") else "alembic.ini")
+    cfg.set_main_option("script_location", "migrations")
+    cfg.set_main_option("sqlalchemy.url", f"sqlite:///{db_path}")
+    with application.app_context():
+        assert ScriptDirectory.from_config(cfg).get_revision("k0c3d6f9a2b4").down_revision == "j9b2c5e8f1a3"
+        command.upgrade(cfg, "j9b2c5e8f1a3")
+        engine = sa.create_engine(f"sqlite:///{db_path}")
+        before = set(sa.inspect(engine).get_table_names())
+        assert "service_work_orders" not in before
+        command.upgrade(cfg, "k0c3d6f9a2b4")
+        command.upgrade(cfg, "k0c3d6f9a2b4")  # idempotent
+        insp = sa.inspect(engine)
+        assert set(insp.get_table_names()) - before == {"service_work_orders", "service_work_order_events"}
+        with engine.connect() as conn:
+            assert conn.execute(sa.text("SELECT COUNT(*) FROM service_work_orders")).scalar() == 0
+        assert {c["name"] for c in insp.get_columns("service_work_orders")} >= {"organization_id", "number", "location_id"}

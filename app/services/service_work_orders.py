@@ -1,0 +1,220 @@
+"""V2 M3-A: service calls from inquiry to cancellation (V2-056 quick job, V2-058 work order, V2-059 urgent dispatch).
+
+Every query and every write is scoped to one company. A work order's customer, location and contact must all belong to
+that company, and the location and contact must belong to the same customer. State changes follow one table and are
+written to an append-only history; a cancelled call keeps its record and says why."""
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from typing import List, Optional
+
+from sqlalchemy.exc import IntegrityError
+
+from app import db
+from app.models.company_admin import ClientContact, ClientLocation
+from app.models.client import Client
+from app.models.service_work_order import (PRICING_FLAT, PRICING_MODES, SWO_AWAITING_APPROVAL, SWO_CANCELLED,
+                                           SWO_COMPLETED, SWO_CONFIRMED, SWO_IN_PROGRESS, SWO_OPEN, SWO_SCHEDULED,
+                                           URGENCIES, ServiceWorkOrder, ServiceWorkOrderEvent)
+from app.models.user import User, UserMembership
+
+CONFLICT_WINDOW = timedelta(hours=2)
+ACTIVE = (SWO_OPEN, SWO_SCHEDULED, SWO_IN_PROGRESS, SWO_AWAITING_APPROVAL, SWO_CONFIRMED)
+# from-status -> statuses it may move to by a plain transition (assignment and cancellation have their own commands)
+TRANSITIONS = {
+    SWO_SCHEDULED: (SWO_IN_PROGRESS,),
+    SWO_IN_PROGRESS: (SWO_AWAITING_APPROVAL,),
+    SWO_AWAITING_APPROVAL: (SWO_CONFIRMED, SWO_IN_PROGRESS),  # back to work when the customer declines or scope changes
+    SWO_CONFIRMED: (SWO_COMPLETED,),
+}
+
+
+class ServiceError(Exception):
+    """A plain-language refusal the screen can show as it is."""
+
+
+def _actor(user) -> str:
+    name = (getattr(user, "display_name", None) or getattr(user, "email", None) or "").strip()
+    if not name:
+        raise ServiceError("Sign in first.")
+    return name[:160]
+
+
+def _event(org, order, action, user, *, from_status=None, to_status=None, note=None):
+    db.session.add(ServiceWorkOrderEvent(organization_id=org, work_order_id=order.id, action=action,
+                                         from_status=from_status, to_status=to_status,
+                                         note=(note or None) and note[:500], actor_name=_actor(user)))
+
+
+def get(org: str, order_id) -> ServiceWorkOrder:
+    order = db.session.get(ServiceWorkOrder, int(order_id)) if str(order_id or "").isdigit() else None
+    if order is None or order.organization_id != org:
+        raise ServiceError("Not found.")
+    return order
+
+
+def list_orders(org: str, *, status=None, client_id=None) -> List[ServiceWorkOrder]:
+    q = ServiceWorkOrder.query.filter_by(organization_id=org)
+    if status:
+        q = q.filter_by(status=status)
+    if client_id:
+        q = q.filter_by(client_id=int(client_id))
+    return q.order_by(ServiceWorkOrder.id.desc()).all()
+
+
+def history(org: str, order: ServiceWorkOrder) -> List[ServiceWorkOrderEvent]:
+    return (ServiceWorkOrderEvent.query.filter_by(organization_id=org, work_order_id=order.id)
+            .order_by(ServiceWorkOrderEvent.id).all())
+
+
+def _next_number(org: str) -> str:
+    last = (ServiceWorkOrder.query.filter_by(organization_id=org).order_by(ServiceWorkOrder.id.desc()).first())
+    n = 0
+    if last is not None:
+        try:
+            n = int(last.number.rsplit("-", 1)[-1])
+        except ValueError:
+            n = last.id
+    return f"SC-{n + 1:04d}"
+
+
+def _member(org: str, user_id) -> User:
+    user = db.session.get(User, int(user_id)) if str(user_id or "").isdigit() else None
+    ok = user is not None and user.is_active and UserMembership.query.filter_by(
+        user_id=user.id, organization_id=org, is_active=True).first() is not None
+    if not ok:
+        raise ServiceError("Choose someone who works in this company.")
+    return user
+
+
+def conflicts(org: str, assignee_id, start: datetime, *, exclude_id=None) -> List[ServiceWorkOrder]:
+    q = ServiceWorkOrder.query.filter(
+        ServiceWorkOrder.organization_id == org, ServiceWorkOrder.assigned_user_id == int(assignee_id),
+        ServiceWorkOrder.status.in_((SWO_SCHEDULED, SWO_IN_PROGRESS)),
+        ServiceWorkOrder.scheduled_start > start - CONFLICT_WINDOW,
+        ServiceWorkOrder.scheduled_start < start + CONFLICT_WINDOW)
+    if exclude_id:
+        q = q.filter(ServiceWorkOrder.id != int(exclude_id))
+    return q.all()
+
+
+def _parties(org: str, client_id, location_id, contact_id):
+    client = db.session.get(Client, int(client_id)) if str(client_id or "").isdigit() else None
+    if client is None or client.organization_id != org:
+        raise ServiceError("Choose a customer.")
+    location = db.session.get(ClientLocation, int(location_id)) if str(location_id or "").isdigit() else None
+    if location is None or location.organization_id != org or location.client_id != client.id or not location.is_active:
+        raise ServiceError("Choose one of this customer's service addresses.")
+    contact = None
+    if str(contact_id or "").strip():
+        contact = db.session.get(ClientContact, int(contact_id)) if str(contact_id).isdigit() else None
+        if contact is None or contact.organization_id != org or contact.client_id != client.id or not contact.is_active:
+            raise ServiceError("Choose one of this customer's contacts.")
+    return client, location, contact
+
+
+def create(org: str, *, user, client_id, location_id, summary, contact_id=None, details="", urgency="NORMAL",
+           assign_to=None, start=None, confirm_conflict=False) -> ServiceWorkOrder:
+    """Log a service call. With assign_to and start it is dispatched in the same step (quick job / urgent dispatch)."""
+    _actor(user)
+    client, location, contact = _parties(org, client_id, location_id, contact_id)
+    summary = " ".join((summary or "").split())
+    if not summary:
+        raise ServiceError("Say what the call is for.")
+    if urgency not in URGENCIES:
+        raise ServiceError("Choose normal or urgent.")
+    for attempt in range(5):
+        order = ServiceWorkOrder(organization_id=org, number=_next_number(org), client_id=client.id,
+                                 location_id=location.id, contact_id=contact.id if contact else None,
+                                 summary=summary[:300], details=(details or "").strip()[:4000], urgency=urgency,
+                                 status=SWO_OPEN, created_by_name=_actor(user))
+        db.session.add(order)
+        try:
+            db.session.flush()
+            break
+        except IntegrityError:  # another call took the number at the same moment
+            db.session.rollback()
+    else:
+        raise ServiceError("Could not number the call. Try again.")
+    _event(org, order, "logged", user, to_status=SWO_OPEN, note="Urgent" if urgency == "URGENT" else None)
+    if assign_to:
+        _dispatch(org, order, user, assign_to, start or datetime.utcnow(), confirm_conflict)
+    db.session.commit()
+    return order
+
+
+def _dispatch(org, order, user, assignee_id, start, confirm_conflict):
+    who = _member(org, assignee_id)
+    if not isinstance(start, datetime):
+        raise ServiceError("Choose when.")
+    clash = conflicts(org, who.id, start, exclude_id=order.id)
+    if clash and not confirm_conflict:
+        raise ServiceError(f"{who.display_name or who.email} is already booked near then ({clash[0].number}). "
+                           "Confirm to double-book, or choose another time.")
+    before = order.status
+    order.assigned_user_id, order.assigned_name = who.id, (who.display_name or who.email)[:160]
+    order.scheduled_start = start
+    order.status = SWO_SCHEDULED
+    _event(org, order, "assigned" if before == SWO_OPEN else "rescheduled", user, from_status=before,
+           to_status=SWO_SCHEDULED, note=f"{order.assigned_name} at {start:%Y-%m-%d %H:%M}")
+
+
+def assign(org: str, order_id, *, user, assign_to, start, confirm_conflict=False) -> ServiceWorkOrder:
+    _actor(user)
+    order = get(org, order_id)
+    if order.status not in (SWO_OPEN, SWO_SCHEDULED):
+        raise ServiceError("A call that has started or finished cannot be rescheduled here.")
+    _dispatch(org, order, user, assign_to, start, confirm_conflict)
+    db.session.commit()
+    return order
+
+
+def advance(org: str, order_id, to_status, *, user, note="") -> ServiceWorkOrder:
+    _actor(user)
+    order = get(org, order_id)
+    if to_status not in TRANSITIONS.get(order.status, ()):
+        raise ServiceError(f"A call that is {order.status_label.lower()} cannot move to that step.")
+    if to_status == SWO_COMPLETED and order.pricing_mode is None:
+        raise ServiceError("Choose flat rate or time and materials before completing the call.")
+    before, order.status = order.status, to_status
+    _event(org, order, "moved", user, from_status=before, to_status=to_status, note=note)
+    db.session.commit()
+    return order
+
+
+def set_pricing(org: str, order_id, *, user, mode, flat_rate=None) -> ServiceWorkOrder:
+    _actor(user)
+    order = get(org, order_id)
+    if order.status in (SWO_COMPLETED, SWO_CANCELLED):
+        raise ServiceError("This call is closed.")
+    if mode not in PRICING_MODES:
+        raise ServiceError("Choose flat rate or time and materials.")
+    amount = None
+    if mode == PRICING_FLAT:
+        try:
+            amount = Decimal(str(flat_rate).replace(",", "").replace("$", "").strip()).quantize(Decimal("0.01"), ROUND_HALF_UP)
+        except (InvalidOperation, ValueError):
+            raise ServiceError("Enter the flat rate as a number.")
+        if amount <= 0:
+            raise ServiceError("The flat rate must be more than zero.")
+    order.pricing_mode, order.flat_rate_amount = mode, amount
+    _event(org, order, "pricing set", user, note=mode if amount is None else f"{mode} {amount}")
+    db.session.commit()
+    return order
+
+
+def cancel(org: str, order_id, *, user, reason) -> ServiceWorkOrder:
+    _actor(user)
+    reason = " ".join((reason or "").split())
+    if not reason:
+        raise ServiceError("Say why the call is being cancelled.")
+    order = get(org, order_id)
+    if order.status not in (SWO_OPEN, SWO_SCHEDULED, SWO_IN_PROGRESS, SWO_AWAITING_APPROVAL):
+        raise ServiceError("This call can no longer be cancelled here.")
+    before = order.status
+    order.status, order.cancel_reason = SWO_CANCELLED, reason[:500]
+    order.scheduled_start = None  # releases the slot; who was assigned stays in the history
+    _event(org, order, "cancelled", user, from_status=before, to_status=SWO_CANCELLED, note=reason)
+    db.session.commit()
+    return order

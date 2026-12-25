@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ order.number }} | CalibraytAI{% endblock %}
+{% block page_title %}{{ order.number }}{% endblock %}
+{% block content %}
+<section class="page-header"><div><h2 class="page-title">{{ order.number }}{% if order.urgency == 'URGENT' %} · URGENT{% endif %}</h2>
+  <p class="page-purpose" data-status>{{ order.status_label }}</p></div><a class="button button-secondary" href="{{ url_for('service_work_orders.index') }}">All calls</a></section>
+<div class="form-panel"><p><strong>{{ order.summary }}</strong></p>
+  <p>{{ order.client.name }}, {{ order.location.label }}{% if order.contact %}, contact {{ order.contact.name }}{% endif %}</p>
+  {% if order.details %}<p>{{ order.details }}</p>{% endif %}
+  <p>{% if order.assigned_name %}Assigned to {{ order.assigned_name }}{% if order.scheduled_start %} at {{ order.scheduled_start.strftime('%d %b %Y %H:%M') }}{% endif %}{% else %}Not assigned yet{% endif %}.
+  {% if order.pricing_mode == 'FLAT_RATE' %} Flat rate ${{ '{:,.2f}'.format(order.flat_rate_amount) }}.{% elif order.pricing_mode == 'TIME_MATERIALS' %} Time and materials.{% endif %}
+  {% if order.cancel_reason %} Cancelled: {{ order.cancel_reason }}{% endif %}</p></div>
+{% if order.status in ('OPEN', 'SCHEDULED') %}
+<form method="post" action="{{ url_for('service_work_orders.assign', order_id=order.id) }}" class="form-panel" data-assign>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h3>{{ 'Reschedule' if order.status == 'SCHEDULED' else 'Send someone' }}</h3>
+  <label>Who <select name="assign_to" required>{% for p in people %}<option value="{{ p.id }}" {{ 'selected' if p.id == order.assigned_user_id }}>{{ p.display_name or p.email }}</option>{% endfor %}</select></label>
+  <label>When <input type="datetime-local" name="start" required></label>
+  <label><input type="checkbox" name="confirm_conflict" value="1"> Book them even if they are already booked then</label>
+  <button type="submit" class="button">Save</button></form>{% endif %}
+{% for step in next_steps %}
+<form method="post" action="{{ url_for('service_work_orders.move', order_id=order.id) }}" class="form-panel" style="display:inline-block">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="to" value="{{ step }}">
+  <button type="submit" class="button" data-move="{{ step }}">Move to: {{ labels[step] }}</button></form>{% endfor %}
+{% if order.status not in ('COMPLETED', 'CANCELLED') %}
+<form method="post" action="{{ url_for('service_work_orders.pricing', order_id=order.id) }}" class="form-panel">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h3>Pricing</h3>
+  <label>How is it priced? <select name="mode"><option value="FLAT_RATE">Flat rate</option><option value="TIME_MATERIALS">Time and materials</option></select></label>
+  <label>Flat rate before HST <input type="text" name="flat_rate" inputmode="decimal"></label><button type="submit" class="button">Save pricing</button></form>{% endif %}
+{% if order.status in ('OPEN', 'SCHEDULED', 'IN_PROGRESS', 'AWAITING_APPROVAL') %}
+<form method="post" action="{{ url_for('service_work_orders.cancel', order_id=order.id) }}" class="form-panel">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h3>Cancel this call</h3>
+  <label>Why <input type="text" name="reason" maxlength="500" required></label><button type="submit" class="button button-secondary">Cancel call</button></form>{% endif %}
+<div class="form-panel"><h3>History</h3><ul data-history>{% for e in events %}<li>{{ e.occurred_at.strftime('%d %b %H:%M') }} · {{ e.actor_name }} · {{ e.action }}{% if e.note %} · {{ e.note }}{% endif %}</li>{% endfor %}</ul></div>
+{% endblock %}

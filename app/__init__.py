@@ -653,6 +653,7 @@ def create_app(config=None):
     from app.routes.getting_started import getting_started_bp
     from app.routes.workflow_map import workflow_map_bp
     from app.routes.accounting import accounting_bp
+    from app.routes.service_work_orders import service_bp
     from app.routes.training import training_bp
     from app.routes.company_attention import company_attention_bp
     from app.routes.business_owner_assessment import decision_tools_bp
@@ -712,6 +713,7 @@ def create_app(config=None):
     app.register_blueprint(getting_started_bp)
     app.register_blueprint(workflow_map_bp)
     app.register_blueprint(accounting_bp)
+    app.register_blueprint(service_bp)
     app.register_blueprint(training_bp)
     app.register_blueprint(company_attention_bp)
     app.register_blueprint(decision_tools_bp)

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Log a call | CalibraytAI{% endblock %}
+{% block page_title %}Log a call{% endblock %}
+{% block content %}
+<section class="page-header"><div><h2 class="page-title">Log a call</h2>
+  <p class="page-purpose">Customer, address and what is wrong. Add who and when to send someone straight away.</p></div></section>
+<form method="post" class="form-panel" data-new-call>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Customer <select name="client_id" required><option value="">Choose…</option>{% for c in clients %}<option value="{{ c.id }}" {{ 'selected' if form.get('client_id') == c.id|string }}>{{ c.name }}</option>{% endfor %}</select></label>
+  <label>Service address <select name="location_id" required><option value="">Choose…</option>{% for l in locations %}<option value="{{ l.id }}" {{ 'selected' if form.get('location_id') == l.id|string }}>{{ l.label }} ({{ l.client.name }})</option>{% endfor %}</select></label>
+  <label>Contact (optional) <select name="contact_id"><option value="">None</option>{% for c in contacts %}<option value="{{ c.id }}">{{ c.name }} ({{ c.client.name }})</option>{% endfor %}</select></label>
+  <label>What is it for? <input type="text" name="summary" maxlength="300" required value="{{ form.get('summary', '') }}"></label>
+  <label>Details <textarea name="details" rows="3">{{ form.get('details', '') }}</textarea></label>
+  <label>How urgent? <select name="urgency">{% for u in urgencies %}<option value="{{ u }}" {{ 'selected' if form.get('urgency') == u }}>{{ 'Urgent' if u == 'URGENT' else 'Normal' }}</option>{% endfor %}</select></label>
+  <fieldset><legend>Send someone now (optional)</legend>
+    <label>Who <select name="assign_to"><option value="">Not yet</option>{% for p in people %}<option value="{{ p.id }}">{{ p.display_name or p.email }}</option>{% endfor %}</select></label>
+    <label>When <input type="datetime-local" name="start" value="{{ form.get('start', '') }}"></label>
+    <label><input type="checkbox" name="confirm_conflict" value="1"> Book them even if they are already booked then</label></fieldset>
+  <button type="submit" class="button">Log call</button>
+</form>
+{% endblock %}

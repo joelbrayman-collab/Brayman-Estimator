@@ -124,7 +124,7 @@ def test_migration_is_single_chain_and_creates_tables(tmp_path):
     cfg.set_main_option("script_location", "migrations")
     cfg.set_main_option("sqlalchemy.url", url)
     from alembic.script import ScriptDirectory
-    assert ScriptDirectory.from_config(cfg).get_heads() == ["j9b2c5e8f1a3"]
+    assert ScriptDirectory.from_config(cfg).get_heads() == ["k0c3d6f9a2b4"]
 
 
 def test_invoice_screen_payment_workflow(app, people, job):

@@ -14777,3 +14777,7 @@ Owner V2-006 directive executed on `v2/integration-r3`: Codex commits `0a71495`,
 ### 25 December 2026 · V2-101 two-factor at sign-in
 
 Administrators and owners (any active company where they administer people) must enrol an authenticator, then enter a code (or a single-use recovery code) at each sign-in. Gated by `V2_ENFORCE_ADMIN_MFA` (off by default, so no existing deployment changes). Routes `/login/code` and `/account/security/two-factor`; `app/services/mfa_enforcement.py`; the second step is cleared at every password sign-in and sign-out, and a mistyped enrolment code no longer rotates the setup key. No schema change. Tests: `python -m pytest -q tests/test_v2_m1_mfa_signin.py tests/test_v2_m1_admin_mfa.py` → 13 passed; auth selection 194 passed, 1 failed (Mac-only master template, environmental).
+
+### 25 December 2026 · V2 M3-A service work orders
+
+Added `service_work_orders` and `service_work_order_events` (Alembic `k0c3d6f9a2b4`, new empty tables, authorized by V2-004), the service layer, `/service` screens and tests. See `docs/modules/service-work-orders.md`. Tests: `python -m pytest -q tests/test_v2_m3a_service_work_orders.py tests/test_v2_m3a_service_routes.py` → 7 passed; with migration, M2-A and route-sweep selections 32 + 245 passed (1 browser test fails only because this sandbox has no Playwright browsers). No deployment.

@@ -163,9 +163,11 @@ def create_invoice(org, project, *, user, proposal_id=None, change_order_id=None
         if kind not in INVOICE_KINDS or kind == INVOICE_KIND_CHANGE_ORDER:
             raise AccountingError("Choose deposit, progress or final.")
         contract, tax_percent = _proposal_subtotal_and_tax(proposal)
-        invoiced = sum((_money(i.subtotal) for i in CustomerInvoice.query.filter(
+        live = CustomerInvoice.query.filter(
             CustomerInvoice.organization_id == org, CustomerInvoice.proposal_id == proposal.id,
-            CustomerInvoice.status != INVOICE_VOID).all()), Decimal("0"))
+            CustomerInvoice.status != INVOICE_VOID).all()  # a voided invoice frees its share, tax included
+        invoiced = sum((_money(i.subtotal) for i in live), Decimal("0"))
+        invoiced_tax = sum((_money(i.tax_amount) for i in live), Decimal("0"))
         if percent not in (None, ""):
             try:
                 pct = Decimal(str(percent))
@@ -189,7 +191,14 @@ def create_invoice(org, project, *, user, proposal_id=None, change_order_id=None
     if subtotal <= 0:
         raise AccountingError("The amount must be more than zero.")
     # A change order is invoiced whole, so its own HST figure is used; part of a proposal is taxed at its rate.
-    tax = co_tax if change_order is not None else (subtotal * tax_percent / 100).quantize(CENT, rounding=ROUND_HALF_UP)
+    if change_order is not None:
+        tax = co_tax
+    elif invoiced + subtotal == contract:
+        # The invoice that completes the contract carries what is left of the proposal's own HST, so the invoices
+        # always add up to the proposal to the cent (V2-082): 30 %, 40 % and the remainder cannot drift by a cent.
+        tax = _money(proposal.tax_amount) - invoiced_tax
+    else:
+        tax = (subtotal * tax_percent / 100).quantize(CENT, rounding=ROUND_HALF_UP)
     day = invoice_date or local_today()
     invoice = CustomerInvoice(
         organization_id=org, project_id=project.id, client_id=project.client_id,

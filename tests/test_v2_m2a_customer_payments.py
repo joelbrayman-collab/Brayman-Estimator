@@ -124,7 +124,8 @@ def test_migration_is_single_chain_and_creates_tables(tmp_path):
     cfg.set_main_option("script_location", "migrations")
     cfg.set_main_option("sqlalchemy.url", url)
     from alembic.script import ScriptDirectory
-    assert ScriptDirectory.from_config(cfg).get_heads() == ["m2e5f8b1c4d6"]
+    _s = ScriptDirectory.from_config(cfg)
+    assert len(_s.get_heads()) == 1 and "m2e5f8b1c4d6" in {r.revision for r in _s.walk_revisions()}  # single head, M2 still in the chain
     # The tables really come from the migration, not from create_all: upgrade an empty file to the M2-A revision.
     from app import create_app
     from tests.test_supplier_po_cancel_delivered import _config

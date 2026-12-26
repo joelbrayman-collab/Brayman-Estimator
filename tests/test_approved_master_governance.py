@@ -190,6 +190,9 @@ NOT_GOVERNED = {
     # any PDF Joel attaches (for example a window description) after the change order pages. It lays out nothing of
     # its own that is a governed type; the change order itself is rendered by app/project_controls/pdf.py.
     "change_order_meta.py": "supporting invoices, receipts and attached PDFs appended to a change order PDF",
+    # 26 Dec 2026 (V2-027, 059, 095). Quick quote, service call invoice and warranty handover summary: small plain PDFs
+    # with no approved master family. Classified as not governed by a master, PENDING Owner/Codex confirmation that none is wanted.
+    "service_documents.py": "quick quote, service call invoice and warranty handover summary (plain PDFs; no approved master family)",
 }
 
 

@@ -73,4 +73,7 @@ separate release that changes live Production documents.
   approves one.
 - `app/services/subcontract_signing.py`: a subcontract commitment frozen as a PDF for CaliSIGN (Gate 3), like the
   supplier purchase order. Not a customer document.
+- `app/services/service_documents.py` (26 Dec 2026, V2-027/059/095): the **quick quote**, the **service call invoice** and the
+  **warranty handover summary**, plain PDFs. No approved master family exists for them. Classified as not governed by a
+  master until the Owner confirms whether one is wanted; Codex to confirm. Nothing here replaces a governed document.
 - Masters 07 and 08 are now V2, with the Excluded / By Others section (see the template family register).

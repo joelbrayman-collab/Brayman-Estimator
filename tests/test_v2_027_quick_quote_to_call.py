@@ -1,0 +1,126 @@
+"""V2-027: a contractor quick quote ($450 repair) becomes exactly ONE service call, nothing retyped, nothing duplicated,
+and the invoice from that call carries the quote's tax. No Project anywhere. Synthetic only."""
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal as D
+
+import pytest
+
+from app import db
+from app.models import Client
+from app.models.company_admin import ClientContact, ClientLocation
+from app.models.organization import Organization
+from app.models.project import Project
+from app.models.quick_quote import QuickQuote
+from app.models.service_work_order import ServiceWorkOrder
+from app.services import quick_quotes as qq
+from app.services import service_job as sj
+from app.services import service_work_orders as sw
+from app.services.organizations import DEFAULT_ORGANIZATION_ID as ORG
+from tests.test_change_order_review_workflow import app, client  # noqa: F401
+from tests.test_fg042_m1_employee_link_dated_rate import _owner, _worker_user  # noqa: F401
+
+LINES = [{"description": "Replace outlet", "quantity": "2", "unit_price": "75"},
+         {"description": "Service call", "quantity": "1", "unit_price": "300"}]
+
+
+def _party():
+    c = Client(organization_id=ORG, name="Birch Dental")
+    db.session.add(c)
+    db.session.flush()
+    loc = ClientLocation(organization_id=ORG, client_id=c.id, label="Clinic", is_service=True)
+    db.session.add(loc)
+    db.session.flush()
+    contact = ClientContact(organization_id=ORG, client_id=c.id, name="Dr. Birch", email="birch@example.com")
+    db.session.add(contact)
+    db.session.commit()
+    return c, loc, contact
+
+
+def test_quote_to_one_call_to_invoice_without_retyping(app):
+    owner = _owner()
+    c, loc, contact = _party()
+    projects = Project.query.count()
+    q = qq.create(ORG, user=owner, client_id=c.id, location_id=loc.id, contact_id=contact.id, summary="Replace two outlets",
+                  lines=LINES, tax_percent="13", submission_token="q-1")
+    assert qq.create(ORG, user=owner, client_id=c.id, location_id=loc.id, summary="x", lines=LINES, submission_token="q-1").id == q.id
+    t = qq.totals(q)
+    assert (t["subtotal"], t["tax"], t["total"]) == (D("450.00"), D("58.50"), D("508.50"))
+    with pytest.raises(sw.ServiceError, match="accepted quote"):
+        qq.convert_to_call(ORG, q.id, user=owner)
+    with pytest.raises(sw.ServiceError, match="Say who"):
+        qq.record_acceptance(ORG, q.id, user=owner, accepted_by="", how="")
+    qq.mark_sent(ORG, q.id, user=owner)
+    qq.record_acceptance(ORG, q.id, user=owner, accepted_by="Dr. Birch", how="Replied by email")
+    with pytest.raises(sw.ServiceError, match="not yet accepted"):
+        qq.edit(ORG, q.id, user=owner, lines=LINES)
+
+    worker = _worker_user()
+    order = qq.convert_to_call(ORG, q.id, user=owner)
+    again = qq.convert_to_call(ORG, q.id, user=owner)
+    assert again.id == order.id and again.replayed
+    assert ServiceWorkOrder.query.filter_by(organization_id=ORG).count() == 1
+    assert (order.client_id, order.location_id, order.contact_id) == (c.id, loc.id, contact.id)
+    assert order.summary == "Replace two outlets" and order.pricing_mode == "FLAT_RATE" and order.flat_rate_amount == D("450.00")
+    assert "QQ-0001" in order.details and "Dr. Birch" in order.details
+    assert QuickQuote.query.get(q.id).status == "CONVERTED"
+
+    sw.assign(ORG, order.id, user=owner, assign_to=worker.id, start=__import__("datetime").datetime(2026, 11, 2, 14, 0))
+    sw.technician_advance(ORG, order.id, user=worker, to_status="IN_PROGRESS")
+    sw.technician_advance(ORG, order.id, user=worker, to_status="AWAITING_APPROVAL")
+    sj.confirm_with_customer(ORG, order.id, user=owner, approved_by_name="Dr. Birch")
+    inv = sj.create_invoice(ORG, order.id, user=owner)  # no tax typed: the quote's 13% carries
+    assert (inv.subtotal, inv.tax_amount, inv.total) == (D("450.00"), D("58.50"), D("508.50"))
+    assert inv.billed_to_name == "Dr. Birch" and inv.billed_to_email == "birch@example.com"
+    assert Project.query.count() == projects
+
+
+def test_declined_and_edited_quotes_never_become_calls(app):
+    owner = _owner()
+    c, loc, _ = _party()
+    q = qq.create(ORG, user=owner, client_id=c.id, location_id=loc.id, summary="Fix tap", lines=LINES, tax_percent="13")
+    qq.mark_sent(ORG, q.id, user=owner)
+    q = qq.edit(ORG, q.id, user=owner, lines=[{"description": "Fix tap", "quantity": "1", "unit_price": "120"}])
+    assert q.status == "DRAFT" and qq.totals(q)["subtotal"] == D("120.00")
+    with pytest.raises(sw.ServiceError, match="Say why"):
+        qq.record_decline(ORG, q.id, user=owner, reason="")
+    qq.record_decline(ORG, q.id, user=owner, reason="Went with someone else")
+    with pytest.raises(sw.ServiceError, match="accepted quote"):
+        qq.convert_to_call(ORG, q.id, user=owner)
+    assert ServiceWorkOrder.query.count() == 0
+    for bad in ([], [{"description": "x", "quantity": "0", "unit_price": "5"}], [{"description": "", "quantity": "1", "unit_price": "5"}],
+                [{"description": "x", "quantity": "1", "unit_price": "abc"}]):
+        with pytest.raises(sw.ServiceError):
+            qq.create(ORG, user=owner, client_id=c.id, location_id=loc.id, summary="s", lines=bad)
+
+
+def test_other_company_cannot_see_or_convert_the_quote(app):
+    owner = _owner()
+    c, loc, _ = _party()
+    q = qq.create(ORG, user=owner, client_id=c.id, location_id=loc.id, summary="Fix tap", lines=LINES, tax_percent="13")
+    db.session.add(Organization(id="ORG-SYNTH-8", legal_name="Eight Ltd", display_name="Eight"))
+    db.session.commit()
+    for call in (lambda: qq.get("ORG-SYNTH-8", q.id), lambda: qq.record_acceptance("ORG-SYNTH-8", q.id, user=owner, accepted_by="a", how="b"),
+                 lambda: qq.convert_to_call("ORG-SYNTH-8", q.id, user=owner)):
+        with pytest.raises(sw.ServiceError):
+            call()
+
+
+def test_screens_quote_to_call(app, client):
+    owner = _owner()
+    c, loc, contact = _party()
+    assert client.get("/service/quotes").status_code == 200 and client.get("/service/quotes/new").status_code == 200
+    r = client.post("/service/quotes/new", data={"client_id": c.id, "location_id": loc.id, "contact_id": contact.id,
+                    "summary": "Replace outlets", "line_description": ["Outlet", "Labour", ""], "line_quantity": ["2", "1", "1"],
+                    "line_price": ["75", "300", ""], "tax_percent": "13", "submission_token": "s1"}, follow_redirects=True)
+    assert r.status_code == 200 and b"QQ-0001" in r.data and b"508.50" in r.data
+    qid = QuickQuote.query.one().id
+    assert b"already saved" in client.post("/service/quotes/new", data={"client_id": c.id, "location_id": loc.id, "summary": "Replace outlets",
+        "line_description": ["Outlet"], "line_quantity": ["1"], "line_price": ["5"], "submission_token": "s1"}, follow_redirects=True).data
+    assert b"accepted quote" in client.post(f"/service/quotes/{qid}/convert", follow_redirects=True).data
+    client.post(f"/service/quotes/{qid}/accept", data={"accepted_by": "Dr. Birch", "how": "Phone"})
+    r = client.post(f"/service/quotes/{qid}/convert", follow_redirects=True)
+    assert b"SC-0001" in r.data and b"Replace outlets" in r.data
+    r = client.post(f"/service/quotes/{qid}/convert", follow_redirects=True)
+    assert b"already became call" in r.data and ServiceWorkOrder.query.count() == 1

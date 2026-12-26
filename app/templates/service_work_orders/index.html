@@ -4,7 +4,7 @@
 {% block content %}
 <section class="page-header"><div><h2 class="page-title">Service calls</h2>
   <p class="page-purpose">Every call from first phone call to done. Urgent calls are listed first.</p></div>
-  <a class="button" href="{{ url_for('service_work_orders.new') }}">Log a call</a></section>
+  <span><a class="button button-secondary" href="{{ url_for('service_work_orders.quotes') }}">Quick quotes</a> <a class="button" href="{{ url_for('service_work_orders.new') }}">Log a call</a></span></section>
 <div class="form-panel"><p>{% for key, label in labels.items() %}<a href="{{ url_for('service_work_orders.index', status=key) }}">{{ label }}</a>{{ " · " if not loop.last }}{% endfor %} · <a href="{{ url_for('service_work_orders.index') }}">All</a></p>
 <table class="acct-table" data-service-calls><thead><tr><th>Call</th><th>Customer</th><th>Address</th><th>What</th><th>Who and when</th><th>Status</th></tr></thead><tbody>
 {% for o in orders %}<tr data-call="{{ o.number }}"><td><a href="{{ url_for('service_work_orders.detail', order_id=o.id) }}">{{ o.number }}</a>{% if o.urgency == 'URGENT' %} <strong>URGENT</strong>{% endif %}</td>

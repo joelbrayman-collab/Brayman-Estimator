@@ -22,6 +22,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app import db
 from app.models.service_job import (
+    CH_APPROVED, CH_DECLINED, CH_PROPOSED, ServiceJobChange,
     ENTRY_APPROVED, ENTRY_REJECTED, ENTRY_SUBMITTED, INV_PAID, INV_SENT, INV_VOID, KIND_PART, KIND_PHOTO, KIND_TIME,
     PAY_METHODS, PAY_RECEIVED, PAY_REVERSED, ServiceJobEntry, ServiceJobInvoice, ServiceJobPayment,
 )
@@ -222,6 +223,8 @@ def invoice_preview(org, order, *, bill_rate=None) -> dict:
     parts = [e for e in approved if e.kind == KIND_PART]
     parts_total = sum((_money(Decimal(e.quantity) * Decimal(e.unit_price)) for e in parts), Decimal("0"))
     waiting = [e for e in entries(org, order.id) if e.status == ENTRY_SUBMITTED and e.kind != KIND_PHOTO]
+    changes = [c for c in changes_for(org, order.id) if c.status == CH_APPROVED]
+    change_total = sum((_money(c.amount) for c in changes), Decimal("0"))
     if order.pricing_mode == PRICING_FLAT:
         subtotal, lines = _money(order.flat_rate_amount or 0), [f"Flat rate: {order.summary}"]
     else:
@@ -229,7 +232,12 @@ def invoice_preview(org, order, *, bill_rate=None) -> dict:
         labour = _money(hours * rate) if rate is not None else None
         subtotal = (labour + parts_total) if labour is not None else None
         lines = ([f"Labour {hours} h x ${rate}"] if rate is not None else []) + [f"{p.quantity} x {p.description}" for p in parts]
-    return {"hours": hours, "parts_total": parts_total, "subtotal": subtotal, "lines": lines, "waiting": waiting}
+    if subtotal is not None:
+        subtotal += change_total
+    lines += [f"Change {c.number}: {c.description} (${c.amount})" for c in changes]
+    waiting_changes = [c for c in changes_for(org, order.id) if c.status == CH_PROPOSED]
+    return {"hours": hours, "parts_total": parts_total, "subtotal": subtotal, "lines": lines, "waiting": waiting,
+            "changes_total": change_total, "waiting_changes": waiting_changes}
 
 
 def create_invoice(org, order_id, *, user, bill_rate=None, tax_percent=None, billed_to_name=None, billed_to_email=None):
@@ -248,10 +256,18 @@ def create_invoice(org, order_id, *, user, bill_rate=None, tax_percent=None, bil
     preview = invoice_preview(org, order, bill_rate=bill_rate)
     if preview["waiting"]:
         raise ServiceError("Approve or reject the time and parts that are waiting before invoicing.")
+    if preview["waiting_changes"]:
+        raise ServiceError("A change is still waiting for the customer's answer. Record it before invoicing.")
     subtotal = preview["subtotal"]
     if subtotal is None or subtotal <= 0:
         raise ServiceError("There is nothing to bill yet.")
-    pct = company_tax_percent(org) if tax_percent in (None, "") else _num(tax_percent, "HST percent", maximum=Decimal("30"), allow_zero=True)
+    if tax_percent in (None, ""):
+        from app.models.quick_quote import QuickQuote
+
+        quoted = QuickQuote.query.filter_by(organization_id=org, work_order_id=order.id).first()
+        pct = Decimal(quoted.tax_percent) if quoted is not None else company_tax_percent(org)
+    else:
+        pct = _num(tax_percent, "HST percent", maximum=Decimal("30"), allow_zero=True)
     tax = _money(subtotal * pct / Decimal("100"))
     invoice = ServiceJobInvoice(organization_id=org, work_order_id=order.id, number=_next_invoice_number(org), status=INV_SENT,
                                 basis=order.pricing_mode, description="\n".join(preview["lines"]), subtotal=subtotal,
@@ -369,3 +385,103 @@ def profit(org, order_id) -> dict:
     cost = labour + _money(parts_cost)
     return {**out, "state": "OK", "labour_cost": labour, "total_cost": cost, "profit": out["revenue"] - cost,
             "margin": (out["revenue"] - cost) / out["revenue"] if out["revenue"] else None}
+
+
+# ------------------------------------------------------------------------------------------------ change orders
+def changes_for(org, order_id):
+    return ServiceJobChange.query.filter_by(organization_id=org, work_order_id=int(order_id)).order_by(ServiceJobChange.number).all()
+
+
+def propose_change(org, order_id, *, user, description, amount, submission_token=None) -> ServiceJobChange:
+    """Extra or credited work after pricing, before invoicing. It bills nothing until the customer approves it by name."""
+    _actor(user)
+    token = _token(submission_token)
+    if token:
+        earlier = ServiceJobChange.query.filter_by(organization_id=org, submission_token=token).first()
+        if earlier is not None:
+            earlier.replayed = True
+            return earlier
+    order = sw.get(org, order_id)
+    if order.status in (SWO_COMPLETED, SWO_CANCELLED):
+        raise ServiceError("This call is closed.")
+    if live_invoice(org, order.id) is not None:
+        raise ServiceError("This call is already invoiced. Void the invoice first to add a change.")
+    text = " ".join((description or "").split())
+    if not text:
+        raise ServiceError("Say what the change is.")
+    try:
+        value = _money(Decimal(str(amount).replace(",", "").replace("$", "").strip()))
+    except (InvalidOperation, ValueError):
+        raise ServiceError("Enter the change amount as a number (a credit is negative).")
+    if value == 0 or abs(value) > Decimal("1000000"):
+        raise ServiceError("Enter the change amount as a number (a credit is negative).")
+    last = ServiceJobChange.query.filter_by(organization_id=org, work_order_id=order.id).order_by(ServiceJobChange.number.desc()).first()
+    row = ServiceJobChange(organization_id=org, work_order_id=order.id, number=(last.number + 1) if last else 1,
+                           description=text[:300], amount=value, status=CH_PROPOSED, submission_token=token,
+                           created_by_name=_actor(user))
+    db.session.add(row)
+    _event(org, order, "change proposed", user, note=f"{text[:80]} ${value}")
+    db.session.commit()
+    return row
+
+
+def decide_change(org, order_id, change_id, *, user, approve, decided_by, note="") -> ServiceJobChange:
+    _actor(user)
+    order = sw.get(org, order_id)
+    row = db.session.get(ServiceJobChange, int(change_id)) if str(change_id or "").isdigit() else None
+    if row is None or row.organization_id != org or row.work_order_id != order.id:
+        raise ServiceError("Not found.")
+    if row.status != CH_PROPOSED:
+        raise ServiceError("That change has already been answered.")
+    if live_invoice(org, order.id) is not None:
+        raise ServiceError("This call is already invoiced. Void the invoice first to change what it bills.")
+    who = " ".join((decided_by or "").split())
+    if not who:
+        raise ServiceError("Say who at the customer answered.")
+    if not approve and not (note or "").strip():
+        raise ServiceError("Say why it was declined.")
+    row.status = CH_APPROVED if approve else CH_DECLINED
+    row.decided_by_name, row.decision_note, row.decided_at = who[:160], (note or "").strip()[:300] or None, datetime.utcnow()
+    _event(org, order, "change approved" if approve else "change declined", user, note=f"{row.number}: {who[:80]}")
+    db.session.commit()
+    return row
+
+
+# ------------------------------------------------------------------------------------------------ closeout
+def closeout_check(org, order_id) -> dict:
+    """What stands between this call and Completed. ``blockers`` must be empty; ``owing`` is a warning to acknowledge."""
+    order = sw.get(org, order_id)
+    invoice = live_invoice(org, order.id)
+    blockers = []
+    if order.status != SWO_CONFIRMED:
+        blockers.append("The customer must approve the work first.")
+    if any(e.status == ENTRY_SUBMITTED and e.kind != KIND_PHOTO for e in entries(org, order.id)):
+        blockers.append("Some time or parts are still waiting for approval.")
+    if any(c.status == CH_PROPOSED for c in changes_for(org, order.id)):
+        blockers.append("A change is still waiting for the customer's answer.")
+    if invoice is None:
+        blockers.append("Invoice the call.")
+    owing = (Decimal(invoice.total) - Decimal(invoice.amount_paid)) if invoice is not None else None
+    return {"blockers": blockers, "owing": owing, "invoice": invoice}
+
+
+def close_out(org, order_id, *, user, accept_balance_owing=False) -> dict:
+    """Complete the call. Refused while anything is unreviewed, unanswered or uninvoiced; a balance still owing needs
+    an explicit acknowledgement (it stays on the invoice and can still be paid after closeout)."""
+    _actor(user)
+    check = closeout_check(org, order_id)
+    if check["blockers"]:
+        raise ServiceError(check["blockers"][0])
+    if check["owing"] and check["owing"] > 0 and not accept_balance_owing:
+        raise ServiceError(f"${check['owing']} is still owing. Close it anyway only if that is intended.")
+    sw.advance(org, order_id, SWO_COMPLETED, user=user,
+               note="Closed out" + (f" with ${check['owing']} still owing" if check["owing"] and check["owing"] > 0 else ", paid in full"))
+    return summary(org, order_id)
+
+
+def summary(org, order_id) -> dict:
+    order = sw.get(org, order_id)
+    es = entries(org, order.id)
+    return {"order": order, "invoice": live_invoice(org, order.id), "money": profit(org, order.id),
+            "photos": sum(1 for e in es if e.kind == KIND_PHOTO),
+            "changes": [c for c in changes_for(org, order.id) if c.status == CH_APPROVED]}

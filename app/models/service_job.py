@@ -99,3 +99,30 @@ class ServiceJobPayment(db.Model):
     reversed_by_name = db.Column(db.String(160), nullable=True)
     reversed_reason = db.Column(db.String(300), nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+
+CH_PROPOSED, CH_APPROVED, CH_DECLINED = "PROPOSED", "APPROVED", "DECLINED"
+
+
+class ServiceJobChange(db.Model):
+    """Extra (or credited) work agreed after the call was priced. Billed on the call's one invoice once approved."""
+    __tablename__ = "service_job_changes"
+    __table_args__ = (
+        db.CheckConstraint("status IN ('PROPOSED', 'APPROVED', 'DECLINED')", name="ck_service_job_changes_status"),
+        db.UniqueConstraint("organization_id", "work_order_id", "number", name="uq_service_job_changes_number"),
+        db.UniqueConstraint("organization_id", "submission_token", name="uq_service_job_changes_token"),
+    )
+    id = db.Column(db.Integer, primary_key=True)
+    organization_id = db.Column(db.String(50), db.ForeignKey("organizations.id", ondelete="RESTRICT"), nullable=False)
+    work_order_id = db.Column(db.Integer, db.ForeignKey("service_work_orders.id", ondelete="RESTRICT"), nullable=False,
+                              index=True)
+    number = db.Column(db.Integer, nullable=False)
+    description = db.Column(db.String(300), nullable=False)
+    amount = db.Column(db.Numeric(14, 2), nullable=False)  # before tax; negative is a credit
+    status = db.Column(db.String(10), nullable=False, default=CH_PROPOSED)
+    decided_by_name = db.Column(db.String(160), nullable=True)
+    decision_note = db.Column(db.String(300), nullable=True)
+    decided_at = db.Column(db.DateTime, nullable=True)
+    submission_token = db.Column(db.String(64), nullable=True)
+    created_by_name = db.Column(db.String(160), nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)

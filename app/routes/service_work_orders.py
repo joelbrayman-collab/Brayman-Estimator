@@ -98,7 +98,8 @@ def detail(order_id):
                            form={}, entries=[e for e in sj.entries(org, order.id)],
                            preview=sj.invoice_preview(org, order), invoice=invoice,
                            payments=sj.payments(org, invoice.id) if invoice else [],
-                           money=sj.profit(org, order.id) if invoice else None, tax_default=sj.company_tax_percent(org))
+                           money=sj.profit(org, order.id) if invoice else None, tax_default=sj.company_tax_percent(org),
+                           changes=sj.changes_for(org, order.id), closeout=sj.closeout_check(org, order.id))
 
 
 def _act(order_id, fn, ok):
@@ -223,3 +224,119 @@ def photo(order_id, entry_id):
         abort(404)
     return Response(row.photo_data, mimetype=row.photo_mime, headers={"X-Content-Type-Options": "nosniff",
                                                                      "Cache-Control": "private, max-age=300"})
+
+
+# ---- V2-027 quick quotes: a short priced quote that becomes exactly one service call -------------------------------
+def _quote_lines(form):
+    d, q, p = form.getlist("line_description"), form.getlist("line_quantity"), form.getlist("line_price")
+    return [{"description": d[i], "quantity": q[i] if i < len(q) else "1", "unit_price": p[i] if i < len(p) else ""}
+            for i in range(len(d))]
+
+
+def _quote_or_404(quote_id):
+    from app.services import quick_quotes as qq
+    try:
+        return qq.get(_org(), quote_id)
+    except sw.ServiceError:
+        abort(404)
+
+
+@service_bp.route("/quotes")
+def quotes():
+    from app.services import quick_quotes as qq
+    rows = qq.list_quotes(_org())
+    return render_template("service_work_orders/quotes.html", quotes=rows, totals=qq.totals)
+
+
+@service_bp.route("/quotes/new", methods=["GET", "POST"])
+def quote_new():
+    from app.services import quick_quotes as qq, service_job as sj
+    org, form = _org(), request.form
+    if request.method == "POST":
+        try:
+            quote = qq.create(org, user=current_user, client_id=form.get("client_id"), location_id=form.get("location_id"),
+                              contact_id=form.get("contact_id"), summary=form.get("summary", ""),
+                              details=form.get("details", ""), lines=_quote_lines(form), tax_percent=form.get("tax_percent"),
+                              submission_token=form.get("submission_token"))
+        except sw.ServiceError as exc:
+            flash(str(exc), "error")
+        else:
+            flash(("Quote %s was already saved from this form. Nothing was added twice." if getattr(quote, "replayed", False)
+                   else "Quote %s saved.") % quote.number, "success")
+            return redirect(url_for("service_work_orders.quote_detail", quote_id=quote.id))
+    return render_template("service_work_orders/quote_new.html",
+                           clients=Client.query.filter_by(organization_id=org).order_by(Client.name).all(),
+                           locations=ClientLocation.query.filter_by(organization_id=org, is_active=True).order_by(ClientLocation.label).all(),
+                           contacts=ClientContact.query.filter_by(organization_id=org, is_active=True).order_by(ClientContact.name).all(),
+                           form=form, tax_default=sj.company_tax_percent(org),
+                           submission_token=(form.get("submission_token") or secrets.token_urlsafe(18)),
+                           rows=max(4, len(form.getlist("line_description"))))
+
+
+@service_bp.route("/quotes/<int:quote_id>")
+def quote_detail(quote_id):
+    from app.services import quick_quotes as qq
+    quote = _quote_or_404(quote_id)
+    return render_template("service_work_orders/quote_detail.html", quote=quote, totals=qq.totals(quote),
+                           people=_people(_org()))
+
+
+def _quote_act(quote_id, fn, ok):
+    from app.services import quick_quotes as qq
+    quote = _quote_or_404(quote_id)
+    try:
+        result = fn(qq, quote)
+    except sw.ServiceError as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("service_work_orders.quote_detail", quote_id=quote.id))
+    flash(ok(result) if callable(ok) else ok, "success")
+    if getattr(result, "number", "").startswith("SC-"):
+        return redirect(url_for("service_work_orders.detail", order_id=result.id))
+    return redirect(url_for("service_work_orders.quote_detail", quote_id=quote.id))
+
+
+@service_bp.route("/quotes/<int:quote_id>/sent", methods=["POST"])
+def quote_sent(quote_id):
+    return _quote_act(quote_id, lambda qq, q: qq.mark_sent(_org(), q.id, user=current_user), "Marked as sent.")
+
+
+@service_bp.route("/quotes/<int:quote_id>/accept", methods=["POST"])
+def quote_accept(quote_id):
+    return _quote_act(quote_id, lambda qq, q: qq.record_acceptance(_org(), q.id, user=current_user,
+                      accepted_by=request.form.get("accepted_by"), how=request.form.get("how")), "Acceptance recorded.")
+
+
+@service_bp.route("/quotes/<int:quote_id>/decline", methods=["POST"])
+def quote_decline(quote_id):
+    return _quote_act(quote_id, lambda qq, q: qq.record_decline(_org(), q.id, user=current_user,
+                      reason=request.form.get("reason")), "Decline recorded.")
+
+
+@service_bp.route("/quotes/<int:quote_id>/convert", methods=["POST"])
+def quote_convert(quote_id):
+    def go(qq, q):
+        return qq.convert_to_call(_org(), q.id, user=current_user, assign_to=request.form.get("assign_to") or None,
+                                  start=_when(request.form.get("start")))
+    return _quote_act(quote_id, go, lambda o: (f"This quote already became call {o.number}. Nothing was made twice."
+                                               if getattr(o, "replayed", False) else f"Call {o.number} made from the quote."))
+
+
+@service_bp.route("/<int:order_id>/changes", methods=["POST"])
+def change_new(order_id):
+    f = request.form
+    return _job(order_id, lambda sj, o: sj.propose_change(_org(), o.id, user=current_user, description=f.get("description"),
+                amount=f.get("amount"), submission_token=f.get("submission_token")), "Change recorded.")
+
+
+@service_bp.route("/<int:order_id>/changes/<int:change_id>/decide", methods=["POST"])
+def change_decide(order_id, change_id):
+    f = request.form
+    approve = f.get("decision") == "approve"
+    return _job(order_id, lambda sj, o: sj.decide_change(_org(), o.id, change_id, user=current_user, approve=approve,
+                decided_by=f.get("decided_by"), note=f.get("note", "")), "Change approved." if approve else "Change declined.")
+
+
+@service_bp.route("/<int:order_id>/closeout", methods=["POST"])
+def closeout(order_id):
+    return _job(order_id, lambda sj, o: sj.close_out(_org(), o.id, user=current_user,
+                accept_balance_owing=request.form.get("accept_owing") == "1"), "Call closed out.")

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ quote.number }} | CalibraytAI{% endblock %}
+{% block page_title %}{{ quote.number }}{% endblock %}
+{% block content %}
+<section class="page-header"><div><h2 class="page-title">{{ quote.number }}</h2><p class="page-purpose" data-quote-status>{{ quote.status_label }}</p></div>
+  <a class="button button-secondary" href="{{ url_for('service_work_orders.quotes') }}">All quotes</a></section>
+<div class="form-panel"><p><strong>{{ quote.summary }}</strong></p><p>{{ quote.client.name }}, {{ quote.location.label }}{% if quote.contact %}, contact {{ quote.contact.name }}{% endif %}</p>
+  {% if quote.details %}<p>{{ quote.details }}</p>{% endif %}
+  <ul>{% for l in quote.lines %}<li>{{ l.quantity }} x {{ l.description }} at ${{ l.unit_price }}</li>{% endfor %}</ul>
+  <p>Before tax ${{ totals.subtotal }} · HST {{ quote.tax_percent }}% ${{ totals.tax }} · <strong>Total ${{ totals.total }}</strong></p>
+  {% if quote.accepted_by_name %}<p>Accepted by {{ quote.accepted_by_name }} ({{ quote.accepted_how }}).</p>{% endif %}
+  {% if quote.decline_reason %}<p>Declined: {{ quote.decline_reason }}</p>{% endif %}
+  {% if quote.work_order_id %}<p data-converted>This quote is service call <a href="{{ url_for('service_work_orders.detail', order_id=quote.work_order_id) }}">open it</a>.</p>{% endif %}</div>
+{% if quote.status == 'DRAFT' %}<form method="post" action="{{ url_for('service_work_orders.quote_sent', quote_id=quote.id) }}" class="form-panel"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="button">Mark as sent to the customer</button></form>{% endif %}
+{% if quote.status in ('DRAFT', 'SENT') %}
+<form method="post" action="{{ url_for('service_work_orders.quote_accept', quote_id=quote.id) }}" class="form-panel" data-quote-accept><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h3>The customer said yes</h3>
+  <label>Who accepted <input type="text" name="accepted_by" maxlength="160" required></label><label>How (phone, email, in person) <input type="text" name="how" maxlength="300" required></label><button type="submit" class="button">Record acceptance</button></form>
+<form method="post" action="{{ url_for('service_work_orders.quote_decline', quote_id=quote.id) }}" class="form-panel"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Why declined <input type="text" name="reason" required></label><button type="submit" class="button button-secondary">Record decline</button></form>{% endif %}
+{% if quote.status == 'ACCEPTED' %}
+<form method="post" action="{{ url_for('service_work_orders.quote_convert', quote_id=quote.id) }}" class="form-panel" data-quote-convert><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h3>Make the service call</h3>
+  <p>Customer, address, contact, wording and the ${{ totals.subtotal }} flat rate carry across. Nothing to retype.</p>
+  <label>Send someone now (optional) <select name="assign_to"><option value="">Not yet</option>{% for p in people %}<option value="{{ p.id }}">{{ p.display_name or p.email }}</option>{% endfor %}</select></label>
+  <label>When <input type="datetime-local" name="start"></label><button type="submit" class="button">Make the call</button></form>{% endif %}
+{% endblock %}

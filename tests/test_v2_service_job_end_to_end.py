@@ -156,3 +156,51 @@ def test_screens_office_and_field(app, client):
     r = client.post(f"/service/{oid}/entries/{t.id}/review", data={"decision": "approve"}, follow_redirects=True)
     assert b"Approved." in r.data
     assert client.get(f"/service/{oid}/photos/{t.id}").status_code == 404  # not a photo
+
+
+def test_change_orders_and_closeout(app):
+    owner = _owner()
+    worker = _linked_worker(owner)
+    order = _call(owner, worker, mode="FLAT_RATE", flat="400")
+    ch = sj.propose_change(ORG, order.id, user=owner, description="Extra circuit", amount="150", submission_token="c1")
+    assert sj.propose_change(ORG, order.id, user=owner, description="x", amount="1", submission_token="c1").id == ch.id
+    credit = sj.propose_change(ORG, order.id, user=owner, description="Customer supplied the fixture", amount="-50")
+    assert (ch.number, credit.number) == (1, 2)
+    for bad in ("", "0", "abc"):
+        with pytest.raises(sw.ServiceError, match="change amount"):
+            sj.propose_change(ORG, order.id, user=owner, description="x", amount=bad)
+    sw.technician_advance(ORG, order.id, user=worker, to_status="AWAITING_APPROVAL")
+    sj.confirm_with_customer(ORG, order.id, user=owner, approved_by_name="Dr. Birch")
+    with pytest.raises(sw.ServiceError, match="change is still waiting"):
+        sj.create_invoice(ORG, order.id, user=owner, tax_percent="13")
+    with pytest.raises(sw.ServiceError, match="Say who"):
+        sj.decide_change(ORG, order.id, ch.id, user=owner, approve=True, decided_by="")
+    sj.decide_change(ORG, order.id, ch.id, user=owner, approve=True, decided_by="Dr. Birch")
+    sj.decide_change(ORG, order.id, credit.id, user=owner, approve=False, decided_by="Dr. Birch", note="Not agreed")
+    with pytest.raises(sw.ServiceError, match="already been answered"):
+        sj.decide_change(ORG, order.id, ch.id, user=owner, approve=False, decided_by="x", note="y")
+    assert "Invoice the call." in sj.closeout_check(ORG, order.id)["blockers"]
+    inv = sj.create_invoice(ORG, order.id, user=owner, tax_percent="13")
+    assert (inv.subtotal, inv.total) == (D("550.00"), D("621.50")) and "Change 1: Extra circuit" in inv.description
+    with pytest.raises(sw.ServiceError, match="already invoiced"):
+        sj.propose_change(ORG, order.id, user=owner, description="late", amount="10")
+    with pytest.raises(sw.ServiceError, match="still owing"):
+        sj.close_out(ORG, order.id, user=owner)
+    sj.record_payment(ORG, order.id, user=owner, amount="621.50", method="CARD")
+    done = sj.close_out(ORG, order.id, user=owner)
+    assert done["order"].status == "COMPLETED" and done["invoice"].status == "PAID" and len(done["changes"]) == 1
+    # a closed call takes no more changes, and a balance can be paid after a closeout that accepted it
+    with pytest.raises(sw.ServiceError, match="closed"):
+        sj.propose_change(ORG, order.id, user=owner, description="late", amount="10")
+
+
+def test_closeout_with_a_balance_needs_the_acknowledgement_and_payment_still_works(app):
+    owner = _owner()
+    worker = _linked_worker(owner)
+    order = _call(owner, worker, mode="FLAT_RATE", flat="100")
+    sw.technician_advance(ORG, order.id, user=worker, to_status="AWAITING_APPROVAL")
+    sj.confirm_with_customer(ORG, order.id, user=owner, approved_by_name="Dr. Birch")
+    sj.create_invoice(ORG, order.id, user=owner, tax_percent="0")
+    sj.close_out(ORG, order.id, user=owner, accept_balance_owing=True)
+    sj.record_payment(ORG, order.id, user=owner, amount="100", method="CASH")
+    assert sj.live_invoice(ORG, order.id).status == "PAID"

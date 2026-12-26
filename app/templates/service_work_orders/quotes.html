@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Quick quotes | CalibraytAI{% endblock %}
+{% block page_title %}Quick quotes{% endblock %}
+{% block content %}
+<section class="page-header"><div><h2 class="page-title">Quick quotes</h2>
+  <p class="page-purpose">A short priced quote for a small job. Once the customer says yes it becomes one service call.</p></div>
+  <a class="button" href="{{ url_for('service_work_orders.quote_new') }}">New quote</a></section>
+{% if not quotes %}<p>No quotes yet.</p>{% endif %}
+<ul data-quotes>{% for q in quotes %}<li data-quote="{{ q.number }}"><a href="{{ url_for('service_work_orders.quote_detail', quote_id=q.id) }}">{{ q.number }}</a> · {{ q.client.name }} · {{ q.summary }} · ${{ totals(q).total }} · {{ q.status_label }}</li>{% endfor %}</ul>
+{% endblock %}

@@ -76,5 +76,17 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="text" name="reason" placeholder="Why void" required><button type="submit" class="button button-secondary">Void invoice</button></form>{% endif %}
   {% if money %}<p data-profit>{% if money.state == 'OK' %}Profit ${{ money.profit }} on ${{ money.revenue }} (labour ${{ money.labour_cost }}, parts ${{ money.parts_cost }}).
     {% elif money.state == 'INCOMPLETE' %}Profit cannot be worked out yet: {% for g in money.gaps %}{{ g.words }} ({{ g.hours }} h). {% endfor %}{% endif %}</p>{% endif %}</div>{% endif %}
+{% if order.status not in ('COMPLETED', 'CANCELLED') and not invoice and order.status != 'OPEN' or changes %}
+<div class="form-panel" data-changes><h3>Changes to the price</h3>
+<ul>{% for c in changes %}<li data-change="{{ c.number }}">Change {{ c.number }}: {{ c.description }} · ${{ c.amount }} · <strong>{{ c.status|lower }}</strong>{% if c.decided_by_name %} · {{ c.decided_by_name }}{% endif %}
+  {% if c.status == 'PROPOSED' and not invoice %}<form method="post" action="{{ url_for('service_work_orders.change_decide', order_id=order.id, change_id=c.id) }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="text" name="decided_by" placeholder="Who at the customer" required> <input type="text" name="note" placeholder="Why (to decline)">
+    <button type="submit" name="decision" value="approve" class="button">Approved</button> <button type="submit" name="decision" value="decline" class="button button-secondary">Declined</button></form>{% endif %}</li>{% endfor %}</ul>
+{% if order.status not in ('COMPLETED', 'CANCELLED') and not invoice %}<form method="post" action="{{ url_for('service_work_orders.change_new', order_id=order.id) }}" data-change-form><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="submission_token" value="c-{{ order.id }}-{{ range(10**9)|random }}">
+  <input type="text" name="description" placeholder="What changed" maxlength="300" required> <input type="text" name="amount" placeholder="Amount before HST (credit is negative)" inputmode="decimal" required> <button type="submit" class="button">Add change</button></form>{% endif %}</div>{% endif %}
+{% if order.status == 'CONFIRMED' %}
+<form method="post" action="{{ url_for('service_work_orders.closeout', order_id=order.id) }}" class="form-panel" data-closeout><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h3>Close out this call</h3>
+  {% if closeout.blockers %}<ul>{% for b in closeout.blockers %}<li>{{ b }}</li>{% endfor %}</ul>{% elif closeout.owing and closeout.owing > 0 %}<p>${{ closeout.owing }} is still owing.</p><label><input type="checkbox" name="accept_owing" value="1"> Close it anyway; the balance stays on the invoice</label>{% else %}<p>Paid in full.</p>{% endif %}
+  <button type="submit" class="button" {{ 'disabled' if closeout.blockers }}>Close out</button></form>{% endif %}
 <div class="form-panel"><h3>History</h3><ul data-history>{% for e in events %}<li>{{ e.occurred_at|local_time('%d %b %H:%M') }} · {{ e.actor_name }} · {{ e.action }}{% if e.note %} · {{ e.note }}{% endif %}</li>{% endfor %}</ul></div>
 {% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}New quick quote | CalibraytAI{% endblock %}
+{% block page_title %}New quick quote{% endblock %}
+{% block content %}
+<section class="page-header"><div><h2 class="page-title">New quick quote</h2>
+  <p class="page-purpose">Customer, address, what you will do, and the price lines. No project is needed.</p></div></section>
+<form method="post" class="form-panel" data-new-quote>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="submission_token" value="{{ submission_token }}" data-submission-token>
+  <label>Customer <select name="client_id" required><option value="">Choose…</option>{% for c in clients %}<option value="{{ c.id }}" {{ 'selected' if form.get('client_id') == c.id|string }}>{{ c.name }}</option>{% endfor %}</select></label>
+  <label>Service address <select name="location_id" required><option value="">Choose…</option>{% for l in locations %}<option value="{{ l.id }}" {{ 'selected' if form.get('location_id') == l.id|string }}>{{ l.label }} ({{ l.client.name }})</option>{% endfor %}</select></label>
+  <label>Contact (optional) <select name="contact_id"><option value="">None</option>{% for c in contacts %}<option value="{{ c.id }}" {{ 'selected' if form.get('contact_id') == c.id|string }}>{{ c.name }} ({{ c.client.name }})</option>{% endfor %}</select></label>
+  <label>What is the quote for? <input type="text" name="summary" maxlength="300" required value="{{ form.get('summary', '') }}"></label>
+  <label>Details <textarea name="details" rows="3">{{ form.get('details', '') }}</textarea></label>
+  <fieldset><legend>Price lines</legend>{% set d = form.getlist('line_description') %}{% set qs = form.getlist('line_quantity') %}{% set ps = form.getlist('line_price') %}
+    {% for i in range(rows) %}<p><input type="text" name="line_description" placeholder="Description" maxlength="300" value="{{ d[i] if i < d|length else '' }}"> <input type="text" name="line_quantity" size="5" inputmode="decimal" placeholder="Qty" value="{{ qs[i] if i < qs|length else '1' }}"> <input type="text" name="line_price" size="9" inputmode="decimal" placeholder="Price each" value="{{ ps[i] if i < ps|length else '' }}"></p>{% endfor %}</fieldset>
+  <label>HST percent <input type="text" name="tax_percent" inputmode="decimal" value="{{ form.get('tax_percent', tax_default) }}"></label>
+  <button type="submit" class="button">Save quote</button></form>
+{% endblock %}

@@ -30,5 +30,51 @@
 <form method="post" action="{{ url_for('service_work_orders.cancel', order_id=order.id) }}" class="form-panel">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h3>Cancel this call</h3>
   <label>Why <input type="text" name="reason" maxlength="500" required></label><button type="submit" class="button button-secondary">Cancel call</button></form>{% endif %}
+{% if entries or order.status in ('IN_PROGRESS', 'AWAITING_APPROVAL', 'CONFIRMED', 'COMPLETED') %}
+<div class="form-panel" data-job-entries><h3>Work on this call</h3>
+{% if not entries %}<p>Nothing entered from the field yet.</p>{% endif %}
+<ul>{% for e in entries %}<li data-entry="{{ e.kind }}" data-entry-status="{{ e.status }}">
+  {% if e.kind == 'TIME' %}{{ e.hours }} h by {{ e.entered_by_name }} on {{ e.work_date }}{% if e.description %} · {{ e.description }}{% endif %}
+  {% elif e.kind == 'PART' %}{{ e.quantity }} x {{ e.description }} ({{ e.entered_by_name }}){% if e.status == 'APPROVED' %} · cost ${{ e.unit_cost }}, price ${{ e.unit_price }} each{% endif %}
+  {% else %}Photo{% if e.description %}: {{ e.description }}{% endif %} ({{ e.entered_by_name }})<br><img src="{{ url_for('service_work_orders.photo', order_id=order.id, entry_id=e.id) }}" alt="Photo" style="max-width:220px">{% endif %}
+  · <strong>{{ e.status|lower }}</strong>
+  {% if e.status == 'SUBMITTED' and e.kind != 'PHOTO' and not invoice %}
+  <form method="post" action="{{ url_for('service_work_orders.review_entry', order_id=order.id, entry_id=e.id) }}" style="display:inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if e.kind == 'PART' %}<input type="text" name="unit_cost" placeholder="Cost each" size="8" inputmode="decimal"> <input type="text" name="unit_price" placeholder="Price each" size="8" inputmode="decimal">{% endif %}
+    <input type="text" name="note" placeholder="Note (needed to reject)" size="18">
+    <button type="submit" name="decision" value="approve" class="button" data-review="approve">Approve</button>
+    <button type="submit" name="decision" value="reject" class="button button-secondary" data-review="reject">Reject</button></form>{% endif %}</li>{% endfor %}</ul></div>{% endif %}
+{% if order.status == 'AWAITING_APPROVAL' %}
+<form method="post" action="{{ url_for('service_work_orders.customer_approval', order_id=order.id) }}" class="form-panel" data-customer-approval>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h3>Customer approved the work</h3>
+  <label>Who at the customer approved it <input type="text" name="approved_by" maxlength="120" required></label>
+  <button type="submit" class="button">Record approval</button></form>{% endif %}
+{% if order.status in ('CONFIRMED', 'COMPLETED') and not invoice and order.pricing_mode %}
+<form method="post" action="{{ url_for('service_work_orders.invoice', order_id=order.id) }}" class="form-panel" data-invoice-form>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h3>Invoice</h3>
+  <p>{{ preview.hours }} approved hours, parts ${{ preview.parts_total }}.{% if preview.waiting %} {{ preview.waiting|length }} entries still waiting for approval.{% endif %}</p>
+  {% if order.pricing_mode == 'TIME_MATERIALS' %}<label>Hourly billing rate <input type="text" name="bill_rate" inputmode="decimal" required></label>{% endif %}
+  <label>HST percent <input type="text" name="tax_percent" value="{{ tax_default }}" inputmode="decimal"></label>
+  <button type="submit" class="button">Create invoice</button></form>{% endif %}
+{% if invoice %}
+<div class="form-panel" data-invoice><h3>Invoice {{ invoice.number }} · {{ invoice.status|lower }}</h3>
+  <p>Before tax ${{ invoice.subtotal }} · HST {{ invoice.tax_percent }}% ${{ invoice.tax_amount }} · <strong>Total ${{ invoice.total }}</strong> · Paid ${{ invoice.amount_paid }}</p>
+  <pre>{{ invoice.description }}</pre>
+  <ul data-payments>{% for p in payments %}<li>${{ p.amount }} {{ p.method }} on {{ p.received_on }} · {{ p.status|lower }}
+    {% if p.status == 'RECEIVED' %}<form method="post" action="{{ url_for('service_work_orders.reverse_payment', order_id=order.id, payment_id=p.id) }}" style="display:inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="text" name="reason" placeholder="Why" required>
+      <button type="submit" class="button button-secondary">Reverse</button></form>{% endif %}</li>{% endfor %}</ul>
+  {% if invoice.status == 'SENT' %}
+  <form method="post" action="{{ url_for('service_work_orders.payment', order_id=order.id) }}" data-payment-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="submission_token" value="{{ range(10**9)|random }}-{{ invoice.id }}-{{ invoice.amount_paid }}">
+    <label>Amount <input type="text" name="amount" inputmode="decimal" required></label>
+    <label>How <select name="method"><option value="E_TRANSFER">E-transfer</option><option value="CHEQUE">Cheque</option><option value="CARD">Card</option><option value="CASH">Cash</option><option value="OTHER">Other</option></select></label>
+    <label>Received on <input type="date" name="received_on"></label>
+    <button type="submit" class="button">Record payment</button></form>{% endif %}
+  {% if invoice.status != 'VOID' and not payments %}<form method="post" action="{{ url_for('service_work_orders.void_invoice', order_id=order.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="text" name="reason" placeholder="Why void" required><button type="submit" class="button button-secondary">Void invoice</button></form>{% endif %}
+  {% if money %}<p data-profit>{% if money.state == 'OK' %}Profit ${{ money.profit }} on ${{ money.revenue }} (labour ${{ money.labour_cost }}, parts ${{ money.parts_cost }}).
+    {% elif money.state == 'INCOMPLETE' %}Profit cannot be worked out yet: {% for g in money.gaps %}{{ g.words }} ({{ g.hours }} h). {% endfor %}{% endif %}</p>{% endif %}</div>{% endif %}
 <div class="form-panel"><h3>History</h3><ul data-history>{% for e in events %}<li>{{ e.occurred_at|local_time('%d %b %H:%M') }} · {{ e.actor_name }} · {{ e.action }}{% if e.note %} · {{ e.note }}{% endif %}</li>{% endfor %}</ul></div>
 {% endblock %}

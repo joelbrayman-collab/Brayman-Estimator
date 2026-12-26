@@ -91,9 +91,14 @@ def detail(order_id):
     order = _order_or_404(order_id)
     org = _org()
     from app.services.service_work_orders import TRANSITIONS
+    from app.services import service_job as sj
+    invoice = sj.live_invoice(org, order.id)
     return render_template("service_work_orders/detail.html", order=order, events=sw.history(org, order),
                            people=_people(org), next_steps=TRANSITIONS.get(order.status, ()), labels=SWO_STATUS_LABELS,
-                           form={})
+                           form={}, entries=[e for e in sj.entries(org, order.id)],
+                           preview=sj.invoice_preview(org, order), invoice=invoice,
+                           payments=sj.payments(org, invoice.id) if invoice else [],
+                           money=sj.profit(org, order.id) if invoice else None, tax_default=sj.company_tax_percent(org))
 
 
 def _act(order_id, fn, ok):
@@ -142,3 +147,79 @@ def pricing(order_id):
 def cancel(order_id):
     return _act(order_id, lambda o: sw.cancel(_org(), o.id, user=current_user, reason=request.form.get("reason", "")),
                 "Call cancelled.")
+
+
+# ---- the job ledger: review field entries, customer approval, invoice, payment, profit (no Project involved) -------
+def _job(order_id, fn, ok):
+    from app.services import service_job as sj
+    order = _order_or_404(order_id)
+    try:
+        fn(sj, order)
+    except sw.ServiceError as exc:
+        flash(str(exc), "error")
+    else:
+        flash(ok, "success")
+    return redirect(url_for("service_work_orders.detail", order_id=order.id))
+
+
+@service_bp.route("/<int:order_id>/entries/<int:entry_id>/review", methods=["POST"])
+def review_entry(order_id, entry_id):
+    approve = request.form.get("decision") == "approve"
+    return _job(order_id, lambda sj, o: sj.review_entry(_org(), o.id, entry_id, user=current_user, approve=approve,
+                unit_cost=request.form.get("unit_cost"), unit_price=request.form.get("unit_price"),
+                note=request.form.get("note", "")), "Approved." if approve else "Rejected.")
+
+
+@service_bp.route("/<int:order_id>/customer-approval", methods=["POST"])
+def customer_approval(order_id):
+    return _job(order_id, lambda sj, o: sj.confirm_with_customer(_org(), o.id, user=current_user,
+                approved_by_name=request.form.get("approved_by")), "Customer approval recorded.")
+
+
+@service_bp.route("/<int:order_id>/invoice", methods=["POST"])
+def invoice(order_id):
+    f = request.form
+    return _job(order_id, lambda sj, o: sj.create_invoice(_org(), o.id, user=current_user, bill_rate=f.get("bill_rate"),
+                tax_percent=f.get("tax_percent"), billed_to_name=f.get("billed_to_name"),
+                billed_to_email=f.get("billed_to_email")), "Invoice created.")
+
+
+@service_bp.route("/<int:order_id>/invoice/void", methods=["POST"])
+def void_invoice(order_id):
+    return _job(order_id, lambda sj, o: sj.void_invoice(_org(), o.id, user=current_user, reason=request.form.get("reason")),
+                "Invoice voided.")
+
+
+@service_bp.route("/<int:order_id>/payments", methods=["POST"])
+def payment(order_id):
+    from datetime import date
+    f = request.form
+    try:
+        received = date.fromisoformat(f.get("received_on") or "") if f.get("received_on") else None
+    except ValueError:
+        flash("Enter the date received as year-month-day.", "error")
+        return redirect(url_for("service_work_orders.detail", order_id=order_id))
+    return _job(order_id, lambda sj, o: sj.record_payment(_org(), o.id, user=current_user, amount=f.get("amount"),
+                method=f.get("method"), received_on=received, note=f.get("note", ""),
+                submission_token=f.get("submission_token")), "Payment recorded.")
+
+
+@service_bp.route("/<int:order_id>/payments/<int:payment_id>/reverse", methods=["POST"])
+def reverse_payment(order_id, payment_id):
+    return _job(order_id, lambda sj, o: sj.reverse_payment(_org(), o.id, payment_id, user=current_user,
+                reason=request.form.get("reason")), "Payment reversed.")
+
+
+@service_bp.route("/<int:order_id>/photos/<int:entry_id>")
+def photo(order_id, entry_id):
+    from flask import Response
+    from app.services import service_job as sj
+    _order_or_404(order_id)
+    try:
+        row = sj.entry_or_error(_org(), order_id, entry_id)
+    except sw.ServiceError:
+        abort(404)
+    if row.kind != "PHOTO" or not row.photo_data:
+        abort(404)
+    return Response(row.photo_data, mimetype=row.photo_mime, headers={"X-Content-Type-Options": "nosniff",
+                                                                     "Cache-Control": "private, max-age=300"})

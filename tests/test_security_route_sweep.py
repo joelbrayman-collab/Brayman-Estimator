@@ -361,6 +361,7 @@ EXPECTED_FIELD_ONLY_ENDPOINTS = {
     "field.field_root",
     "field.today",
     "field.service_step",  # V2-059: the assigned technician starts or finishes their own service call
+    "field.service_entry",  # V2: the assigned technician adds time, parts and photos to their own service call
     "field.print_today",
     "field.week",
     "field.month",

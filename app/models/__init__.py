@@ -269,6 +269,7 @@ from app.models.trade_profile import OrganizationTradeProfile, TradeProfile
 from app.models.company_admin import ClientContact, ClientLocation, OrganizationLifecycleEvent, ScopedSetting, StoredObject
 from app.models.customer_payment import CustomerPayment, PaymentMilestone
 from app.models.service_work_order import ServiceWorkOrder, ServiceWorkOrderEvent
+from app.models.service_job import ServiceJobEntry, ServiceJobInvoice, ServiceJobPayment  # noqa: F401
 from app.models.admin_mfa import UserRecoveryCode, UserTotpCredential
 from app.models.documents import (
     Document,

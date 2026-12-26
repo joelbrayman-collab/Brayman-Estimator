@@ -262,6 +262,32 @@ def service_step(order_id, step):
     return redirect(url_for("field.today"))
 
 
+@field_bp.route("/service/<int:order_id>/entry/<kind>", methods=["POST"])
+def service_entry(order_id, kind):
+    """The technician's time, parts and photos for their own call (no Project involved)."""
+    from app.services import service_job as sj
+    from app.services import service_work_orders as sw
+    org, f = _organization().id, request.form
+    token = f.get("submission_token")
+    try:
+        if kind == "time":
+            sj.add_time(org, order_id, user=current_user, hours=f.get("hours"), note=f.get("note", ""), submission_token=token)
+        elif kind == "part":
+            sj.add_part(org, order_id, user=current_user, description=f.get("description"), quantity=f.get("quantity"),
+                        submission_token=token)
+        elif kind == "photo":
+            upload = request.files.get("photo")
+            sj.add_photo(org, order_id, user=current_user, data=upload.read() if upload else b"",
+                         caption=f.get("caption", ""), submission_token=token)
+        else:
+            abort(404)
+    except sw.ServiceError as exc:
+        flash(str(exc), "error")
+    else:
+        flash("Saved.", "success")
+    return redirect(url_for("field.today"))
+
+
 def _my_service_calls(organization_id):
     from app.services import service_work_orders as sw
     return sw.calls_for_technician(organization_id, current_user.id, local_today())

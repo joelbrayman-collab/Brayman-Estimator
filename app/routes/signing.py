@@ -24,6 +24,7 @@ from app.services.signing import (
     BLOCK_ACTIVE_SIGNING_REQUEST,
     BLOCK_ALREADY_EXECUTED,
     BLOCK_CHANGE_ORDER_NOT_APPROVED,
+    BLOCK_CONSENT_NOT_OWNED,
     BLOCK_COUNTERSIGN_NOT_REQUIRED,
     BLOCK_COUNTERSIGN_REQUIRED,
     BLOCK_ARTIFACT_NOT_RETAINED,
@@ -81,6 +82,10 @@ def _internal_approval_permission():
     return None
 
 _OFFICE_ERROR_COPY = {
+    BLOCK_CONSENT_NOT_OWNED: (
+        "Your company has not set up its own signing wording yet, so this cannot be sent for signature. "
+        "Ask your administrator to add it, then send again."
+    ),
     BLOCK_CHANGE_ORDER_NOT_APPROVED: (
         "This Change Order must be Approved before it can be sent for signature."
     ),

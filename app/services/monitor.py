@@ -272,6 +272,23 @@ def assemble_monitor_v1(project, organization_id: str) -> dict:
     }
 
 
+def approved_receipt_cost(organization_id, project_id):
+    """Cost of the job's APPROVED Field receipts, before HST (the company recovers it), each receipt once: the receipt
+    record is the only source, so a receipt cannot be counted twice by being reviewed, approved or synced. Receipts
+    that are new, flagged or only reviewed, and Shop / Company expenses, are not job cost. Returns (amount, count)."""
+    from app.models.field_operations import RECEIPT_READY, RECEIPT_SYNCED, SCOPE_PROJECT, FieldReceipt
+
+    rows = FieldReceipt.query.filter(FieldReceipt.organization_id == organization_id,
+                                     FieldReceipt.project_id == project_id,
+                                     FieldReceipt.expense_scope == SCOPE_PROJECT,
+                                     FieldReceipt.status.in_((RECEIPT_READY, RECEIPT_SYNCED))).all()
+    total = Decimal("0")
+    for row in rows:
+        before_tax = row.subtotal if row.subtotal is not None else (Decimal(row.total or 0) - Decimal(row.tax_amount or 0))
+        total += Decimal(before_tax or 0)
+    return as_money(total), len(rows)
+
+
 def job_cost_with_approved_time(organization_id, project_id, class_totals, revenue):
     """Job cost to date counting crew labour once (Joel, 22 Oct 2026): labour comes from APPROVED time x the
     company costing rate (the Project page's Labour table); material, subcontract and other direct costs come
@@ -295,8 +312,10 @@ def job_cost_with_approved_time(organization_id, project_id, class_totals, reven
         else:
             others += Decimal(amount)
     labour_cost = labour["total"]["actual_cost"] or Decimal("0")
-    total = as_money(others + labour_cost)
+    receipt_cost, receipt_count = approved_receipt_cost(organization_id, project_id)
+    total = as_money(others + labour_cost + receipt_cost)
     return {"state": "OK", "labour_hours": labour["total"]["actual_hours"], "labour_cost": as_money(labour_cost),
+            "receipt_cost": receipt_cost, "receipt_count": receipt_count,
             "other_costs": as_money(others), "entered_labour_left_out": as_money(entered_labour),
             "total": total, "gm": _gross_margin(total, revenue) if total else None,
             "waiting_hours": labour["total"]["waiting_hours"]}

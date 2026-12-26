@@ -292,7 +292,7 @@ def send_summary_for_approval(project_id, revision_id):
         flash(str(exc), "error")
     except Exception as exc:  # noqa: BLE001 - a signing-engine refusal is shown, nothing half-done is kept
         db.session.rollback()
-        flash(f"Not sent: {getattr(exc, 'code', exc)}", "error")
+        flash(_signing_words(exc), "error")
     return redirect(url_for("guided.pricing", project_id=project.id) + "#ts-review-internal-approval")
 
 
@@ -351,5 +351,12 @@ def countersign_summary_revision(project_id, revision_id):
             flash(f"{revision.display_name} countersigned: the internal approval is complete.", "success")
         except SigningServiceError as exc:
             db.session.rollback()
-            flash(f"Not countersigned: {exc.code}", "error")
+            flash(_signing_words(exc), "error")
     return redirect(url_for("guided.pricing", project_id=project.id) + "#ts-review-internal-approval")
+
+
+def _signing_words(exc) -> str:
+    """The signing engine's refusal in plain words, never a code (the same copy the CaliSIGN routes flash)."""
+    from app.routes.signing import _OFFICE_ERROR_COPY
+
+    return _OFFICE_ERROR_COPY.get(getattr(exc, "code", None)) or "That signing action could not be completed."

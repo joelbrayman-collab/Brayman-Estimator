@@ -689,7 +689,7 @@ def email_estimate_for_approval_route(estimate_id, version_id):
         return redirect(back)
     except Exception as exc:  # noqa: BLE001 - a signing-engine refusal is shown, nothing half-done is kept
         db.session.rollback()
-        flash(f"Not sent: {getattr(exc, 'code', exc)}", "error")
+        flash(_signing_words(exc), "error")
         return redirect(back)
     flash(f"Emailed to {reviewer.name} ({reviewer.email}) for approval with the project P&L attached. When they "
           "approve it, the pricing locks and the proposal is built.", "success")
@@ -837,7 +837,7 @@ def send_proposal_for_review(id):
         flash(str(exc), "error")
     except Exception as exc:  # noqa: BLE001 - a signing-engine refusal is shown, nothing half-done is kept
         db.session.rollback()
-        flash(f"Not sent: {getattr(exc, 'code', exc)}", "error")
+        flash(_signing_words(exc), "error")
     return redirect(url_for("proposals.view_proposal", id=proposal.id))
 
 
@@ -862,7 +862,7 @@ def send_customer_estimate_for_approval(id, revision_id):
         flash(str(exc), "error")
     except Exception as exc:  # noqa: BLE001 - a signing-engine refusal is shown, nothing half-done is kept
         db.session.rollback()
-        flash(f"Not sent: {getattr(exc, 'code', exc)}", "error")
+        flash(_signing_words(exc), "error")
     return redirect(url_for("proposals.view_proposal", id=proposal.id) + "#customer-issue-approval")
 
 
@@ -908,3 +908,10 @@ def record_acceptance(id):
     else:
         flash("Acceptance recorded. The contract was generated and is ready to send.", "success")
     return redirect(url_for("proposals.view_proposal", id=proposal.id) + "#client-acceptance")
+
+
+def _signing_words(exc) -> str:
+    """The signing engine's refusal in plain words, never a code (the same copy the CaliSIGN routes flash)."""
+    from app.routes.signing import _OFFICE_ERROR_COPY
+
+    return _OFFICE_ERROR_COPY.get(getattr(exc, "code", None)) or "That signing action could not be completed."

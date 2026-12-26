@@ -1055,7 +1055,7 @@
         {% else %}
         <p><strong>${{ "{:,.2f}".format(wt.total) }}</strong>{% if wt.gm is not none %} · gross margin {{ "%.2f"|format(wt.gm * 100) }}%{% endif %}</p>
         <p class="muted-copy">Labour from approved time {{ "%.2f"|format(wt.labour_hours) }} h = ${{ "{:,.2f}".format(wt.labour_cost) }}
-            (waiting for approval: {{ "%.2f"|format(wt.waiting_hours) }} h, not counted) + material, subcontract and other recorded costs ${{ "{:,.2f}".format(wt.other_costs) }}.
+            (waiting for approval: {{ "%.2f"|format(wt.waiting_hours) }} h, not counted) + material, subcontract and other recorded costs ${{ "{:,.2f}".format(wt.other_costs) }}{% if wt.receipt_count %} + {{ wt.receipt_count }} approved Field receipt{{ "s" if wt.receipt_count != 1 }} before HST ${{ "{:,.2f}".format(wt.receipt_cost) }}{% endif %}.
             {% if wt.entered_labour_left_out > 0 %}Labour typed in as a direct cost (${{ "{:,.2f}".format(wt.entered_labour_left_out) }}) is left out here so labour is not counted twice.{% endif %}
             The original estimate is unchanged.</p>
         {% endif %}

@@ -54,7 +54,8 @@ def company(app):
     return {"org": org, "owner": out["admin"], "office": c, "host": host}
 
 
-def _accepted_job(app, company):
+def _quoted_job(app, company):
+    """Customer, contact, site, project, estimate and a signed-off proposal for the second company."""
     org, office = company["org"], company["office"]
     customer = Client(organization_id=org, name="Marsh Family (synthetic)", email="marsh@example.invalid")
     db.session.add(customer); db.session.flush()
@@ -65,7 +66,6 @@ def _accepted_job(app, company):
     _fresh()
     page = office.get(f"/projects/new?client_id={customer.id}&site_id={site.id}").get_data(as_text=True)
     assert "1 Test Lane" in page
-
     project = Project(organization_id=org, client_id=customer.id, name="Marsh Roof (synthetic)", status="Lead",
                       address="1 Test Lane, Ottawa ON")
     db.session.add(project); db.session.flush()
@@ -85,6 +85,12 @@ def _accepted_job(app, company):
     assert "Estimate signed off and locked" in r.get_data(as_text=True), r.get_data(as_text=True)[:600]
     proposal = PA.Proposal.query.filter_by(estimate_version_id=version.id).one()
     assert proposal.organization_id == org
+    return {"org": org, "project": project, "proposal": proposal, "customer": customer, "contact": contact, "version": version}
+
+
+def _accepted_job(app, company):
+    job = _quoted_job(app, company)
+    org, office, project, proposal, contact = company["org"], company["office"], job["project"], job["proposal"], job["contact"]
     _fresh()
     sent = office.post(f"/proposals/{proposal.id}/send-to-client", data={"recipient_contact_id": str(contact.id), "valid_days": "14"},
                        follow_redirects=True).get_data(as_text=True)
@@ -108,7 +114,7 @@ def _accepted_job(app, company):
     assert proposal.status == "Accepted", proposal.status
     acceptance = PA.acceptance_for(proposal)
     assert acceptance is not None and acceptance.accepted_email and proposal.organization_id == org
-    return {"org": org, "project": project, "proposal": proposal, "customer": customer, "contact": contact}
+    return {"org": org, "project": project, "proposal": proposal, "customer": job["customer"], "contact": contact}
 
 
 def _invite(office, name, email, field_only):
@@ -206,25 +212,160 @@ def test_whole_job_from_invitation_to_margin_stays_in_the_second_company(app, co
     assert all(i.organization_id == org for i in (dep, prog, final, co_inv))
     assert sum(i.subtotal for i in (dep, prog, final)) + sum(i.tax_amount for i in (dep, prog, final)) == Decimal(proposal.total)
 
-    # Source-based margin: revenue from the accepted proposal and approved change order, cost from approved time.
+    # Payments: reversal, replacement, a conflicting QuickBooks import, then the final reconciliation.
+    from app.services import customer_payments as pay
+    pay.mark_sent(org, dep, user=owner)
+    first = pay.record_payment(org, dep.id, user=owner, amount="500.00", method="CHEQUE", reference="chq 1")
+    pay.reverse_payment(org, first.id, user=owner, reason="Cheque bounced")
+    assert dep.amount_paid == Decimal("0.00") and dep.status == "SENT"
+    with pytest.raises(acc.AccountingError, match="already reversed"):
+        pay.reverse_payment(org, first.id, user=owner, reason="again")
+    pay.record_payment(org, dep.id, user=owner, amount=str(dep.total), method="E_TRANSFER")
+    assert dep.status == "PAID" and dep.balance_due == Decimal("0.00")
+    # Replacement: the draft progress invoice is voided (kept as issued) and a corrected one issued in its place.
+    first_prog = (prog.number, prog.subtotal, prog.tax_amount)
+    acc.void_invoice(org, prog, user=owner, reason="Wrong percent")
+    assert (prog.number, prog.subtotal, prog.tax_amount) == first_prog
+    prog2 = acc.create_invoice(org, project, user=owner, proposal_id=proposal.id, kind="PROGRESS", percent="40")
+    live = [dep, prog2, final]
+    assert sum(i.subtotal + i.tax_amount for i in live) == Decimal(proposal.total)
+    pay.mark_sent(org, final, user=owner)
+    acc.export(org, "customers", user=owner)
+    acc.export(org, "invoices", user=owner)
+    header = "Invoice List\nCedar test company\n\nDate,Transaction type,Num,Customer,Due date,Amount,Open balance\n"
+    row = lambda i, open_: f"21/12/2026,Invoice,{i.number},Marsh Family (synthetic),20/01/2027,{i.total},{open_}\n"  # noqa: E731
+    conflicting = (header + row(dep, "1000.00") + row(final, str(final.total))).encode()
+    result = acc.reconcile(org, filename="conflict.csv", content=conflicting, user=owner)
+    assert [c["number"] for c in result["payment_conflicts"]] == [dep.number]  # QuickBooks disagrees with the ledger
+    assert dep.status == "PAID" and dep.amount_paid == dep.total  # never overwritten by the report
+    pay.record_payment(org, final.id, user=owner, amount=str(final.total), method="E_TRANSFER")
+    correct = (header + row(dep, "0.00") + row(final, "0.00")).encode()
+    result = acc.reconcile(org, filename="final.csv", content=correct, user=owner)
+    assert sorted(result["matched"]) == sorted([dep.number, final.number]) and result["payment_conflicts"] == []
+    assert sorted(result["paid"]) == sorted([dep.number, final.number])
+    assert sum(p.amount for p in pay.payments_for(org, dep, include_reversed=False)) == dep.amount_paid
+    assert len(pay.payments_for(org, dep)) == 2  # the reversed payment is kept, never deleted
+
+    # Source-based margin: revenue from the accepted proposal and approved change order. Cost is approved labour and
+    # approved receipts, each counted exactly once.
     monitor = assemble_monitor_v1(project, org)
     assert monitor["authorized_co_ids"] == [co.id]
-    assert monitor["current_authorized_pre_tax_revenue"] is not None
-    # Approved time exists but this company has set no costing rate yet: the page says so and invents no margin.
+    assert monitor["current_authorized_pre_tax_revenue"] == Decimal("11964.71")
     assert monitor["with_approved_time"]["state"] == "NO_RATE" and monitor["with_approved_time"]["labour_hours"] == Decimal("6.00")
-    assert monitor["estimated_gm"] == Decimal("1") - Decimal(monitor["original_estimated_direct_cost"]) / Decimal("11764.71")
     from datetime import datetime
     from app.models.labour_engine import DirectLabourCostRateStandard
     db.session.add(DirectLabourCostRateStandard(organization_id=org, version_number=1, rate_per_man_hour=Decimal("60.0000"),
                    evidence_class="ORG-APPROVED", approval_status="APPROVED", effective_from=datetime(2020, 1, 1)))
     db.session.commit()
-    monitor = assemble_monitor_v1(project, org)
-    timed = monitor["with_approved_time"]
-    assert timed["state"] == "OK" and timed["labour_cost"] == Decimal("360.00") and timed["total"] == Decimal("360.00")
-    assert timed["gm"] == Decimal("1") - Decimal("360.00") / Decimal("11964.71")
+    timed = assemble_monitor_v1(project, org)["with_approved_time"]
+    assert timed["state"] == "OK" and timed["labour_cost"] == Decimal("360.00")
+    assert timed["receipt_cost"] == Decimal("100.00") and timed["receipt_count"] == 1  # before HST, once
+    assert timed["total"] == Decimal("460.00")
+    assert timed["gm"] == Decimal("1") - Decimal("460.00") / Decimal("11964.71")
+    assert assemble_monitor_v1(project, org)["with_approved_time"]["total"] == Decimal("460.00")  # reading again adds nothing
     other = assemble_monitor_v1(project, ORG)  # the first company cannot read this company's job
     assert other["authorized_co_ids"] == [] and other["current_authorized_pre_tax_revenue"] is None
 
     # Company A sees none of it.
     assert CustomerInvoice.query.filter_by(organization_id=ORG).count() == 0
     assert FieldReceipt.query.filter_by(organization_id=ORG).count() == 0
+
+
+def test_signed_quotation_executes_through_quotation_signing_for_the_second_company(app, company, tmp_path):
+    """Beyond proposal_acceptance alone: the approved, frozen customer-estimate PDF is opened to the customer on CaliSIGN,
+    sent by captured delivery, signed, executed, filed, and the proposal is accepted by that signature."""
+    import glob, hashlib, os, re
+    from app.models.documents import Document
+    from app.models.proposal import Proposal
+    from app.models.signing import STATUS_EXECUTED, SigningEvent, SigningRequest
+    from app.models.transactional_message import TEMPLATE_PROPOSAL_ACCEPTED_ALERT, TEMPLATE_SIGNING_COMPLETE
+    from app.services import quotation_signing as Q
+
+    app.config["TRANSACTIONAL_EMAIL_PROVIDER"] = "local"
+    app.config["MAIL_CAPTURE_ROOT"] = str(tmp_path / "mail")
+    # Synthetic only: the platform-owned synthetic training wording. A second company's own production wording is
+    # the company's to supply (never invented here); without it the office is told in plain words (see below).
+    app.config["TRAINING_ENVIRONMENT"] = True
+    app.config["OUTGOING_DOCUMENT_CC"] = "joel@example.invalid, ben@example.invalid"  # Brayman's list: must never reach company B
+    job = _quoted_job(app, company)
+    org, office, proposal, contact = company["org"], company["office"], job["proposal"], job["contact"]
+
+    def mails():
+        return [open(p, encoding="utf-8").read() for p in sorted(glob.glob(os.path.join(app.config["MAIL_CAPTURE_ROOT"], "*-SIGNING_INVITATION.txt")))]
+
+    def link(text):
+        m = re.search(r"Review and Sign Document: (\S+)", text)
+        assert m, text
+        return "/" + m.group(1).split("/", 3)[-1]
+
+    # 1. Freeze the customer estimate; the company's own approver signs it first.
+    _fresh()
+    office.post(f"/proposals/{proposal.id}/customer-issue/freeze", follow_redirects=True)
+    from app.models.internal_summary import InternalSummaryRevision
+    rev = InternalSummaryRevision.query.filter_by(organization_id=org).order_by(InternalSummaryRevision.id.desc()).first()
+    assert rev is not None and rev.pdf_sha256
+    _fresh()
+    office.post(f"/proposals/{proposal.id}/customer-issue/{rev.id}/send",
+                data={"approver_name": "Cy Admin", "approver_email": "cy@example.invalid"}, follow_redirects=True)
+    approver_link = link(mails()[0])
+    public = app.test_client()
+    r = public.post(approver_link + "/sign", data={"consent_accepted": "yes", "confirmed_signer_name": "Cy Admin"})
+    assert r.status_code == 200, r.get_data(as_text=True)[:400]
+    db.session.expire_all()
+    # 2. The quotation opens exactly those approved bytes to the chosen customer contact.
+    _fresh()
+    office.post(f"/proposals/{proposal.id}/send-for-signature", data={"recipient_contact_id": str(contact.id)}, follow_redirects=True)
+    request = SigningRequest.query.filter_by(document_family="QUOTATION", source_record_id=proposal.id).one()
+    assert request.organization_id == org and request.status == "SENT"
+    assert request.frozen_artifact.sha256 == rev.pdf_sha256
+    sent = mails()[-1]
+    assert "pat@example.invalid" in sent and "Brayman" not in sent
+    customer_link = link(sent)
+    doc = public.get(customer_link + "/document")
+    assert doc.status_code == 200 and hashlib.sha256(doc.data).hexdigest() == rev.pdf_sha256
+    # 3. The customer signs and says when the job can start.
+    signed = public.post(customer_link + "/sign", data={"consent_accepted": "yes", "confirmed_signer_name": "Pat Owner",
+                                                          "requested_start_date": "2099-03-15"})
+    assert signed.status_code == 200, signed.get_data(as_text=True)[:400]
+    db.session.expire_all()
+    request = db.session.get(SigningRequest, request.id)
+    assert request.status == STATUS_EXECUTED
+    events = [e.event_type for e in SigningEvent.query.filter_by(signing_request_id=request.id).order_by(SigningEvent.id)]
+    assert events[0] == "REQUEST_CREATED" and events[-1] == "EXECUTED"
+    # 4. The signature, not a button, accepts the proposal; the signed copy is filed; delivery is captured.
+    assert db.session.get(Proposal, proposal.id).status == "Accepted"
+    assert PA.acceptance_for(db.session.get(Proposal, proposal.id)).accepted_name == "Pat Owner"
+    filed = Q.file_signed_quotation(request)
+    assert filed is not None and filed.organization_id == org and Q.file_signed_quotation(request).id == filed.id
+    complete = TransactionalMessage.query.filter_by(template_id=TEMPLATE_SIGNING_COMPLETE, to_email="pat@example.invalid").all()
+    assert len(complete) == 1
+    # Brayman's office copy list never reaches this company's documents or alerts.
+    everyone = {m.to_email for m in TransactionalMessage.query.all()}
+    assert not ({"joel@example.invalid", "ben@example.invalid"} & everyone)
+    # Company A has no quotation, document or request from this.
+    assert SigningRequest.query.filter(SigningRequest.organization_id == ORG).count() == 0
+    assert Document.query.filter(Document.organization_id == ORG).count() == 0
+
+
+def test_a_second_company_without_its_own_signing_wording_is_told_in_plain_words(app, company, tmp_path):
+    """Production signing uses the company's own legal wording, never Brayman's. Until the company supplies it the
+    office sees a plain sentence (not CONSENT_NOT_OWNED_BY_COMPANY) and nothing is sent."""
+    import glob, os
+    from app.models.signing import SigningRequest
+
+    app.config["TRANSACTIONAL_EMAIL_PROVIDER"] = "local"
+    app.config["MAIL_CAPTURE_ROOT"] = str(tmp_path / "mail")
+    app.config["TRAINING_ENVIRONMENT"] = False
+    job = _quoted_job(app, company)
+    _fresh()
+    company["office"].post(f"/proposals/{job['proposal'].id}/customer-issue/freeze", follow_redirects=True)
+    from app.models.internal_summary import InternalSummaryRevision
+    rev = InternalSummaryRevision.query.filter_by(organization_id=company["org"]).order_by(InternalSummaryRevision.id.desc()).first()
+    _fresh()
+    page = company["office"].post(f"/proposals/{job['proposal'].id}/customer-issue/{rev.id}/send",
+                                  data={"approver_name": "Cy Admin", "approver_email": "cy@example.invalid"},
+                                  follow_redirects=True).get_data(as_text=True)
+    assert "has not set up its own signing wording" in page
+    assert "CONSENT_NOT_OWNED" not in page and "Brayman" not in page.split("signing wording")[0][-300:]
+    assert not glob.glob(os.path.join(app.config["MAIL_CAPTURE_ROOT"], "*"))
+    assert SigningRequest.query.filter_by(organization_id=company["org"]).count() == 0

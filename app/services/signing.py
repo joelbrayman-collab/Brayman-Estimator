@@ -942,7 +942,7 @@ def _document_reference(request: SigningRequest) -> str:
         from app.services.quotation_signing import document_title as quotation_title
 
         return quotation_title(request)
-    project = db.session.get(Project, request.project_id)
+    project = db.session.get(Project, request.project_id) if request.project_id else None
     if project is not None and (project.name or "").strip():
         return project.name
     return request.request_number

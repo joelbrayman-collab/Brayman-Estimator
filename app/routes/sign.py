@@ -82,7 +82,7 @@ def _countersigner_name(signing_request):
 def _ceremony_context(access):
     signing_request = access.request
     organization = db.session.get(Organization, signing_request.organization_id)
-    project = db.session.get(Project, signing_request.project_id)
+    project = db.session.get(Project, signing_request.project_id) if signing_request.project_id else None
     document_title = signing_request.request_number
     family_label = "Contract"
     if signing_request.document_family == DOCUMENT_FAMILY_CHANGE_ORDER:

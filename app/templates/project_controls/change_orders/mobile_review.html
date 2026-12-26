@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>{{ change_order.number }} — Review &amp; Send | Brayman Construction</title>
+<title>{{ change_order.number }} — Review &amp; Send | {{ company_name }}</title>
 <style>
   :root { --navy: #1f3a5f; --gold: #c79a2b; --bg: #f6f5f2; --card: #ffffff; --ink: #1c1f24; --muted: #5c626b; --border: #e2ddd4; --warn-bg: #fff8e6; --warn-border: #e2b84b; --ok-bg: #eef7f1; --ok-border: #5da678; --err-bg: #fdeeee; --err-border: #d96b6b; --danger: #b42318; }
   * { box-sizing: border-box; }
@@ -58,7 +58,7 @@
 <div class="wrap">
   <div class="card">
     <div class="hdr">
-      <p class="hdr-eyebrow">Brayman Construction · Change Order Review</p>
+      <p class="hdr-eyebrow">{{ company_name }} · Change Order Review</p>
       <h1>{{ change_order.number }} — {{ change_order.title }}</h1>
       <p class="hdr-sub">{{ change_order.project.name if change_order.project else "" }}</p>
     </div>
@@ -297,7 +297,7 @@
           {% if cc_addresses %}
           CaliSIGN will email {{ client_display }} to e-sign and automatically copy (CC): <strong>{{ cc_addresses|join(", ") }}</strong>.
           {% else %}
-          CaliSIGN will email {{ client_display }} to e-sign (Ben and Joel are copied when <code>OUTGOING_DOCUMENT_CC</code> is configured).
+          CaliSIGN will email {{ client_display }} to e-sign .
           {% endif %}
         </p>
       </form>

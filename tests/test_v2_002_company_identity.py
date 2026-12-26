@@ -116,3 +116,57 @@ def test_brayman_titles_and_wording_stay_for_org_001_and_change_for_others(app, 
         assert _product_name() == "Brayman Construction Platform"
         g.organization_id = _orgs(app)
         assert _product_name() == "CalibraytAI"
+
+
+def _company_b(app):
+    from app.models.organization import Organization
+    return Organization.query.filter(Organization.id != ORG).order_by(Organization.created_at).first().id
+
+
+def test_start_date_page_and_flash_name_the_company_and_claim_no_copy_it_does_not_make(app, b_client):
+    """V2-002: a second company's start-date page and success message never say 'Brayman' or claim a copy."""
+    from types import SimpleNamespace
+    from unittest.mock import patch
+    from app.models import Client, Project
+    from app.services import start_date_confirmation as SD
+
+    app.config["OUTGOING_DOCUMENT_CC"] = "joel@example.invalid, ben@example.invalid"
+    org = _company_b(app)
+    client_row = Client(organization_id=org, name="Cedar Customer (synthetic)"); db.session.add(client_row); db.session.flush()
+    project = Project(organization_id=org, client_id=client_row.id, name="Cedar Roof (synthetic)"); db.session.add(project); db.session.commit()
+    pending = {"start": None, "start_display": "Sunday, March 15, 2099", "email": "cust@example.invalid",
+               "key": f"{project.id}:2099-03-15", "client_name": "Cedar Customer", "project_name": project.name, "changed": False}
+    assert SD.copied_addresses(org, "cust@example.invalid") == ()
+    assert SD.copied_addresses(ORG, "cust@example.invalid") == ("joel@example.invalid", "ben@example.invalid")
+    with patch.object(SD, "pending_start_date", return_value=pending), \
+         patch.object(SD, "send_start_date_to_client", return_value=SimpleNamespace(status="ACCEPTED")):
+        _fresh(); page = b_client.get(f"/schedule/projects/{project.id}/start-date").get_data(as_text=True)
+        assert "Cedar Roofing" in page and "Brayman" not in page and "is copied" not in page and "Also copied" not in page
+        _fresh(); done = b_client.post(f"/schedule/projects/{project.id}/start-date", follow_redirects=True).get_data(as_text=True)
+    assert "Start date emailed to Cedar Customer" in done
+    assert "Brayman" not in done and "was copied" not in done and "Also copied" not in done
+
+
+def test_brayman_start_date_page_lists_exactly_who_is_copied(app):
+    from app.services import start_date_confirmation as SD
+    app.config["OUTGOING_DOCUMENT_CC"] = "joel@example.invalid"
+    assert SD.copied_addresses(ORG, "cust@example.invalid") == ("joel@example.invalid",)
+    app.config["OUTGOING_DOCUMENT_CC"] = ""
+    assert SD.copied_addresses(ORG, "cust@example.invalid") == ()
+
+
+def test_mobile_change_order_review_uses_the_documents_company_and_its_own_copy_list(app, b_client):
+    from app.models import Client, Project
+    from app.services.change_order_review import build_review_token
+    from app.project_controls.services import create_change_order
+
+    app.config["OUTGOING_DOCUMENT_CC"] = "joel@example.invalid, ben@example.invalid"
+    org = _company_b(app)
+    cl = Client(organization_id=org, name="Cedar Customer (synthetic)", email="cust@example.invalid"); db.session.add(cl); db.session.flush()
+    pr = Project(organization_id=org, client_id=cl.id, name="Cedar Roof (synthetic)"); db.session.add(pr); db.session.commit()
+    co = create_change_order(project=pr, title="Extra flashing", tax_percent=13, organization_id=org)
+    token = build_review_token(co, reviewer_email="cy@example.invalid", reviewer_name="Cy")
+    page = app.test_client().get(f"/co-review/{token}").get_data(as_text=True)
+    assert "Cedar Roofing" in page
+    assert "Brayman" not in page and "joel@example.invalid" not in page and "ben@example.invalid" not in page
+    assert "Ben and Joel" not in page

@@ -125,6 +125,19 @@ def test_migration_is_single_chain_and_creates_tables(tmp_path):
     cfg.set_main_option("sqlalchemy.url", url)
     from alembic.script import ScriptDirectory
     assert ScriptDirectory.from_config(cfg).get_heads() == ["l1d4e7a0b3c5"]
+    # The tables really come from the migration, not from create_all: upgrade an empty file to the M2-A revision.
+    from app import create_app
+    from tests.test_supplier_po_cancel_delivered import _config
+    db_path = tmp_path / "m2a.db"
+    mcfg = _config(db_path)
+    application = create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": f"sqlite:///{db_path}"})
+    with application.app_context():
+        command.upgrade(mcfg, "j9b2c5e8f1a3")
+        names = set(sa.inspect(db.engine).get_table_names())
+        assert {"customer_payments", "payment_milestones"} <= names
+        pay_cols = {c["name"] for c in sa.inspect(db.engine).get_columns("customer_payments")}
+        assert {"invoice_id", "amount", "method", "reversed_at"} <= pay_cols
+        db.session.remove()
 
 
 def test_invoice_screen_payment_workflow(app, people, job):

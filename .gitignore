@@ -9,3 +9,7 @@ uploads/*
 generated/*
 *.DS_Store
 docs/branding/calibraytai-opening-v1/**/frames/
+
+# Local environment symlinks (never tracked)
+/venv
+calculation-engines/concrete-slab-1.0.0/node_modules

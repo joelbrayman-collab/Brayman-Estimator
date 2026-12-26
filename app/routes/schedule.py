@@ -902,6 +902,7 @@ def confirm_start_date(project_id):
     organization = _org()
     project = Project.query.filter_by(id=project_id, organization_id=organization.id).first_or_404()
     pending = SD.pending_start_date(project.id, organization.id)
+    copied = SD.copied_addresses(organization.id, pending["email"]) if pending else ()
     if request.method == "POST":
         if pending is None:
             flash("There is no new start date to send for this project.", "success")
@@ -909,12 +910,15 @@ def confirm_start_date(project_id):
         message = SD.send_start_date_to_client(project.id, organization.id)
         status = (getattr(message, "status", "") or "").upper()
         if message is not None and status not in ("FAILED", "REFUSED"):
-            flash(f"Start date emailed to {pending['client_name'] or pending['email']} ({pending['email']}). "
-                  "Brayman Construction was copied.", "success")
+            also = f" Also copied: {', '.join(copied)}." if copied else ""
+            flash(f"Start date emailed to {pending['client_name'] or pending['email']} ({pending['email']}).{also}", "success")
             return redirect(url_for("schedule.planning", project_id=project.id))
         flash("The start date email did not go out. It is still on your list; try again or call the client.", "error")
         return redirect(url_for("schedule.confirm_start_date", project_id=project.id))
-    return render_template("schedule/confirm_start_date.html", project=project, pending=pending)
+    from app.services.change_order_review import _organization_name
+
+    return render_template("schedule/confirm_start_date.html", project=project, pending=pending, copied=copied,
+                           company_name=_organization_name(organization.id))
 
 
 # ---------------------------------------------------------------------------------------------- governed planning

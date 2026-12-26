@@ -93,3 +93,12 @@ def send_start_date_to_client(project_id: int, organization_id: str):
     }
     return send_transactional_message(TEMPLATE_START_DATE_CONFIRMATION, pending["email"], variables=variables,
                                       related_type=RELATED_TYPE, related_id=pending["key"])
+
+
+def copied_addresses(organization_id: str, recipient: str) -> tuple:
+    """Who will really be copied on the start-date email: only the company's own office list, and nobody for a
+    company other than ORG-001. The page and the confirmation message say exactly this, never a fixed name."""
+    from app.models.transactional_message import TEMPLATE_START_DATE_CONFIRMATION
+    from app.services.transactional_email import office_copy_addresses
+
+    return office_copy_addresses(TEMPLATE_START_DATE_CONFIRMATION, (recipient or "").strip().lower(), organization_id)

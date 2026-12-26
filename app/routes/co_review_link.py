@@ -28,6 +28,7 @@ from app.services.change_order_meta import (
     list_extra_pdfs,
 )
 from app.services.change_order_review import (
+    _organization_name,
     REVIEWABLE_STATUSES,
     SENT_SIGNING_STATUSES,
     ChangeOrderReviewError,
@@ -102,7 +103,7 @@ def _render_review_page(
     status_code: int = 200,
 ):
     overlay = overlay_for_change_order(change_order.id, org_id)
-    cc_list = cc_addresses_for_customer_email(signer.get("email", ""))
+    cc_list = cc_addresses_for_customer_email(signer.get("email", ""), org_id)
     extra_work_needs_office_cost = (
         change_order.status != "Approved"
         and change_order_is_extra_work(change_order)
@@ -126,6 +127,7 @@ def _render_review_page(
             on_file_signer_email=on_file_signer.get("email", ""),
         ),
         cc_addresses=cc_list,
+        company_name=_organization_name(org_id),
         reviewer_name=payload.get("reviewer_name") or "Ben",
         extra_work_needs_office_cost=extra_work_needs_office_cost,
         status_blocked=status_blocked,

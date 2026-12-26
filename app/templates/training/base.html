@@ -24,7 +24,7 @@
     <a class="tc-back" href="{{ url_for('training.home') }}" data-back-to-training aria-label="Back to the Training Centre" title="Back to the Training Centre"><span aria-hidden="true">&#8592;</span><span class="tc-back-text">Back</span></a>
     {% endif %}
     <a class="tc-brand" href="{{ url_for('training.home') }}">
-      <img class="brand-dark-logo{% if sidebar_logo_is_uploaded %} sidebar-logo--uploaded{% endif %}" src="{{ sidebar_logo_url or url_for('static', filename='branding/brayman-construction-logo-dark.png') }}" alt="{{ company_name or 'Brayman Construction' }}">
+      <img class="brand-dark-logo{% if sidebar_logo_is_uploaded %} sidebar-logo--uploaded{% endif %}" src="{{ sidebar_logo_url or url_for('static', filename=default_sidebar_logo|default('branding/brayman-construction-logo-dark.png')) }}" alt="{{ company_name or 'Brayman Construction' }}">
       <span>Training &amp; Acceptance Centre</span>
     </a>
     <nav class="tc-nav" aria-label="Training">

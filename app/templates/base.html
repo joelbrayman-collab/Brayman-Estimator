@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}{{ platform_name() }}{% endblock %}</title>
-    <link rel="icon" type="image/png" href="{{ url_for('static', filename='branding/brayman-construction-logo.png') }}">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename=default_favicon|default('branding/brayman-construction-logo.png')) }}">
     {% include "partials/home_screen.html" %}
     {# Design Standard V1 (12 Dec 2026): diagnostic switch (not a rollback mechanism; see docs/ux/design-standard-v1/ROLLBACK.md). ?ds=0 or DESIGN_SYSTEM_V1=False shows the previous shell and the CDN icon font for comparison. #}
     {% set ds_on = config.get('DESIGN_SYSTEM_V1', True) and request.args.get('ds') != '0' %}

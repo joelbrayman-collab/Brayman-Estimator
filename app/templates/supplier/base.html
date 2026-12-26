@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>{% block title %}Supplier Hub{% endblock %} | CalibraytAI</title>
     {% set ds_on = config.get('DESIGN_SYSTEM_V1', True) and request.args.get('ds') != '0' %}
-    <link rel="icon" type="image/png" href="{{ url_for('static', filename='branding/brayman-construction-logo.png') }}">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename=default_favicon|default('branding/brayman-construction-logo.png')) }}">
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/v1-refinement.css') }}">
@@ -37,7 +37,7 @@
             </a>
             {% else %}
             <a class="supplier-brand" href="{{ url_for('supplier_portal.home') }}">
-                <img class="brand-dark-logo{% if sidebar_logo_is_uploaded %} sidebar-logo--uploaded{% endif %}" src="{{ sidebar_logo_url or url_for('static', filename='branding/brayman-construction-logo-dark.png') }}" alt="{{ company_name or 'Brayman Construction' }}" width="110" height="40">
+                <img class="brand-dark-logo{% if sidebar_logo_is_uploaded %} sidebar-logo--uploaded{% endif %}" src="{{ sidebar_logo_url or url_for('static', filename=default_sidebar_logo|default('branding/brayman-construction-logo-dark.png')) }}" alt="{{ company_name or 'Brayman Construction' }}" width="110" height="40">
                 <span>Supplier Hub</span>
             </a>
             {% endif %}

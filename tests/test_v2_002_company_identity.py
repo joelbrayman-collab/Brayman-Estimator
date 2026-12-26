@@ -170,3 +170,24 @@ def test_mobile_change_order_review_uses_the_documents_company_and_its_own_copy_
     assert "Cedar Roofing" in page
     assert "Brayman" not in page and "joel@example.invalid" not in page and "ben@example.invalid" not in page
     assert "Ben and Joel" not in page
+
+
+def test_second_company_sidebar_and_favicon_never_show_brayman_until_it_uploads_its_own_logo(app, b_client):
+    """Cursor IV-002: the mobile sidebar and the browser icon showed Brayman's mark for a company without a logo."""
+    for url in ("/", "/field/today", "/more", "/service"):
+        _fresh()
+        r = b_client.get(url, follow_redirects=True)
+        if r.status_code != 200:
+            continue
+        html = r.data.decode()
+        assert "brayman-construction-logo" not in html, url
+        assert "calibraytai-app-icon-32.png" in html or "/field/" in url, url
+    _fresh()
+    home = b_client.get("/").get_data(as_text=True)
+    assert "calibraytai-logo-v1-dark.png" in home and 'rel="icon"' in home
+    # the first company keeps its own mark
+    from tests.auth_fixtures import login_office_user
+    _fresh(); owner_client = app.test_client()
+    login_office_user(owner_client); _fresh()
+    mine = owner_client.get("/").get_data(as_text=True)
+    assert "brayman-construction-logo" in mine

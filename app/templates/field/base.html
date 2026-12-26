@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>{% block title %}Field — CalibraytAI{% endblock %}</title>
     {% set ds_on = config.get('DESIGN_SYSTEM_V1', True) and request.args.get('ds') != '0' %}
-    <link rel="icon" type="image/png" href="{{ url_for('static', filename='branding/brayman-construction-logo.png') }}">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename=default_favicon|default('branding/brayman-construction-logo.png')) }}">
   {% include "partials/home_screen.html" %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/field.css', v='vd-1') }}">
     {% if ds_on %}
@@ -21,7 +21,7 @@
         <a class="field-brand" href="{{ url_for('field.today') }}">
             <img
                 class="brand-dark-logo{% if sidebar_logo_is_uploaded %} sidebar-logo--uploaded{% endif %}"
-                src="{{ sidebar_logo_url or url_for('static', filename='branding/brayman-construction-logo-dark.png') }}"
+                src="{{ sidebar_logo_url or url_for('static', filename=default_sidebar_logo|default('branding/brayman-construction-logo-dark.png')) }}"
                 alt="{{ company_name or platform_name() }}"
                 width="120"
                 height="48"

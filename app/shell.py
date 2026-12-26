@@ -41,7 +41,7 @@ def register_shell_context(app):
         if authenticated and endpoint not in ("auth.login", "auth.logout"):
             try:
                 from app.models import Estimate, Project, Proposal, ProposalTemplate
-                from app.services.organizations import get_current_organization_id
+                from app.services.organizations import DEFAULT_ORGANIZATION_ID, get_current_organization_id
 
                 org_id = get_current_organization_id()
                 recent_estimates = (
@@ -73,6 +73,7 @@ def register_shell_context(app):
                 pass
 
         company_name = ""
+        is_first_company = True
         sidebar_logo_url = None
         sidebar_logo_is_uploaded = False
         if authenticated:
@@ -85,9 +86,10 @@ def register_shell_context(app):
                     get_current_brand_profile,
                     office_company_name,
                 )
-                from app.services.organizations import get_current_organization_id
+                from app.services.organizations import DEFAULT_ORGANIZATION_ID, get_current_organization_id
 
                 org_id = get_current_organization_id()
+                is_first_company = org_id == DEFAULT_ORGANIZATION_ID
                 company_name = office_company_name(org_id)
                 profile = get_current_brand_profile(org_id)
                 if profile is not None:
@@ -114,6 +116,12 @@ def register_shell_context(app):
             "company_name": company_name,
             "sidebar_logo_url": sidebar_logo_url,
             "sidebar_logo_is_uploaded": sidebar_logo_is_uploaded,
+            # V2-002: until a company uploads its own logo, only the first company shows Brayman's mark. Everyone
+            # else sees the platform's own mark and icon, never another company's identity.
+            "default_sidebar_logo": ("branding/brayman-construction-logo-dark.png" if is_first_company
+                                     else "branding/calibraytai-logo-v1-dark.png"),
+            "default_favicon": ("branding/brayman-construction-logo.png" if is_first_company
+                                else "branding/calibraytai-app-icon-32.png"),
             "product_name": "Brayman Construction Platform" if _product_name() == "Brayman Construction Platform" else _product_name(),
             "contractor_copy": contractor_copy,
             "help_content": help_content,

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Job site | {{ project.name }} | {{ platform_name() }}{% endblock %}
+{% block page_title %}Job site{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">{{ project.name }}</p>
+        <h1>Job site</h1>
+        <p class="muted-copy">Choose which of {{ project.client.name }}'s saved sites this job is at. The address printed on documents is not changed.</p>
+    </div>
+    <div><a class="button-link" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a></div>
+</div>
+<form method="post" class="form-panel" action="{{ url_for('projects.edit_project_site', id=project.id) }}" data-project-site-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <p>Now: <strong data-project-site>{{ current.label if current else "No saved site" }}</strong></p>
+    <label>Saved site
+        <select name="site_id" data-project-site-select>
+            <option value="">No saved site</option>
+            {% for s in sites %}<option value="{{ s.id }}" {% if current and current.id == s.id %}selected{% endif %}>{{ s.label }}{% if s.street_address %}, {{ s.street_address }}{% endif %}</option>{% endfor %}
+        </select>
+    </label>
+    {% if not sites %}<p class="muted-copy">{{ project.client.name }} has no saved sites yet. Add one on the customer's Contacts and Sites page.</p>{% endif %}
+    <button type="submit" class="button-link">Save site</button>
+</form>
+{% endblock %}

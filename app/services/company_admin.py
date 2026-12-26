@@ -162,7 +162,7 @@ def project_values_for_site(organization_id: str, client_id, site_id):
     return {"client_id": str(cid), "street": street, "municipality": loc.city or "", "province_state": loc.province_state or "",
             "postal_zip": loc.postal_code or "", "country": loc.country or "",
             "address": ", ".join(x for x in [street, loc.city, loc.province_state, loc.postal_code] if x),
-            "site_label": loc.label, "site_access_notes": loc.access_notes or ""}
+            "site_id": str(loc.id), "site_label": loc.label, "site_access_notes": loc.access_notes or ""}
 
 
 def locations_for(organization_id: str, client_id: int, *, include_inactive: bool = False):
@@ -171,3 +171,30 @@ def locations_for(organization_id: str, client_id: int, *, include_inactive: boo
     if not include_inactive:
         q = q.filter_by(is_active=True)
     return q.order_by(ClientLocation.id.asc()).all()
+
+
+def select_project_site(organization_id: str, project, site_id):
+    """Link a project to one of its own customer's active saved sites (V2-017), or clear the link when site_id is blank.
+    The printed address is never changed here. A site of another customer or company is refused (CompanyAdminError)."""
+    if project is None or project.organization_id != organization_id:
+        raise CompanyAdminError("Project not found.")
+    if site_id in (None, "", 0, "0"):
+        project.client_location_id = None
+        return None
+    try:
+        sid = int(site_id)
+    except (TypeError, ValueError):
+        raise CompanyAdminError("Choose one of this customer's saved sites.")
+    loc = ClientLocation.query.filter_by(id=sid, client_id=project.client_id, organization_id=organization_id,
+                                         is_active=True).first()
+    if loc is None:
+        raise CompanyAdminError("Choose one of this customer's saved sites.")
+    project.client_location_id = loc.id
+    return loc
+
+
+def project_site(organization_id: str, project):
+    """The saved site a project is linked to (None when none, or when it was since removed from the customer)."""
+    if project is None or not getattr(project, "client_location_id", None):
+        return None
+    return ClientLocation.query.filter_by(id=project.client_location_id, organization_id=organization_id).first()

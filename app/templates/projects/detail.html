@@ -1613,6 +1613,7 @@
         <div><p class="eyebrow">Project stage</p><p><span class="status">{{ project.status }}</span></p></div>
         <div><p class="eyebrow">Address</p><p>{{ job_address or "—" }}</p></div>
         <div><p class="eyebrow">Client</p><p>{{ project.client.name }} · <a href="{{ url_for('projects.correct_project_client_page', id=project.id) }}">Correct client</a></p></div>
+        <div data-hub-project-site><p class="eyebrow">Saved site</p><p><span data-project-site>{{ project_site_label(project) or "None" }}</span> · <a href="{{ url_for('projects.edit_project_site', id=project.id) }}">{{ "Change" if project.client_location_id else "Choose" }}</a></p></div>
         <div data-hub-project-lead><p class="eyebrow">Project Lead</p><p><span data-project-lead>{{ project_lead_name(project) }}</span> · <a href="{{ url_for('projects.edit_project_lead', id=project.id) }}">{{ "Change" if project.project_lead_user_id else "Choose" }}</a></p></div>
         <div><p class="eyebrow">Created</p><p>{{ project.created_at|local_time("%Y-%m-%d", zone_label=False) }}</p></div>
     </div>

@@ -32,6 +32,7 @@ def correct_project_client(*, organization_id, project_id, client_id):
     if client is None:
         raise ProjectClientError("Choose a client from this company.")
     if project.client_id != client.id:
+        project.client_location_id = None  # a saved site belongs to one customer only
         project.client_id = client.id
         db.session.commit()
     return project

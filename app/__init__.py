@@ -262,6 +262,14 @@ def _register_office_auth(app: Flask) -> None:
 
     app.add_template_global(project_lead_name, "project_lead_name")
 
+    def _project_site_label(project):
+        from app.services.company_admin import project_site
+
+        row = project_site(project.organization_id, project)
+        return row.label if row is not None else ""
+
+    app.add_template_global(_project_site_label, "project_site_label")
+
     from app.presentation.availability import availability_label
 
     app.add_template_filter(availability_label, "availability_label")

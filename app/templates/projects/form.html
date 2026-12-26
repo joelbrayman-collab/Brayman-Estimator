@@ -107,6 +107,7 @@
     </fieldset>
 
     {% if v.get('site_label') %}<p class="muted-copy" data-starting-at-site>Starting at the customer's saved site: <strong>{{ v.get('site_label') }}</strong>{% if v.get('site_access_notes') %}. Access notes: {{ v.get('site_access_notes') }}{% endif %}. Check the address below, then save.</p>{% endif %}
+    {% if v.get('site_id') %}<input type="hidden" name="site_id" value="{{ v.get('site_id') }}" data-project-site-id>{% endif %}
     <fieldset class="su-section ts-group" data-su-site>
         <legend>Job site{% if clients %} <label class="su-same" data-same-as-customer-label{% if _mode == 'new' %} hidden{% endif %}><input type="checkbox" name="same_as_customer" value="on" data-same-as-customer {% if v.get('same_as_customer') %}checked{% endif %}> Same as the customer's address</label>{% endif %}</legend>
         <div class="form-grid ts-row su-site-row">

@@ -146,6 +146,8 @@ class Project(db.Model):
         db.ForeignKey("clients.id"),
         nullable=False,
     )
+    # V2-017: the customer's saved site this job is at (nullable; the address text above stays the printed record).
+    client_location_id = db.Column(db.Integer, db.ForeignKey("client_locations.id"), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     operating_state = db.Column(
         db.String(20),

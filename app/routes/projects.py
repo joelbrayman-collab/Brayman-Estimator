@@ -679,6 +679,13 @@ def create_project():
             )
             db.session.add(project)
             db.session.flush()
+            if wizard_run is None and request.form.get("site_id"):
+                from app.services.company_admin import select_project_site
+
+                try:
+                    select_project_site(org_id, project, request.form.get("site_id"))
+                except Exception:  # noqa: BLE001 - a stale or foreign site just leaves the job unlinked; the address is kept
+                    project.client_location_id = None
             from app.services.project_identity import set_client_project_number
 
             identity = set_client_project_number(project, request.form.get("client_project_number", ""),
@@ -1043,6 +1050,27 @@ def edit_project_lead(id):
         flash(f"Project Lead: {lead_name(project)}." if changed else "The Project Lead is unchanged.", "success")
         return redirect(back or url_for("projects.view_project", id=project.id))
     return render_template("projects/project_lead.html", project=project, people=people, return_to=back)
+
+
+@projects_bp.route("/<int:id>/site", methods=["GET", "POST"])
+def edit_project_site(id):
+    """V2-017: link the job to one of its customer's saved sites (or clear it). The printed address is not changed."""
+    from app.services.company_admin import CompanyAdminError, locations_for, project_site, select_project_site
+
+    org_id = get_current_organization_id()
+    project = Project.query.filter_by(id=id, organization_id=org_id).first_or_404()
+    if request.method == "POST":
+        try:
+            loc = select_project_site(org_id, project, request.form.get("site_id"))
+            db.session.commit()
+        except CompanyAdminError as exc:
+            db.session.rollback()
+            flash(str(exc), "error")
+            return redirect(url_for("projects.edit_project_site", id=project.id))
+        flash(f"This job is at {loc.label}." if loc else "No saved site is linked to this job.", "success")
+        return redirect(url_for("projects.view_project", id=project.id))
+    return render_template("projects/project_site.html", project=project, sites=locations_for(org_id, project.client_id),
+                           current=project_site(org_id, project))
 
 
 @projects_bp.route("/<int:id>/client", methods=["GET", "POST"])

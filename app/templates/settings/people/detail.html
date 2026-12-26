@@ -45,6 +45,18 @@
         <button type="submit" class="button button-secondary">Email a link to choose a password</button>
     </form>
     {% endif %}
+    {% if not person.is_self and not person.is_owner and not person.is_administrator %}
+    <form method="post" action="{{ url_for('people_access.role', membership_id=person.membership_id) }}" class="people-access-actions" data-role-preset="{{ current_preset or 'custom' }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Role
+            <select name="preset" data-role-preset-select>
+                {% if not current_preset %}<option value="" selected disabled>Custom access (set one by one below)</option>{% endif %}
+                {% for key, spec in role_presets.items() %}<option value="{{ key }}" {% if key == current_preset %}selected{% endif %}>{{ spec.label }}: {{ spec.words }}</option>{% endfor %}
+            </select>
+        </label>
+        <button type="submit" class="button button-secondary">Set role</button>
+    </form>
+    {% endif %}
     {% if not person.is_self %}
     <form method="post" action="{{ url_for('people_access.field_only', membership_id=person.membership_id) }}" class="people-access-actions" data-field-only="{{ 'yes' if field_only else 'no' }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

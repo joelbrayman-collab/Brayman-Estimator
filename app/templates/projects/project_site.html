@@ -14,6 +14,7 @@
 </div>
 <form method="post" class="form-panel" action="{{ url_for('projects.edit_project_site', id=project.id) }}" data-project-site-form>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
     <p>Now: <strong data-project-site>{{ current.label if current else "No saved site" }}</strong></p>
     <label>Saved site
         <select name="site_id" data-project-site-select>

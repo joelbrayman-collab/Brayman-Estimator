@@ -40,7 +40,9 @@ from app.services.access_domains import (
     RECOGNIZED_STORED_DOMAINS,
     AccessDomainError,
     grant_access_domain,
+    membership_is_field_only,
     revoke_access_domain,
+    set_field_only,
 )
 from app.services.auth import AuthServiceError, hash_password, normalize_email
 from app.services.instance_authority import (
@@ -357,3 +359,77 @@ def set_system_administrator(*, organization_id: str, membership_id, actor, appo
 def membership_user(*, organization_id: str, membership_id, actor) -> User:
     require_people_administrator(actor, organization_id)
     return _membership_in_org(membership_id, organization_id).user
+
+
+# ---------------------------------------------------------------------------------------------- role presets (V2-006)
+# A preset is only a named bundle of the controls that already exist: the stored access domains and the Field-only
+# restriction. It adds no new permission, never appoints a System Administrator (that stays its own owner decision),
+# and every change it makes lands in the same People & Access history as if it had been made one by one.
+ROLE_PRESETS = {
+    "OFFICE": {"label": "Office staff", "domains": (), "field_only": False,
+               "words": "Office pages. No company figures and no project cost, price or profit."},
+    "PROJECT_MANAGER": {"label": "Project manager", "domains": (ACCESS_DOMAIN_PROJECT_PERFORMANCE,), "field_only": False,
+                        "words": "Office pages, plus project cost, price and profit. No employee pay."},
+    "COMPANY_MANAGER": {"label": "Company manager",
+                        "domains": (ACCESS_DOMAIN_COMPANY_MANAGEMENT, ACCESS_DOMAIN_PROJECT_PERFORMANCE),
+                        "field_only": False,
+                        "words": "Office pages, company figures (Needs attention), and project cost, price and profit."},
+    "FIELD_CREW": {"label": "Field crew", "domains": (), "field_only": True,
+                   "words": "Field pages and their own account only. No office pages, costs or prices."},
+}
+PRESET_UNKNOWN = "Choose one of the listed roles."
+PRESET_SELF = "You cannot change your own role."
+
+
+def preset_of(membership) -> Optional[str]:
+    """The preset whose exact controls this membership carries, or None (shown as a custom set of access)."""
+    if membership is None:
+        return None
+    held = {g.domain_key for g in UserMembershipAccessDomainGrant.query.filter_by(user_membership_id=membership.id)
+            if g.domain_key in RECOGNIZED_STORED_DOMAINS}
+    field_only = bool(membership_is_field_only(membership))
+    for key, spec in ROLE_PRESETS.items():
+        if field_only == spec["field_only"] and held == set(spec["domains"]):
+            return key
+    return None
+
+
+def apply_role_preset(*, organization_id: str, membership_id, actor, preset_key: str) -> str:
+    """Give a person exactly one preset's controls: add the ones it lists, remove the others. Owner or System
+    Administrator only, in this company only, never on yourself, and never on the owner or a System Administrator
+    (their authority is not a preset). Returns a plain sentence for the Office."""
+    spec = ROLE_PRESETS.get((preset_key or "").strip())
+    if spec is None:
+        raise PeopleAccessError(PRESET_UNKNOWN)
+    actor_user = require_people_administrator(actor, organization_id)
+    membership = _membership_in_org(membership_id, organization_id)
+    if membership.user_id == actor_user.id:
+        raise PeopleAccessError(PRESET_SELF)
+    if is_instance_owner(membership.user, organization_id) or is_system_administrator(membership.user, organization_id):
+        raise PeopleAccessError("The owner and System Administrators are not given a role preset. Their authority is "
+                                "managed separately.")
+    want = set(spec["domains"])
+    try:
+        if spec["field_only"] and not membership_is_field_only(membership):
+            for domain in sorted(RECOGNIZED_STORED_DOMAINS):  # a crew member holds no office controls
+                revoke_access_domain(membership_id=membership.id, domain_key=domain)
+            set_field_only(membership.id, True, actor_user)
+            record_people_event(organization_id=organization_id, membership=membership, action="FIELD_ONLY_MARKED",
+                                actor=actor_user, detail=f"Role: {spec['label']}")
+        elif not spec["field_only"] and membership_is_field_only(membership):
+            set_field_only(membership.id, False, actor_user)
+            record_people_event(organization_id=organization_id, membership=membership, action="FIELD_ONLY_CLEARED",
+                                actor=actor_user, detail=f"Role: {spec['label']}")
+        for domain in sorted(RECOGNIZED_STORED_DOMAINS):
+            held = UserMembershipAccessDomainGrant.query.filter_by(user_membership_id=membership.id,
+                                                                   domain_key=domain).first() is not None
+            if domain in want and not held:
+                set_access_domain(organization_id=organization_id, membership_id=membership.id, actor=actor_user,
+                                  domain_key=domain, granted=True)
+            elif domain not in want and held:
+                set_access_domain(organization_id=organization_id, membership_id=membership.id, actor=actor_user,
+                                  domain_key=domain, granted=False)
+    except AccessDomainError as exc:
+        db.session.rollback()
+        raise PeopleAccessError(str(exc)) from exc
+    return f"Role set to {spec['label']}: {spec['words']}"

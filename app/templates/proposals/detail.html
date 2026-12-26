@@ -104,6 +104,7 @@
     <div><dt>Status</dt><dd><span class="status">{{ proposal.status }}</span></dd></div>
     <div><dt>Template</dt><dd>{{ proposal.proposal_template.name }}</dd></div>
     <div><dt>Created</dt><dd>{{ proposal.created_at.strftime("%b %d, %Y") }}</dd></div>
+    {% set _pj2 = proposal.estimate.project if proposal.estimate else none %}{% if _pj2 %}<div data-proposal-job-site><dt>Job site</dt><dd><span data-project-site>{{ project_site_label(_pj2) or "None chosen" }}</span> · <a href="{{ url_for('projects.edit_project_site', id=_pj2.id, next=url_for('proposals.view_proposal', id=proposal.id)) }}">{{ "Change" if _pj2.client_location_id else "Choose" }}</a></dd></div>{% endif %}
     <div><dt>Estimate copy sent for approval</dt><dd>{% if customer_issue_revisions %}{{ customer_issue_revisions[-1].revision.display_name }}{% else %}—{% endif %}</dd></div>
     <div><dt>Valid until</dt><dd>{{ proposal.valid_until.strftime("%b %d, %Y") if proposal.valid_until else "—" }}</dd></div>
     <div><dt>Issued</dt><dd>{{ proposal.issued_at.strftime("%b %d, %Y") if proposal.issued_at else "Not issued" }}</dd></div>
@@ -115,6 +116,7 @@
         <div><p class="eyebrow">Status</p><p><span class="status">{{ proposal.status }}</span></p></div>
         <div><p class="eyebrow">Template</p><p>{{ proposal.proposal_template.name }}</p></div>
         <div><p class="eyebrow">Created</p><p>{{ proposal.created_at.strftime("%Y-%m-%d") }}</p></div>
+        {% set _pj = proposal.estimate.project if proposal.estimate else none %}{% if _pj %}<div data-proposal-job-site><p class="eyebrow">Job site</p><p><span data-project-site>{{ project_site_label(_pj) or "None chosen" }}</span> · <a href="{{ url_for('projects.edit_project_site', id=_pj.id, next=url_for('proposals.view_proposal', id=proposal.id)) }}">{{ "Change" if _pj.client_location_id else "Choose" }}</a></p></div>{% endif %}
         <div><p class="eyebrow">Valid until</p><p>{{ proposal.valid_until or "—" }}</p></div>
         <div><p class="eyebrow">Issued</p><p>{{ proposal.issued_at.strftime("%Y-%m-%d") if proposal.issued_at else "—" }}</p></div>
     </div>

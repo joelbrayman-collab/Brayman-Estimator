@@ -1068,8 +1068,11 @@ def edit_project_site(id):
             flash(str(exc), "error")
             return redirect(url_for("projects.edit_project_site", id=project.id))
         flash(f"This job is at {loc.label}." if loc else "No saved site is linked to this job.", "success")
+        nxt = request.form.get("next") or ""
+        if nxt.startswith("/") and not nxt.startswith("//") and "\\" not in nxt:  # same-site paths only
+            return redirect(nxt)
         return redirect(url_for("projects.view_project", id=project.id))
-    return render_template("projects/project_site.html", project=project, sites=locations_for(org_id, project.client_id),
+    return render_template("projects/project_site.html", project=project, next_url=request.args.get("next", ""), sites=locations_for(org_id, project.client_id),
                            current=project_site(org_id, project))
 
 

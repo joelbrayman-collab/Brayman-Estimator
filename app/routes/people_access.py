@@ -30,6 +30,8 @@ from app.services.instance_authority import (
 from app.services.organizations import get_current_organization_id
 from app.services.password_reset import BLOCK_RATE_LIMITED, PasswordResetServiceError, send_set_password_link
 from app.services.people_access import (
+    ROLE_PRESETS,
+    preset_of,
     people_history,
     ACCESS_DOMAIN_LABELS,
     PERSON_NOT_FOUND,
@@ -406,6 +408,8 @@ def _detail_page(membership_id, one_time_link=None):
         domain_labels=ACCESS_DOMAIN_LABELS,
         viewer_is_owner=is_instance_owner(current_user, _org()),
         field_only=membership_is_field_only(UserMembership.query.get(membership_id)),
+        role_presets=ROLE_PRESETS,
+        current_preset=preset_of(UserMembership.query.get(membership_id)),
         history=people_history(organization_id=_org(), membership_id=membership_id),
         crews=_crews_of(membership_id),
         one_time_link=one_time_link,
@@ -488,6 +492,18 @@ def access(membership_id):
             organization_id=_org(), membership_id=membership_id, actor=current_user, domain_key=domain, granted=granted
         )
         return f"{label}: {'given' if granted else 'removed'}."
+
+    return _act(membership_id, run)
+
+
+@people_access_bp.route("/<int:membership_id>/role", methods=["POST"])
+def role(membership_id):
+    """V2-006: give the person one named role (a bundle of the existing controls; see ROLE_PRESETS)."""
+    from app.services.people_access import apply_role_preset
+
+    def run():
+        return apply_role_preset(organization_id=_org(), membership_id=membership_id, actor=current_user,
+                                 preset_key=request.form.get("preset"))
 
     return _act(membership_id, run)
 

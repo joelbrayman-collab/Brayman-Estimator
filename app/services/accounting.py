@@ -133,6 +133,9 @@ def _change_order_amounts(change_order):
     return before_tax, Decimal(str(change_order.tax_percent or 0)), _money(change_order.tax)
 
 
+REPLAY_WINDOW_SECONDS = 30
+
+
 def create_invoice(org, project, *, user, proposal_id=None, change_order_id=None, kind=None, amount=None,
                    percent=None, description="", invoice_date=None, terms_days=DEFAULT_TERMS_DAYS) -> CustomerInvoice:
     """One invoice from an Accepted proposal (an amount or a percent of it before tax) or an Approved
@@ -179,6 +182,8 @@ def create_invoice(org, project, *, user, proposal_id=None, change_order_id=None
         elif amount in (None, "") and kind == INVOICE_KIND_FINAL:
             subtotal = contract - invoiced  # the final invoice is what is left
         else:
+            if amount in (None, ""):
+                raise AccountingError("Enter an amount or a percent.")
             try:
                 subtotal = _money(str(amount).replace(",", "").replace("$", "").strip())
             except InvalidOperation:
@@ -200,6 +205,18 @@ def create_invoice(org, project, *, user, proposal_id=None, change_order_id=None
     else:
         tax = (subtotal * tax_percent / 100).quantize(CENT, rounding=ROUND_HALF_UP)
     day = invoice_date or local_today()
+    # A double click or a second tap on a slow phone sends the same form twice. The identical invoice (same source, kind and
+    # amount) made by the same person within the last 30 seconds is the first press: hand it back instead of billing twice.
+    cutoff = datetime.utcnow() - timedelta(seconds=REPLAY_WINDOW_SECONDS)
+    twin = CustomerInvoice.query.filter(
+        CustomerInvoice.organization_id == org, CustomerInvoice.project_id == project.id,
+        CustomerInvoice.proposal_id == (proposal.id if proposal else None),
+        CustomerInvoice.change_order_id == (change_order.id if change_order else None),
+        CustomerInvoice.kind == kind, CustomerInvoice.subtotal == subtotal, CustomerInvoice.status != INVOICE_VOID,
+        CustomerInvoice.created_by_user_id == getattr(user, "id", None), CustomerInvoice.created_at >= cutoff).first()
+    if twin is not None:
+        twin.replayed = True
+        return twin
     invoice = CustomerInvoice(
         organization_id=org, project_id=project.id, client_id=project.client_id,
         proposal_id=proposal.id if proposal else None, change_order_id=change_order.id if change_order else None,

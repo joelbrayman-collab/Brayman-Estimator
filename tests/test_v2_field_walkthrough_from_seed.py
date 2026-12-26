@@ -92,3 +92,66 @@ def test_unfinished_call_from_an_earlier_day_stays_on_the_technicians_list(seede
         order.scheduled_start = datetime.utcnow() - timedelta(days=3)
         db.session.commit()
         assert [o.id for o in sw.calls_for_technician(order.organization_id, order.assigned_user_id, local_today())] == [order.id]
+
+
+def test_billing_corrections_and_fresh_start_on_the_seed(seeded):
+    """Office: technician entries -> approve -> customer confirms -> invoice at a WRONG rate -> payment -> reverse the payment ->
+    void the invoice -> a new invoice at the right rate -> pay it in full -> close out. Then reset and rebuild from scratch.
+    Every step goes through the screens' own POSTs (HTTP), on a disposable file."""
+    seed, out, path = seeded
+    from decimal import Decimal
+
+    app = out["app"]
+    office, tech = app.test_client(), app.test_client()
+    _login(office, app, seed.OFFICE[0])
+    _login(tech, app, seed.TECH[0])
+    oid = out["call_id"]
+    for kind, data in (("time", {"hours": "2", "note": "Diagnosed and fixed", "submission_token": "bc-t"}),
+                       ("part", {"quantity": "1", "description": "Igniter", "submission_token": "bc-p"})):
+        assert tech.post(f"/field/service/{oid}/entry/{kind}", data=data).status_code in (200, 302)
+    assert tech.post(f"/field/service/{oid}/done").status_code in (200, 302)
+
+    with app.app_context():
+        from app.models.service_job import ServiceJobEntry, ServiceJobInvoice, ServiceJobPayment
+        ids = [e.id for e in ServiceJobEntry.query.filter_by(work_order_id=oid).order_by(ServiceJobEntry.id).all()]
+    assert office.post(f"/service/{oid}/pricing", data={"mode": "TIME_MATERIALS"}).status_code in (200, 302)
+    for eid, extra in zip(ids, ({}, {"unit_cost": "40", "unit_price": "60"})):
+        assert office.post(f"/service/{oid}/entries/{eid}/review", data={"decision": "approve", **extra}).status_code in (200, 302)
+    assert office.post(f"/service/{oid}/customer-approval", data={"approved_by": "Dr. Synthetic"}).status_code in (200, 302)
+
+    # Wrong rate first
+    office.post(f"/service/{oid}/invoice", data={"bill_rate": "50", "tax_percent": "13", "billed_to_email": "customer@synthetic.test"})
+    with app.app_context():
+        wrong = ServiceJobInvoice.query.filter_by(work_order_id=oid).one()
+        wrong_total, wrong_number = wrong.total, wrong.number
+    assert office.post(f"/service/{oid}/payments", data={"amount": "50.00", "method": "CHEQUE", "submission_token": "bc-pay1"}).status_code in (200, 302)
+    # Void is refused while a payment stands, with the way out in plain words
+    refused = office.post(f"/service/{oid}/invoice/void", data={"reason": "Wrong rate"}, follow_redirects=True)
+    assert b"Reverse the payments first" in refused.data
+    with app.app_context():
+        pay_id = ServiceJobPayment.query.filter_by(invoice_id=wrong.id).one().id
+    assert b"Payment reversed" in office.post(f"/service/{oid}/payments/{pay_id}/reverse", data={"reason": "Entered by mistake"}, follow_redirects=True).data
+    assert b"Invoice voided" in office.post(f"/service/{oid}/invoice/void", data={"reason": "Wrong rate"}, follow_redirects=True).data
+
+    # Corrected invoice: a NEW number, the voided one stays on the record, and the right total is payable in full
+    office.post(f"/service/{oid}/invoice", data={"bill_rate": "75", "tax_percent": "13", "billed_to_email": "customer@synthetic.test"})
+    with app.app_context():
+        rows = ServiceJobInvoice.query.filter_by(work_order_id=oid).order_by(ServiceJobInvoice.id).all()
+        assert [r.status for r in rows] == ["VOID", rows[1].status] and rows[1].status != "VOID"
+        good = rows[1]
+        assert good.number != wrong_number and good.total != wrong_total
+        total = Decimal(good.total)
+    assert office.post(f"/service/{oid}/payments", data={"amount": str(total), "method": "E_TRANSFER", "submission_token": "bc-pay2"}).status_code in (200, 302)
+    over = office.post(f"/service/{oid}/payments", data={"amount": "0.01", "method": "CASH", "submission_token": "bc-pay3"}, follow_redirects=True)
+    assert b"more than" in over.data.lower()
+    assert b"closed out" in office.post(f"/service/{oid}/closeout", follow_redirects=True).data.lower()
+
+    # Fresh start: reset removes exactly this synthetic file (nothing else), then the seed builds again from scratch
+    with app.app_context():
+        from app import db
+        db.session.remove()
+        db.engine.dispose()
+    seed._reset(path)
+    assert not Path(path).exists()
+    again = seed.build(path)
+    assert again["call"] == "SC-0001" and again["quote"] == "QQ-0001"

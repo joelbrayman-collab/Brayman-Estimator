@@ -24,6 +24,12 @@ TECH = ("tech@synthetic.test", "Synthetic-Tech-1!")
 
 
 def build(path: str):
+    out = _build(path)
+    _stamp(path)
+    return out
+
+
+def _build(path: str):
     from app import create_app, db
 
     if os.path.exists(path):
@@ -83,25 +89,99 @@ def build(path: str):
         W.add_warranty(ORG, job.id, user=office, kind="EQUIPMENT", description="Boiler", provider="Synthetic Boilers",
                        term_months=12, starts_on=date.today().replace(year=date.today().year - 1) + timedelta(days=30),
                        submission_token="seed-warranty-expiring")
+        db.session.commit()
         return {"app": app, "quote": quote.number, "link": sent["link"], "call_id": call.id, "call": call.number, "job_id": job.id}
 
 
-def _reset(path: str):
-    """Delete a previously SEEDED synthetic file so it can be built again. Refuses anything that is not a local .db file that
-    holds the synthetic office sign-in, so it can never remove a real database."""
+MARKER_MAGIC = "CALIBRAYTAI-V2-SYNTHETIC-FIELD-TEST"
+APPLICATION_ID = 0x56324654  # "V2FT": set on the file at build, never on a real database
+SYNTHETIC_EMAIL_SUFFIXES = ("@synthetic.test", "@example.invalid", "@example.test")
+
+
+class NotResettable(SystemExit):
+    """Raised with a plain reason. Reset removes nothing unless EVERY check passes."""
+
+
+def _stamp(path: str, counts_note: str = ""):
+    """Mark the freshly built file as a synthetic field-test file: a pragma id AND a marker row, written by this script only."""
     import sqlite3
 
-    path = os.path.abspath(path)
-    if not path.endswith(".db") or not os.path.isfile(path):
-        raise SystemExit(f"{path} is not an existing .db file; nothing was removed.")
+    con = sqlite3.connect(path)
     try:
-        found = sqlite3.connect(f"file:{path}?mode=ro", uri=True).execute(
-            "SELECT 1 FROM users WHERE email = ?", (OFFICE[0],)).fetchone()
+        con.execute(f"PRAGMA application_id = {APPLICATION_ID}")
+        con.execute("CREATE TABLE IF NOT EXISTS _synthetic_seed (magic TEXT NOT NULL, made_by TEXT NOT NULL, made_utc TEXT NOT NULL)")
+        con.execute("INSERT INTO _synthetic_seed VALUES (?, ?, ?)",
+                    (MARKER_MAGIC, "scripts/v2_field_test_seed.py", datetime.utcnow().isoformat()))
+        con.commit()
+    finally:
+        con.close()
+
+
+def check_resettable(path: str) -> str:
+    """Return the absolute path if (and only if) it is an UNTOUCHED-BY-REAL-USE synthetic seed file. Never relies on an email
+    address alone: the file needs the application id AND the marker row this script wrote, exactly one company, exactly the
+    two seeded sign-ins, only synthetic customer addresses, nothing actually sent, and nobody holding the file open."""
+    import sqlite3
+    import stat as _stat
+
+    raw = path
+    if os.path.islink(raw):
+        raise NotResettable(f"{raw} is a symbolic link; nothing was removed.")
+    path = os.path.abspath(raw)
+    if not path.endswith(".db"):
+        raise NotResettable(f"{path} is not a .db file; nothing was removed.")
+    if not os.path.isfile(path) or not _stat.S_ISREG(os.stat(path).st_mode):
+        raise NotResettable(f"{path} is not an existing regular file; nothing was removed.")
+    protected = [str(ROOT / "instance"), str(ROOT / "migrations"), str(ROOT / "app")]
+    if any(path == p or path.startswith(p + os.sep) for p in protected):
+        raise NotResettable(f"{path} is inside the application folders; nothing was removed.")
+    if os.path.exists(path + "-wal") and os.path.getsize(path + "-wal") > 0:
+        raise NotResettable(f"{path} has unsaved write-ahead data, so something is using it; nothing was removed.")
+    try:
+        con = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=0.2)
     except sqlite3.Error:
-        found = None
-    if not found:
-        raise SystemExit(f"{path} was not made by this seed script; nothing was removed.")
-    os.remove(path)
+        raise NotResettable(f"{path} could not be opened as a database; nothing was removed.")
+    try:
+        try:
+            app_id = con.execute("PRAGMA application_id").fetchone()[0]
+            marker = con.execute("SELECT magic, made_by FROM _synthetic_seed").fetchall()
+            orgs = con.execute("SELECT COUNT(*) FROM organizations").fetchone()[0]
+            users = sorted(r[0] for r in con.execute("SELECT email FROM users"))
+            client_emails = [r[0] for r in con.execute("SELECT email FROM clients WHERE email IS NOT NULL AND email <> ''")]
+            contact_emails = [r[0] for r in con.execute("SELECT email FROM client_contacts WHERE email IS NOT NULL AND email <> ''")]
+            odd_mail = con.execute("SELECT COUNT(*) FROM transactional_messages WHERE status <> 'LOCAL_CAPTURED'").fetchone()[0]
+        except sqlite3.Error as exc:
+            raise NotResettable(f"{path} does not look like a seeded database ({exc.__class__.__name__}); nothing was removed.")
+    finally:
+        con.close()
+    if app_id != APPLICATION_ID or marker != [(MARKER_MAGIC, "scripts/v2_field_test_seed.py")]:
+        raise NotResettable(f"{path} was not made by this seed script (no marker); nothing was removed.")
+    if orgs != 1:
+        raise NotResettable(f"{path} holds {orgs} companies; a seed file has exactly one. Nothing was removed.")
+    if users != sorted((OFFICE[0], TECH[0])):
+        raise NotResettable(f"{path} has sign-ins other than the two seeded ones; nothing was removed.")
+    real = [e for e in client_emails + contact_emails if not e.lower().endswith(SYNTHETIC_EMAIL_SUFFIXES)]
+    if real:
+        raise NotResettable(f"{path} holds a customer address that is not synthetic; nothing was removed.")
+    if odd_mail:
+        raise NotResettable(f"{path} records an email that was not just captured; nothing was removed.")
+    probe = sqlite3.connect(path, timeout=0.2)
+    try:
+        probe.execute("BEGIN EXCLUSIVE")  # fails if any other connection (a running server) has the file open
+        probe.execute("ROLLBACK")
+    except sqlite3.Error:
+        raise NotResettable(f"{path} is in use right now (stop the server first); nothing was removed.")
+    finally:
+        probe.close()
+    return path
+
+
+def _reset(path: str):
+    """Delete a previously SEEDED synthetic file so it can be built again, after check_resettable passes."""
+    path = check_resettable(path)
+    for suffix in ("", "-wal", "-shm", "-journal"):
+        if os.path.exists(path + suffix):
+            os.remove(path + suffix)
     print(f"Removed the earlier synthetic file {path}.")
 
 
@@ -125,7 +205,7 @@ Entry points
   Customer review page     {out['link']}
   Warranty and handover    {base}/projects/{out['job_id']}/warranty   (job is closed; 'Email the handover' is captured)
   Warranties ending soon   {base}/projects/warranties/expiring       (Boiler ends soon; reminders are captured)
-Start again from scratch: python scripts/v2_field_test_seed.py --reset {args[0]}
+Start again: python scripts/v2_field_test_seed.py --reset {args[0]}   (removes only an untouched synthetic seed file; see docs/testing/v2-field-test-walkthrough.md)
 Nothing was sent anywhere; no live service was contacted.""")
     if serve:
         out["app"].run(port=5000)

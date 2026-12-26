@@ -85,7 +85,10 @@ def new_invoice(project_id):
         except svc.AccountingError as exc:
             flash(str(exc), "error")
         else:
-            flash(f"Invoice {inv.number} made: ${inv.total:,.2f} with HST. Export it on the Accounting page.", "success")
+            if getattr(inv, "replayed", False):
+                flash(f"Invoice {inv.number} was already made a moment ago. Nothing was billed twice.", "success")
+            else:
+                flash(f"Invoice {inv.number} made: ${inv.total:,.2f} with HST. Export it on the Accounting page.", "success")
             return redirect(url_for("accounting.invoice", invoice_id=inv.id))
     return render_template("accounting/new_invoice.html", project=project, kinds=INVOICE_KIND_LABELS,
                            proposals=svc.accepted_proposals(org, project.id),

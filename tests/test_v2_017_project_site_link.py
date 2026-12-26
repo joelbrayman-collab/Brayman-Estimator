@@ -120,3 +120,14 @@ def test_the_migration_adds_one_nullable_column_and_is_rerunnable(tmp_path):
         after = {c["name"]: c for c in sa.inspect(engine).get_columns("projects")}
         assert set(after) - before == {"client_location_id"} and after["client_location_id"]["nullable"]
         command.upgrade(cfg, "m2e5f8b1c4d6")
+
+
+def test_the_recipient_and_job_site_lesson_is_in_contractor_module_17(app):
+    from app.training.content import modules, uat_cases
+
+    c17 = next(m for m in modules() if m.key == "c17")
+    lesson = next(l for l in c17.lessons if l.key == "c17-recipients-and-job-site")
+    text = " ".join(s.do + s.expect + s.where for s in lesson.steps)
+    for needle in ("Send to", "Bill to", "Saved site", "locked"):
+        assert needle in text
+    assert any(c.key == "uat-c17-recipients-site" and c.module_key == "c17" for c in uat_cases())

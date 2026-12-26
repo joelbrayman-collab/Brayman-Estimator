@@ -66,6 +66,33 @@ C17 = Module(
             exercise="Give one practice customer three contacts and two sites, change the main contact, remove one site, "
                      "then start a service call and check only the remaining site is offered.",
         ),
+        Lesson(
+            key="c17-recipients-and-job-site", title="Send to the right contact, and link the job site",
+            what="Choose which of the customer's contacts receives a proposal, change order, contract or invoice, and link "
+                 "the job to one of the customer's saved sites.",
+            why="The person who signs is often not the person who pays. Sending to the right contact means the right "
+                "person gets the link, and the job's saved site keeps the access notes with the job.",
+            steps=(
+                Step(title="Choose who a proposal goes to", app=APP_OFFICE, where="Proposal → Send to",
+                     do="Open the Send to list and pick a contact. Leave it on The client on file to send to the customer's own email",
+                     expect="Only contacts with an email address are listed. The sent proposal and its invitation go to the contact you picked.",
+                     if_wrong="Contact missing? Open the customer's Contacts and sites and add an email to that contact."),
+                Step(title="Choose who a change order or contract goes to", app=APP_OFFICE,
+                     where="Change order or Contract → Send for signature → Send to",
+                     do="Pick the contact, then send", expect="The signing link goes to that contact only.",
+                     if_wrong="Nothing offered? The customer has no contact with an email yet."),
+                Step(title="Choose who an invoice is billed to", app=APP_OFFICE, where="Invoice → Bill to",
+                     do="While the invoice is a draft, pick a contact in Bill to and save",
+                     expect="Bill to shows that contact's name and email. Once the invoice is sent it is locked.",
+                     if_wrong="Cannot change it? Sent invoices keep the contact they were sent to. Void and replace the draft instead."),
+                Step(title="Link the job to a saved site", app=APP_OFFICE, where="Project → Saved site → Choose",
+                     do="Pick one of the customer's saved sites and press Save site",
+                     expect="The project page shows the site. The address printed on documents does not change.",
+                     if_wrong="Site not listed? It belongs to the customer on the project. Add it on Contacts and sites, or correct the client first."),
+            ),
+            exercise="Send a practice proposal to your billing contact, send a draft invoice to the project manager, then "
+                     "link the job to the customer's warehouse site and check the address on the proposal did not change.",
+        ),
     ),
 )
 
@@ -80,6 +107,11 @@ UAT_CASES = (
             title="Several contacts and sites for one customer", start="Clients → a customer → Contacts and sites",
             action="Add three contacts and two sites, change the main contact, remove one site, start a service call.",
             expected="One main contact at all times; the removed site is not offered on the service call.", roles=ROLES),
+    UatCase(key="uat-c17-recipients-site", pathway=PATHWAY_CONTRACTOR, module_key="c17",
+            title="Send to a chosen contact and link the job site", start="Proposal → Send to",
+            action="Send a proposal to a chosen contact, bill a draft invoice to another contact, link the job to a saved site.",
+            expected="Each document goes to the contact chosen; the invoice's Bill to is locked once sent; the project shows "
+                     "the saved site and its printed address is unchanged.", roles=ROLES),
 )
 
 

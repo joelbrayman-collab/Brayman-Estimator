@@ -6,6 +6,7 @@
   <p class="page-purpose">Customer, address and what is wrong. Add who and when to send someone straight away.</p></div></section>
 <form method="post" class="form-panel" data-new-call>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="submission_token" value="{{ submission_token }}" data-submission-token>
   <label>Customer <select name="client_id" required><option value="">Choose…</option>{% for c in clients %}<option value="{{ c.id }}" {{ 'selected' if form.get('client_id') == c.id|string }}>{{ c.name }}</option>{% endfor %}</select></label>
   <label>Service address <select name="location_id" required><option value="">Choose…</option>{% for l in locations %}<option value="{{ l.id }}" {{ 'selected' if form.get('location_id') == l.id|string }}>{{ l.label }} ({{ l.client.name }})</option>{% endfor %}</select></label>
   <label>Contact (optional) <select name="contact_id"><option value="">None</option>{% for c in contacts %}<option value="{{ c.id }}" {{ 'selected' if form.get('contact_id') == c.id|string }}>{{ c.name }} ({{ c.client.name }})</option>{% endfor %}</select></label>

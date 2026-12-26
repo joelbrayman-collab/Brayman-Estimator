@@ -6,6 +6,7 @@
 Office members only (the Field wall keeps field-only members out of this blueprint)."""
 from __future__ import annotations
 
+import secrets
 from datetime import datetime
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
@@ -67,17 +68,22 @@ def new():
                               contact_id=form.get("contact_id"), summary=form.get("summary", ""),
                               details=form.get("details", ""), urgency=form.get("urgency") or "NORMAL",
                               assign_to=form.get("assign_to") or None, start=start,
-                              confirm_conflict=form.get("confirm_conflict") == "1")
+                              confirm_conflict=form.get("confirm_conflict") == "1",
+                              submission_token=form.get("submission_token"))
         except sw.ServiceError as exc:
             flash(str(exc), "error")
         else:
-            flash(f"Call {order.number} logged." + (" Dispatched." if order.status == "SCHEDULED" else ""), "success")
+            if getattr(order, "replayed", False):
+                flash(f"Call {order.number} was already logged from this form. Nothing was added twice. "
+                      "To log another call, open a new one.", "success")
+            else:
+                flash(f"Call {order.number} logged." + (" Dispatched." if order.status == "SCHEDULED" else ""), "success")
             return redirect(url_for("service_work_orders.detail", order_id=order.id))
     clients = Client.query.filter_by(organization_id=org).order_by(Client.name).all()
     return render_template("service_work_orders/new.html", clients=clients, people=_people(org), urgencies=URGENCIES,
                            locations=ClientLocation.query.filter_by(organization_id=org, is_active=True).order_by(ClientLocation.label).all(),
                            contacts=ClientContact.query.filter_by(organization_id=org, is_active=True).order_by(ClientContact.name).all(),
-                           form=form)
+                           form=form, submission_token=(form.get("submission_token") or secrets.token_urlsafe(18)))
 
 
 @service_bp.route("/<int:order_id>")

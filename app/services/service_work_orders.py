@@ -120,9 +120,18 @@ def _parties(org: str, client_id, location_id, contact_id):
 
 
 def create(org: str, *, user, client_id, location_id, summary, contact_id=None, details="", urgency="NORMAL",
-           assign_to=None, start=None, confirm_conflict=False) -> ServiceWorkOrder:
-    """Log a service call. With assign_to and start it is dispatched in the same step (quick job / urgent dispatch)."""
+           assign_to=None, start=None, confirm_conflict=False, submission_token=None) -> ServiceWorkOrder:
+    """Log a service call. With assign_to and start it is dispatched in the same step (quick job / urgent dispatch).
+
+    ``submission_token`` makes the submit replay-safe: the same token returns the call it already made (nothing
+    logged or dispatched twice; check ``order.replayed``). A new token, or none, is an intentional new call."""
     _actor(user)
+    token = ((submission_token or "").strip()[:64]) or None
+    if token:
+        earlier = ServiceWorkOrder.query.filter_by(organization_id=org, submission_token=token).first()
+        if earlier is not None:
+            earlier.replayed = True
+            return earlier
     client, location, contact = _parties(org, client_id, location_id, contact_id)
     summary = " ".join((summary or "").split())
     if not summary:
@@ -133,13 +142,18 @@ def create(org: str, *, user, client_id, location_id, summary, contact_id=None, 
         order = ServiceWorkOrder(organization_id=org, number=_next_number(org), client_id=client.id,
                                  location_id=location.id, contact_id=contact.id if contact else None,
                                  summary=summary[:300], details=(details or "").strip()[:4000], urgency=urgency,
-                                 status=SWO_OPEN, created_by_name=_actor(user))
+                                 status=SWO_OPEN, created_by_name=_actor(user), submission_token=token)
         db.session.add(order)
         try:
             db.session.flush()
             break
-        except IntegrityError:  # another call took the number at the same moment
+        except IntegrityError:  # another call took the number, or the same submit landed twice at the same moment
             db.session.rollback()
+            if token:
+                earlier = ServiceWorkOrder.query.filter_by(organization_id=org, submission_token=token).first()
+                if earlier is not None:
+                    earlier.replayed = True
+                    return earlier
     else:
         raise ServiceError("Could not number the call. Try again.")
     _event(org, order, "logged", user, to_status=SWO_OPEN, note="Urgent" if urgency == "URGENT" else None)

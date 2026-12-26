@@ -34,6 +34,7 @@ class ServiceWorkOrder(db.Model):
     __tablename__ = "service_work_orders"
     __table_args__ = (
         db.UniqueConstraint("organization_id", "number", name="uq_service_work_orders_number"),
+        db.UniqueConstraint("organization_id", "submission_token", name="uq_service_work_orders_token"),
         db.CheckConstraint(f"status IN ({_in(SWO_STATUSES)})", name="ck_service_work_orders_status"),
         db.CheckConstraint(f"urgency IN ({_in(URGENCIES)})", name="ck_service_work_orders_urgency"),
         db.CheckConstraint(f"pricing_mode IS NULL OR pricing_mode IN ({_in(PRICING_MODES)})",
@@ -60,6 +61,9 @@ class ServiceWorkOrder(db.Model):
     assigned_name = db.Column(db.String(160), nullable=True)
     cancel_reason = db.Column(db.String(500), nullable=True)
     created_by_name = db.Column(db.String(160), nullable=False)
+    # The form's one-time token: the same submit replayed (double tap, retry, back-and-resubmit) finds this call
+    # instead of making a second one. NULL for calls made without a form; a fresh form is a fresh token.
+    submission_token = db.Column(db.String(64), nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
 

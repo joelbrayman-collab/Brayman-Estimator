@@ -271,6 +271,7 @@ from app.models.customer_payment import CustomerPayment, PaymentMilestone
 from app.models.service_work_order import ServiceWorkOrder, ServiceWorkOrderEvent
 from app.models.service_job import ServiceJobChange, ServiceJobEntry, ServiceJobInvoice, ServiceJobPayment  # noqa: F401
 from app.models.quick_quote import QuickQuote, QuickQuoteLine, QuickQuoteLink  # noqa: F401
+from app.models.warranty import ProjectWarranty, WarrantyCallback  # noqa: F401
 from app.models.admin_mfa import UserRecoveryCode, UserTotpCredential
 from app.models.documents import (
     Document,

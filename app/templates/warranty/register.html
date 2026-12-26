@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Warranty | CalibraytAI{% endblock %}
+{% block page_title %}Warranty{% endblock %}
+{% block content %}
+<section class="page-header"><div><h2 class="page-title">Warranty and handover</h2>
+  <p class="page-purpose">{{ project.name }}. What is covered, until when, and any callbacks.</p></div>
+  <a class="button button-secondary" href="{{ url_for('projects.view_project', id=project.id) }}">Back to the job</a></section>
+<div class="form-panel" data-handover><h3>Closeout</h3>
+  <p>{{ 'The job is closed out.' if handover.closed else 'The job is not closed out yet.' }}{% if handover.open_punch %} {{ handover.open_punch }} punch list item(s) are still open.{% endif %}</p>
+  <a class="button" href="{{ url_for('warranty.handover_pdf', project_id=project.id) }}" data-handover-pdf>Open the handover summary (PDF)</a></div>
+<div class="form-panel" data-warranties><h3>Warranties</h3>
+{% if not warranties %}<p>No warranty recorded yet.</p>{% endif %}
+<ul>{% for w, s in warranties %}<li data-warranty="{{ s }}">{{ kinds[w.kind] }}: {{ w.description }}{% if w.provider %} ({{ w.provider }}){% endif %} · {{ w.starts_on }} to {{ w.expires_on }} · <strong>{{ words[s] }}</strong></li>{% endfor %}</ul></div>
+<form method="post" action="{{ url_for('warranty.add', project_id=project.id) }}" class="form-panel" data-warranty-form>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="submission_token" value="w-{{ token }}"><h3>Add a warranty</h3>
+  <label>Kind <select name="kind">{% for k, label in kinds.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
+  <label>What is covered <input type="text" name="description" maxlength="300" required></label>
+  <label>Who stands behind it (if not us) <input type="text" name="provider" maxlength="160"></label>
+  <label>Term in months <input type="text" name="term_months" inputmode="numeric" required></label>
+  <label>Starts on <input type="date" name="starts_on" required></label>
+  <label>Terms and exclusions <textarea name="terms" rows="3"></textarea></label>
+  <button type="submit" class="button">Save warranty</button></form>
+<div class="form-panel" data-callbacks><h3>Callbacks</h3>
+{% if not callbacks %}<p>None logged.</p>{% endif %}
+<ul>{% for c in callbacks %}<li data-callback="{{ c.status }}">{{ c.reported_on }} · {{ c.description }}{% if c.outside_warranty %} · <em>outside the warranty</em>{% endif %} · <strong>{{ 'Resolved' if c.status == 'RESOLVED' else 'Open' }}</strong>
+  {% if c.work_order_id %} · <a href="{{ url_for('service_work_orders.detail', order_id=c.work_order_id) }}">service call</a>{% endif %}{% if c.resolution %} · {{ c.resolution }}{% endif %}
+  {% if c.status == 'OPEN' %}<form method="post" action="{{ url_for('warranty.resolve', project_id=project.id, callback_id=c.id) }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="text" name="resolution" placeholder="What was done" required> <button type="submit" class="button button-secondary">Resolve</button></form>{% endif %}</li>{% endfor %}</ul></div>
+<form method="post" action="{{ url_for('warranty.callback', project_id=project.id) }}" class="form-panel" data-callback-form>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="submission_token" value="c-{{ token }}"><h3>Log a callback</h3>
+  <label>What the customer reported <input type="text" name="description" maxlength="500" required></label>
+  <label>Which warranty <select name="warranty_id"><option value="">None of these</option>{% for w, s in warranties %}<option value="{{ w.id }}">{{ w.description }} ({{ words[s] }})</option>{% endfor %}</select></label>
+  <label>Reported on <input type="date" name="reported_on"></label>
+  <label><input type="checkbox" name="open_service_call" value="1" checked> Open a service call for it</label>
+  <label><input type="checkbox" name="honour_expired" value="1"> Honour it even if the warranty has ended</label>
+  <button type="submit" class="button">Log callback</button></form>
+{% endblock %}

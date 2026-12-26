@@ -1291,6 +1291,10 @@
         </form>
         {% endif %}
     </article>
+    <article class="panel panel-wide" id="hub-warranty" data-hub-warranty>
+        <div class="panel-header"><h2>Warranty and handover</h2></div>
+        <p><a class="button button-secondary" href="{{ url_for('warranty.register', project_id=project.id) }}">Warranties, callbacks and the handover summary</a></p>
+    </article>
     <article class="panel panel-wide" id="hub-punch-list">
         <div class="panel-header">
             <h2>{{ contractor_copy.PUNCH_LIST_HEADING }}</h2>

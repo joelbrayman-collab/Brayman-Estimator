@@ -112,3 +112,27 @@ def render_invoice_pdf(invoice, order, *, company: str, bill_to: str, site: str,
     if invoice.status == "VOID":
         story += [Spacer(1, 8), _p("VOID: " + (invoice.void_reason or ""), st["body"])]
     return _build(story, f"Invoice {invoice.number}")
+
+
+def render_handover_pdf(h: dict) -> bytes:
+    st = _styles()
+    story = [_p(h["company"], st["brand"]), Spacer(1, 6), _p("JOB HANDOVER AND WARRANTY SUMMARY", st["title"]), Spacer(1, 8),
+             _p(f"Job: {h['project'].name}", st["body"]),
+             _p(f"Customer: {h['customer']}" + (f", {h['site']}" if h["site"] else ""), st["body"]),
+             _p("Status: " + ("Closed out." if h["closed"] else "Not yet closed out."), st["body"])]
+    if h["open_punch"]:
+        story.append(_p(f"{h['open_punch']} item(s) are still open on the punch list.", st["body"]))
+    story.append(Spacer(1, 10))
+    if h["warranties"]:
+        rows = [["Covered", "Starts", "Ends", "Status"]] + [
+            [Paragraph(escape(w.description + (f" ({w.provider})" if w.provider else "")), st["body"]), str(w.starts_on),
+             str(w.expires_on), {"ACTIVE": "In force", "EXPIRES_SOON": "Expires soon", "EXPIRED": "Expired"}[s]]
+            for w, s in h["warranties"]]
+        story.append(_table(rows, [3.4 * inch, 1.0 * inch, 1.0 * inch, 1.1 * inch]))
+        for w, _ in h["warranties"]:
+            if w.terms:
+                story += [Spacer(1, 6), _p(f"{w.description}: {w.terms}", st["small"])]
+    else:
+        story.append(_p("No warranties are recorded for this job.", st["body"]))
+    story += [Spacer(1, 12), _p("To report a problem, contact us and say which item is affected and when you noticed it.", st["small"])]
+    return _build(story, "Job handover")

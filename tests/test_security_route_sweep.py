@@ -83,7 +83,7 @@ EXPECTED_EXEMPT_ENDPOINT_LITERALS = {
 # co_review_link. added 14-17 Dec 2026 (Ben's phone review of a change order, PRs #38/#40): every route needs the
 # signed, timed review token in the address; a wrong or expired token is 404 and nothing is shown or changed
 # (tests/test_change_order_review_workflow.py).
-EXPECTED_EXEMPT_PREFIXES = {"co_review_link.", "sign.", "proposal_link.", "walkthrough.", "decision_tools.", "supplier_quote_link.",
+EXPECTED_EXEMPT_PREFIXES = {"co_review_link.", "sign.", "proposal_link.", "walkthrough.", "decision_tools.", "supplier_quote_link.", "quick_quote_link.",
                             "training.",  # training.: own guard, 404 off the training site (21 Oct 2026)
                             # identity_api.: server-to-server from the Training Centre; 404 unless IDENTITY_CLIENTS is
                             # set, 401 without that site's credentials (tests/test_one_identity.py) (26 Oct 2026)
@@ -118,6 +118,9 @@ EXPECTED_PUBLIC_ENDPOINTS = {
     "supplier_quote_link.view",
     "supplier_quote_link.pdf",
     "supplier_quote_link.answer",
+    "quick_quote_link.view",  # V2-027: a contractor customer reviews and answers a quick quote on the secret link
+    "quick_quote_link.pdf",
+    "quick_quote_link.answer",
     "walkthrough.form",
     "walkthrough.submit",
     "walkthrough.brand_logo",  # the company logo on the walkthrough page; resolves the same one-use credential

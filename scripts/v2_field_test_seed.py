@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import os
 import sys
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,7 +54,7 @@ def build(path: str):
         _profile(person, office, 26, effective_from=date(2026, 1, 1))
         link_person_to_user(ORG, person.id, tech.id, actor=office)
 
-        client = Client(organization_id=ORG, name="Synthetic Dental")
+        client = Client(organization_id=ORG, name="Synthetic Dental", email="customer@synthetic.test")
         db.session.add(client)
         db.session.flush()
         site = ClientLocation(organization_id=ORG, client_id=client.id, label="Main clinic", is_service=True)
@@ -75,16 +75,44 @@ def build(path: str):
         job = Project(organization_id=ORG, name="Synthetic clinic fit-out", client_id=client.id, client_location_id=site.id)
         db.session.add(job)
         db.session.commit()
+        from app.services.project_operating_lifecycle import close_project
+        close_project(job, office)
         W.add_warranty(ORG, job.id, user=office, kind="WORKMANSHIP", description="All finish carpentry", term_months=24,
                        starts_on=date(2026, 12, 1), submission_token="seed-warranty")
+        # one warranty that ends within 60 days, so the expiry reminder has something to send
+        W.add_warranty(ORG, job.id, user=office, kind="EQUIPMENT", description="Boiler", provider="Synthetic Boilers",
+                       term_months=12, starts_on=date.today().replace(year=date.today().year - 1) + timedelta(days=30),
+                       submission_token="seed-warranty-expiring")
         return {"app": app, "quote": quote.number, "link": sent["link"], "call_id": call.id, "call": call.number, "job_id": job.id}
+
+
+def _reset(path: str):
+    """Delete a previously SEEDED synthetic file so it can be built again. Refuses anything that is not a local .db file that
+    holds the synthetic office sign-in, so it can never remove a real database."""
+    import sqlite3
+
+    path = os.path.abspath(path)
+    if not path.endswith(".db") or not os.path.isfile(path):
+        raise SystemExit(f"{path} is not an existing .db file; nothing was removed.")
+    try:
+        found = sqlite3.connect(f"file:{path}?mode=ro", uri=True).execute(
+            "SELECT 1 FROM users WHERE email = ?", (OFFICE[0],)).fetchone()
+    except sqlite3.Error:
+        found = None
+    if not found:
+        raise SystemExit(f"{path} was not made by this seed script; nothing was removed.")
+    os.remove(path)
+    print(f"Removed the earlier synthetic file {path}.")
 
 
 def main(argv):
     serve = "--serve" in argv
-    args = [a for a in argv[1:] if a != "--serve"]
+    reset = "--reset" in argv
+    args = [a for a in argv[1:] if a not in ("--serve", "--reset")]
+    if reset and len(args) == 1:
+        _reset(args[0])
     if len(args) != 1 or args[0].startswith(("sqlite:", "postgres", "mysql", "http")):
-        raise SystemExit("usage: python scripts/v2_field_test_seed.py [--serve] /path/to/new-file.db")
+        raise SystemExit("usage: python scripts/v2_field_test_seed.py [--reset] [--serve] /path/to/new-file.db")
     out = build(os.path.abspath(args[0]))
     base = "http://localhost:5000"
     print(f"""SYNTHETIC DATABASE {args[0]}
@@ -95,7 +123,9 @@ Entry points
   Technician today         {base}/field/today        (add time, part, photo, then 'Work done')
   Quick quotes             {base}/service/quotes     ({out['quote']} is sent; email was CAPTURED, not sent)
   Customer review page     {out['link']}
-  Warranty and handover    {base}/projects/{out['job_id']}/warranty
+  Warranty and handover    {base}/projects/{out['job_id']}/warranty   (job is closed; 'Email the handover' is captured)
+  Warranties ending soon   {base}/projects/warranties/expiring       (Boiler ends soon; reminders are captured)
+Start again from scratch: python scripts/v2_field_test_seed.py --reset {args[0]}
 Nothing was sent anywhere; no live service was contacted.""")
     if serve:
         out["app"].run(port=5000)

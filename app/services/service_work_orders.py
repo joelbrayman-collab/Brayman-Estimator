@@ -247,19 +247,30 @@ def cancel(org: str, order_id, *, user, reason) -> ServiceWorkOrder:
 
 def calls_for_technician(org: str, user_id, day) -> List[ServiceWorkOrder]:
     """The calls on this person's Field Today for one company-clock day: scheduled or under way, urgent first.
-    Reassigning a call moves it off the old person's list at once (the query is by current assignee)."""
+    Reassigning a call moves it off the old person's list at once (the query is by current assignee).
+    A call already IN PROGRESS stays on the list on later days until the work is done, so unfinished work is never lost."""
     from datetime import time as _time
     from app.services.local_time import company_timezone
     from datetime import timezone as _tz
     zone = company_timezone()
     lo = datetime.combine(day, _time.min, tzinfo=zone).astimezone(_tz.utc).replace(tzinfo=None)
     hi = datetime.combine(day + timedelta(days=1), _time.min, tzinfo=zone).astimezone(_tz.utc).replace(tzinfo=None)
+    mine = (ServiceWorkOrder.organization_id == org, ServiceWorkOrder.assigned_user_id == int(user_id))
     rows = ServiceWorkOrder.query.filter(
-        ServiceWorkOrder.organization_id == org, ServiceWorkOrder.assigned_user_id == int(user_id),
-        ServiceWorkOrder.status.in_((SWO_SCHEDULED, SWO_IN_PROGRESS)),
+        *mine, ServiceWorkOrder.status.in_((SWO_SCHEDULED, SWO_IN_PROGRESS)),
         ServiceWorkOrder.scheduled_start >= lo, ServiceWorkOrder.scheduled_start < hi).all()
+    seen = {o.id for o in rows}
+    rows += [o for o in ServiceWorkOrder.query.filter(*mine, ServiceWorkOrder.status == SWO_IN_PROGRESS,
+                                                       ServiceWorkOrder.scheduled_start < lo).all() if o.id not in seen]
     rows.sort(key=lambda o: (o.urgency != "URGENT", o.scheduled_start, o.id))
     return rows
+
+
+def calls_waiting_on_customer(org: str, user_id) -> List[ServiceWorkOrder]:
+    """This person's calls that they marked done and the customer has not yet confirmed (so the technician can see it landed)."""
+    return (ServiceWorkOrder.query.filter(ServiceWorkOrder.organization_id == org, ServiceWorkOrder.assigned_user_id == int(user_id),
+                                          ServiceWorkOrder.status == "AWAITING_APPROVAL")
+            .order_by(ServiceWorkOrder.scheduled_start).all())
 
 
 CALL_LENGTH = timedelta(hours=1)  # a call occupies an hour on the grid unless it is moved on

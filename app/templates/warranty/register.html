@@ -4,10 +4,15 @@
 {% block content %}
 <section class="page-header"><div><h2 class="page-title">Warranty and handover</h2>
   <p class="page-purpose">{{ project.name }}. What is covered, until when, and any callbacks.</p></div>
-  <a class="button button-secondary" href="{{ url_for('projects.view_project', id=project.id) }}">Back to the job</a></section>
+  <span><a class="button button-secondary" href="{{ url_for('warranty.expiring') }}">All warranties ending soon</a> <a class="button button-secondary" href="{{ url_for('projects.view_project', id=project.id) }}">Back to the job</a></span></section>
 <div class="form-panel" data-handover><h3>Closeout</h3>
   <p>{{ 'The job is closed out.' if handover.closed else 'The job is not closed out yet.' }}{% if handover.open_punch %} {{ handover.open_punch }} punch list item(s) are still open.{% endif %}</p>
-  <a class="button" href="{{ url_for('warranty.handover_pdf', project_id=project.id) }}" data-handover-pdf>Open the handover summary (PDF)</a></div>
+  <a class="button" href="{{ url_for('warranty.handover_pdf', project_id=project.id) }}" data-handover-pdf>Open the handover summary (PDF)</a>
+  {% if handover.closed %}<form method="post" action="{{ url_for('warranty.handover_send', project_id=project.id) }}" data-handover-send style="margin-top:12px">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Send to <input type="email" name="to" placeholder="customer email (blank uses the customer's)" autocomplete="off"></label>
+    <button class="button" type="submit">Email the handover</button></form>{% endif %}
+  {% if handover_deliveries %}<ul data-handover-deliveries>{% for m in handover_deliveries %}<li>{{ m.to_email }}: {{ 'Captured, not sent' if m.status == 'LOCAL_CAPTURED' else m.status|replace('_',' ')|title }}</li>{% endfor %}</ul>{% endif %}</div>
 <div class="form-panel" data-warranties><h3>Warranties</h3>
 {% if not warranties %}<p>No warranty recorded yet.</p>{% endif %}
 <ul>{% for w, s in warranties %}<li data-warranty="{{ s }}">{{ kinds[w.kind] }}: {{ w.description }}{% if w.provider %} ({{ w.provider }}){% endif %} · {{ w.starts_on }} to {{ w.expires_on }} · <strong>{{ words[s] }}</strong></li>{% endfor %}</ul></div>

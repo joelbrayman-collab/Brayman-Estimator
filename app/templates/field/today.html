@@ -38,6 +38,9 @@
     <ul class="field-reminder-list">
     {% for o in service_calls %}<li data-service-call="{{ o.number }}">{% if o.urgency == 'URGENT' %}<strong>URGENT</strong> {% endif %}{{ o.scheduled_start|local_time('%H:%M', zone_label=False) }} · {{ o.summary }}<br>
         <span class="field-muted">{{ o.client.name }}, {{ o.location.label }}{% if o.location.street_address %}, {{ o.location.street_address }}{% endif %}{% if o.contact %} · Contact {{ o.contact.name }}{% endif %}{% if o.location.access_notes %} · {{ o.location.access_notes }}{% endif %}</span>
+        {% if o.contact and o.contact.phone %}<br><a class="field-btn field-btn-secondary" href="tel:{{ o.contact.phone }}" data-service-call-phone>Call {{ o.contact.name }}</a>{% endif %}
+        {% if o.location.street_address %} <a class="field-btn field-btn-secondary" href="https://maps.google.com/?q={{ (o.location.street_address ~ ' ' ~ (o.location.city or ''))|urlencode }}" data-service-call-map>Directions</a>{% endif %}
+        {% if service_entries.get(o.id) %}<ul class="field-muted" data-service-my-entries>{% for e in service_entries[o.id] %}<li data-entry-kind="{{ e.kind }}" data-entry-status="{{ e.status }}">{{ {'TIME': 'Time', 'PART': 'Part', 'PHOTO': 'Photo'}[e.kind] }}: {% if e.kind == 'TIME' %}{{ e.hours }} h {% elif e.kind == 'PART' %}{{ e.quantity }} × {% endif %}{{ e.description }} · {{ {'SUBMITTED': 'Waiting for the office', 'APPROVED': 'Approved', 'REJECTED': 'Sent back'}[e.status] }}{% if e.status == 'REJECTED' and e.review_note %}: {{ e.review_note }}{% endif %}</li>{% endfor %}</ul>{% endif %}
         {% if o.status == 'IN_PROGRESS' %}<div data-service-entry-forms>
         <form method="post" action="{{ url_for('field.service_entry', order_id=o.id, kind='time') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="submission_token" value="t-{{ o.id }}-{{ range(10**9)|random }}">
             <input type="text" name="hours" inputmode="decimal" placeholder="Hours" size="5" required> <input type="text" name="note" placeholder="What was done" maxlength="300"> <button type="submit" class="field-btn field-btn-secondary" data-service-entry="time">Add time</button></form>
@@ -51,6 +54,13 @@
     </ul>
 </section>
 {% endif %}
+{% if service_waiting %}
+<section class="field-panel" data-field-service-waiting>
+    <h2>Waiting for the customer</h2>
+    <ul class="field-reminder-list">{% for o in service_waiting %}<li data-service-waiting="{{ o.number }}">{{ o.summary }}<br><span class="field-muted">{{ o.client.name }}: you marked this done. The office is getting the customer's confirmation.</span></li>{% endfor %}</ul>
+</section>
+{% endif %}
+
 <section class="field-panel field-today-work" data-field-today-work>
     <h1>{{ my_work_heading }}</h1>
     {% if not schedule.cards %}

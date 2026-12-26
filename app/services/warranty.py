@@ -177,3 +177,81 @@ def handover_pdf(org, project_id) -> bytes:
     from app.services import service_documents as docs
 
     return docs.render_handover_pdf(handover(org, project_id))
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Captured delivery: the handover summary, and expiry reminders. Everything goes through the one email pipeline, so with the
+# local/test transport or an allow-list it is CAPTURED, never sent. No schema change: what was already sent is read back from
+# the captured message rows, so a reminder goes out once per warranty.
+def _customer_email(project) -> str:
+    client = getattr(project, "client", None)
+    return ((getattr(client, "email", None) or "").strip()) if client is not None else ""
+
+
+def send_handover(org, project_id, *, user, to: str = ""):
+    from app.models.transactional_message import TEMPLATE_WARRANTY_HANDOVER
+    from app.services import transactional_email as tx
+
+    _actor(user)
+    h = handover(org, project_id)
+    project = h["project"]
+    email = (to or "").strip() or _customer_email(project)
+    if not email:
+        raise ServiceError("There is no email address for the customer. Add one on the customer, or download the PDF.")
+    if not h["closed"]:
+        raise ServiceError("Close the project before sending the handover.")
+    message = tx.send_transactional_message(
+        TEMPLATE_WARRANTY_HANDOVER, email,
+        {"company_name": h["company"], "site": h["site"], "open_punch": str(h["open_punch"]), "organization_id": org},
+        related_type="WARRANTY_HANDOVER", related_id=project.id,
+        attachments=(tx.EmailAttachment(filename=f"handover-{project.id}.pdf", content=handover_pdf(org, project.id)),))
+    db.session.commit()
+    return message
+
+
+def handover_deliveries(project_id):
+    from app.models.transactional_message import TransactionalMessage
+
+    return (TransactionalMessage.query.filter_by(related_type="WARRANTY_HANDOVER", related_id=str(project_id))
+            .order_by(TransactionalMessage.id.desc()).all())
+
+
+def expiring(org, *, today: Optional[date] = None, within_days: int = SOON_DAYS):
+    """Warranties in this company that end within the window and have not yet ended, soonest first, across all projects."""
+    today = today or local_today()
+    rows = (ProjectWarranty.query.filter_by(organization_id=org).order_by(ProjectWarranty.expires_on).all())
+    return [w for w in rows if 0 <= (w.expires_on - today).days <= within_days]
+
+
+def reminder_sent(w: ProjectWarranty) -> bool:
+    from app.models.transactional_message import TransactionalMessage
+
+    return TransactionalMessage.query.filter_by(related_type="WARRANTY_EXPIRY", related_id=str(w.id)).first() is not None
+
+
+def send_expiry_reminders(org, *, user, today: Optional[date] = None, within_days: int = SOON_DAYS) -> dict:
+    """One captured reminder per expiring warranty (never twice). Warranties whose customer has no email are reported, not
+    skipped silently."""
+    from app.models.organization import Organization
+    from app.models.transactional_message import TEMPLATE_WARRANTY_EXPIRY
+    from app.services import transactional_email as tx
+
+    _actor(user)
+    company = db.session.get(Organization, org)
+    name = (company.display_name or company.legal_name or "").strip()
+    sent, already, no_email = [], [], []
+    for w in expiring(org, today=today, within_days=within_days):
+        if reminder_sent(w):
+            already.append(w)
+            continue
+        email = _customer_email(db.session.get(Project, w.project_id))
+        if not email:
+            no_email.append(w)
+            continue
+        tx.send_transactional_message(
+            TEMPLATE_WARRANTY_EXPIRY, email,
+            {"company_name": name, "description": w.description, "expires_on": w.expires_on.isoformat(),
+             "organization_id": org}, related_type="WARRANTY_EXPIRY", related_id=w.id)
+        sent.append(w)
+    db.session.commit()
+    return {"sent": sent, "already": already, "no_email": no_email}

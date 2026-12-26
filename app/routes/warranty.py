@@ -42,7 +42,7 @@ def register(project_id):
     ws = W.warranties(org, project.id)
     return render_template("warranty/register.html", project=project, warranties=[(w, W.status_of(w)) for w in ws],
                            callbacks=W.callbacks(org, project.id), kinds=KIND_LABELS, words=W.STATUS_WORDS,
-                           handover=W.handover(org, project.id), token=secrets.token_urlsafe(12))
+                           handover=W.handover(org, project.id), handover_deliveries=W.handover_deliveries(project.id), token=secrets.token_urlsafe(12))
 
 
 def _act(project_id, fn, ok):
@@ -78,6 +78,41 @@ def callback(project_id):
 def resolve(project_id, callback_id):
     return _act(project_id, lambda p: W.resolve_callback(_org(), p.id, callback_id, user=current_user,
                 resolution=request.form.get("resolution")), "Callback resolved.")
+
+
+@warranty_bp.route("/<int:project_id>/warranty/handover/send", methods=["POST"])
+def handover_send(project_id):
+    def go(p):
+        m = W.send_handover(_org(), p.id, user=current_user, to=request.form.get("to", ""))
+        flash("Handover " + ("captured, not sent." if m.status == "LOCAL_CAPTURED" else "emailed."), "success")
+    project = _project_or_404(project_id)
+    try:
+        go(project)
+    except ServiceError as exc:
+        flash(str(exc), "error")
+    return redirect(url_for("warranty.register", project_id=project.id))
+
+
+@warranty_bp.route("/warranties/expiring")
+def expiring():
+    org = _org()
+    rows = []
+    for w in W.expiring(org, within_days=W.SOON_DAYS):
+        project = _project_or_404(w.project_id)
+        rows.append((w, project, W.reminder_sent(w)))
+    return render_template("warranty/expiring.html", rows=rows, days=W.SOON_DAYS)
+
+
+@warranty_bp.route("/warranties/expiring/remind", methods=["POST"])
+def expiring_remind():
+    try:
+        r = W.send_expiry_reminders(_org(), user=current_user)
+    except ServiceError as exc:
+        flash(str(exc), "error")
+    else:
+        flash(f"{len(r['sent'])} reminder(s) recorded (captured unless live email is on), {len(r['already'])} already reminded, "
+              f"{len(r['no_email'])} without a customer email.", "success" if not r["no_email"] else "warning")
+    return redirect(url_for("warranty.expiring"))
 
 
 @warranty_bp.route("/<int:project_id>/warranty/handover.pdf")

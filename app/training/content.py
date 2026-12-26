@@ -109,9 +109,11 @@ def _load() -> Tuple[Tuple[Module, ...], Tuple[UatCase, ...]]:
 
     from app.training.company_setup_lessons import attach as attach_c17  # contractor 17: company, team, contacts and sites
 
-    return attach_c17(*attach_mag7(*attach_wizards(*attach_guided(*attach_site_plans(*attach(
+    from app.training.v2_service_lessons import attach as attach_v2  # contractor 18, Field Crew 10
+
+    return attach_v2(*attach_c17(*attach_mag7(*attach_wizards(*attach_guided(*attach_site_plans(*attach(
         contractor.MODULES + field_crew.MODULES + supplier.MODULES,
-        contractor.UAT_CASES + field_crew.UAT_CASES + supplier.UAT_CASES))))))
+        contractor.UAT_CASES + field_crew.UAT_CASES + supplier.UAT_CASES)))))))
 
 
 _CACHE: Dict[str, object] = {}

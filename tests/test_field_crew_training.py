@@ -30,6 +30,7 @@ MODULE_TITLES = (
     "Offline use, refresh and troubleshooting",
     "Complete working-day exercise and Field UAT",
     "Field quick actions",  # module 9, the Magnificent Seven (25 Oct 2026)
+    "Service calls on your phone",  # module 10, V2 service calls
 )
 # Never on a Field Crew page or lesson: money, the contractor's or the supplier's commercial words.
 MONEY = re.compile(r"\$\s?\d|\bprice|\bpricing|\bcost|margin|markup|estimate|invoice|\bquote|accounting", re.I)
@@ -104,7 +105,7 @@ def _field_lessons():
 
 def test_eight_practical_modules_every_step_complete_for_a_worker_on_a_phone(app):
     modules = C.modules_for(C.PATHWAY_FIELD_CREW, "FIELD")
-    assert [m.key for m in modules] == [f"f0{n}" for n in range(1, 10)]
+    assert [m.key for m in modules] == [f"f0{n}" for n in range(1, 10)] + ["f10"]
     assert tuple(m.title for m in modules) == MODULE_TITLES
     endpoints = {rule.endpoint for rule in app.url_map.iter_rules()}
     for module, lesson in _field_lessons():
@@ -176,7 +177,7 @@ def test_kevin_registers_straight_into_field_crew_and_sees_only_it(app):
     assert (t.pathway, t.role, t.track) == ("CONTRACTOR", "FIELD", "FIELD_CREW")
     home = _get(kevin, "/training").get_data(as_text=True)
     assert "Field Crew training · Field worker" in home
-    assert re.findall(r'data-module="([^"]+)"', home) == [f"f0{n}" for n in range(1, 10)]
+    assert re.findall(r'data-module="([^"]+)"', home) == [f"f0{n}" for n in range(1, 10)] + ["f10"]
     assert 'href="/field/today" data-open-field' in home
     assert "Change my role" not in home
     for key in ("c01-welcome", "c09-new-estimate", "c11-field-today", "s09-quick-quote"):

@@ -46,6 +46,8 @@ from app.models.transactional_message import (
     TEMPLATE_SIGNING_SUPPLIER_INVITATION,
     TEMPLATE_QUICK_QUOTE,
     TEMPLATE_SERVICE_INVOICE,
+    TEMPLATE_WARRANTY_HANDOVER,
+    TEMPLATE_WARRANTY_EXPIRY,
     TEMPLATE_SUPPLIER_QUOTE,
     TRANSACTIONAL_TEMPLATE_IDS,
     TransactionalMessage,
@@ -271,6 +273,24 @@ def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
         body = (f"{company} has sent invoice {number}" + (f", total ${total} including tax" if total else "")
                 + (f", balance due ${due}" if due else "") + ".\n\nThe invoice is attached as a PDF.\n"
                 "Reply to this message if anything looks wrong.\n")
+        return subject, body
+    if template_id == TEMPLATE_WARRANTY_HANDOVER:
+        company = str(variables.get("company_name") or "Your contractor")
+        site = str(variables.get("site") or "")
+        subject = f"{company}: handover for your project" + (f" at {site}" if site else "")
+        body = (f"{company} has finished your project{(' at ' + site) if site else ''}.\n\n"
+                "The handover summary is attached as a PDF. It lists each warranty, what it covers and when it ends"
+                + (f", and {variables.get('open_punch')} item(s) still to finish" if str(variables.get("open_punch") or "0") != "0" else "")
+                + ".\n\nReply to this message to report a problem under warranty.\n")
+        return subject, body
+    if template_id == TEMPLATE_WARRANTY_EXPIRY:
+        company = str(variables.get("company_name") or "Your contractor")
+        what = str(variables.get("description") or "your warranty")
+        ends = str(variables.get("expires_on") or "")
+        subject = f"{company}: {what} ends {ends}"
+        body = (f"This is a reminder from {company} that {what} ends on {ends}.\n\n"
+                "If something is not right, tell us before then so it can be looked at under the warranty.\n"
+                "Reply to this message to report a problem.\n")
         return subject, body
     if template_id == TEMPLATE_SUPPLIER_QUOTE:
         supplier = str(variables.get("supplier_name") or "Your building supplier")

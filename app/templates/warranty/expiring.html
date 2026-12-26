@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Warranties ending soon | CalibraytAI{% endblock %}
+{% block page_title %}Warranties ending soon{% endblock %}
+{% block content %}
+<section class="page-header"><div><h2 class="page-title">Warranties ending soon</h2>
+  <p class="page-purpose">Every warranty that ends in the next {{ days }} days, across all jobs.</p></div></section>
+<div class="form-panel" data-expiring>
+{% if not rows %}<p>No warranty ends in the next {{ days }} days.</p>{% else %}
+<ul class="plain-list">{% for w, project, sent in rows %}
+  <li data-expiring-row><strong>{{ w.description }}</strong> on <a href="{{ url_for('warranty.register', project_id=project.id) }}">{{ project.name }}</a>:
+    ends {{ w.expires_on.isoformat() }}. {{ 'Customer reminded.' if sent else 'Not reminded yet.' }}</li>{% endfor %}</ul>
+<form method="post" action="{{ url_for('warranty.expiring_remind') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="button" type="submit" data-remind>Remind the customers (once each)</button></form>{% endif %}
+</div>
+{% endblock %}

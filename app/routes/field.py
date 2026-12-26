@@ -243,6 +243,8 @@ def today():
         quick_actions=_quick_actions(organization, project),
         reminder=_crew_reminder(organization.id),
         service_calls=_my_service_calls(organization.id),
+        service_waiting=_my_waiting_calls(organization.id),
+        service_entries=_my_call_entries(organization.id),
     )
 
 
@@ -286,6 +288,28 @@ def service_entry(order_id, kind):
     else:
         flash("Saved.", "success")
     return redirect(url_for("field.today"))
+
+
+def _my_waiting_calls(organization_id):
+    from app.services import service_work_orders as sw
+    return sw.calls_waiting_on_customer(organization_id, current_user.id)
+
+
+def _my_call_entries(organization_id):
+    """What this technician has entered on each of their calls (newest first), so they can see it saved and what the office did."""
+    from app.models.service_job import ServiceJobEntry
+    from app.services import service_work_orders as sw
+    ids = [o.id for o in sw.calls_for_technician(organization_id, current_user.id, local_today())
+           + sw.calls_waiting_on_customer(organization_id, current_user.id)]
+    out = {}
+    if ids:
+        rows = (ServiceJobEntry.query.filter(ServiceJobEntry.organization_id == organization_id,
+                                             ServiceJobEntry.work_order_id.in_(ids),
+                                             ServiceJobEntry.entered_by_user_id == current_user.id)
+                .order_by(ServiceJobEntry.id.desc()).all())
+        for r in rows:
+            out.setdefault(r.work_order_id, []).append(r)
+    return out
 
 
 def _my_service_calls(organization_id):

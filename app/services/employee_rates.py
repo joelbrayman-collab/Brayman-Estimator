@@ -127,6 +127,38 @@ def loaded_rate_on(person_id: int, day: date) -> Optional[DatedRate]:
                      cost_profile_id=chosen.id, effective_from=_profile_date(chosen), basis=basis)
 
 
+# Coverage reasons (V2-007): why an approved time entry has no complete, in-force person rate.
+GAP_NOT_LINKED = "NOT_LINKED"
+GAP_NO_PROFILE = "NO_PROFILE"
+GAP_PREDATES_PROFILE = "PREDATES_PROFILE"
+GAP_WRONG_YEAR = "WRONG_STATUTORY_YEAR"
+
+GAP_WORDS = {
+    GAP_NOT_LINKED: "the person who entered it is not linked to an employee",
+    GAP_NO_PROFILE: "the employee has no complete cost profile",
+    GAP_PREDATES_PROFILE: "the work is dated before the employee's first cost profile takes effect",
+    GAP_WRONG_YEAR: "the cost profile in force for that date was built on another year's statutory rates",
+}
+
+
+def coverage_gap(person_id: Optional[int], day: date) -> Optional[str]:
+    """None when the employee has a complete cost profile IN FORCE on the work date, built on that year's statutory
+    rates; otherwise the reason it does not. Nothing is guessed or borrowed from another profile or year."""
+    if person_id is None:
+        return GAP_NOT_LINKED
+    rate = loaded_rate_on(person_id, day)
+    if rate is None:
+        return GAP_NO_PROFILE
+    if rate.basis != BASIS_IN_FORCE:
+        return GAP_PREDATES_PROFILE
+    from app.models.person import OrganizationPersonCostProfile as P
+
+    profile = db.session.get(P, rate.cost_profile_id)
+    if profile is None or int(profile.statutory_year) != day.year:
+        return GAP_WRONG_YEAR
+    return None
+
+
 class UserRateBook:
     """Loaded rates for the users who entered time, looked up once per (user, day)."""
 
@@ -148,3 +180,16 @@ class UserRateBook:
         if key not in self._rate:
             self._rate[key] = loaded_rate_on(person_id, day)
         return self._rate[key]
+
+    def gap(self, user_id, day: date) -> Optional[str]:
+        """The coverage gap for this user's work on this day (None = fully covered), looked up once per (user, day)."""
+        if not hasattr(self, "_gap"):
+            self._gap = {}
+        key = (user_id, day)
+        if key not in self._gap:
+            person_id = None
+            if user_id is not None:
+                self.on(user_id, day)  # fills the person cache
+                person_id = self._person.get(user_id)
+            self._gap[key] = coverage_gap(person_id, day)
+        return self._gap[key]

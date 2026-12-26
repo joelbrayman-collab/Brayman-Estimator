@@ -300,7 +300,18 @@ def job_cost_with_approved_time(organization_id, project_id, class_totals, reven
         labour = assemble_project_labour_cost(organization_id, project_id)
     except Exception:  # noqa: BLE001 - a read-only figure never breaks the page
         return None
-    if labour.get("rate") is None and labour["total"]["actual_hours"] > 0:
+    gaps = labour.get("coverage_gaps") or []
+    if gaps:
+        # V2-007: margin needs a complete, in-force person rate on every approved hour. Say exactly what is missing.
+        from app.services.employee_rates import GAP_WORDS
+
+        by_reason = {}
+        for g in gaps:
+            by_reason[g["reason"]] = by_reason.get(g["reason"], Decimal("0")) + Decimal(str(g["hours"]))
+        return {"state": "INCOMPLETE", "labour_hours": labour["total"]["actual_hours"],
+                "gap_hours": sum(by_reason.values(), Decimal("0")),
+                "gaps": [{"reason": r, "hours": h, "words": GAP_WORDS[r]} for r, h in sorted(by_reason.items())]}
+    if labour["total"]["unrated_hours"] > 0:
         return {"state": "NO_RATE", "labour_hours": labour["total"]["actual_hours"]}
     others = Decimal("0")
     entered_labour = Decimal("0")

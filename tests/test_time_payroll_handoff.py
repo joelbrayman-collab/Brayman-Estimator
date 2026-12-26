@@ -634,14 +634,32 @@ def test_job_cost_counts_approved_labour_once_and_keeps_the_estimate(app):
                               actor_display_name="Ben")  # the same crew labour, typed in by hand
     from app.services.direct_cost_actuals import actual_cost_by_class
 
-    result = job_cost_with_approved_time(ORG, project.id, actual_cost_by_class(ORG, project.id), Decimal("2000"))
-    assert result["labour_cost"] == Decimal("650.00")  # 10 approved h x $65; the 2 waiting hours are not counted
-    assert result["waiting_hours"] == Decimal("2.00") and waiting.status == "SUBMITTED"
+    classes = actual_cost_by_class(ORG, project.id)
+    # V2-007: margin needs a complete, in-force employee rate on every approved hour. Kevin is not linked yet.
+    unlinked = job_cost_with_approved_time(ORG, project.id, classes, Decimal("2000"))
+    assert unlinked["state"] == "INCOMPLETE" and unlinked["gaps"][0]["reason"] == "NOT_LINKED"
+    from datetime import date as _date
+    from app.models.person import OrganizationPerson
+    from app.services import labour_cost_profile as LCP
+    from app.services.employee_rates import link_person_to_user
+    person = OrganizationPerson(organization_id=ORG, full_name="Kevin Synthetic", address="1 Synthetic St",
+                                mobile_number="555-0103", email_address="kevin.person@example.invalid",
+                                hourly_wage=Decimal("26"), created_by_user_id=ben.id, updated_by_user_id=ben.id)
+    db.session.add(person)
+    db.session.commit()
+    LCP.save_profile(person, LCP.parse_inputs({"hourly_wage": "26"}, company_wsib=Decimal("3.55")), actor_user=ben,
+                     wsib_override=False, reason="synthetic", effective_from=_date(TODAY.year, 1, 1))
+    link_person_to_user(ORG, person.id, kevin.id, actor=ben)
+    rate = LCP.loaded_rate_for(person)  # 31.25 on the 2026 statutory rates
+    result = job_cost_with_approved_time(ORG, project.id, classes, Decimal("2000"))
+    labour = (Decimal("10") * rate).quantize(Decimal("0.01"))
+    assert result["state"] == "OK" and result["labour_cost"] == labour  # 10 approved h x his dated loaded rate
+    assert result["waiting_hours"] == Decimal("2.00") and waiting.status == "SUBMITTED"  # waiting hours not counted
     assert result["entered_labour_left_out"] == Decimal("650.00")
-    assert result["total"] == Decimal("1050.00")  # 400 material + 650 labour, not 1700
+    assert result["total"] == Decimal("400.00") + labour  # material + approved labour once, not the typed 650 too
     assert assemble_project_labour_cost(ORG, project.id)["total"]["estimated_hours"] == before  # estimate unchanged
     page = _client(app, BEN).get(f"/projects/{project.id}").get_data(as_text=True)
-    assert "Job cost to date with approved crew time" in page and "$1,050.00" in page
+    assert "Job cost to date with approved crew time" in page and f"${Decimal('400.00') + labour:,.2f}" in page
     assert "left out here so labour is not counted twice" in page
 
 

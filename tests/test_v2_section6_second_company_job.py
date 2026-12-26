@@ -135,7 +135,7 @@ def _sign_in(app, user):
     return c
 
 
-def test_whole_job_from_invitation_to_margin_stays_in_the_second_company(app, company):
+def test_whole_job_from_invitation_to_margin_stays_in_the_second_company(app, company, tmp_path):
     from app.models.customer_payment import CustomerPayment  # noqa: F401
     from app.models.accounting import CustomerInvoice
     from app.models.field_operations import FieldReceipt
@@ -146,7 +146,8 @@ def test_whole_job_from_invitation_to_margin_stays_in_the_second_company(app, co
     from app.services.time_entry import approve_time, submit_time
     from app.services.work_structure import add_project_activity, add_project_element
 
-    job = _accepted_job(app, company)
+    job = _signed_job(app, company, tmp_path)  # frozen quotation signed on CaliSIGN, not a button
+    assert job["request"].status == "EXECUTED" and job["proposal"].status == "Accepted"
     org, project, proposal, owner = job["org"], job["project"], job["proposal"], company["owner"]
     office = company["office"]
 
@@ -175,7 +176,7 @@ def test_whole_job_from_invitation_to_margin_stays_in_the_second_company(app, co
     assign_user(item.id, worker_user_id=fred.id, organization_id=org)
 
     # Posted (approved) time by the Field person, approved by the company's own administrator.
-    entry = submit_time(project_id=project.id, project_work_activity_id=activity.id, hours="6", work_date=date.today(),
+    entry = submit_time(project_id=project.id, project_work_activity_id=activity.id, hours="6", work_date=date(2026, 12, 22),
                         worker_user_id=fred.id, organization_id=org)
     approve_time(time_entry_id=entry.id, reviewer_user_id=owner.id, organization_id=org)
 
@@ -251,18 +252,29 @@ def test_whole_job_from_invitation_to_margin_stays_in_the_second_company(app, co
     monitor = assemble_monitor_v1(project, org)
     assert monitor["authorized_co_ids"] == [co.id]
     assert monitor["current_authorized_pre_tax_revenue"] == Decimal("11964.71")
-    assert monitor["with_approved_time"]["state"] == "NO_RATE" and monitor["with_approved_time"]["labour_hours"] == Decimal("6.00")
-    from datetime import datetime
-    from app.models.labour_engine import DirectLabourCostRateStandard
-    db.session.add(DirectLabourCostRateStandard(organization_id=org, version_number=1, rate_per_man_hour=Decimal("60.0000"),
-                   evidence_class="ORG-APPROVED", approval_status="APPROVED", effective_from=datetime(2020, 1, 1)))
+    first = monitor["with_approved_time"]
+    assert first["state"] == "INCOMPLETE" and first["labour_hours"] == Decimal("6.00")  # nobody linked to an employee
+    assert [(g["reason"], g["hours"]) for g in first["gaps"]] == [("NOT_LINKED", Decimal("6.00"))] and "gm" not in first
+    # The company's own dated, linked employee profile in force on the work date (V2-007): no company standard needed.
+    from app.models.person import OrganizationPerson
+    from app.services import labour_cost_profile as LCP
+    from app.services.employee_rates import link_person_to_user
+    person = OrganizationPerson(organization_id=org, full_name="Fred Field (synthetic)", address="2 Synthetic Rd",
+                                mobile_number="555-0102", email_address="fred.person@example.invalid",
+                                hourly_wage=Decimal("26"), created_by_user_id=owner.id, updated_by_user_id=owner.id)
+    db.session.add(person)
     db.session.commit()
+    LCP.save_profile(person, LCP.parse_inputs({"hourly_wage": "26"}, company_wsib=Decimal("3.55")), actor_user=owner,
+                     wsib_override=False, reason="synthetic", effective_from=date(2026, 1, 1))
+    link_person_to_user(org, person.id, fred.id, actor=owner)
+    loaded = LCP.loaded_rate_for(person)
+    assert loaded == Decimal("31.25")
     timed = assemble_monitor_v1(project, org)["with_approved_time"]
-    assert timed["state"] == "OK" and timed["labour_cost"] == Decimal("360.00")
+    assert timed["state"] == "OK" and timed["labour_cost"] == Decimal("187.50") == 6 * loaded
     assert timed["receipt_cost"] == Decimal("100.00") and timed["receipt_count"] == 1  # before HST, once
-    assert timed["total"] == Decimal("460.00")
-    assert timed["gm"] == Decimal("1") - Decimal("460.00") / Decimal("11964.71")
-    assert assemble_monitor_v1(project, org)["with_approved_time"]["total"] == Decimal("460.00")  # reading again adds nothing
+    assert timed["total"] == Decimal("287.50")
+    assert timed["gm"] == Decimal("1") - Decimal("287.50") / Decimal("11964.71")
+    assert assemble_monitor_v1(project, org)["with_approved_time"]["total"] == Decimal("287.50")  # reading again adds nothing
     other = assemble_monitor_v1(project, ORG)  # the first company cannot read this company's job
     assert other["authorized_co_ids"] == [] and other["current_authorized_pre_tax_revenue"] is None
 
@@ -271,7 +283,7 @@ def test_whole_job_from_invitation_to_margin_stays_in_the_second_company(app, co
     assert FieldReceipt.query.filter_by(organization_id=ORG).count() == 0
 
 
-def test_signed_quotation_executes_through_quotation_signing_for_the_second_company(app, company, tmp_path):
+def _signed_job(app, company, tmp_path):
     """Beyond proposal_acceptance alone: the approved, frozen customer-estimate PDF is opened to the customer on CaliSIGN,
     sent by captured delivery, signed, executed, filed, and the proposal is accepted by that signature."""
     import glob, hashlib, os, re
@@ -345,6 +357,14 @@ def test_signed_quotation_executes_through_quotation_signing_for_the_second_comp
     # Company A has no quotation, document or request from this.
     assert SigningRequest.query.filter(SigningRequest.organization_id == ORG).count() == 0
     assert Document.query.filter(Document.organization_id == ORG).count() == 0
+    return {"org": org, "project": job["project"], "proposal": db.session.get(Proposal, proposal.id), "customer": job["customer"],
+            "contact": contact, "request": request, "frozen_sha256": rev.pdf_sha256, "filed": filed}
+
+
+def test_signed_quotation_executes_through_quotation_signing_for_the_second_company(app, company, tmp_path):
+    signed = _signed_job(app, company, tmp_path)
+    assert signed["request"].status == "EXECUTED" and signed["proposal"].status == "Accepted"
+    assert signed["request"].frozen_artifact.sha256 == signed["frozen_sha256"] and signed["filed"] is not None
 
 
 def test_a_second_company_without_its_own_signing_wording_is_told_in_plain_words(app, company, tmp_path):

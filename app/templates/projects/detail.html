@@ -1050,7 +1050,11 @@
     {% if wt %}
     <div class="panel" data-cost-with-time style="margin-top: 12px;">
         <p class="eyebrow">Job cost to date with approved crew time</p>
-        {% if wt.state == "NO_RATE" %}
+        {% if wt.state == "INCOMPLETE" %}
+        <p data-cost-incomplete><strong>Margin is not shown yet.</strong> {{ "%.2f"|format(wt.gap_hours) }} of {{ "%.2f"|format(wt.labour_hours) }} approved hours have no complete employee cost rate in force on the day worked:</p>
+        <ul>{% for g in wt.gaps %}<li>{{ "%.2f"|format(g.hours) }} h: {{ g.words }}.</li>{% endfor %}</ul>
+        <p class="muted-copy">Link the person to an employee and save a cost profile that starts on or before the work date, built on that year's rates (People and Access, Employees).</p>
+        {% elif wt.state == "NO_RATE" %}
         <p>{{ "%.2f"|format(wt.labour_hours) }} approved hours have no company costing rate yet (Labour rates).</p>
         {% else %}
         <p><strong>${{ "{:,.2f}".format(wt.total) }}</strong>{% if wt.gm is not none %} · gross margin {{ "%.2f"|format(wt.gm * 100) }}%{% endif %}</p>

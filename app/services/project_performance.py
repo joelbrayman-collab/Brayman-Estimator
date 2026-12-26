@@ -585,9 +585,10 @@ def assemble_project_labour_cost(organization_id, project_id, *, today: Optional
         raise TimeEntryNotFoundError("Project not found.") from exc
     company = is_company_time_project(project)
     rates = _RateBook(org_id)
-    from app.services.employee_rates import UserRateBook
+    from app.services.employee_rates import GAP_NOT_LINKED, UserRateBook
 
     person_rates = UserRateBook(org_id)
+    coverage_gaps = []
     as_of = today or local_today()
     current_rate = rates.on(as_of)
 
@@ -670,10 +671,18 @@ def assemble_project_labour_cost(organization_id, project_id, *, today: Optional
         row["actual_hours"] += hours
         # FG-042 S2: an employee linked to the entry's user is priced at that employee's loaded rate on the work
         # date. Time with no linked employee keeps the company rate and is counted separately, never hidden.
-        dated = person_rates.on(entry.worker_user_id, entry.work_date)
-        if dated is not None:
+        gap = person_rates.gap(entry.worker_user_id, entry.work_date)
+        if gap is None:
+            dated = person_rates.on(entry.worker_user_id, entry.work_date)
             row["actual_cost"] += hours * dated.loaded_rate
             row["person_rated_hours"] += hours
+            continue
+        coverage_gaps.append({"user_id": entry.worker_user_id, "work_date": entry.work_date, "hours": hours,
+                              "reason": gap})
+        if gap != GAP_NOT_LINKED:
+            # A linked employee whose profile is missing, not yet in force or on the wrong year is never priced at
+            # a guessed rate; the hours stay visible and unpriced until the employee's profile covers the date.
+            row["unrated_hours"] += hours
             continue
         standard = rates.on(entry.work_date)
         if standard is None:
@@ -765,6 +774,7 @@ def assemble_project_labour_cost(organization_id, project_id, *, today: Optional
             else None
         ),
         "rows": rows,
+        "coverage_gaps": coverage_gaps,
         "total": {
             "label": "All labour",
             "estimated_hours": total_est_hours,

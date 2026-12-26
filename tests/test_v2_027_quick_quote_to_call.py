@@ -124,3 +124,65 @@ def test_screens_quote_to_call(app, client):
     assert b"SC-0001" in r.data and b"Replace outlets" in r.data
     r = client.post(f"/service/quotes/{qid}/convert", follow_redirects=True)
     assert b"already became call" in r.data and ServiceWorkOrder.query.count() == 1
+
+
+def _sent_quote(owner, with_email=True):
+    c, loc, contact = _party()
+    if not with_email:
+        contact.email = None
+        db.session.commit()
+    q = qq.create(ORG, user=owner, client_id=c.id, location_id=loc.id, contact_id=contact.id, summary="Replace two outlets",
+                  lines=LINES, tax_percent="13")
+    return q
+
+
+def test_customer_review_page_pdf_and_acceptance_from_a_phone(app, client):
+    owner = _owner()
+    q = _sent_quote(owner)
+    sent = qq.send_to_customer(ORG, q.id, user=owner, base_url="http://testserver")
+    assert sent["message"].status == "LOCAL_CAPTURED"  # captured, never sent
+    cred = sent["link"].rsplit("/", 1)[1]
+    page = client.get(f"/service-quote/{cred}")
+    assert page.status_code == 200 and b"width=device-width" in page.data and b"508.50" in page.data
+    assert b"Replace two outlets" in page.data
+    pdf = client.get(f"/service-quote/{cred}/quotation.pdf")
+    assert pdf.status_code == 200 and pdf.data.startswith(b"%PDF")
+    # accepting needs the tick and a name
+    assert b"Tick the box" in client.post(f"/service-quote/{cred}/answer", data={"answer": "accept", "customer_name": "Dr. Birch"}).data
+    assert b"full name" in client.post(f"/service-quote/{cred}/answer", data={"answer": "accept", "agree": "yes", "customer_name": " "}).data
+    ok = client.post(f"/service-quote/{cred}/answer", data={"answer": "accept", "agree": "yes", "customer_name": "Dr. Birch"})
+    assert b"Accepted by Dr. Birch" in ok.data
+    again = client.post(f"/service-quote/{cred}/answer", data={"answer": "decline", "customer_name": "Dr. Birch"})
+    assert b"already been answered" in again.data
+    row = QuickQuote.query.get(q.id)
+    assert (row.status, row.accepted_method, row.accepted_sha256) == ("ACCEPTED", "LINK", row.issued_sha256)
+    assert qq.convert_to_call(ORG, q.id, user=owner).summary == "Replace two outlets"
+    # the executed PDF says who accepted it
+    assert qq.quote_pdf(QuickQuote.query.get(q.id)).startswith(b"%PDF")
+
+
+def test_changing_a_sent_quote_kills_the_old_link_and_bad_links_say_why(app, client):
+    owner = _owner()
+    q = _sent_quote(owner)
+    old = qq.send_to_customer(ORG, q.id, user=owner, base_url="http://x")["link"].rsplit("/", 1)[1]
+    qq.edit(ORG, q.id, user=owner, lines=[{"description": "Fix tap", "quantity": "1", "unit_price": "99"}])
+    gone = client.get(f"/service-quote/{old}")
+    assert gone.status_code == 410 and b"replaced" in gone.data
+    assert client.get("/service-quote/nonsense.token").status_code == 410
+    new = qq.send_to_customer(ORG, q.id, user=owner, base_url="http://x")["link"].rsplit("/", 1)[1]
+    assert client.get(f"/service-quote/{old}").status_code == 410 and client.get(f"/service-quote/{new}").status_code == 200
+
+
+def test_send_needs_an_email_and_other_company_cannot_use_the_office_pdf(app, client):
+    owner = _owner()
+    q = _sent_quote(owner, with_email=False)
+    with pytest.raises(sw.ServiceError, match="no email"):
+        qq.send_to_customer(ORG, q.id, user=owner, base_url="http://x")
+    qq.mark_sent(ORG, q.id, user=owner)
+    assert client.get(f"/service/quotes/{q.id}/quotation.pdf").data.startswith(b"%PDF")
+    db.session.add(Organization(id="ORG-SYNTH-7", legal_name="Seven Ltd", display_name="Seven"))
+    db.session.commit()
+    with pytest.raises(sw.ServiceError):
+        qq.send_to_customer("ORG-SYNTH-7", q.id, user=owner, base_url="http://x")
+    with pytest.raises(sw.ServiceError):
+        qq.create_link("ORG-SYNTH-7", q.id, user=owner)

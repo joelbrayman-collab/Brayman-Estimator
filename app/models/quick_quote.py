@@ -37,6 +37,13 @@ class QuickQuote(db.Model):
     accepted_at = db.Column(db.DateTime, nullable=True)
     decline_reason = db.Column(db.String(300), nullable=True)
     work_order_id = db.Column(db.Integer, db.ForeignKey("service_work_orders.id", ondelete="RESTRICT"), nullable=True)
+    # The exact quote the customer sees: frozen when it is sent, so the page, the PDF and the acceptance cover the same
+    # bytes. Changing a sent quote clears this and the old links.
+    issued_json = db.Column(db.Text, nullable=True)
+    issued_sha256 = db.Column(db.String(64), nullable=True)
+    issued_at = db.Column(db.DateTime, nullable=True)
+    accepted_method = db.Column(db.String(12), nullable=True)  # LINK (customer, typed name) or OFFICE (recorded by staff)
+    accepted_sha256 = db.Column(db.String(64), nullable=True)
     submission_token = db.Column(db.String(64), nullable=True)
     created_by_name = db.Column(db.String(160), nullable=False)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
@@ -59,3 +66,19 @@ class QuickQuoteLine(db.Model):
     description = db.Column(db.String(300), nullable=False)
     quantity = db.Column(db.Numeric(10, 2), nullable=False)
     unit_price = db.Column(db.Numeric(14, 2), nullable=False)
+
+
+class QuickQuoteLink(db.Model):
+    """The customer's review link: a lookup key and a hashed secret (the secret is shown once)."""
+    __tablename__ = "quick_quote_links"
+    id = db.Column(db.Integer, primary_key=True)
+    quote_id = db.Column(db.Integer, db.ForeignKey("quick_quotes.id", ondelete="RESTRICT"), nullable=False, index=True)
+    lookup_key = db.Column(db.String(40), nullable=False, unique=True)
+    secret_sha256 = db.Column(db.String(64), nullable=False)
+    created_by_name = db.Column(db.String(160), nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    expires_at = db.Column(db.DateTime, nullable=False)
+    revoked_at = db.Column(db.DateTime, nullable=True)
+    last_viewed_at = db.Column(db.DateTime, nullable=True)
+
+    quote = db.relationship("QuickQuote")

@@ -32,6 +32,8 @@ TEMPLATE_PROPOSAL_ACCEPTED_ALERT = "PROPOSAL_ACCEPTED_ALERT"
 TEMPLATE_START_DATE_CONFIRMATION = "START_DATE_CONFIRMATION"
 # Branded one-week-before reminder to the client, with a weather / circumstances disclaimer (21 Dec 2026).
 TEMPLATE_START_REMINDER = "START_REMINDER"
+TEMPLATE_QUICK_QUOTE = "QUICK_QUOTE"  # V2-027: a contractor quick quote for the customer to review
+TEMPLATE_SERVICE_INVOICE = "SERVICE_INVOICE"  # V2: a service call invoice with its PDF
 # Office alert when the owner approves an estimate (22 Dec 2026): the proposal is built and awaits review before it
 # goes to the client.
 TEMPLATE_PROPOSAL_AWAITING_APPROVAL = "PROPOSAL_AWAITING_APPROVAL"
@@ -53,6 +55,8 @@ TRANSACTIONAL_TEMPLATE_IDS = (
     TEMPLATE_PROPOSAL_AWAITING_APPROVAL,
     TEMPLATE_START_DATE_CONFIRMATION,
     TEMPLATE_START_REMINDER,
+    TEMPLATE_QUICK_QUOTE,
+    TEMPLATE_SERVICE_INVOICE,
 )
 
 STATUS_LOCAL_CAPTURED = "LOCAL_CAPTURED"

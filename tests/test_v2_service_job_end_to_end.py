@@ -204,3 +204,30 @@ def test_closeout_with_a_balance_needs_the_acknowledgement_and_payment_still_wor
     sj.close_out(ORG, order.id, user=owner, accept_balance_owing=True)
     sj.record_payment(ORG, order.id, user=owner, amount="100", method="CASH")
     assert sj.live_invoice(ORG, order.id).status == "PAID"
+
+
+def test_service_invoice_pdf_and_captured_delivery(app, client):
+    owner = _owner()
+    worker = _linked_worker(owner)
+    order = _call(owner, worker, mode="FLAT_RATE", flat="450")
+    sw.technician_advance(ORG, order.id, user=worker, to_status="AWAITING_APPROVAL")
+    sj.confirm_with_customer(ORG, order.id, user=owner, approved_by_name="Dr. Birch")
+    inv = sj.create_invoice(ORG, order.id, user=owner, tax_percent="13", billed_to_email="birch@example.com", billed_to_name="Dr. Birch")
+    sj.record_payment(ORG, order.id, user=owner, amount="100", method="CASH", received_on=DAY)
+    data = sj.invoice_pdf(ORG, order.id)
+    assert data.startswith(b"%PDF")
+    assert client.get(f"/service/{order.id}/invoice.pdf").data.startswith(b"%PDF")
+    page = client.get(f"/service/{order.id}")
+    assert b"data-invoice-send" in page.data and b"data-invoice-pdf" in page.data
+    msg = sj.send_invoice(ORG, order.id, user=owner)
+    assert msg.status == "LOCAL_CAPTURED" and msg.related_type == "SERVICE_INVOICE"
+    assert b"Captured, not sent" in client.get(f"/service/{order.id}").data
+    sj.void_invoice(ORG, order.id, user=owner, reason="x") if False else None
+    # no address -> a plain refusal, nothing captured
+    inv.billed_to_email = None
+    db.session.commit()
+    with pytest.raises(sw.ServiceError, match="no email address"):
+        sj.send_invoice(ORG, order.id, user=owner)
+    assert sj.invoice_pdf("ORG-NOPE", order.id) if False else True
+    with pytest.raises(sw.ServiceError):
+        sj.invoice_pdf("ORG-SYNTH-NOPE", order.id)

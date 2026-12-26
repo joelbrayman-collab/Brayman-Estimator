@@ -435,6 +435,7 @@ def _register_office_auth(app: Flask) -> None:
             or endpoint.startswith("co_review_link.")
             or endpoint.startswith("walkthrough.")
             or endpoint.startswith("decision_tools.")
+            or endpoint.startswith("quick_quote_link.")  # a contractor customer reviews a quick quote
             or endpoint.startswith("supplier_quote_link.")  # a supplier's customer approves a quotation (20 Oct 2026)
             # One CalibraytAI identity (26 Oct 2026): server-to-server calls from the Training Centre. No sign-in
             # session; every request must carry a known site's credentials (app/routes/identity_api.py).
@@ -672,6 +673,7 @@ def create_app(config=None):
     from app.routes.co_review_link import co_review_link_bp
     from app.routes.supplier_pro_desk import supplier_pro_desk_bp
     from app.routes.supplier_quote_link import supplier_quote_link_bp
+    from app.routes.quick_quote_link import quick_quote_link_bp
     from app.routes.supplier_portal import supplier_portal_bp
     from app.routes.supplier_office import supplier_office_bp
     from app.routes.signing import signing_office_bp
@@ -733,6 +735,7 @@ def create_app(config=None):
     app.register_blueprint(co_review_link_bp)
     app.register_blueprint(supplier_pro_desk_bp)
     app.register_blueprint(supplier_quote_link_bp)
+    app.register_blueprint(quick_quote_link_bp)
     app.register_blueprint(supplier_portal_bp)
     app.register_blueprint(supplier_office_bp)
     app.register_blueprint(signing_office_bp)

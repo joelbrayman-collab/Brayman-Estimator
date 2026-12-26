@@ -44,6 +44,8 @@ from app.models.transactional_message import (
     TEMPLATE_SIGNING_INVITATION,
     TEMPLATE_SIGNING_RESEND,
     TEMPLATE_SIGNING_SUPPLIER_INVITATION,
+    TEMPLATE_QUICK_QUOTE,
+    TEMPLATE_SERVICE_INVOICE,
     TEMPLATE_SUPPLIER_QUOTE,
     TRANSACTIONAL_TEMPLATE_IDS,
     TransactionalMessage,
@@ -251,6 +253,25 @@ def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
         body = str(variables.get("body") or "")
         url = str(variables.get("link") or "")
         return subject, body + (f"\n\nOpen it: {url}\n" if url else "\n")
+    if template_id == TEMPLATE_QUICK_QUOTE:
+        company = str(variables.get("company_name") or "Your contractor")
+        number = str(variables.get("quote_number") or "")
+        total = str(variables.get("total") or "")
+        subject = f"{company}: quotation {number}"
+        body = (f"{company} has prepared quotation {number} for you" + (f", total ${total} including tax" if total else "")
+                + ".\n\nOpen the link to read it, download the PDF, and accept or decline by typing your name.\n"
+                + f"{variables.get('link') or ''}\n\nThe quotation is also attached.\n")
+        return subject, body
+    if template_id == TEMPLATE_SERVICE_INVOICE:
+        company = str(variables.get("company_name") or "Your contractor")
+        number = str(variables.get("invoice_number") or "")
+        total = str(variables.get("total") or "")
+        due = str(variables.get("balance_due") or "")
+        subject = f"{company}: invoice {number}"
+        body = (f"{company} has sent invoice {number}" + (f", total ${total} including tax" if total else "")
+                + (f", balance due ${due}" if due else "") + ".\n\nThe invoice is attached as a PDF.\n"
+                "Reply to this message if anything looks wrong.\n")
+        return subject, body
     if template_id == TEMPLATE_SUPPLIER_QUOTE:
         supplier = str(variables.get("supplier_name") or "Your building supplier")
         number = str(variables.get("quote_number") or "")

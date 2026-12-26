@@ -61,6 +61,9 @@
 <div class="form-panel" data-invoice><h3>Invoice {{ invoice.number }} · {{ invoice.status|lower }}</h3>
   <p>Before tax ${{ invoice.subtotal }} · HST {{ invoice.tax_percent }}% ${{ invoice.tax_amount }} · <strong>Total ${{ invoice.total }}</strong> · Paid ${{ invoice.amount_paid }}</p>
   <pre>{{ invoice.description }}</pre>
+  <p><a class="button button-secondary" href="{{ url_for('service_work_orders.invoice_pdf', order_id=order.id) }}" data-invoice-pdf>Open the invoice PDF</a></p>
+  {% if invoice.status != 'VOID' %}<form method="post" action="{{ url_for('service_work_orders.invoice_send', order_id=order.id) }}" data-invoice-send><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="button">{% if invoice.billed_to_email %}Send to {{ invoice.billed_to_email }}{% else %}No email address on the invoice{% endif %}</button></form>{% endif %}
+  {% if deliveries %}<ul data-deliveries>{% for d in deliveries %}<li>{{ d.created_at|local_time('%d %b %H:%M') }} · {{ d.to_email }} · {{ 'Captured, not sent' if d.status == 'LOCAL_CAPTURED' else d.status|lower|replace('_', ' ') }}</li>{% endfor %}</ul>{% endif %}
   <ul data-payments>{% for p in payments %}<li>${{ p.amount }} {{ p.method }} on {{ p.received_on }} · {{ p.status|lower }}
     {% if p.status == 'RECEIVED' %}<form method="post" action="{{ url_for('service_work_orders.reverse_payment', order_id=order.id, payment_id=p.id) }}" style="display:inline">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="text" name="reason" placeholder="Why" required>

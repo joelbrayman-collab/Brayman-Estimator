@@ -485,3 +485,56 @@ def summary(org, order_id) -> dict:
     return {"order": order, "invoice": live_invoice(org, order.id), "money": profit(org, order.id),
             "photos": sum(1 for e in es if e.kind == KIND_PHOTO),
             "changes": [c for c in changes_for(org, order.id) if c.status == CH_APPROVED]}
+
+
+# ------------------------------------------------------------------------------------------------ invoice PDF and delivery
+def invoice_pdf(org, order_id, *, invoice=None) -> bytes:
+    from app.models.organization import Organization
+    from app.services import service_documents as docs
+
+    order = sw.get(org, order_id)
+    invoice = invoice or live_invoice(org, order.id)
+    if invoice is None or invoice.work_order_id != order.id:
+        raise ServiceError("There is no invoice for this call.")
+    company = db.session.get(Organization, org)
+    paid = [f"Payment {p.received_on}: ${p.amount} ({p.method.replace('_', ' ').lower()})"
+            for p in payments(org, invoice.id) if p.status == PAY_RECEIVED]
+    return docs.render_invoice_pdf(invoice, order, company=(company.display_name or company.legal_name or "").strip(),
+                                   bill_to=invoice.billed_to_name or order.client.name,
+                                   site=order.location.label + (f", {order.location.street_address}" if order.location.street_address else ""),
+                                   paid_lines=paid)
+
+
+def send_invoice(org, order_id, *, user) -> object:
+    """Hand the invoice and its PDF to the billed-to email through the one email pipeline. With the local/test transport or
+    an allow-list this is CAPTURED, never sent: the returned message status says which. Recorded on the call."""
+    from app.models.organization import Organization
+    from app.models.transactional_message import TEMPLATE_SERVICE_INVOICE
+    from app.services import transactional_email as tx
+
+    _actor(user)
+    order = sw.get(org, order_id)
+    invoice = live_invoice(org, order.id)
+    if invoice is None:
+        raise ServiceError("Invoice the call first.")
+    email = (invoice.billed_to_email or "").strip()
+    if not email:
+        raise ServiceError("There is no email address to send the invoice to. Add one on the invoice, or download the PDF.")
+    company = db.session.get(Organization, org)
+    message = tx.send_transactional_message(
+        TEMPLATE_SERVICE_INVOICE, email,
+        {"company_name": (company.display_name or company.legal_name or "").strip(), "invoice_number": invoice.number,
+         "total": str(invoice.total), "balance_due": str(Decimal(invoice.total) - Decimal(invoice.amount_paid)),
+         "organization_id": org},
+        related_type="SERVICE_INVOICE", related_id=invoice.id,
+        attachments=(tx.EmailAttachment(filename=f"{invoice.number}.pdf", content=invoice_pdf(org, order.id, invoice=invoice)),))
+    _event(org, order, "invoice delivery " + message.status.lower().replace("_", " "), user, note=f"{invoice.number} to {email}")
+    db.session.commit()
+    return message
+
+
+def invoice_deliveries(invoice):
+    from app.models.transactional_message import TransactionalMessage
+
+    return (TransactionalMessage.query.filter_by(related_type="SERVICE_INVOICE", related_id=str(invoice.id))
+            .order_by(TransactionalMessage.id.desc()).all())

@@ -99,7 +99,8 @@ def detail(order_id):
                            preview=sj.invoice_preview(org, order), invoice=invoice,
                            payments=sj.payments(org, invoice.id) if invoice else [],
                            money=sj.profit(org, order.id) if invoice else None, tax_default=sj.company_tax_percent(org),
-                           changes=sj.changes_for(org, order.id), closeout=sj.closeout_check(org, order.id))
+                           changes=sj.changes_for(org, order.id), closeout=sj.closeout_check(org, order.id),
+                           deliveries=sj.invoice_deliveries(invoice) if invoice else [])
 
 
 def _act(order_id, fn, ok):
@@ -278,7 +279,7 @@ def quote_detail(quote_id):
     from app.services import quick_quotes as qq
     quote = _quote_or_404(quote_id)
     return render_template("service_work_orders/quote_detail.html", quote=quote, totals=qq.totals(quote),
-                           people=_people(_org()))
+                           people=_people(_org()), deliveries=qq.deliveries(quote))
 
 
 def _quote_act(quote_id, fn, ok):
@@ -340,3 +341,58 @@ def change_decide(order_id, change_id):
 def closeout(order_id):
     return _job(order_id, lambda sj, o: sj.close_out(_org(), o.id, user=current_user,
                 accept_balance_owing=request.form.get("accept_owing") == "1"), "Call closed out.")
+
+
+@service_bp.route("/quotes/<int:quote_id>/send", methods=["POST"])
+def quote_send(quote_id):
+    from flask import current_app
+    from app.services import quick_quotes as qq
+    from app.services.transactional_email import link_base_url
+
+    quote = _quote_or_404(quote_id)
+    try:
+        sent = qq.send_to_customer(_org(), quote.id, user=current_user, base_url=link_base_url() or request.url_root)
+    except sw.ServiceError as exc:
+        flash(str(exc), "error")
+    else:
+        status = sent["message"].status
+        flash(("Handed to the customer's email." if status in ("ACCEPTED", "SENT") else
+               "Captured, not sent: this site is not set to deliver email. The customer link is below.")
+              + " Link: " + sent["link"], "success")
+    return redirect(url_for("service_work_orders.quote_detail", quote_id=quote.id))
+
+
+@service_bp.route("/quotes/<int:quote_id>/quotation.pdf")
+def quote_pdf(quote_id):
+    from flask import Response
+    from app.services import quick_quotes as qq
+    quote = _quote_or_404(quote_id)
+    try:
+        data = qq.quote_pdf(quote)
+    except sw.ServiceError as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("service_work_orders.quote_detail", quote_id=quote.id))
+    return Response(data, mimetype="application/pdf", headers={"Content-Disposition": f'inline; filename="{quote.number}.pdf"',
+                                                                "Cache-Control": "no-store"})
+
+
+@service_bp.route("/<int:order_id>/invoice.pdf")
+def invoice_pdf(order_id):
+    from flask import Response
+    from app.services import service_job as sj
+    order = _order_or_404(order_id)
+    try:
+        data = sj.invoice_pdf(_org(), order.id)
+    except sw.ServiceError:
+        abort(404)
+    return Response(data, mimetype="application/pdf", headers={"Content-Disposition": f'inline; filename="invoice-{order.number}.pdf"',
+                                                                "Cache-Control": "no-store"})
+
+
+@service_bp.route("/<int:order_id>/invoice/send", methods=["POST"])
+def invoice_send(order_id):
+    def go(sj, o):
+        message = sj.send_invoice(_org(), o.id, user=current_user)
+        if message.status not in ("ACCEPTED", "SENT"):
+            flash("Captured, not sent: this site is not set to deliver email.", "success")
+    return _job(order_id, go, "Invoice delivery recorded.")

@@ -44,7 +44,6 @@ _COMPANY_TIME = "COMPANY-TIME-"
 class ProjectIdentityError(ValueError):
     pass
 
-
 def prefix_for(organization_id: str) -> str:
     return ORG_PREFIXES.get(organization_id) or re.sub(r"[^A-Z0-9-]", "", (organization_id or "").upper()) or "P"
 
@@ -202,9 +201,13 @@ def reference_pairs(project) -> list:
     """[("Brayman Project #", "BC-2026-0001"), ("Client Project #", "L-2291")] for documents (only what exists)."""
     if project is None:
         return []
+    from app.services.organizations import DEFAULT_ORGANIZATION_ID
+
     pairs = []
     if is_numbered_customer_project(project):
-        pairs.append(("Brayman Project #", project.project_number))
+        # V2-002: only the first company's documents say "Brayman"; every other company's say "Project #".
+        first = getattr(project, "organization_id", None) in (None, DEFAULT_ORGANIZATION_ID)
+        pairs.append(("Brayman Project #" if first else "Project #", project.project_number))
     if getattr(project, "client_project_number", None):
         pairs.append(("Client Project #", project.client_project_number))
     return pairs

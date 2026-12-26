@@ -72,7 +72,8 @@ def test_a_token_from_another_company_never_finds_this_companys_call(app):
         from tests.test_v2_m3a_service_routes import ORG
         c = Client(organization_id=ORG, name="Mine"); db.session.add(c); db.session.flush()
         l = ClientLocation(organization_id=ORG, client_id=c.id, label="M", is_service=True); db.session.add(l); db.session.commit()
-        user = User.query.first()
+        user = User(email="tok@example.invalid", display_name="Tok User", is_active=True, password_hash="x")
+        db.session.add(user); db.session.commit()
         a = sw.create(ORG, user=user, client_id=c.id, location_id=l.id, summary="A", submission_token="same-token")
         b = sw.create("ORG-TOK", user=user, client_id=oc.id, location_id=ol.id, summary="B", submission_token="same-token")
         assert a.id != b.id and a.organization_id == ORG and b.organization_id == "ORG-TOK"

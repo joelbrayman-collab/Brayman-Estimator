@@ -329,6 +329,7 @@ EXPECTED_PEOPLE_ACCESS_ENDPOINTS = {
     "people_access.access",
     "people_access.administrator",
     "people_access.field_only",
+    "people_access.role",
     "people_access.check_email",  # Check delivery now (sign-in reliability, 26 Oct 2026)
     # Employees & labour cost (Joel, 2 Nov 2026): cost profiles and the company WSIB rate, same owner wall.
     "people_access.employees",

@@ -163,7 +163,7 @@ def _csrf_token(html: str) -> str:
     return match.group(1)
 
 
-def test_https_csrf_reset_requires_same_origin_referer(app, caplog):
+def test_https_csrf_reset_requires_same_origin_referer(app, caplog, monkeypatch):
     """Over HTTPS with CSRF enabled, Flask-WTF rejects a POST with no Referer header.
     The reset form must therefore send Referrer-Policy: same-origin (not no-referrer)."""
     base = "https://office.example.test"
@@ -191,6 +191,9 @@ def test_https_csrf_reset_requires_same_origin_referer(app, caplog):
         form_token = _csrf_token(opened.get_data(as_text=True))
 
         g.pop("csrf_token", None)
+        # Alembic fileConfig in earlier migration tests can disable existing loggers.
+        # Restore normal web logging for this assertion only, then restore the worker state.
+        monkeypatch.setattr(app.logger, "disabled", False)
         caplog.set_level("INFO", logger=app.logger.name)
         no_referer = _post(
             client,

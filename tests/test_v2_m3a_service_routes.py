@@ -1,4 +1,5 @@
 """V2 M3-A: the service-call screens work end to end for an office user, and another company's calls stay invisible."""
+from tests.service_forms import current_state as _state
 from app import db
 from app.models import Client
 from app.models.company_admin import ClientLocation
@@ -34,11 +35,11 @@ def test_log_dispatch_move_price_and_cancel_through_the_screens(app, client):
     assert b"Dispatched" in client.post(f"/service/{oid}/assign", data={"assign_to": uid, "start": "2026-12-26T09:00"}, follow_redirects=True).data
     assert b"Scheduled" in client.get(f"/service/{oid}").data
     assert b"Enter the time" in client.post(f"/service/{oid}/assign", data={"assign_to": uid, "start": "tomorrow"}, follow_redirects=True).data
-    client.post(f"/service/{oid}/move", data={"to": "IN_PROGRESS"})
+    client.post(f"/service/{oid}/move", data={"to": "IN_PROGRESS", **_state(oid)})
     assert b"In progress" in client.get("/service?status=IN_PROGRESS").data
-    assert b"flat rate or time" not in client.post(f"/service/{oid}/pricing", data={"mode": "FLAT_RATE", "flat_rate": "220"}, follow_redirects=True).data
-    assert b"why" in client.post(f"/service/{oid}/cancel", data={"reason": ""}, follow_redirects=True).data
-    assert b"Call cancelled" in client.post(f"/service/{oid}/cancel", data={"reason": "Fixed itself"}, follow_redirects=True).data
+    assert b"flat rate or time" not in client.post(f"/service/{oid}/pricing", data={"mode": "FLAT_RATE", "flat_rate": "220", **_state(oid)}, follow_redirects=True).data
+    assert b"why" in client.post(f"/service/{oid}/cancel", data={"reason": "", **_state(oid)}, follow_redirects=True).data
+    assert b"Call cancelled" in client.post(f"/service/{oid}/cancel", data={"reason": "Fixed itself", **_state(oid)}, follow_redirects=True).data
     assert b"Fixed itself" in client.get(f"/service/{oid}").data and b"cancelled" in client.get(f"/service/{oid}").data
 
 
@@ -58,5 +59,5 @@ def test_other_company_call_is_a_404(app, client):
         db.session.commit()
         oid = o.id
     assert client.get(f"/service/{oid}").status_code == 404
-    assert client.post(f"/service/{oid}/cancel", data={"reason": "x"}).status_code == 404
+    assert client.post(f"/service/{oid}/cancel", data={"reason": "x", "seen_status": "OPEN", "seen_cycle": "0"}).status_code == 404
     assert b"secret" not in client.get("/service").data

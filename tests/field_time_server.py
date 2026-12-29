@@ -1,7 +1,7 @@
 """Local office for the Field time browser walk (tools/release/evidence_field_time.mjs, 22 Oct 2026).
 
 A temporary SQLite database built by the real migrations (so the default organization has its
-authorized $65 an hour company costing rate, as the hosted office does). On top of that, only:
+synthetic $65 an hour company costing rate). On top of that, only:
 
 * Ben Brayman (synthetic), the Instance Owner, who reviews time on a desktop;
 * Kevin Fieldhand (synthetic), a field-only crew member who records time on his phone;
@@ -121,6 +121,29 @@ def main():
     with application.app_context():
         _migrate(uri)
         facts = _seed()
+        # Field-time walk only. Distinguish actual labour from the $65 estimate
+        # and the provisional company rate. Keep the shared payroll seed unchanged.
+        from app.models.person import OrganizationPerson
+        from app.models.user import User
+        from app.services import labour_cost_profile as lcp
+        from app.services.employee_rates import link_person_to_user
+        from app.services.organization_people import create_person
+        from app.services.organizations import DEFAULT_ORGANIZATION_ID as org
+
+        owner = User.query.filter_by(email=BEN[0]).one()
+        worker = User.query.filter_by(email=KEVIN[0]).one()
+        identity = create_person(organization_id=org, actor=owner, full_name=KEVIN[2],
+                                 address="1 Test Rd", mobile_number="613-555-0100",
+                                 email_address=KEVIN[0], hourly_wage=Decimal("26"))
+        link_person_to_user(org, identity.id, worker.id, actor=owner)
+        inputs = lcp.parse_inputs({"hourly_wage": "26", "other_employment_cost_annual": "1446",
+                                   "other_employment_cost_note": "Synthetic equipment allowance"},
+                                  company_wsib=Decimal("3.55"))
+        profile, _ = lcp.save_profile(db.session.get(OrganizationPerson, identity.id), inputs,
+                                      actor_user=owner, wsib_override=False, reason="Synthetic browser test",
+                                      effective_from=local_today() - timedelta(days=30))
+        assert profile.loaded_rate == Decimal("32.00")
+        db.session.commit()
         facts["workdir"] = workdir
     port = int(os.environ["FIELD_TIME_PORT"])
     print("FACTS " + json.dumps(facts), flush=True)

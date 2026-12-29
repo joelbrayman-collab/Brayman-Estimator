@@ -107,6 +107,7 @@
         </div>
     </div>
     <form method="post" action="{{ url_for('project_controls.update_status', id=change_order.id) }}" class="form-actions">
+        <input type="hidden" name="seen_revision" value="{{ co_revision(change_order) }}">
         <label>
             Update status
             <select name="status">
@@ -189,7 +190,7 @@
     </div>
 </section>
 
-{% from "signing/_calisign_office.html" import calisign_office_panel %}
+{% from "signing/_calisign_office.html" import calisign_office_panel with context %}
 {% set _co_prefill_note = ("data-signer-from-acceptance", "Filled in from the customer who accepted the proposal. Check it, then send.") if signer_prefill else None %}
 {{ calisign_office_panel(signing_overlay, "CHANGE_ORDER", change_order.id, url_for('signing_office.send_for_signature', change_order_id=change_order.id),
    "Change Order " ~ change_order.number ~ (" — " ~ change_order.title if change_order.title else ""),
@@ -201,7 +202,7 @@
 <nav class="co-tabs" aria-label="Change order sections">
     <a class="co-tab{% if tab == 'overview' %} is-active{% endif %}" href="{{ url_for('project_controls.view_change_order', id=change_order.id, tab='overview') }}">Overview</a>
     <a class="co-tab{% if tab == 'items' %} is-active{% endif %}" href="{{ url_for('project_controls.view_change_order', id=change_order.id, tab='items') }}">Items</a>
-    <a class="co-tab{% if tab == 'notes' %} is-active{% endif %}" href="{{ url_for('project_controls.view_change_order', id=change_order.id, tab='notes') }}">Notes</a>
+    <a class="co-tab{% if tab == 'notes' %} is-active{% endif %}" href="{{ url_for('project_controls.view_change_order', id=change_order.id, tab='notes') }}">Notes (visible to customer)</a>
     <a class="co-tab{% if tab == 'history' %} is-active{% endif %}" href="{{ url_for('project_controls.view_change_order', id=change_order.id, tab='history') }}">History</a>
 </nav>
 
@@ -231,6 +232,7 @@
 {% elif tab == 'items' %}
 <section class="form-panel">
     <h2>Line Items</h2>
+    {% if terms_lock %}<p class="muted-copy" data-co-terms-locked>{{ terms_lock }}</p>{% endif %}
     {% if change_order.items %}
     <table class="data-table">
         <thead>
@@ -246,9 +248,10 @@
         <tbody>
             {% for item in change_order.items %}
             <tr>
-                {% if editing_item_id == item.id and item_edit_form %}
+                {% if editing_item_id == item.id and item_edit_form and not terms_lock %}
                 <td colspan="6">
                     <form method="post" action="{{ url_for('project_controls.edit_item', id=change_order.id, item_id=item.id) }}" class="form-panel">
+                        <input type="hidden" name="seen_revision" value="{{ co_revision(change_order) }}">
                         <div class="form-grid">
                             <label>Description * <input type="text" name="description" value="{{ item_edit_form.description }}" required></label>
                             <label>Type
@@ -257,9 +260,9 @@
                                     <option value="credit" {% if item_edit_form.entry_type == 'credit' %}selected{% endif %}>Credit (−)</option>
                                 </select>
                             </label>
-                            <label>Quantity * <input type="number" name="quantity" value="{{ item_edit_form.quantity }}" step="0.0001" min="0" required></label>
+                            <label>Quantity * <input type="text" name="quantity" value="{{ item_edit_form.quantity }}" inputmode="decimal" required></label>
                             <label>Unit * <input type="text" name="unit" value="{{ item_edit_form.unit }}" required></label>
-                            <label>Unit price * <input type="number" name="unit_price" value="{{ item_edit_form.unit_price }}" step="0.0001" required></label>
+                            <label>Unit price * <input type="text" name="unit_price" value="{{ item_edit_form.unit_price }}" inputmode="decimal" required></label>
                         </div>
                         <div class="form-actions">
                             <button type="submit">Update Item</button>
@@ -274,10 +277,13 @@
                 <td>{% if item.unit_price < 0 %}-${{ "%.2f"|format(item.unit_price|abs) }} <small class="muted-copy">(Credit)</small>{% else %}${{ "%.2f"|format(item.unit_price) }}{% endif %}{% if item.guided_stage_id %}<br><small class="muted-copy" data-co-item-package>{{ package_names.get(item.guided_stage_id, '') }}</small>{% endif %}</td>
                 <td>{% if item.total < 0 %}-${{ "%.2f"|format(item.total|abs) }}{% else %}${{ "%.2f"|format(item.total) }}{% endif %}</td>
                 <td>
+                    {% if not terms_lock %}
                     <a class="button-link" href="{{ url_for('project_controls.view_change_order', id=change_order.id, tab='items', edit_item=item.id) }}">Edit</a>
                     <form method="post" action="{{ url_for('project_controls.delete_item', id=change_order.id, item_id=item.id) }}" style="display:inline;">
+                        <input type="hidden" name="seen_revision" value="{{ co_revision(change_order) }}">
                         <button type="submit">Delete</button>
                     </form>
+                    {% endif %}
                 </td>
                 {% endif %}
             </tr>
@@ -291,8 +297,10 @@
     </div>
     {% endif %}
 
+    {% if not terms_lock %}
     <h3 style="margin-top: 28px;">Add Line Item</h3>
     <form method="post" action="{{ url_for('project_controls.add_item', id=change_order.id) }}">
+        <input type="hidden" name="seen_revision" value="{{ co_revision(change_order) }}">
         <div class="form-grid">
             <label>Description * <input type="text" name="description" required></label>
             <label>Type
@@ -301,9 +309,9 @@
                     <option value="credit">Credit (−)</option>
                 </select>
             </label>
-            <label>Quantity * <input type="number" name="quantity" value="1" step="0.0001" min="0" required></label>
+            <label>Quantity * <input type="text" name="quantity" value="1" inputmode="decimal" required></label>
             <label>Unit * <input type="text" name="unit" value="ea" required></label>
-            <label>Unit price * <input type="number" name="unit_price" value="0" step="0.0001" required></label>
+            <label>Unit price * <input type="text" name="unit_price" value="0" inputmode="decimal" required></label>
             <label>Kind of cost <select name="cost_kind" data-co-cost-kind><option value="">Unclassified</option>{% for k, label in cost_kind_options %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
             {% if package_options %}<label>Work package <select name="guided_stage_id"><option value="">Not linked</option>{% for pid, label in package_options %}<option value="{{ pid }}">{{ label }}</option>{% endfor %}</select></label>{% endif %}
         </div>
@@ -311,6 +319,7 @@
             <button type="submit">Add Item</button>
         </div>
     </form>
+    {% endif %}
 
     <div class="pricing-summary" style="margin-top: 24px;">
         <div class="form-grid">
@@ -324,7 +333,7 @@
 
 {% elif tab == 'notes' %}
 <section class="form-panel">
-    <h2>Notes</h2>
+    <h2>Notes (visible to customer)</h2>
     <p>{{ change_order.notes or "No notes recorded for this change order." }}</p>
     <div class="form-actions">
         <a class="button" href="{{ url_for('project_controls.edit_change_order', id=change_order.id) }}">Edit notes</a>

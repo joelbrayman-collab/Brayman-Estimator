@@ -8,7 +8,7 @@ SCH / PERF / CLOSE / LEARN / QB-T are not implemented here.
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from app.services.local_time import local_today
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from typing import Optional
@@ -55,6 +55,7 @@ from app.services.work_structure import list_project_work_elements
 
 MAX_HOURS_PER_ENTRY = Decimal("16.00")
 MAX_HOURS_PER_WORKER_DAY = Decimal("24.00")
+TWIN_WINDOW_SECONDS = 30
 HOURS_QUANTUM = Decimal("0.01")
 
 CONTRACTOR_STATUS_LABELS = {
@@ -276,6 +277,22 @@ def _begin_immediate_sqlite():
         return
 
 
+STALE_TIME_REVIEW = ("This time was changed since you opened it. Open it again to see the current hours, then approve or return "
+                     "it.")
+STALE_TIME_FIELD = ("This time was returned again or changed since you opened it. Open it again from My time to see what the "
+                    "office asked for.")
+
+
+def time_revision(entry: LabourTimeEntry) -> str:
+    """What a reviewer or the worker was looking at: the status, hours, date, work, note and reason, and how many steps the entry
+    has been through (so the same hours sent and returned again are not mistaken for the version already seen)."""
+    import hashlib
+
+    parts = [entry.id, entry.status, entry.hours, entry.work_date, entry.project_work_activity_id, entry.project_id,
+             entry.worker_note or "", entry.return_reason or "", len(entry.history or [])]
+    return hashlib.sha256("|".join(str(p) for p in parts).encode()).hexdigest()[:24]
+
+
 def _claim_time_status_transition(
     entry: LabourTimeEntry,
     *,
@@ -283,6 +300,8 @@ def _claim_time_status_transition(
     new_status: str,
     error_message: str,
     values: Optional[dict] = None,
+    seen_revision: Optional[str] = None,
+    stale_message: str = STALE_TIME_REVIEW,
 ) -> None:
     """Same-transaction predicate: the Time row is still in expected_status.
 
@@ -297,6 +316,13 @@ def _claim_time_status_transition(
     if values:
         payload.update(values)
     _begin_immediate_sqlite()
+    if seen_revision is not None:
+        db.session.expire(entry)
+        db.session.expire_all()
+        fresh = db.session.get(LabourTimeEntry, int(pk))
+        if fresh is None or str(seen_revision) != time_revision(fresh):
+            db.session.rollback()
+            raise TimeEntryError(stale_message)
     result = db.session.execute(
         update(LabourTimeEntry)
         .where(
@@ -372,6 +398,25 @@ def submit_time(
     worker = _require_membership(actor_id, org_id)
     parsed_hours = parse_hours(hours)
     parsed_date = parse_work_date(work_date)
+    description = (extra_work_description or "").strip()
+    # Serialise this worker's submissions (a row lock where the database has one) so two presses arriving together cannot both
+    # pass the day-cap and twin checks below.
+    db.session.query(User).filter(User.id == worker.id).with_for_update().first()
+    # A double tap on a slow phone sends the same form twice. The identical entry by the same person in the last 30 seconds
+    # is the first press: hand it back instead of recording the hours (and any new extra-work item) twice.
+    twin_q = LabourTimeEntry.query.filter(
+        LabourTimeEntry.organization_id == org_id, LabourTimeEntry.worker_user_id == worker.id,
+        LabourTimeEntry.project_id == project.id, LabourTimeEntry.work_date == parsed_date,
+        LabourTimeEntry.hours == parsed_hours, LabourTimeEntry.status == TIME_STATUS_SUBMITTED,
+        LabourTimeEntry.submitted_at >= datetime.utcnow() - timedelta(seconds=TWIN_WINDOW_SECONDS))
+    if description:
+        twin_q = twin_q.filter(LabourTimeEntry.activity_display_name == description[:160])
+    else:
+        twin_q = twin_q.filter(LabourTimeEntry.project_work_activity_id == int(project_work_activity_id or 0))
+    twin = twin_q.first()
+    if twin is not None:
+        twin.replayed = True
+        return twin
     existing_hours = _day_hours(
         organization_id=org_id,
         worker_user_id=worker.id,
@@ -453,6 +498,7 @@ def resubmit_time(
     worker_note: Optional[str] = None,
     worker_user_id: Optional[int] = None,
     organization_id: Optional[str] = None,
+    seen_revision: Optional[str] = None,
 ) -> LabourTimeEntry:
     org_id = _org_id(organization_id)
     actor_id = worker_user_id if worker_user_id is not None else _actor_user_id()
@@ -497,6 +543,8 @@ def resubmit_time(
             expected_status=TIME_STATUS_RETURNED,
             new_status=TIME_STATUS_SUBMITTED,
             error_message="Only returned time can be corrected and sent again.",
+            seen_revision=seen_revision,
+            stale_message=STALE_TIME_FIELD,
             values={
                 "hours": parsed_hours,
                 "work_date": parsed_date,
@@ -563,6 +611,7 @@ def approve_time(
     time_entry_id: int,
     reviewer_user_id: Optional[int] = None,
     organization_id: Optional[str] = None,
+    seen_revision: Optional[str] = None,
 ) -> LabourTimeEntry:
     org_id = _org_id(organization_id)
     entry = _entry_for_review(time_entry_id, org_id)
@@ -578,6 +627,7 @@ def approve_time(
             expected_status=TIME_STATUS_SUBMITTED,
             new_status=TIME_STATUS_APPROVED,
             error_message="Only submitted time can be approved.",
+            seen_revision=seen_revision,
             values={
                 "reviewed_by_user_id": reviewer.id,
                 "reviewed_at": now,
@@ -606,6 +656,7 @@ def return_time(
     reason: str,
     reviewer_user_id: Optional[int] = None,
     organization_id: Optional[str] = None,
+    seen_revision: Optional[str] = None,
 ) -> LabourTimeEntry:
     org_id = _org_id(organization_id)
     entry = _entry_for_review(time_entry_id, org_id)
@@ -624,6 +675,7 @@ def return_time(
             expected_status=TIME_STATUS_SUBMITTED,
             new_status=TIME_STATUS_RETURNED,
             error_message="Only submitted time can be returned.",
+            seen_revision=seen_revision,
             values={
                 "return_reason": note,
                 "reviewed_by_user_id": reviewer.id,
@@ -655,6 +707,7 @@ def correct_approved_time(
     project_work_activity_id: Optional[int] = None,
     reviewer_user_id: Optional[int] = None,
     organization_id: Optional[str] = None,
+    seen_revision: Optional[str] = None,
 ) -> LabourTimeEntry:
     """Governed post-approval correction. Original approved row is preserved."""
     org_id = _org_id(organization_id)
@@ -665,6 +718,10 @@ def correct_approved_time(
     )
     if original.status != TIME_STATUS_APPROVED:
         raise TimeEntryError("Only approved time can be corrected this way.")
+    if seen_revision is not None:
+        db.session.refresh(original)
+        if str(seen_revision) != time_revision(original):
+            raise TimeEntryError(STALE_TIME_REVIEW)
     successor = LabourTimeEntry.query.filter_by(supersedes_id=original.id).first()
     if successor is not None:
         raise TimeEntryError("This approved time already has a correction.")
@@ -925,6 +982,7 @@ def time_entry_presentation(entry: LabourTimeEntry) -> dict:
         "is_extra_work": entry.scope_origin == SCOPE_EXTRA_WORK and not company,
         "is_company_time": company,
         "needs_approval": entry.status == TIME_STATUS_SUBMITTED,
+        "revision": time_revision(entry),
     }
 
 

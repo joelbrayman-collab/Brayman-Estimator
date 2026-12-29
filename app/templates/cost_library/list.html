@@ -15,7 +15,7 @@
 
 {{ contextual_help(help_content.office_topic("cost_library")) }}
 
-<p class="page-purpose">{{ contractor_copy.WHAT_WE_PAY_LABOUR_NOTE }} <a href="{{ url_for('labour_engine.index') }}">Labour rates</a></p>
+<p class="page-purpose">{{ contractor_copy.WHAT_WE_PAY_LABOUR_NOTE }} <a href="{{ url_for('labour_engine.index') }}">Labour rates</a> · <a data-data-import-link href="{{ url_for('data_import.index') }}">Import or export from a spreadsheet</a></p>
 
 <nav class="projects-view cost-category-view" aria-label="Cost category">
     <a class="{% if not selected_category %}is-current{% endif %}" href="{{ url_for('cost_library.list_cost_items') }}">All</a>

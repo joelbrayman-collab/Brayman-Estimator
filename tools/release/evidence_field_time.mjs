@@ -271,13 +271,14 @@ step("6 The job shows estimated against actual labour hours and cost, by kind of
   const table = pg.locator("[data-labour-cost]");
   await table.scrollIntoViewIfNeeded();
   const original = await table.locator('[data-labour-kind="ORIGINAL"]').innerText();
-  assert.match(original, /Original work\s+40\.00\s+7\.50\s+-32\.50\s+\$2,600\.00\s+\$487\.50\s+-\$2,112\.50\s+0\.00/);
+  assert.match(original, /Original work\s+40\.00\s+7\.50\s+-32\.50\s+\$2,600\.00\s+\$240\.00\s+-\$2,360\.00\s+0\.00/);
   const co = await table.locator('[data-labour-kind="CHANGE_ORDER"]').innerText();
-  assert.match(co, new RegExp(`${facts.co_number}[\\s\\S]*10\\.00\\s+3\\.00\\s+-7\\.00\\s+\\$650\\.00\\s+\\$195\\.00`));
+  assert.match(co, new RegExp(`${facts.co_number}[\\s\\S]*10\\.00\\s+3\\.00\\s+-7\\.00\\s+\\$650\\.00\\s+\\$96\\.00`));
   const total = await table.locator('[data-labour-kind="TOTAL"]').innerText();
-  assert.match(total, /All labour\s+50\.00\s+10\.50\s+-39\.50\s+\$3,250\.00\s+\$682\.50/);
+  assert.match(total, /All labour\s+50\.00\s+10\.50\s+-39\.50\s+\$3,250\.00\s+\$336\.00/);
   assert.doesNotMatch(await table.innerText(), /Company time/); // shop time is not on the customer's job
-  assert.match(await text(pg), /Wages and payroll are not used/);
+  assert.match(await text(pg), /approved hours at each worker’s loaded rate for the work date/);
+  assert.doesNotMatch(await table.innerText(), /Incomplete:/);
   await shot(pg, "06-project-labour");
   await go(pg, `/projects/${facts.project_id}`);
 });

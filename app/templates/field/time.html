@@ -22,6 +22,7 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         {% if returned %}
         <input type="hidden" name="returned_id" value="{{ returned.id }}">
+        <input type="hidden" name="seen_revision" value="{{ returned_revision }}">
         {% endif %}
         <div class="field-time-date">
             <label class="field-label" for="field-time-date">Date</label>

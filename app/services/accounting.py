@@ -24,6 +24,7 @@ import io
 import json
 import re
 from datetime import date, datetime, timedelta
+from app.services.company_claim import serialised
 from app.services.local_time import local_date, local_today
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Dict, List, Optional
@@ -83,12 +84,29 @@ def _event(org, kind, subject, user, *, record_key=None, filename=None, content=
         occurred_at=datetime.utcnow()))
 
 
+def invoice_history(org, number):
+    return (AccountingEvent.query.filter_by(organization_id=org, record_key=number)
+            .order_by(AccountingEvent.id.desc()).all())
+
+
 def history(org, limit=100):
     return (AccountingEvent.query.filter_by(organization_id=org)
             .order_by(AccountingEvent.id.desc()).limit(limit).all())
 
 
 # ------------------------------------------------------------------ invoices
+
+
+def typed_number(raw, label, **rules):
+    """A number a person typed on an accounting screen, read by the one strict reader (no guessing: "1,5" is not 150, 1.005 is not
+    1.01, NaN and 1e2 are refused) and refused as an AccountingError with the correction."""
+    from app.services.money_input import parse_decimal
+    from app.services.service_work_orders import ServiceError
+
+    try:
+        return parse_decimal(raw, label, **rules)
+    except ServiceError as exc:
+        raise AccountingError(str(exc))
 
 
 def _next_number(org) -> str:
@@ -133,11 +151,79 @@ def _change_order_amounts(change_order):
     return before_tax, Decimal(str(change_order.tax_percent or 0)), _money(change_order.tax)
 
 
+def approved_credits(org, project_id):
+    """Approved change orders that lower the price (before HST): the customer was promised a smaller bill.
+    They are never invoiced on their own (nothing to bill); the proposal's own invoices take them off instead.
+    Returns (before_tax_total, tax_total, [orders]); the totals are negative or zero."""
+    rows = [c for c in approved_change_orders(org, project_id) if _change_order_amounts(c)[0] < 0]
+    before = sum((_change_order_amounts(c)[0] for c in rows), Decimal("0"))
+    tax = sum((_change_order_amounts(c)[2] for c in rows), Decimal("0"))
+    return before, tax, rows
+
+
+def _credit_for_proposal(org, project_id):
+    """The credits that apply to the proposal's own invoices: only when the project has the one accepted proposal
+    (with several, which one a credit belongs to is not guessed, so none is applied silently)."""
+    if len(accepted_proposals(org, project_id)) != 1:
+        return Decimal("0"), Decimal("0"), []
+    return approved_credits(org, project_id)
+
+
+def billed_over_contract(org, project_id):
+    """How far the proposal invoices (not void) run past the accepted contract(s) after approved credits, before HST; zero when
+    they do not, or when there is no accepted proposal. A credit approved after the job was billed shows up here."""
+    proposals = accepted_proposals(org, project_id)
+    if not proposals:
+        return Decimal("0")
+    contracts = sum((_proposal_subtotal_and_tax(p)[0] for p in proposals), Decimal("0"))
+    credit = approved_credits(org, project_id)[0]
+    billed = sum((_money(i.subtotal) for i in CustomerInvoice.query.filter(
+        CustomerInvoice.organization_id == org, CustomerInvoice.project_id == project_id,
+        CustomerInvoice.proposal_id.isnot(None), CustomerInvoice.status != INVOICE_VOID).all()), Decimal("0"))
+    return max(Decimal("0"), billed - (contracts + credit))
+
+
+def proposal_contract_after_credits(org, project_id, proposal):
+    """What is left to invoice on the proposal before HST after approved credits, and its HST rate."""
+    contract, tax_percent = _proposal_subtotal_and_tax(proposal)
+    return contract + _credit_for_proposal(org, project_id)[0], tax_percent
+
+
 REPLAY_WINDOW_SECONDS = 30
+STALE_INVOICE_FORM = ("This page is out of date: an invoice on this job was made or voided after you opened it, so nothing was made. "
+                      "Reload the page and check the invoices before you make one on purpose.")
 
 
+def invoice_form_basis(org, project_id) -> str:
+    """What the project's invoices looked like when a make-an-invoice form was served: the newest invoice number and how many are void.
+    A form posted with an older basis was opened before an invoice was made or voided, and must not create another."""
+    rows = CustomerInvoice.query.filter_by(organization_id=org, project_id=project_id).with_entities(
+        CustomerInvoice.id, CustomerInvoice.status).all()
+    return f"{max((r[0] for r in rows), default=0)}-{sum(1 for r in rows if r[1] == INVOICE_VOID)}"
+
+
+STALE_CHANGE_ORDER_SELECTION = ("The change order you chose has changed since this page showed it, so nothing was invoiced. "
+                                "Reload the page, check the amount before HST, and choose it again.")
+
+
+def change_order_invoice_basis(change_order) -> str:
+    """What the invoice page showed for one change order: its revision (terms, lines, status) and the amounts that would be billed."""
+    from app.project_controls.services import change_order_revision
+
+    subtotal, tax_percent, co_tax = _change_order_amounts(change_order)
+    return f"{change_order_revision(change_order)}|{subtotal}|{co_tax}"
+
+
+def _refuse_stale_form(org, project, basis):
+    if basis is not None and str(basis) != invoice_form_basis(org, project.id):
+        raise AccountingError(STALE_INVOICE_FORM)
+
+
+
+@serialised
 def create_invoice(org, project, *, user, proposal_id=None, change_order_id=None, kind=None, amount=None,
-                   percent=None, description="", invoice_date=None, terms_days=DEFAULT_TERMS_DAYS) -> CustomerInvoice:
+                   percent=None, description="", invoice_date=None, terms_days=DEFAULT_TERMS_DAYS,
+                   basis=None, change_order_seen=None) -> CustomerInvoice:
     """One invoice from an Accepted proposal (an amount or a percent of it before tax) or an Approved
     change order (its full amount). HST follows the source document's rate."""
     actor = _actor(user)
@@ -148,15 +234,31 @@ def create_invoice(org, project, *, user, proposal_id=None, change_order_id=None
 
     raise_if_company_time(project, AccountingError)  # Shop / Company Work is never invoiced
     proposal = change_order = None
+    job_tax_left = None
     if change_order_id:
         change_order = next((c for c in approved_change_orders(org, project.id) if c.id == int(change_order_id)), None)
         if change_order is None:
             raise AccountingError("Choose an approved change order on this project.")
-        if CustomerInvoice.query.filter(CustomerInvoice.organization_id == org,
-                                        CustomerInvoice.change_order_id == change_order.id,
-                                        CustomerInvoice.status != INVOICE_VOID).first():
+        existing = CustomerInvoice.query.filter(CustomerInvoice.organization_id == org,
+                                                CustomerInvoice.change_order_id == change_order.id,
+                                                CustomerInvoice.status != INVOICE_VOID).first()
+        if existing is not None:
+            # The same person pressing again from a second tab moments later is the first press: hand the invoice back.
+            recent = datetime.utcnow() - timedelta(seconds=REPLAY_WINDOW_SECONDS)
+            if existing.created_by_user_id == getattr(user, "id", None) and existing.created_at and existing.created_at >= recent:
+                existing.replayed = True
+                return existing
             raise AccountingError("This change order is already invoiced.")
+        _refuse_stale_form(org, project, basis)
+        if change_order_seen is not None:
+            db.session.refresh(change_order)
+            if str(change_order_seen) != change_order_invoice_basis(change_order):
+                raise AccountingError(STALE_CHANGE_ORDER_SELECTION)
         subtotal, tax_percent, co_tax = _change_order_amounts(change_order)
+        if subtotal <= 0:
+            what = "a credit of $%s before HST" % f"{-subtotal:,.2f}" if subtotal < 0 else "worth nothing before HST"
+            raise AccountingError(f"Change order {getattr(change_order, 'number', change_order.id)} is {what}, so there is nothing to invoice on it. "
+                                  "Nothing was made.")
         kind = INVOICE_KIND_CHANGE_ORDER
         text = description or f"Change order {getattr(change_order, 'number', change_order.id)}: {change_order.title}"
     else:
@@ -166,44 +268,81 @@ def create_invoice(org, project, *, user, proposal_id=None, change_order_id=None
         if kind not in INVOICE_KINDS or kind == INVOICE_KIND_CHANGE_ORDER:
             raise AccountingError("Choose deposit, progress or final.")
         contract, tax_percent = _proposal_subtotal_and_tax(proposal)
+        credit_sub, credit_tax, credit_orders = _credit_for_proposal(org, project.id)
+        contract += credit_sub  # an approved credit lowers what is left to invoice
+        project_credit = approved_credits(org, project.id)[0]
+        ambiguous = project_credit < 0 and len(accepted_proposals(org, project.id)) > 1
+        job_tax_left = None  # set when this invoice uses up the whole job (several proposals and a credit)
         live = CustomerInvoice.query.filter(
             CustomerInvoice.organization_id == org, CustomerInvoice.proposal_id == proposal.id,
             CustomerInvoice.status != INVOICE_VOID).all()  # a voided invoice frees its share, tax included
         invoiced = sum((_money(i.subtotal) for i in live), Decimal("0"))
         invoiced_tax = sum((_money(i.tax_amount) for i in live), Decimal("0"))
         if percent not in (None, ""):
-            try:
-                pct = Decimal(str(percent))
-            except InvalidOperation:
-                raise AccountingError("The percent must be a number.")
+            pct = typed_number(percent, "Percent", places=3, maximum=Decimal("100"), allow_zero=True)
             if not Decimal("0") < pct <= Decimal("100"):
                 raise AccountingError("The percent must be more than 0 and at most 100.")
             subtotal = (contract * pct / 100).quantize(CENT, rounding=ROUND_HALF_UP)
+        elif amount in (None, "") and kind == INVOICE_KIND_FINAL and ambiguous:
+            raise AccountingError(
+                f"This job has an approved credit of ${-project_credit:,.2f} before HST and more than one accepted proposal, so which "
+                "proposal it lowers is not clear. Enter the amount to invoice instead of leaving it empty. Nothing was made.")
         elif amount in (None, "") and kind == INVOICE_KIND_FINAL:
             subtotal = contract - invoiced  # the final invoice is what is left
+            if subtotal <= 0:
+                # the second press of the same Final button (a double tap) hands back the invoice the first one made
+                first = CustomerInvoice.query.filter(
+                    CustomerInvoice.organization_id == org, CustomerInvoice.project_id == project.id,
+                    CustomerInvoice.proposal_id == proposal.id, CustomerInvoice.kind == INVOICE_KIND_FINAL,
+                    CustomerInvoice.status != INVOICE_VOID, CustomerInvoice.created_by_user_id == getattr(user, "id", None),
+                    CustomerInvoice.created_at >= datetime.utcnow() - timedelta(seconds=REPLAY_WINDOW_SECONDS)).first()
+                if first is not None:
+                    first.replayed = True
+                    return first
+                raise AccountingError("Nothing is left to invoice on this proposal. Nothing was made.")
         else:
             if amount in (None, ""):
                 raise AccountingError("Enter an amount or a percent.")
-            try:
-                subtotal = _money(str(amount).replace(",", "").replace("$", "").strip())
-            except InvalidOperation:
-                raise AccountingError("The amount must be a number.")
+            subtotal = typed_number(amount, "Amount", currency=True, allow_zero=True)
         if subtotal <= 0:
             raise AccountingError("Enter an amount or a percent.")
         if invoiced + subtotal > contract:
-            raise AccountingError(f"That is more than is left to invoice on this proposal (${contract - invoiced:,.2f} before HST).")
+            raise AccountingError(f"That is more than is left to invoice on this proposal (${max(contract - invoiced, Decimal('0')):,.2f} before HST).")
+        if ambiguous:  # no proposal is blamed for the credit, but together the invoices may never pass the contracts less the credit
+            every = accepted_proposals(org, project.id)
+            room = sum((_proposal_subtotal_and_tax(p)[0] for p in every), Decimal("0")) + project_credit
+            billed = sum((_money(i.subtotal) for i in CustomerInvoice.query.filter(
+                CustomerInvoice.organization_id == org, CustomerInvoice.project_id == project.id,
+                CustomerInvoice.proposal_id.isnot(None), CustomerInvoice.status != INVOICE_VOID).all()), Decimal("0"))
+            if billed + subtotal > room:
+                raise AccountingError(f"That is more than is left to invoice on this job after its approved credit (${max(room - billed, Decimal('0')):,.2f} "
+                                      "before HST). Nothing was made.")
+            if billed + subtotal == room:
+                live_tax = sum((_money(i.tax_amount) for i in CustomerInvoice.query.filter(
+                    CustomerInvoice.organization_id == org, CustomerInvoice.project_id == project.id,
+                    CustomerInvoice.proposal_id.isnot(None), CustomerInvoice.status != INVOICE_VOID).all()), Decimal("0"))
+                job_tax_left = sum((_money(p.tax_amount) for p in every), Decimal("0")) + approved_credits(org, project.id)[1] - live_tax
         text = description or f"{kind.title()} on proposal {getattr(proposal, 'proposal_number', proposal.id)}"
+        if credit_orders and not description:
+            text += ", less approved credit " + ", ".join(
+                f"{getattr(c, 'number', c.id)} (${-_change_order_amounts(c)[0]:,.2f} before HST)" for c in credit_orders)
     if subtotal <= 0:
         raise AccountingError("The amount must be more than zero.")
     # A change order is invoiced whole, so its own HST figure is used; part of a proposal is taxed at its rate.
     if change_order is not None:
         tax = co_tax
+    elif job_tax_left is not None:
+        tax = job_tax_left  # the last invoice of the whole job carries what is left of the HST, credit included
     elif invoiced + subtotal == contract:
         # The invoice that completes the contract carries what is left of the proposal's own HST, so the invoices
         # always add up to the proposal to the cent (V2-082): 30 %, 40 % and the remainder cannot drift by a cent.
-        tax = _money(proposal.tax_amount) - invoiced_tax
+        tax = _money(proposal.tax_amount) + credit_tax - invoiced_tax
     else:
         tax = (subtotal * tax_percent / 100).quantize(CENT, rounding=ROUND_HALF_UP)
+    if tax < 0:
+        raise AccountingError(
+            "The approved credit's HST is more than the HST left to invoice, so this invoice would show negative HST. Nothing was made. "
+            "Void and remake an earlier invoice so the credit comes off it, or ask the office to check the HST rate on the credit.")
     day = invoice_date or local_today()
     # A double click or a second tap on a slow phone sends the same form twice. The identical invoice (same source, kind and
     # amount) made by the same person within the last 30 seconds is the first press: hand it back instead of billing twice.
@@ -217,6 +356,7 @@ def create_invoice(org, project, *, user, proposal_id=None, change_order_id=None
     if twin is not None:
         twin.replayed = True
         return twin
+    _refuse_stale_form(org, project, basis)
     invoice = CustomerInvoice(
         organization_id=org, project_id=project.id, client_id=project.client_id,
         proposal_id=proposal.id if proposal else None, change_order_id=change_order.id if change_order else None,
@@ -233,12 +373,23 @@ def create_invoice(org, project, *, user, proposal_id=None, change_order_id=None
     return invoice
 
 
+@serialised
 def void_invoice(org, invoice, *, user, reason):
     reason = " ".join((reason or "").split())
     if not reason:
         raise AccountingError("Say why the invoice is void.")
     if invoice.organization_id != org:
         raise AccountingError("Not found.")
+    if invoice.status == INVOICE_VOID:
+        raise AccountingError("This invoice is already void.")
+    from app.models.customer_payment import CustomerPayment
+
+    if any(not p.is_reversed for p in CustomerPayment.query.filter_by(organization_id=org, invoice_id=invoice.id).all()):
+        raise AccountingError("This invoice has money recorded on it. Reverse the payment first, then void the invoice.")
+    # Preserve the link for history and release the step's share of the contract.
+    from app.models.customer_payment import PaymentMilestone
+    for step in PaymentMilestone.query.filter_by(organization_id=org, invoice_id=invoice.id):
+        step.state = "CANCELLED"
     invoice.status = INVOICE_VOID
     invoice.void_reason = reason[:500]
     _event(org, EVENT_INVOICE, "voided", user, record_key=invoice.number, note=reason)
@@ -475,15 +626,21 @@ def _find(header, names):
 
 
 def _decimal(text) -> Optional[Decimal]:
-    t = (text or "").strip().replace("$", "").replace(",", "").replace("CA", "")
+    """One amount from a QuickBooks CSV cell: "(12.00)" and "-12.00" are credits. Anything not readable exactly one way (a decimal
+    comma, an exponent, non-ASCII digits, a third decimal place, a value above the stored maximum) is None, never a guess."""
+    from app.services.money_input import parse_decimal
+    from app.services.service_work_orders import ServiceError
+
+    t = (text or "").strip().replace("CA$", "").replace("$", "")
     if t.startswith("(") and t.endswith(")"):
-        t = "-" + t[1:-1]
+        t = "-" + t[1:-1].strip()
+    if t.startswith("-$"):
+        t = "-" + t[2:]
     if not t:
         return None
     try:
-        value = Decimal(t).quantize(CENT)
-        return value if value.is_finite() else None
-    except InvalidOperation:
+        return parse_decimal(t, "Amount", places=2, allow_zero=True, allow_negative=True, minimum=None)
+    except ServiceError:
         return None
 
 
@@ -585,15 +742,36 @@ def reconcile(org, *, filename, content: bytes, user) -> Dict:
     return result
 
 
-def record_correction(org, invoice, *, user, note):
-    """The office fixed a difference (in QuickBooks or here) and says what was done; kept in the history."""
+@serialised
+def record_correction(org, invoice, *, user, note, token=None):
+    """The office fixed a difference (in QuickBooks or here) and says what was done; kept in the history.
+
+    Each rendered form carries its own token (kept in the event's detail, no schema). The same token with the same words is a retry or
+    a double press and records nothing more (returns False); the same token with different words is refused; a fresh form is a new
+    correction even with identical words. A form without a token (an old page) falls back to a 2 minute identical-note check."""
     note = " ".join((note or "").split())
     if not note:
         raise AccountingError("Say what was corrected.")
     if invoice.organization_id != org:
         raise AccountingError("Not found.")
-    _event(org, EVENT_CORRECTION, "invoice", user, record_key=invoice.number, note=note[:1000])
+    from datetime import datetime, timedelta
+
+    token = (token or "").strip()[:64] or None
+    mine = AccountingEvent.query.filter(AccountingEvent.organization_id == org, AccountingEvent.kind == EVENT_CORRECTION,
+                                        AccountingEvent.subject == "invoice", AccountingEvent.record_key == invoice.number)
+    if token:
+        used = next((e for e in mine.order_by(AccountingEvent.id.desc()).all() if (e.detail_json or {}).get("form_token") == token), None)
+        if used is not None:
+            if used.note != note[:1000]:
+                raise AccountingError("That form was already used for a different correction. Reload the page and write it again.")
+            return False
+    elif mine.filter(AccountingEvent.note == note[:1000],
+                     AccountingEvent.occurred_at >= datetime.utcnow() - timedelta(minutes=2)).first() is not None:
+        return False
+    _event(org, EVENT_CORRECTION, "invoice", user, record_key=invoice.number, note=note[:1000],
+           **({"detail": {"form_token": token}} if token else {}))
     db.session.commit()
+    return True
 
 
 def last_reconciliation(org):
@@ -701,12 +879,11 @@ def _parse_hours(text) -> Optional[Decimal]:
         return None
     if ":" in t:
         parts = t.split(":")
-        try:
-            h, m = int(parts[0] or 0), int(parts[1] or 0)
-        except ValueError:
+        if len(parts) != 2 or not all(p.isascii() and p.isdigit() for p in parts[:1] + [parts[1] or "0"]) or int(parts[1] or 0) > 59 or int(parts[0]) > 999:
             return None
-        return (Decimal(h) + Decimal(m) / 60).quantize(CENT, rounding=ROUND_HALF_UP)
-    return _decimal(t)
+        return (Decimal(int(parts[0])) + Decimal(int(parts[1] or 0)) / 60).quantize(CENT, rounding=ROUND_HALF_UP)
+    value = _decimal(t)
+    return value if value is not None and Decimal("0") <= value <= Decimal("999") else None
 
 
 def _parse_day(text) -> Optional[date]:

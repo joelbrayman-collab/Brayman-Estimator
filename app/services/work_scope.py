@@ -879,6 +879,7 @@ def create_change_order_from_extra_work(
     status="Draft",
     link_reason: Optional[str] = None,
     approved_internal_direct_cost=_LATE_LINK_COST_UNSET,
+    commit: bool = True,
 ) -> tuple[ChangeOrder, ProjectWorkActivity]:
     """Create a Change Order and link Extra Work in one transaction."""
     from app.project_controls.services import ChangeOrderServiceError, create_change_order
@@ -926,7 +927,10 @@ def create_change_order_from_extra_work(
             commit=False,
             approved_internal_direct_cost=approved_internal_direct_cost,
         )
-        db.session.commit()
+        if commit:
+            db.session.commit()
+        else:
+            db.session.flush()
     except ChangeOrderServiceError as exc:
         db.session.rollback()
         raise WorkScopeError(str(exc)) from exc

@@ -28,6 +28,10 @@ class Link:
     arg: str = "project_id"   # the URL argument the project id fills (kind == project)
     fragment: str = ""
     focus: str = "first"      # the field to put the cursor in: a field name or id, or "first" (first field on the page)
+    request_kind: str = ""    # kind == share: MATERIAL or CONCRETE, so a concrete lesson never opens a material request (or the reverse)
+    guard: str = ""           # "administrator": shown only to the Owner or System Administrator (the page answers 403 to anyone else)
+    needs: str = "quote"      # kind == share: what the step needs the request to be in: "quote" (waiting for prices),
+                              # "order_placed" (an order waiting for the store), "order_confirmed" (a confirmed order)
 
 
 CALC = Link("Open the concrete calculator", "route", "calculators.concrete", focus="length")
@@ -46,8 +50,8 @@ def _sup(endpoint, label="Complete this page"):
     return Link(label, "supplier", endpoint)
 
 
-def _share(label="Complete this quote page"):
-    return Link(label, "share", "supplier_portal.request_detail")
+def _share(label="Complete this quote page", kind="", needs="quote"):
+    return Link(label, "share", "supplier_portal.request_detail", request_kind=kind, needs=needs)
 
 
 # (lesson key, step number) -> buttons, in the order shown.
@@ -79,6 +83,20 @@ STEP_LINKS: Dict[Tuple[str, int], Tuple[Link, ...]] = {
     ("c09-new-estimate", 5): (Link("Complete the estimate page", "estimate", "estimates.view_version"),),
     ("c09-scope-delivery-costing", 2): (_job("scope_delivery.review", "Complete the Scope Delivery Review"),),
     ("c10-proposal-template", 2): (_page("proposal_templates.create_template", "Complete the template page"),),
+    # ---- Module 20: pages that are out of date (V2 fresh pages)
+    ("c20-calendar-fresh", 1): (_page("schedule.company", "Open the calendar"),),
+    ("c20-calendar-fresh", 4): (_page("schedule.new_appointment", "Complete the appointment page"),),
+    ("c20-crews-retired", 1): (_page("organization_crew.index", "Open Crews"),),
+    ("c20-time-banked-fresh", 1): (_page("time_entry.review", "Open time review"),),
+    ("c20-time-banked-fresh", 3): (_page("payroll_time.banked_hours_index", "Open banked hours"),),
+    ("c20-time-banked-fresh", 4): (Link("Open the hours policy", "route", "payroll_time.hours_policy", guard="administrator"),),
+    # ---- Module 21: supplier sign-ins, and the Field worker's returned time
+    ("c21-supplier-sign-in", 1): (_page("supplier_office.suppliers", "Open the Suppliers page"),),
+    # ---- Supplier module 12: PRO Desk retries and out-of-date pages
+    ("s12-pro-desk-retries", 1): (_sup("supplier_pro_desk.new_quote", "Open Start a quotation"),),
+    ("s12-pro-desk-retries", 3): (_sup("supplier_pro_desk.prices", "Open the Price file page"),),
+    ("s12-pro-desk-retries", 4): (_sup("supplier_pro_desk.settings", "Open the Quote settings page"),),
+    ("f05-returned-again", 2): (_page("field.my_time", "Open My time"),),
     ("c11-schedule-crew", 2): (_job("work_structure.project_work_plan", "Complete the project work page"),),
     ("c11-schedule-crew", 3): (_job("work_structure.project_work_plan", "Complete the project work page"),),
     ("c11-schedule-crew", 5): (_page("schedule.new_item", "Complete the Set dates page"),),
@@ -97,15 +115,15 @@ STEP_LINKS: Dict[Tuple[str, int], Tuple[Link, ...]] = {
     # ---- Supplier
     ("s02-texts", 2): (_page("supplier_portal.account", "Complete the text settings"),),
     ("s02-texts", 3): (_page("supplier_portal.account", "Complete the text settings"),),
-    ("s04-material-quote", 1): (_share(),),
-    ("s04-material-quote", 2): (_share(),),
-    ("s04-material-quote", 3): (_share(),),
-    ("s04-concrete-quote", 3): (_share(),),
-    ("s05-confirm", 1): (_share("Complete the order page"),),
-    ("s05-confirm", 3): (_share("Complete the order page"),),
-    ("s06-ask-change", 1): (_share("Complete the delivery change"),),
-    ("s06-delivered", 1): (_share("Complete the delivery page"),),
-    ("s07-sku-reuse", 3): (_share(),),
+    ("s04-material-quote", 1): (_share(kind="MATERIAL"),),
+    ("s04-material-quote", 2): (_share(kind="MATERIAL"),),
+    ("s04-material-quote", 3): (_share(kind="MATERIAL"),),
+    ("s04-concrete-quote", 3): (_share(kind="CONCRETE"),),
+    ("s05-confirm", 1): (_share("Complete the order page", needs="order_placed"),),
+    ("s05-confirm", 3): (_share("Complete the order page", needs="order_placed"),),
+    ("s06-ask-change", 1): (_share("Complete the delivery change", needs="order_confirmed"),),
+    ("s06-delivered", 1): (_share("Complete the delivery page", needs="order_confirmed"),),
+    ("s07-sku-reuse", 3): (_share(kind="MATERIAL"),),
     ("s08-what-exists", 1): (_share(),),
     ("s08-settings", 1): (_sup("supplier_pro_desk.settings", "Complete the Quote settings page"),),
     ("s08-price-file", 2): (_sup("supplier_pro_desk.prices", "Complete the price file page"),),
@@ -129,8 +147,63 @@ def _project_id(trainee) -> Optional[int]:
     return row.id if row else None
 
 
+def _eligible_share(supplier_id, request_kind="", needs="quote"):
+    """The request this step is about: of the right kind, and in the state the step needs. A step that shows an order needs a real
+    order in that state; a step that prices needs a request still waiting for prices. Withdrawn and replaced requests, and one in
+    the wrong state, are never linked (the page would be a 404 or the wrong page), so a newer one that is not eligible cannot hide an
+    older one that is. None when nothing fits, and the step then shows no button."""
+    from app.models.supplier_portal import (
+        PO_CONFIRMED, PO_PLACED, SHARE_OPENED, SHARE_RETURNED, SHARE_SENT, SupplierPurchaseOrder, SupplierRequestShare,
+    )
+
+    query = SupplierRequestShare.query.filter(SupplierRequestShare.supplier_id == supplier_id,
+                                              SupplierRequestShare.status.in_((SHARE_SENT, SHARE_OPENED, SHARE_RETURNED)))
+    if request_kind:
+        query = query.filter(SupplierRequestShare.request_kind == request_kind)
+    rows = query.order_by(SupplierRequestShare.id.desc()).all()
+    if needs in ("order_placed", "order_confirmed"):
+        wanted = PO_PLACED if needs == "order_placed" else PO_CONFIRMED
+        for row in rows:
+            order = SupplierPurchaseOrder.query.filter_by(share_id=row.id).first()
+            if order is not None and order.status == wanted:
+                return row
+        return None
+    waiting = [r for r in rows if r.status in (SHARE_SENT, SHARE_OPENED)]
+    return waiting[0] if waiting else None
+
+
+def _field_can_open(trainee, project_id) -> bool:
+    """False when this trainee is a Field-only worker who is not scheduled on the job (the Field pages would send them to the job list)."""
+    user_id = getattr(trainee, "user_id", None)
+    if not user_id or not trainee.organization_id:
+        return True
+    from app.models.user import User
+    from app.services.access_domains import field_visible_project_ids
+
+    user = User.query.get(user_id)
+    visible = field_visible_project_ids(user, trainee.organization_id) if user is not None else None
+    return visible is None or project_id in visible
+
+
+def _guard_allows(link: Link, trainee) -> bool:
+    """False when the page behind the button is closed to this trainee, so no button leads to a 403."""
+    if link.guard != "administrator":
+        return True
+    user_id = getattr(trainee, "user_id", None)
+    org = getattr(trainee, "organization_id", None)
+    if not user_id or not org:
+        return False
+    from app.models.user import User
+    from app.services.instance_authority import is_instance_owner, is_system_administrator
+
+    user = User.query.get(user_id)
+    return user is not None and (is_instance_owner(user, org) or is_system_administrator(user, org))
+
+
 def _resolve(link: Link, trainee, cache: dict) -> Optional[str]:
     try:
+        if not _guard_allows(link, trainee):
+            return None
         if link.kind == "route":
             return url_for(link.endpoint)
         if link.kind == "project":
@@ -138,6 +211,8 @@ def _resolve(link: Link, trainee, cache: dict) -> Optional[str]:
                 cache["project"] = _project_id(trainee)
             if not cache["project"]:
                 return None
+            if link.endpoint.startswith("field.") and not _field_can_open(trainee, cache["project"]):
+                return None  # a Field worker sees only the jobs they are scheduled on: no button to a page that would turn them away
             url = url_for(link.endpoint, **{link.arg: cache["project"]})
             return url + ("#" + link.fragment if link.fragment else "")
         if link.kind == "supplier":
@@ -147,8 +222,7 @@ def _resolve(link: Link, trainee, cache: dict) -> Optional[str]:
                 return None
             from app.models.supplier_portal import SupplierRequestShare
 
-            row = (SupplierRequestShare.query.filter_by(supplier_id=trainee.supplier_id)
-                   .order_by(SupplierRequestShare.id.desc()).first())
+            row = _eligible_share(trainee.supplier_id, link.request_kind, link.needs)
             return url_for(link.endpoint, supplier_id=trainee.supplier_id, share_id=row.id) if row else None
         if link.kind == "quote":
             if not trainee.supplier_id:

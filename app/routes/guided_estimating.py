@@ -593,6 +593,10 @@ def pricing(project_id):
 
     review = review_this_estimate(project, guided)
     financial = _financial_summary_panel(guided, version)
+    if financial and review["can_approve"]:
+        from app.services.internal_financial_summary import decision_summary
+        financial["summary"] = decision_summary(version)
+        db.session.rollback()
     from app.services.internal_approval import customer_issue_status_for_estimate
 
     customer_issue = customer_issue_status_for_estimate(guided.estimate) if guided.estimate is not None else None

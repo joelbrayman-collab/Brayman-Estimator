@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Project P&amp;L · {{ project.name }}{% endblock %}
+{% block page_title %}Project P&amp;L{% endblock %}
+{% macro cash(value) %}{{ '${:,.2f}'.format(value) if value is not none else '—' }}{% endmacro %}
+{% block content %}
+<header class="page-heading">
+  <div>
+    <p class="eyebrow">Internal · {{ project.project_number }} · {{ version.estimate.estimate_number }} · {{ version.display_label }}</p>
+    <h1>{{ project.name }} · Project P&amp;L</h1>
+    <p>Estimated gross profit before overhead and income tax. Revenue excludes sales tax.</p>
+  </div>
+  <a class="button" href="{{ url_for('estimates.review_detail', id=version.estimate_id, version_id=version.id) }}">View Estimate</a>
+</header>
+<section class="form-panel">
+  {% if issues %}
+  <h2>Profit pending cost review</h2>
+  <ul>{% for issue in issues %}<li>{{ issue }}</li>{% endfor %}</ul>
+  {% else %}
+  <h2>Estimated gross profit {{ cash(totals.profit) }}{% if totals.rev %} · {{ '{:.2%}'.format(totals.profit / totals.rev) }} margin{% endif %}</h2>
+  <p>{{ cash(totals.rev) }} revenue − {{ cash(totals.cost) }} estimated costs = {{ cash(totals.profit) }} gross profit</p>
+  {% if pricing_gap and pricing_gap.cause == 'margin' and pricing_gap.direct == totals.cost and pricing_gap.preview == totals.rev %}
+  <p data-pricing-gap="margin">The saved lines total {{ cash(pricing_gap.saved) }} in costs.
+    At a {{ '%g'|format(pricing_gap.margin) }}% target gross margin,
+    {{ cash(totals.cost) }} ÷ (1 − {{ '%g'|format(pricing_gap.margin) }}%) = {{ cash(totals.rev) }} before tax.
+    Estimated gross profit is {{ cash(totals.profit) }}.</p>
+  {% endif %}
+  {% endif %}
+  {% include "guided/_decision_summary.html" %}
+  <p>Labour uses crew hours and loaded rates. Check supplier and subcontract costs for any markup already included.</p>
+  <div style="overflow-x:auto">
+    <table class="data-table" style="width:100%">
+      <thead><tr><th>Work package</th><th>Revenue</th><th>Materials</th><th>Labour</th><th>Subcontracts</th><th>Equipment &amp; other</th><th>Cost</th><th>Profit</th></tr></thead>
+      <tbody>
+      {% for name, row in packages + [('Project total', totals)] %}
+        <tr><th scope="row">{{ name }}</th>
+          {% for key in ['rev','mat','lc','sub','eq','cost','profit'] %}
+          <td class="num">{{ '—' if issues and key in ['sub','cost','profit'] else cash(row[key]) }}</td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -162,6 +162,14 @@ def _actor_identifier(user: User) -> str:
     return f"user-{user.id}"[:150]
 
 
+OVER_BILLED_PREFIX = "This job has been invoiced"
+
+
+def over_billed_message(over) -> str:
+    return (f"{OVER_BILLED_PREFIX} ${over:,.2f} (before HST) more than its contract after the approved credits. Nothing was closed. "
+            "Void and remake the invoice (reverse any payment on it first), or confirm that you want to close the job as it stands.")
+
+
 def _explicit_open_punch_confirmation(value) -> bool:
     if value is True:
         return True
@@ -170,12 +178,49 @@ def _explicit_open_punch_confirmation(value) -> bool:
     return str(value).strip().lower() in {"1", "true", "yes", "on"}
 
 
+STALE_CLOSE = ("The open punch items or the invoiced amount changed after you opened this page, so the job was not closed. "
+               "Check them again below and confirm on purpose.")
+
+
+STALE_LIFECYCLE = ("This job was closed or reopened by someone else after you opened this page, so nothing was changed. "
+                   "Reload the page, see where the job stands now, and decide again.")
+
+
+def lifecycle_cycle(project_id) -> str:
+    """The newest close or reopen of the job: a close or reopen page is bound to the state it was served in, so an old page can never
+    undo a later close or reopen."""
+    row = (ProjectOperatingStateEvent.query.filter_by(project_id=project_id)
+           .order_by(ProjectOperatingStateEvent.id.desc()).with_entities(ProjectOperatingStateEvent.id).first())
+    return str(row[0] if row else 0)
+
+
+def _refuse_old_lifecycle_page(loaded, seen_cycle):
+    if seen_cycle is not None and str(seen_cycle) != lifecycle_cycle(loaded.id):
+        db.session.rollback()
+        raise ProjectLifecycleError(STALE_LIFECYCLE)
+
+
+def close_basis(project, *, organization_id=None) -> str:
+    """What the close page showed and asked to be confirmed: the open punch items (and what each says) and how far the job is over-billed."""
+    import hashlib
+
+    from app.services.accounting import billed_over_contract
+    from app.services.project_punch_list import open_punch_basis
+
+    org_id = organization_id or project.organization_id
+    over = billed_over_contract(org_id, project.id)
+    return hashlib.sha256(f"{open_punch_basis(project, organization_id=org_id)}|{over}".encode()).hexdigest()[:24]
+
+
 def close_project(
     project,
     actor,
     *,
     organization_id=None,
     confirm_open_punch=False,
+    confirm_over_billed=False,
+    seen_basis=None,
+    seen_cycle=None,
 ):
     """ACTIVE → CLOSED. Appends exactly one CLOSE event. Not idempotent.
 
@@ -194,11 +239,22 @@ def close_project(
     org_id = loaded.organization_id
     user = _require_lifecycle_authority(actor, org_id)
     _begin_immediate_sqlite()
+    db.session.expire_all()
+    _refuse_old_lifecycle_page(loaded, seen_cycle)
+    if seen_basis is not None and str(seen_basis) != close_basis(loaded, organization_id=org_id):
+        db.session.rollback()
+        raise ProjectLifecycleError(STALE_CLOSE)
     if project_has_open_punch_list_items(
         loaded, organization_id=org_id
     ) and not _explicit_open_punch_confirmation(confirm_open_punch):
         db.session.rollback()
         raise ProjectLifecycleError(PROJECT_CLOSE_OPEN_PUNCH_REQUIRED)
+    from app.services.accounting import billed_over_contract
+
+    over = billed_over_contract(org_id, loaded.id)
+    if over > 0 and not _explicit_open_punch_confirmation(confirm_over_billed):
+        db.session.rollback()
+        raise ProjectLifecycleError(over_billed_message(over))
     now = datetime.utcnow()
     result = db.session.execute(
         update(Project)
@@ -244,7 +300,7 @@ def close_project(
     return loaded
 
 
-def reopen_project(project, actor, *, organization_id=None):
+def reopen_project(project, actor, *, organization_id=None, seen_cycle=None):
     """CLOSED → ACTIVE. Appends exactly one REOPEN event. Not idempotent."""
     loaded = require_organization_project(
         project,
@@ -255,6 +311,8 @@ def reopen_project(project, actor, *, organization_id=None):
     org_id = loaded.organization_id
     user = _require_lifecycle_authority(actor, org_id)
     _begin_immediate_sqlite()
+    db.session.expire_all()
+    _refuse_old_lifecycle_page(loaded, seen_cycle)
     now = datetime.utcnow()
     result = db.session.execute(
         update(Project)

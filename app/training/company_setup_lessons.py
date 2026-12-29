@@ -50,7 +50,7 @@ C17 = Module(
             why="Property managers and builders have a site contact, a billing contact and a project manager, and many "
                 "buildings. Pick the right ones when you quote, bill or log a service call.",
             steps=(
-                Step(title="Open the customer", app=APP_OFFICE, where="Clients → the customer → Contacts and sites",
+                Step(title="Open the customer", app=APP_OFFICE, where="Customers → the customer → Contacts and sites for this customer",
                      do="Press Contacts and sites", endpoint="clients.list_clients",
                      expect="Two lists, Contacts and Sites, each with an Add form.",
                      if_wrong="Customer not listed? Add it first with New Client."),
@@ -59,11 +59,17 @@ C17 = Module(
                      expect="All three are listed; one says (main contact). Make main changes it; Remove takes one off the list.",
                      if_wrong="Name box empty? Every contact needs a name."),
                 Step(title="Add sites", app=APP_OFFICE, where="Contacts and sites → Add site",
-                     do="Add two sites with their access notes, for example a gate code",
-                     expect="Both sites are listed. On New service call, the Site list offers both.",
-                     if_wrong="Site name empty? Give it a name such as Warehouse."),
+                     do="Add a warehouse as Service and a mailing address as Billing only. Enter access notes for the warehouse",
+                     expect="Both addresses appear here. Only the warehouse offers Start a project here and appears on New service call.",
+                     if_wrong="If work is also done at the mailing address, select Billing and service and press Change. To correct an address, select Edit beside the site, "
+                              "check the unit and postal code, then choose Save site. Ask the crew to refresh Today to see "
+                              "the correction. A quote already sent keeps its original address. "
+                              "If you cancel as the supplier confirms, reports a problem or marks delivery, only the first change saves. "
+                              "If you save first, the order stays Cancelled. "
+                              "If the supplier saves first, their update stands. "
+                              "Refresh and check for Cancelled before placing a replacement."),
             ),
-            exercise="Give one practice customer three contacts and two sites, change the main contact, remove one site, "
+            exercise="Give one practice customer three contacts and two sites, change the main contact, remove the billing address, "
                      "then start a service call and check only the remaining site is offered.",
         ),
         Lesson(
@@ -80,15 +86,15 @@ C17 = Module(
                 Step(title="Choose who a change order or contract goes to", app=APP_OFFICE,
                      where="Change order or Contract → Send for signature → Send to",
                      do="Pick the contact, then send", expect="The signing link goes to that contact only.",
-                     if_wrong="Nothing offered? The customer has no contact with an email yet."),
+                     if_wrong="Check the contact email. If a link went to the wrong person, open Void this signing request, enter a reason and press Void signing request. Resending or copying can leave the earlier link active."),
                 Step(title="Choose who an invoice is billed to", app=APP_OFFICE, where="Invoice → Bill to",
                      do="While the invoice is a draft, pick a contact in Bill to and save",
                      expect="Bill to shows that contact's name and email. Once the invoice is sent it is locked.",
                      if_wrong="Cannot change it? Sent invoices keep the contact they were sent to. Void and replace the draft instead."),
-                Step(title="Link the job to a saved site", app=APP_OFFICE, where="Project → Saved site → Choose",
+                Step(title="Link the job to a saved site", app=APP_OFFICE, where="Project → Saved site → Choose or Change",
                      do="Pick one of the customer's saved sites and press Save site",
                      expect="The project page shows the site. The address printed on documents does not change.",
-                     if_wrong="Site not listed? It belongs to the customer on the project. Add it on Contacts and sites, or correct the client first."),
+                     if_wrong="Check the customer and the address use in Contacts and sites. Keep current link preserves a former site. To clear it, select No saved site and press Save site."),
             ),
             exercise="Send a practice proposal to your billing contact, send a draft invoice to the project manager, then "
                      "link the job to the customer's warehouse site and check the address on the proposal did not change.",
@@ -105,7 +111,7 @@ UAT_CASES = (
                      "Deactivate they cannot sign in.", roles=ROLES),
     UatCase(key="uat-c17-contacts-sites", pathway=PATHWAY_CONTRACTOR, module_key="c17",
             title="Several contacts and sites for one customer", start="Clients → a customer → Contacts and sites",
-            action="Add three contacts and two sites, change the main contact, remove one site, start a service call.",
+            action="Add three contacts and two sites, change the main contact, remove the billing address, start a service call.",
             expected="One main contact at all times; the removed site is not offered on the service call.", roles=ROLES),
     UatCase(key="uat-c17-recipients-site", pathway=PATHWAY_CONTRACTOR, module_key="c17",
             title="Send to a chosen contact and link the job site", start="Proposal → Send to",

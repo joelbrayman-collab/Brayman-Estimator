@@ -59,12 +59,13 @@ def scheduled_items(organization_id: str, project_id: Optional[int], day: date) 
 
 def item_workers(item: WorkScheduleItem, day: date) -> dict:
     """{user_id: display name} of the people on this work that day (directly, or through a crew that day)."""
-    from app.services.organization_crew import users_on_crew_during_window
+    from app.services.organization_crew import person_counts_for_window, users_on_crew_during_window
 
     out = {}
     for assignment in item.assignments:
         if assignment.worker_user_id is not None and assignment.worker is not None:
-            out[assignment.worker_user_id] = assignment.worker.display_name
+            if person_counts_for_window(assignment.worker_user_id, day, organization_id=item.organization_id):
+                out[assignment.worker_user_id] = assignment.worker.display_name
         elif assignment.crew_id is not None:
             for user in users_on_crew_during_window(assignment.crew_id, day, day,
                                                     organization_id=item.organization_id):

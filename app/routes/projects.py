@@ -36,7 +36,9 @@ from app.services.organizations import get_current_organization_id
 from app.services.project_operating_lifecycle import (
     ProjectLifecycleError,
     ProjectLifecycleUnauthorizedError,
+    close_basis,
     close_project,
+    lifecycle_cycle,
     hub_operating_template_vars,
     reopen_project,
 )
@@ -194,6 +196,13 @@ def view_project(id):
     operating = hub_operating_template_vars(project, org_id, current_user)
     closeout = hub_punch_list_template_vars(project, org_id, current_user)
     walkthrough = hub_walkthrough_template_vars(project, org_id, current_user)
+    from flask import session as _session
+    from app.services.project_final_walkthrough import current_copy_link
+
+    walkthrough["walkthrough_copy_url"] = current_copy_link(project, org_id, _session)
+    if walkthrough["walkthrough_copy_url"] is None and _session.get("walkthrough_invitation_project_id") == project.id:
+        for _key in ("walkthrough_invitation_id", "walkthrough_invitation_url", "walkthrough_invitation_project_id"):
+            _session.pop(_key, None)
     records = hub_record_template_vars(project, org_id)
     task = project_task_screen_vars(project, org_id, hub=hub, records=records, operating=operating,
                                     walkthrough=walkthrough, drawing_state=drawing_state)
@@ -510,17 +519,15 @@ def _scoped_project(project_id):
 
 
 def _open_supplier_orders(project) -> list:
-    """Supplier orders still waiting or confirmed with a delivery today or later: shown before closing so a
-    delivery is not forgotten (job lifecycle walk, 20 Oct 2026). A notice only; closing is unchanged."""
-    from datetime import date as _date
-
-    from app.models.supplier_portal import PO_CONFIRMED, PO_PLACED
+    """Supplier orders not yet resolved (placed, confirmed or with a problem reported), whatever their delivery date and
+    including an overdue one: shown before closing so a delivery or a query is not forgotten (job lifecycle walk, 20 Oct 2026;
+    widened 28 Dec 2026). A notice only; closing is unchanged and nothing is cancelled or sent."""
+    from app.models.supplier_portal import PO_CONFIRMED, PO_PLACED, PO_PROBLEM
     from app.services.supplier_hub import project_purchase_orders
 
     rows = []
     for row in project_purchase_orders(organization_id=project.organization_id, project_id=project.id):
-        when = row["schedule"]["date"]
-        if row["order"].status in (PO_PLACED, PO_CONFIRMED) and (when is None or when >= local_today()):
+        if row["order"].status in (PO_PLACED, PO_CONFIRMED, PO_PROBLEM):
             rows.append(row)
     return rows
 
@@ -535,6 +542,9 @@ def close_project_action(id):
         project, organization_id=project.organization_id
     )
     open_punch_count = len(open_punch_items)
+    from app.services.accounting import billed_over_contract
+
+    over_billed = billed_over_contract(project.organization_id, project.id)
     if request.method == "GET":
         if project.operating_state != OPERATING_STATE_ACTIVE:
             flash(contractor_copy.PROJECT_ALREADY_CLOSED, "error")
@@ -544,23 +554,41 @@ def close_project_action(id):
             project=project,
             open_punch_count=open_punch_count,
             open_orders=_open_supplier_orders(project),
+            over_billed=over_billed,
+            close_basis=close_basis(project),
+            seen_cycle=lifecycle_cycle(project.id),
         )
+    confirming = bool(request.form.get("confirm_open_punch") or request.form.get("confirm_over_billed"))
     try:
         close_project(
             project,
             current_user,
             confirm_open_punch=request.form.get("confirm_open_punch"),
+            confirm_over_billed=request.form.get("confirm_over_billed"),
+            # an acknowledgement is of what the page showed: it is refused if the punch items or the billing have changed since
+            seen_basis=request.form.get("close_basis", "") if confirming else None,
+            seen_cycle=request.form.get("seen_cycle", ""),
         )
     except ProjectLifecycleUnauthorizedError:
         abort(403)
     except ProjectLifecycleError as exc:
         flash(str(exc), "error")
-        if str(exc) == contractor_copy.PROJECT_CLOSE_OPEN_PUNCH_REQUIRED:
+        from app.services.project_operating_lifecycle import OVER_BILLED_PREFIX
+
+        from app.services.project_operating_lifecycle import STALE_CLOSE, STALE_LIFECYCLE
+
+        if str(exc) == STALE_LIFECYCLE:
+            return redirect(url_for("projects.close_project", id=project.id) if project.operating_state == OPERATING_STATE_ACTIVE
+                            else url_for("projects.view_project", id=project.id))
+        if str(exc) in (contractor_copy.PROJECT_CLOSE_OPEN_PUNCH_REQUIRED, STALE_CLOSE) or str(exc).startswith(OVER_BILLED_PREFIX):
+            db.session.expire_all()
             return render_template(
                 "projects/close_confirm.html",
                 project=project,
-                open_punch_count=open_punch_count,
+                open_punch_count=len(list_open_punch_list_items(project, organization_id=project.organization_id)),
                 open_orders=_open_supplier_orders(project),
+                over_billed=billed_over_contract(project.organization_id, project.id),
+                close_basis=close_basis(project),
             ), 400
         return redirect(url_for("projects.view_project", id=project.id))
     flash(contractor_copy.PROJECT_CLOSED_FLASH, "success")
@@ -580,9 +608,10 @@ def reopen_project_action(id):
         return render_template(
             "projects/reopen_confirm.html",
             project=project,
+            seen_cycle=lifecycle_cycle(project.id),
         )
     try:
-        reopen_project(project, current_user)
+        reopen_project(project, current_user, seen_cycle=request.form.get("seen_cycle", ""))
     except ProjectLifecycleUnauthorizedError:
         abort(403)
     except ProjectLifecycleError as exc:
@@ -680,12 +709,14 @@ def create_project():
             db.session.add(project)
             db.session.flush()
             if wizard_run is None and request.form.get("site_id"):
-                from app.services.company_admin import select_project_site
+                from app.services.company_admin import CompanyAdminError, select_project_site
 
                 try:
                     select_project_site(org_id, project, request.form.get("site_id"))
-                except Exception:  # noqa: BLE001 - a stale or foreign site just leaves the job unlinked; the address is kept
-                    project.client_location_id = None
+                except CompanyAdminError as exc:
+                    db.session.rollback()
+                    flash(str(exc), "error")
+                    return _form_again()
             from app.services.project_identity import set_client_project_number
 
             identity = set_client_project_number(project, request.form.get("client_project_number", ""),
@@ -981,24 +1012,51 @@ def _plan_start_after_create(project, org_id):
 
 @projects_bp.route("/<int:id>/commercial-context/edit", methods=["GET", "POST"])
 def edit_commercial_context(id):
+    from app.services import stale_edit as SE
+    from app.services.company_claim import claim_company
+
     org_id = get_current_organization_id()
     project = Project.query.filter_by(id=id, organization_id=org_id).first_or_404()
     options = _context_options()
-    current_context = project.current_commercial_context
+    fields = ("project_type", "pricing_posture", "execution_risk", "schedule_condition", "site_condition", "estimate_stage",
+              "delivery_model", "justification_reason")
+
+    shown_defaults = {"project_type": "New Build", "pricing_posture": "Competitive", "execution_risk": "Normal",
+                      "schedule_condition": "Normal", "site_condition": "Normal", "estimate_stage": "Preliminary",
+                      "delivery_model": "Self-Perform", "justification_reason": ""}
+
+    def stored(ctx):
+        """What the form shows: the saved version, or the pre-selected defaults when there is none (or only a legacy placeholder)."""
+        if ctx is None or ctx.is_legacy_unknown:
+            return dict(shown_defaults)
+        return {f: (getattr(ctx, f, None) or "") for f in fields}
+
+    def page(ctx, status=200, *, draft=None):
+        snap = stored(ctx)
+        return render_template("projects/edit_context.html", project=project, current_context=ctx,
+                               values=draft or snap, form_basis=SE.basis_of(snap), **options), status
 
     if request.method == "POST":
-        context_data = {
-            "project_type": request.form.get("project_type", "").strip(),
-            "pricing_posture": request.form.get("pricing_posture", "").strip(),
-            "execution_risk": request.form.get("execution_risk", "").strip(),
-            "schedule_condition": request.form.get("schedule_condition", "").strip(),
-            "site_condition": request.form.get("site_condition", "").strip(),
-            "estimate_stage": request.form.get("estimate_stage", "").strip(),
-            "delivery_model": request.form.get("delivery_model", "").strip(),
-            "justification_reason": request.form.get("justification_reason", "").strip(),
-            "change_summary": request.form.get("change_summary", "").strip() or "Updated commercial decision context",
-        }
-
+        claim_company(org_id)  # two tabs saving at once take turns, so versions are numbered one after another
+        project = Project.query.filter_by(id=id, organization_id=org_id).first_or_404()  # read again, after taking our turn
+        current_context = project.current_commercial_context
+        context_data = {f: request.form.get(f, "").strip() for f in fields}
+        context_data["change_summary"] = request.form.get("change_summary", "").strip() or "Updated commercial decision context"
+        now = stored(current_context)
+        basis = SE.read_basis(request.form.get("form_basis"))
+        if basis is not None:
+            merged, clashes = SE.merge(basis, {f: context_data[f] for f in fields}, now)
+            if clashes:
+                db.session.rollback()
+                flash("Someone saved this decision context while you had it open, so nothing was saved. Changed meanwhile: "
+                      + "; ".join(f"{c.replace('_', ' ')} now says \"{now[c] or 'blank'}\"" for c in clashes)
+                      + ". Check it below and make your change again.", "error")
+                return page(current_context, 409)
+            context_data.update(merged)
+            if (current_context is not None and not current_context.is_legacy_unknown and merged == now):
+                db.session.rollback()
+                flash("That decision context is already saved. No new version was made.", "success")
+                return redirect(url_for("projects.view_project", id=project.id))
         try:
             update_commercial_context(
                 project_id=project.id,
@@ -1011,20 +1069,11 @@ def edit_commercial_context(id):
             flash("Project commercial decision context updated to new version.", "success")
             return redirect(url_for("projects.view_project", id=project.id))
         except CommercialContextValidationError as e:
+            db.session.rollback()
             flash(str(e), "error")
-            return render_template(
-                "projects/edit_context.html",
-                project=project,
-                current_context=current_context,
-                **options,
-            )
+            return page(project.current_commercial_context, draft=context_data)
 
-    return render_template(
-        "projects/edit_context.html",
-        project=project,
-        current_context=current_context,
-        **options,
-    )
+    return page(project.current_commercial_context)
 
 
 @projects_bp.route("/<int:id>/lead", methods=["GET", "POST"])
@@ -1055,13 +1104,19 @@ def edit_project_lead(id):
 @projects_bp.route("/<int:id>/site", methods=["GET", "POST"])
 def edit_project_site(id):
     """V2-017: link the job to one of its customer's saved sites (or clear it). The printed address is not changed."""
-    from app.services.company_admin import CompanyAdminError, locations_for, project_site, select_project_site
+    from app.services.company_admin import CompanyAdminError, locations_for, project_site, select_project_site, site_use
 
     org_id = get_current_organization_id()
     project = Project.query.filter_by(id=id, organization_id=org_id).first_or_404()
     if request.method == "POST":
         try:
-            loc = select_project_site(org_id, project, request.form.get("site_id"))
+            choice = request.form.get("site_id")
+            if choice is None:
+                raise CompanyAdminError("Choose a site or select No saved site to remove the link.")
+            if choice == "keep":
+                flash("The job site is unchanged.", "success")
+                return redirect(url_for("projects.view_project", id=project.id))
+            loc = select_project_site(org_id, project, choice)
             db.session.commit()
         except CompanyAdminError as exc:
             db.session.rollback()
@@ -1072,8 +1127,10 @@ def edit_project_site(id):
         if nxt.startswith("/") and not nxt.startswith("//") and "\\" not in nxt:  # same-site paths only
             return redirect(nxt)
         return redirect(url_for("projects.view_project", id=project.id))
-    return render_template("projects/project_site.html", project=project, next_url=request.args.get("next", ""), sites=locations_for(org_id, project.client_id),
-                           current=project_site(org_id, project))
+    sites = [s for s in locations_for(org_id, project.client_id) if site_use(s) != "billing"]
+    current = project_site(org_id, project)
+    return render_template("projects/project_site.html", project=project, next_url=request.args.get("next", ""),
+                           sites=sites, current=current, keep_current=current is not None and current not in sites)
 
 
 @projects_bp.route("/<int:id>/client", methods=["GET", "POST"])
@@ -1116,45 +1173,59 @@ def correct_project_client_page(id):
 
 @projects_bp.route("/<int:id>/location/edit", methods=["GET", "POST"])
 def edit_project_location(id):
+    from app.services import stale_edit as SE
+    from app.services.company_claim import claim_company
+
     org_id = get_current_organization_id()
     project = Project.query.filter_by(id=id, organization_id=org_id).first_or_404()
     options = _context_options()
-    location = project.location
-    profile = project.current_permit_profile
+
+    def stored():
+        loc, prof = project.location, project.current_permit_profile
+        vals = {f: ((getattr(loc, f, None) or "") if loc else "") for f in ("street", "municipality", "province_state", "postal_zip", "country")}
+        vals["permit_context_class"] = prof.permit_context_class if prof else ""
+        return vals
+
+    def page(vals, basis, status=200):
+        return render_template("projects/edit_location.html", project=project, location=project.location,
+                               profile=project.current_permit_profile, vals=vals, form_basis=basis, **options), status
 
     if request.method == "POST":
+        claim_company(org_id)  # two tabs saving at once take turns
+        db.session.refresh(project)
+        now = stored()
+        typed = {k: (request.form.get(k) or "").strip() for k in now}
+        basis_raw = request.form.get("form_basis")
+        basis = SE.read_basis(basis_raw)
+        merged = typed
+        if basis is not None:
+            merged, clashes = SE.merge(basis, typed, now)
+            if clashes:
+                db.session.rollback()
+                labels = {"street": "street", "municipality": "municipality", "province_state": "province or state",
+                          "postal_zip": "postal or ZIP code", "country": "country", "permit_context_class": "permit context class"}
+                flash("Someone saved this job address while you had it open, so nothing was saved. Changed meanwhile: "
+                      + "; ".join(f"{labels[c]} now says \"{now[c] or 'blank'}\"" for c in clashes)
+                      + ". Check it below and make your change again.", "error")
+                return page(now, SE.basis_of(now), 409)
         try:
             establish_project_location_and_profile(
                 project.id,
-                location_payload_from_form(request.form),
-                request.form.get("permit_context_class"),
+                {k: merged[k] for k in ("street", "municipality", "province_state", "postal_zip", "country")},
+                merged.get("permit_context_class") or request.form.get("permit_context_class"),
                 organization_id=org_id,
-                generated_by=request.form.get("updated_by", "Estimator").strip()
-                or "Estimator",
+                generated_by=request.form.get("updated_by", "Estimator").strip() or "Estimator",
                 commit=True,
             )
-            flash(
-                "Structured location and preliminary permit profile updated.",
-                "success",
-            )
+            flash("Structured location and preliminary permit profile updated.", "success")
             return redirect(url_for("projects.view_project", id=project.id))
         except PermitFoundationError as e:
+            db.session.rollback()
             flash(str(e), "error")
-            return render_template(
-                "projects/edit_location.html",
-                project=project,
-                location=location,
-                profile=profile,
-                **options,
-            )
+            return page(typed, basis_raw)  # what the person typed stays on the page, and the form keeps the basis it was opened with
 
-    return render_template(
-        "projects/edit_location.html",
-        project=project,
-        location=location,
-        profile=profile,
-        **options,
-    )
+    now = stored()
+    return page(now, SE.basis_of(now))
 
 
 @projects_bp.route("/<int:id>/permit-report", methods=["GET"])

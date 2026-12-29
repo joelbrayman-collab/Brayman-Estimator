@@ -174,11 +174,22 @@ def _safe_supplier_path(target: str) -> Optional[str]:
 
 
 def _safe_training_path(target: str) -> Optional[str]:
+    """A local Training Centre path (/training, /training/..., /training?...) or None. The one check every
+    Training Centre "return to" value goes through (27 Dec 2026): same-site only, no scheme or host, no
+    protocol-relative or backslash form, no control characters, and not a look-alike such as /trainingx."""
     text = (target or "").strip()
     if (not text.startswith("/training") or "//" in text or "\\" in text or "://" in text or len(text) > 300
-            or "\n" in text or "\r" in text):
+            or any(ord(ch) < 32 or ord(ch) == 127 for ch in text)):
+        return None
+    if len(text) > len("/training") and text[len("/training")] not in "/?#":
         return None
     return text
+
+
+def safe_training_return(target: str, fallback: str = "/training") -> str:
+    """The page a Training Centre control returns to: a valid local Training Centre path as given, otherwise the
+    fallback. Never an external destination."""
+    return _safe_training_path(target) or fallback
 
 
 def _back_from(target: str) -> str:

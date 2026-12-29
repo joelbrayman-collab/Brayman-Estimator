@@ -621,7 +621,8 @@ def assemble_project_labour_cost(organization_id, project_id, *, today: Optional
                 "unrated_hours": Decimal("0"),
                 "waiting_hours": Decimal("0"),
                 "person_rated_hours": Decimal("0"),  # FG-042 S2: priced at the employee's dated loaded rate
-                "company_rated_hours": Decimal("0"),  # priced at the company rate (no linked employee)
+                "company_rated_hours": Decimal("0"),  # no linked employee: hours with a provisional company-rate figure
+                "provisional_cost": Decimal("0"),  # those hours at the company rate; NEVER part of actual_cost
             }
         return groups[key]
 
@@ -688,7 +689,9 @@ def assemble_project_labour_cost(organization_id, project_id, *, today: Optional
         if standard is None:
             row["unrated_hours"] += hours
         else:
-            row["actual_cost"] += hours * Decimal(str(standard.rate_per_man_hour))
+            # V2-007: an unlinked worker is a gap, not an actual. The company rate is kept as a separately labelled
+            # provisional figure, excluded from actual cost and from any certified margin.
+            row["provisional_cost"] += hours * Decimal(str(standard.rate_per_man_hour))
             row["company_rated_hours"] += hours
 
     def label(key):
@@ -718,6 +721,7 @@ def assemble_project_labour_cost(organization_id, project_id, *, today: Optional
         "unrated_hours": Decimal("0"),
         "person_rated_hours": Decimal("0"),
         "company_rated_hours": Decimal("0"),
+        "provisional_cost": Decimal("0"),
     }
     any_estimate = False
     estimate_cost_known = True
@@ -744,8 +748,13 @@ def assemble_project_labour_cost(organization_id, project_id, *, today: Optional
                 "unrated_hours": g["unrated_hours"].quantize(HOURS_QUANTUM),
                 "person_rated_hours": g["person_rated_hours"].quantize(HOURS_QUANTUM),
                 "company_rated_hours": g["company_rated_hours"].quantize(HOURS_QUANTUM),
+                "provisional_cost": _money(g["provisional_cost"]),
+                "gap_hours": (g["unrated_hours"] + g["company_rated_hours"]).quantize(HOURS_QUANTUM),
+                "cost_state": "INCOMPLETE" if (g["unrated_hours"] + g["company_rated_hours"]) > 0 else "OK",
                 "hours_difference": (actual_hours - est_hours) if est_hours is not None else None,
-                "cost_difference": (actual_cost - est_cost) if est_cost is not None else None,
+                # no comparison against the estimate while any approved hour has no person rate
+                "cost_difference": (actual_cost - est_cost) if est_cost is not None
+                and (g["unrated_hours"] + g["company_rated_hours"]) == 0 else None,
             }
         )
         if g["estimate_known"]:
@@ -756,7 +765,7 @@ def assemble_project_labour_cost(organization_id, project_id, *, today: Optional
             else:
                 estimate_cost_known = False
         for name in ("actual_hours", "actual_cost", "waiting_hours", "unrated_hours", "person_rated_hours",
-                     "company_rated_hours"):
+                     "company_rated_hours", "provisional_cost"):
             totals[name] += g[name]
     total_est_hours = totals["estimated_hours"].quantize(HOURS_QUANTUM) if any_estimate else None
     total_est_cost = _money(totals["estimated_cost"]) if any_estimate and estimate_cost_known else None
@@ -785,7 +794,11 @@ def assemble_project_labour_cost(organization_id, project_id, *, today: Optional
             "unrated_hours": totals["unrated_hours"].quantize(HOURS_QUANTUM),
             "person_rated_hours": totals["person_rated_hours"].quantize(HOURS_QUANTUM),
             "company_rated_hours": totals["company_rated_hours"].quantize(HOURS_QUANTUM),
+            "provisional_cost": _money(totals["provisional_cost"]),
+            "gap_hours": (totals["unrated_hours"] + totals["company_rated_hours"]).quantize(HOURS_QUANTUM),
+            "cost_state": "INCOMPLETE" if (totals["unrated_hours"] + totals["company_rated_hours"]) > 0 else "OK",
             "hours_difference": (total_actual_hours - total_est_hours) if total_est_hours is not None else None,
-            "cost_difference": (total_actual_cost - total_est_cost) if total_est_cost is not None else None,
+            "cost_difference": (total_actual_cost - total_est_cost) if total_est_cost is not None
+            and (totals["unrated_hours"] + totals["company_rated_hours"]) == 0 else None,
         },
     }

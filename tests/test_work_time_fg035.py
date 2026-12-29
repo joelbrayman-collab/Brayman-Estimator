@@ -51,6 +51,7 @@ from app.services.work_structure import (
     ensure_baseline_work_catalog,
     seed_project_work_structure,
 )
+from tests.service_forms import time_rev
 from tests.auth_fixtures import (
     create_membership,
     create_user,
@@ -464,6 +465,7 @@ def test_field_and_office_time_surfaces(client, app):
     ).one()
     approved = client.post(
         f"/time/{original_entry.id}/approve",
+        data=time_rev(original_entry.id),
         follow_redirects=True,
     )
     assert approved.status_code == 200

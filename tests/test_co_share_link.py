@@ -32,6 +32,9 @@ def test_get_link_sends_no_email_and_keeps_the_same_link(app, client):
     page = _html(client.post(f"/signing-requests/{request.id}/link", follow_redirects=True))
     assert len(_mail(app, "SIGNING_RESEND", SIGNER[1])) == before, "nothing was emailed"
     assert "No email was sent" in page
+    assert "Previously shared links may still work. To stop access, void the request." in page
+    assert "previous link no longer works" not in page
+    assert "stops the old link" not in page
     url = _box(page)
     new_path = "/" + url.split("/", 3)[-1]
     # 21 Dec 2026 (#73): a resend keeps the customer's link alive instead of replacing it.

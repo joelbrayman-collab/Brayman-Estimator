@@ -335,6 +335,9 @@ def select_quote(
             .filter(SubcontractQuoteEvidence.id != row.id)
             .all()
         )
+        from app.services.embedded_quote import embedded
+        if prior_selected and embedded(line):
+            raise SubcontractQuoteError("Undo the profit-included quote before switching quotes.")
         for prior in prior_selected:
             prior.selection_status = QUOTE_STATUS_SUPERSEDED
             prior.updated_at = now
@@ -366,6 +369,9 @@ def reject_quote(
         row, _line, _chain = _load_quote_for_mutation(
             quote_id, organization_id=organization_id, project_id=project_id
         )
+        from app.services.embedded_quote import embedded
+        if row.selection_status == QUOTE_STATUS_SELECTED and embedded(_line):
+            raise SubcontractQuoteError("Undo the profit-included quote before rejecting it.")
         if row.selection_status == QUOTE_STATUS_SUPERSEDED:
             raise SubcontractQuoteError("A superseded quote cannot be rejected.")
         now = datetime.utcnow()
@@ -418,7 +424,8 @@ def quote_amount_differs_from_working_cost(line_item):
     if quote is None:
         return False
     try:
-        return as_money(quote.amount) != as_money(line_item.extended_cost)
+        from app.services.embedded_quote import confirmed
+        return not confirmed(line_item, quote) and as_money(quote.amount) != as_money(line_item.extended_cost)
     except Exception:
         return True
 

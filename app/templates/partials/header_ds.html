@@ -34,6 +34,9 @@
     </div>
 
     <div class="header-ds-actions" aria-label="Account">
+        {% if pilot_available|default(false) and current_user.is_authenticated and not g.field_only %}
+        <a href="{{ url_for('pilot_ui.home') }}" class="header-icon-btn" aria-label="Open PILOT" title="Open PILOT"><i class="bi bi-chat-dots" aria-hidden="true"></i></a>
+        {% endif %}
         {% set _ctx_project = project if (project is defined and project) else (estimate.project if (estimate is defined and estimate and estimate.project is defined) else None) %}
         {% if _ctx_project %}
         {% set plan_link = office_plan_link(_ctx_project) %}

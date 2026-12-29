@@ -1,3 +1,6 @@
+import hashlib
+import json
+import uuid
 from datetime import datetime
 from app.services.local_time import local_today
 
@@ -17,7 +20,8 @@ from flask import (
 from app.services.time_entry import customer_projects_only  # Shop / Company Work has no change order
 from app.models import Estimate, EstimateVersion, Project
 from app.project_controls import repository as repo
-from app.project_controls.models import CHANGE_ORDER_STATUSES, ChangeOrderItem
+from app import db
+from app.project_controls.models import CHANGE_ORDER_STATUSES, ChangeOrder, ChangeOrderItem
 from app.project_controls.pdf import (
     generate_change_order_pdf,
     sanitize_change_order_filename,
@@ -30,6 +34,7 @@ from app.project_controls.services import (
     ChangeOrderServiceError,
     add_change_order_item,
     as_decimal,
+    terms_lock,
     create_change_order,
     delete_change_order_item,
     form_approved_internal_direct_cost,
@@ -42,7 +47,16 @@ from app.services.work_scope import change_order_is_extra_work
 
 CHANGE_ORDER_PROJECT_MISMATCH = "That project is not the project for this change order."
 
+from app.project_controls.services import STALE_CHANGE_ORDER  # noqa: E402
+
 project_controls_bp = Blueprint("project_controls", __name__)
+
+
+@project_controls_bp.app_context_processor
+def _co_revision_helper():
+    from app.project_controls.services import change_order_revision
+
+    return {"co_revision": change_order_revision}
 
 
 @project_controls_bp.context_processor
@@ -170,6 +184,33 @@ def list_change_orders():
     )
 
 
+def _co_submission(org_id, project_id, activity_id, actor_id, form):
+    """Claim a served form before saving its order and pricing audit in one transaction."""
+    from app.models import PricingAuditEvent
+    from app.services.company_claim import claim_company
+
+    token = form.get("submission_token", "").strip()
+    if not token:
+        return None, None  # Legacy callers without a served form.
+    fields = ("title", "description", "reason", "requested_by", "requested_date",
+              "markup_percent", "tax_percent", "status", "notes", "approved_internal_direct_cost")
+    payload = [project_id, activity_id, actor_id, [form.get(k) for k in fields]]
+    key = hashlib.sha256(token.encode()).hexdigest()
+    fingerprint = hashlib.sha256(json.dumps(payload).encode()).hexdigest()
+    detail = key + ":" + fingerprint
+    claim_company(org_id)
+    prior = PricingAuditEvent.query.filter_by(
+        organization_id=org_id, entity_type="change_order", event_type="CHANGE_ORDER_CREATED",
+    ).filter(PricingAuditEvent.detail.startswith(key + ":")).first()
+    if prior is None:
+        return None, detail
+    if prior.detail == detail:
+        order = ChangeOrder.query.filter_by(id=prior.entity_id, organization_id=org_id).first()
+        if order is not None and (project_id is None or order.project_id == project_id):
+            return order, None
+    raise ChangeOrderServiceError("This form was already used. Open a new change order to save different details.")
+
+
 def _render_change_order_form(
     *,
     form,
@@ -194,6 +235,7 @@ def _render_change_order_form(
         operating_project_id=operating_project_id,
         lock_project=lock_project,
         next_view=next_view,
+        form_token=(form.get("submission_token") if form is not None and hasattr(form, "get") else None) or uuid.uuid4().hex,
         is_extra_work=(
             extra_work_activity_id is not None
             or (
@@ -205,6 +247,7 @@ def _render_change_order_form(
             change_order is not None
             and change_order.status in ("Approved", "Invoiced")
         ),
+        terms_lock=terms_lock(change_order) if change_order is not None else None,
         cancel_url=_change_order_cancel_url(
             operating_project_id=operating_project_id,
             next_view=next_view,
@@ -251,6 +294,16 @@ def create_change_order_route():
                 project = bound_project
             else:
                 project = get_organization_project(org_id, posted_id) if posted_id else None
+            if posted_id is not None and project is None:
+                raise ChangeOrderServiceError("Project not found.")
+            earlier, receipt = _co_submission(
+                org_id, posted_id, extra_work_activity_id, current_user.id, request.form
+            )
+            if earlier is not None:
+                destination = url_for("project_controls.view_change_order", id=earlier.id)
+                db.session.rollback()
+                flash("That change order was already saved. Nothing was added twice.", "success")
+                return redirect(destination)
             if extra_work_activity_id:
                 change_order, _linked = create_change_order_from_extra_work(
                     project_work_activity_id=extra_work_activity_id,
@@ -267,6 +320,7 @@ def create_change_order_route():
                     actor_display_name=actor_name(current_user),
                     organization_id=org_id,
                     project=project,
+                    commit=False,
                     link_reason="Extra work linked when the change order was created.",
                     approved_internal_direct_cost=form_approved_internal_direct_cost(
                         request.form
@@ -275,6 +329,7 @@ def create_change_order_route():
             else:
                 change_order = create_change_order(
                     project=project,
+                    commit=False,
                     title=request.form.get("title", ""),
                     description=request.form.get("description", ""),
                     reason=request.form.get("reason", ""),
@@ -286,7 +341,16 @@ def create_change_order_route():
                     status=request.form.get("status") or "Draft",
                     organization_id=org_id,
                 )
+            if receipt:
+                from app.services.pricing_engine import record_pricing_audit
+
+                record_pricing_audit(
+                    "CHANGE_ORDER_CREATED", "change_order", change_order.id,
+                    actor=actor_name(current_user), detail=receipt, organization_id=org_id,
+                )
+            db.session.commit()
         except (ChangeOrderServiceError, WorkScopeError, ValueError) as exc:
+            db.session.rollback()
             flash(str(exc), "error")
             return _render_change_order_form(
                 form=request.form,
@@ -502,6 +566,7 @@ def view_change_order(id):
         signer_prefill=_signer_prefill(change_order, organization_id),
         extra_work=change_order_is_extra_work(change_order),
         approved_internal_cost_frozen=change_order.status in ("Approved", "Invoiced"),
+        terms_lock=terms_lock(change_order),
         include_receipts=get_include_receipts_and_invoices(change_order),
         supporting_count=count_project_supporting_invoices_and_receipts(change_order),
         extra_pdfs=list_extra_pdfs(change_order),
@@ -578,9 +643,12 @@ def edit_change_order(id):
                 approved_internal_direct_cost=form_approved_internal_direct_cost(
                     request.form
                 ),
+                seen_revision=request.form.get("seen_revision", ""),
             )
         except (ChangeOrderServiceError, ValueError) as exc:
             flash(str(exc), "error")
+            if str(exc) == STALE_CHANGE_ORDER:   # never show the old typing again under the new terms: open the page as it is now
+                return redirect(url_for("project_controls.edit_change_order", id=change_order.id))
             return _render_change_order_form(
                 form=request.form,
                 projects=projects,
@@ -617,6 +685,7 @@ def update_status(id):
             approved_internal_direct_cost=form_approved_internal_direct_cost(
                 request.form
             ),
+            seen_revision=request.form.get("seen_revision", ""),
         )
     except ChangeOrderServiceError as exc:
         flash(str(exc), "error")
@@ -630,10 +699,9 @@ def update_status(id):
 
 
 def _signed_unit_price(raw_price, entry_type):
-    price = as_decimal(raw_price if raw_price not in (None, "") else 0)
-    if (entry_type or "").strip().lower() == "credit":
-        return -abs(price)
-    return price
+    from app.project_controls.services import signed_line_price
+
+    return signed_line_price(raw_price, entry_type)
 
 
 @project_controls_bp.route("/project-controls/change-orders/<int:id>/items/new", methods=["POST"])
@@ -653,6 +721,7 @@ def add_item(id):
             ),
             guided_stage_id=request.form.get("guided_stage_id", type=int) or None,
             cost_kind=request.form.get("cost_kind", ""),
+            seen_revision=request.form.get("seen_revision", ""),
         )
     except ChangeOrderServiceError as exc:
         flash(str(exc), "error")
@@ -686,9 +755,12 @@ def edit_item(id, item_id):
                 request.form.get("entry_type"),
             ),
             cost_kind=request.form.get("cost_kind", "") if "cost_kind" in request.form else Ellipsis,
+            seen_revision=request.form.get("seen_revision", ""),
         )
     except ChangeOrderServiceError as exc:
         flash(str(exc), "error")
+        if str(exc) == STALE_CHANGE_ORDER:   # open the items as they are now, not the old typing under the new lines
+            return redirect(url_for("project_controls.view_change_order", id=change_order.id, tab="items"))
         organization_id = getattr(g, "organization_id", None) or get_current_organization_id()
         return render_template(
             "project_controls/change_orders/detail.html",
@@ -706,6 +778,7 @@ def edit_item(id, item_id):
             signing_overlay=overlay_for_change_order(change_order.id, organization_id),
             invitation_url="",
             signer_prefill=_signer_prefill(change_order, organization_id),
+            terms_lock=terms_lock(change_order),
             fixed_back_url=url_for("project_controls.list_change_orders"),
         )
     flash("Line item updated.", "success")
@@ -755,8 +828,12 @@ def delete_item(id, item_id):
         id=item_id,
         change_order_id=change_order.id,
     ).first_or_404()
-    delete_change_order_item(item)
-    flash("Line item deleted.", "success")
+    try:
+        delete_change_order_item(item, seen_revision=request.form.get("seen_revision", ""))
+    except ChangeOrderServiceError as exc:
+        flash(str(exc), "error")
+    else:
+        flash("Line item deleted.", "success")
     return redirect(
         url_for("project_controls.view_change_order", id=change_order.id, tab="items")
     )

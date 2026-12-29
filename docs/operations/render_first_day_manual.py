@@ -10,6 +10,7 @@ apart from cropping long pages to their top.
 
 from __future__ import annotations
 
+from html import escape
 import io
 import sys
 from pathlib import Path
@@ -34,7 +35,7 @@ PICTURES = {
     "people": ["05-people-add-desktop", "05-people-person-desktop"],
     "phones": ["06-phones-set-password-phone", "06-phones-password-set-phone", "06-phones-field-today-phone"],
     "calendars": ["07-calendars-company-form-desktop", "07-calendars-day-phone"],
-    "subscribe": ["08-subscribe-address-desktop"],
+    "subscribe": ["07-calendars-day-desktop"],
     "suppliers": ["09-suppliers-add-desktop", "09-suppliers-added-desktop"],
     "customers": ["10-customers-client-desktop", "10-customers-project-hub-desktop"],
     "estimate": ["11-estimate-lines-desktop", "11-estimate-priced-desktop"],
@@ -54,7 +55,7 @@ EVERYDAY_PICTURES = ["m7-field-quick-actions-phone.png", "m7-receipt-capture-pho
                      "m7-job-update-phone.png", "m7-home-attention-desktop.png", "m7-receipts-inbox-desktop.png",
                      "m7-qbo-projects-desktop.png"]
 EVERYDAY_TEXT = [
-    "<b>Morning:</b> open Home. <b>WHAT NEEDS MY ATTENTION?</b> lists what is waiting — time to approve, material "
+    "<b>Morning:</b> open Home. <b>Your Priorities</b> lists what is waiting — time to approve, material "
     "requests, extra work, short or damaged deliveries, receipts, QuickBooks items, job problems. Press an item: it "
     "opens the screen where you deal with it, and it leaves the list when it is done.",
     "<b>On site:</b> the crew use the seven buttons at the top of Field Today — My Hours, Add Receipt, Need Materials, "
@@ -64,7 +65,14 @@ EVERYDAY_TEXT = [
     "Online (entered once, with the image). Projects in QuickBooks shows each job's customer, project and job code; "
     "a job QuickBooks already had is matched once when she confirms it.",
     "<b>End of day:</b> CalibraytAI reminds whoever still has hours or a job update to send, and gives you the counts "
-    "still waiting — in the app, and by text only once texting is switched on.",
+    "still waiting — in the app, and by text only once texting is switched on. Your own reminder time and latest time "
+    "(End-of-day reminders page) run beside the automatic job; each person still gets one reminder a day.",
+    "<b>Before you approve an estimate:</b> press <b>View Estimate</b> (the detailed estimate opens in a new tab), then "
+    "open <b>View Project P&amp;L</b> to check embedded profit before adding margin. Read the <b>Live P&amp;L</b> on the review page: revenue, margin and profit, recalculating as you change it. "
+    "Nothing is approved or sent by looking. On the estimate version page, the <b>Email (name) for approval</b> button sends the estimate with its P&amp;L to the owner.",
+    "<b>Time, Office or Field:</b> crew send time from Field Today (Enter time); you record your own with Record time on a "
+    "project. It is the same timekeeping, so all of it waits in Approve time. <b>Return</b> a wrong entry with a reason; "
+    "<b>correct</b> an approved one and the original is kept as Replaced. Nothing is deleted.",
 ]
 DESKTOP_CROP = 1500  # pixels of a long desktop page kept from the top
 PHONE_CROP = 1500
@@ -100,21 +108,21 @@ def build(shots: Path, label: str, commit: str, out: Path) -> None:
         Paragraph("Ben's First Day", h1),
         Paragraph("Setting up CalibraytAI and running a real working day, step by step", styles["Heading3"]),
         Spacer(1, 10),
-        Paragraph("In CalibraytAI: <b>Company → Getting started</b>. The same sixteen steps are there, each with a "
-                  "<b>Go there</b> button. Steps tick themselves when the work is in CalibraytAI; the others you "
-                  "tick with <b>Mark done</b>. Your progress is saved for the whole company.", body),
+        Paragraph(f"Open the <b>5-Day Checklist</b> from the Operating Guide. Each of the {len(STEPS)} steps has a "
+                  "<b>Go there</b> button. Completed work updates the checklist automatically. For manual steps, "
+                  "select <b>Mark done</b>. Use <b>Undo</b> to correct a manual entry. Your progress is saved for the whole company.", body),
         Spacer(1, 8),
         Paragraph("Every picture is a real screen from a synthetic company (Brayman Construction training data, "
                   "a synthetic customer, crew and supplier). No real customer or price appears.", body),
         Spacer(1, 8),
-        Paragraph(f"Screens and steps verified on {label}, commit {commit[:12]}. Where this manual and the "
-                  "screen differ, the screen is right; tell Joel.", small),
+        Paragraph(f"Screens captured on {label}, commit {commit[:12]}. Report differences between the "
+                  "instructions and the screens to Joel.", small),
         PageBreak(),
     ]
     missing = []
     for number, step in enumerate(STEPS, 1):
-        head = [Paragraph(f"{number}. {step.title}", h2), Paragraph(f"<i>{step.why}</i>", body), Spacer(1, 4),
-                Paragraph(step.how, body), Spacer(1, 8)]
+        head = [Paragraph(f"{number}. {escape(step.title)}", h2), Paragraph(f"<i>{escape(step.why)}</i>", body), Spacer(1, 4),
+                Paragraph(escape(step.how), body), Spacer(1, 8)]
         desktops, phones = [], []
         for stem in PICTURES.get(step.key, []):
             path = shots / f"{stem}.png"

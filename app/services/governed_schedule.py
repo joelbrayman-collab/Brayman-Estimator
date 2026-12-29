@@ -208,12 +208,13 @@ def _successors(project, element_id) -> list:
 
 
 def _people_on(item) -> set:
-    from app.services.organization_crew import users_on_crew_during_window
+    from app.services.organization_crew import person_counts_for_window, users_on_crew_during_window
 
     people = set()
     for assignment in item.assignments:
         if assignment.worker_user_id is not None:
-            people.add(assignment.worker_user_id)
+            if person_counts_for_window(assignment.worker_user_id, item.scheduled_end, organization_id=item.organization_id):
+                people.add(assignment.worker_user_id)
         elif assignment.crew_id is not None:
             people.update(u.id for u in users_on_crew_during_window(assignment.crew_id, item.scheduled_start,
                                                                     item.scheduled_end,

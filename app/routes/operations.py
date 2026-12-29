@@ -94,7 +94,7 @@ def material_request(request_id):
                 M.decline(row, current_user, request.form.get("decline_reason", ""))
                 flash(f"{row.number} declined. The worker sees the reason.", "success")
             elif action == "send":
-                result = M.send_to_supplier([row], current_user, account_id=request.form.get("account_id", type=int) or 0)
+                result = M.send_to_supplier([row], current_user, account_id=request.form.get("account_id"))
                 flash(f"Supplier request {result['share'].number} sent to {result['supplier']}. Their price comes back "
                       "on the job's supplier requests; you order from there.", "success")
             else:
@@ -117,10 +117,14 @@ def material_requests_send():
     from app.services import material_requests as M
 
     org = _org()
-    ids = [int(i) for i in request.form.getlist("request_ids") if str(i).isdigit()]
-    rows = [r for r in (M.get(org, i) for i in ids) if r is not None]
+    ids = [M.whole_id(i) for i in request.form.getlist("request_ids")]
+    rows = [M.get(org, i) if i else None for i in ids]
+    if not ids or any(r is None for r in rows):
+        flash("Choose at least one of your approved requests. Nothing was sent.", "error")
+        return redirect(url_for("operations.material_requests"))
+    rows = list({r.id: r for r in rows}.values())
     try:
-        result = M.send_to_supplier(rows, current_user, account_id=request.form.get("account_id", type=int) or 0)
+        result = M.send_to_supplier(rows, current_user, account_id=request.form.get("account_id"))
         flash(f"Supplier request {result['share'].number} sent to {result['supplier']} with "
               f"{len(rows)} request{'s' if len(rows) != 1 else ''}.", "success")
     except FieldOperationError as exc:

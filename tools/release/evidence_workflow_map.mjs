@@ -97,9 +97,9 @@ test("contractor owner: Workflow Guide in the menu, stage cards, Back / Next, ar
   const ben = await signIn("ben", "ben", DESK);
   const { pg } = ben;
   await pg.goto(`${base}/`);
-  // Task-First UX (31 Oct 2026): the Workflow Guide is under More › Help, one click from the sidebar.
-  await Promise.all([pg.waitForNavigation(), pg.locator('.sidebar-link[href="/more"]').click()]);
-  await Promise.all([pg.waitForNavigation(), pg.locator('a[data-link-hub-item][href="/workflow"]').click()]);
+  const help = pg.locator('[data-sidebar-group="getting_started.index"]');
+  await help.locator("summary").click();
+  await Promise.all([pg.waitForNavigation(), help.getByRole("link", { name: "Workflow Guide" }).click()]);
   assert.equal(new URL(pg.url()).pathname, "/workflow");
   assert.equal(await current(pg), "c-setup");
   assert.ok(await pg.locator('[data-wf-page="c-setup"]').isVisible());
@@ -175,8 +175,11 @@ test("Cal answers where am I and what comes next from the project page", async (
   await pg.locator(".cal-find-btn").click();
   await pg.waitForFunction(() => /You are in/.test(document.querySelector("#cal-results").textContent));
   const text = await pg.textContent("#cal-results");
-  assert.match(text, /You are in PRICE/);
-  assert.match(text, /Next: WIN/);
+  // The training crew starts today. Opening the job advances its stage.
+  assert.equal((await pg.locator("[data-project-stage]").innerText()).trim(), "Active");
+  assert.ok(text.includes(facts.job));
+  assert.match(text, /You are in BUILD/);
+  assert.match(text, /Next: CLOSE/);
   await shot(pg, "workflow-cal-whats-next");
 });
 

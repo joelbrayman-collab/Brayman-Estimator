@@ -492,3 +492,5 @@ __all__ = [
     "UserRecoveryCode",
     "UserTotpCredential",
 ]
+
+from app.models.pilot import PilotSession, PilotMessage, PilotToolCall, PilotUsage

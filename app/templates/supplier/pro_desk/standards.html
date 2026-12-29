@@ -18,6 +18,7 @@
 
 <form method="post" class="form-panel" data-standard-form="true">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="form_token" value="{{ form_token }}">
     <h2>Add a standard building</h2>
     {% if errors %}<div class="pd-blockers" role="alert"><strong>Not saved:</strong><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
     <p class="muted-copy">To change a standard, add the new one and retire the old: quotations keep a record of the standard they used.</p>

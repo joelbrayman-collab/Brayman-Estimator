@@ -56,11 +56,27 @@
 <script>
 (function () {
   document.querySelectorAll('[data-copy-target]').forEach(function (btn) {
+    var label = btn.textContent;
+    var note = document.createElement('span');
+    note.setAttribute('data-copy-status', 'true'); note.setAttribute('role', 'status'); note.className = 'muted-copy';
+    btn.insertAdjacentElement('afterend', note);
+    function ok() { btn.textContent = 'Copied'; note.textContent = ''; setTimeout(function () { btn.textContent = label; }, 2500); }
+    function manual() {
+      field.focus(); field.select();
+      btn.textContent = label;
+      note.textContent = 'Could not copy automatically. The address is selected: press Ctrl+C (Cmd+C on a Mac) to copy it.';
+    }
+    var field = document.getElementById(btn.getAttribute('data-copy-target'));
+    function old() {
+      field.focus(); field.select();
+      var worked = false;
+      try { worked = document.execCommand('copy'); } catch (e) { worked = false; }
+      if (worked) { ok(); } else { manual(); }
+    }
     btn.addEventListener('click', function () {
-      var field = document.getElementById(btn.getAttribute('data-copy-target'));
-      field.select();
-      if (navigator.clipboard) { navigator.clipboard.writeText(field.value); } else { document.execCommand('copy'); }
-      btn.textContent = 'Copied';
+      if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+        navigator.clipboard.writeText(field.value).then(ok, old);
+      } else { old(); }
     });
   });
 })();

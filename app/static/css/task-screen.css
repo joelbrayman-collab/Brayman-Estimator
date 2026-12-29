@@ -307,3 +307,40 @@
 @media (min-width: 1100px) {
     .task-screen > .ts-state .ts-state-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-6); }
 }
+
+/* Keep the two review links together with the only approval action. */
+.ts-review-decision { grid-template-columns: minmax(0, 1fr); }
+.ts-review-decision .ts-next-actions { justify-content: flex-start; }
+.ts-review-decision .ts-view-profit { background: #203b60; }
+.ts-review-decision .ts-view-profit:hover { background: #132943; }
+@media (max-width: 720px) {
+    .ts-review-decision .ts-next-actions > * { flex: 1 1 100%; box-sizing: border-box; }
+    .ts-review-decision .ts-primary { width: 100%; }
+}
+
+.decision-pl { margin: .35rem 0 .75rem; font-variant-numeric: tabular-nums; }
+.decision-pl h2 { font-size: 1.18rem; margin: .25rem 0 .6rem; }
+.decision-pl table { border-collapse: collapse; width: 100%; }
+.decision-pl :is(th,td) { text-align: right; padding: .45rem .55rem; border-bottom: 1px solid #e0e4ea; }
+.decision-pl th:first-child { text-align: left; }
+.decision-pl thead { color: var(--ink-soft); font-size: .88rem; }
+.decision-pl tr[data-profit-row=total] { background: #eff4f9; color: #183554; font-weight: 700; }
+@media (max-width: 850px) {
+    .decision-pl :is(table,tbody,tr,th,td) { display: block; }
+    .decision-pl thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .decision-pl tbody tr { padding: .35rem 0; border-bottom: 1px solid #dae0e7; }
+    .decision-pl tbody :is(th,td) { padding: .15rem .35rem; border: none; }
+    .decision-pl td { display: flex; justify-content: space-between; gap: .5rem; }
+    .decision-pl td::before { content: attr(data-label); text-align: left; }
+}
+
+/* Keep approval, the profit breakdown and the pricing figures together on laptops. */
+@media (min-width: 1100px) and (max-height: 900px) {
+    .task-screen[data-guided-pricing] { row-gap: 6px; }
+    [data-guided-pricing] .ts-context { padding-block: 6px; }
+    .ts-review-decision { padding-block: 8px; row-gap: 6px; }
+    .ts-review-decision .decision-pl { margin-block: 4px; }
+    .ts-review-decision .decision-pl h2 { margin-block: 0 4px; }
+    .ts-review-decision .decision-pl :is(th, td) { padding-block: 3px; }
+    [data-guided-pricing] .project-pricing .pp-figures div { padding-block: 2px; }
+}

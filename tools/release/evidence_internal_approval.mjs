@@ -219,9 +219,15 @@ async function sign_as(pg, link, name) {
   await pg.waitForSelector("[data-sign-complete]");
 }
 
+async function openApprovals(pg) {
+  await go(pg, proposalPage());
+  await pg.locator("[data-prop-tab-btn=approvals]").click();
+  await pg.locator("[data-customer-issue-approval]").waitFor({ state: "visible" });
+}
+
 test("8: the office freezes the exact customer estimate and sends it to Ben from the proposal page (1280×800)", async () => {
   const { pg } = await office();
-  await go(pg, proposalPage());
+  await openApprovals(pg);
   assert.equal(await pg.locator("[data-customer-issue-state]").getAttribute("data-customer-issue-state"), "not_frozen");
   await Promise.all([pg.waitForNavigation(), pg.locator("[data-freeze-customer-estimate] button").click()]);
   const row = pg.locator("[data-customer-estimate-revision=REV1]");
@@ -280,7 +286,7 @@ test("10: Ben signs on a 390 px phone", async () => {
 
 test("11: authorized for customer issue on the proposal (and its send form), estimate and pricing pages; filed in Documents", async () => {
   const { pg } = await office();
-  await go(pg, proposalPage());
+  await openApprovals(pg);
   assert.equal(await pg.locator("[data-customer-issue-state]").getAttribute("data-customer-issue-state"), "authorized");
   assert.match(await pg.locator("[data-send-customer-issue]").innerText(), /authorized for customer issue/);
   assert.equal(await pg.locator("[data-proposal-acceptance]").count(), 0, "Ben's approval is not the client's acceptance");
@@ -299,7 +305,7 @@ test("11: authorized for customer issue on the proposal (and its send form), est
 
 test("12: sent to the client with a 14-day link, the client's PDF is exactly the bytes Ben approved", async () => {
   const { pg } = await office();
-  await go(pg, proposalPage());
+  await openApprovals(pg);
   const form = pg.locator("[data-proposal-send]");
   await form.locator("[name=valid_days]").fill("14");
   await Promise.all([pg.waitForNavigation(), form.locator("button[type=submit]").click()]);

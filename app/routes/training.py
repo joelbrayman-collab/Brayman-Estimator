@@ -78,8 +78,10 @@ def signin():
     if current_user.is_authenticated:
         return redirect(url_for("training.home"))
     from app.services.transactional_email import email_delivery_configured
+    from app.training import practice as P
 
-    return render_template("training/signin.html", next=request.args.get("next") or url_for("training.home"),
+    return render_template("training/signin.html",
+                           next=P.safe_training_return(request.args.get("next"), url_for("training.home")),
                            email_ready=email_delivery_configured())
 
 
@@ -269,11 +271,22 @@ def complete(key):
     return redirect(url_for("training.lesson", key=nxt) if nxt else url_for("training.home"))
 
 
+def _office_guide_only(trainee):
+    """Ben's Operating Guide is the Office guide: it is linked only from the Contractor training, and only that pathway may read it or write notes on it."""
+    if trainee.track != "CONTRACTOR":
+        flash("That guide is for the Office pathway. Your training is on My training.", "error")
+        return redirect(url_for("training.home"))
+    return None
+
+
 @training_bp.route("/ben-guide")
 def ben_guide():
     trainee, back = _trainee_or_register()
     if back:
         return back
+    other = _office_guide_only(trainee)
+    if other is not None:
+        return other
     allowed_lessons = {
         x["lesson"].key
         for m in svc.overview(trainee)["modules"]
@@ -292,6 +305,9 @@ def ben_guide_feedback():
     trainee, back = _trainee_or_register()
     if back:
         return back
+    other = _office_guide_only(trainee)
+    if other is not None:
+        return other
     try:
         svc.add_feedback(trainee, "ben-guide", request.form.get("body", ""))
         flash("Your note is saved for Joel and Devin.", "success")
@@ -322,7 +338,9 @@ def tutor_state():
     svc.set_tutor(trainee, request.form.get("minimized") == "1")
     if request.headers.get("X-Requested-With") == "fetch":
         return jsonify({"minimized": trainee.tutor_minimized})
-    return redirect(request.form.get("back") or url_for("training.home"))
+    from app.training import practice as P
+
+    return redirect(P.safe_training_return(request.form.get("back"), url_for("training.home")))
 
 
 @training_bp.route("/tutor/ask", methods=["POST"])
@@ -363,10 +381,12 @@ _BACK_LABELS = (("/training/lessons/", "the lesson"), ("/training/uat", "the acc
 def _map_back():
     """Where the Back button above a Workflow map goes (23 Oct 2026): the page the map was opened from, passed as
     ``?back=`` (same-site /training pages only), or the Training Centre home when the map is opened directly."""
-    raw = (request.args.get("back") or "").strip()
-    ok = (raw.startswith("/training") and not raw.startswith("//") and "\\" not in raw and "://" not in raw
-          and "\n" not in raw and "\r" not in raw and len(raw) <= 300 and not raw.startswith("/training/workflow"))
-    if not ok:
+    from app.training import practice as P
+
+    raw = P._safe_training_path(request.args.get("back") or "") or ""
+    if raw.startswith("/training/workflow"):
+        raw = ""
+    if not raw:
         return {"raw": "", "href": url_for("training.home"), "label": "← Back to the Training Centre"}
     label = next((txt for prefix, txt in _BACK_LABELS if raw.startswith(prefix)), "the Training Centre")
     return {"raw": raw, "href": raw, "label": "← Back to " + label}
@@ -409,18 +429,28 @@ def uat_case(key):
         case = svc.uat_case_for_trainee(trainee, key)
     except svc.TrainingError:
         abort(404)
+    attempts = svc.uat_history(trainee).get(key, [])
     if request.method == "POST":
+        status = request.form.get("status", "")
+        expected = request.form.get("previous_attempts")
+        if expected is not None and expected != str(len(attempts)):
+            flash("A result was already saved. Check earlier results before retesting.", "error")
+            return redirect(url_for("training.uat_case", key=key))
         try:
-            svc.record_uat(trainee, key, request.form.get("status", ""), request.form.get("notes", ""),
-                           request.form.get("issue", ""))
+            svc.record_uat(trainee, key, status, request.form.get("notes", ""), request.form.get("issue", ""))
         except svc.TrainingError as exc:
             flash(str(exc), "error")
-            return redirect(url_for("training.uat_case", key=key))
-        flash("Result saved.", "success")
-        nxt = svc.next_uat_after(trainee, key)  # the next test with no result yet, or the list after the last
-        return redirect(url_for("training.uat_case", key=nxt) if nxt else url_for("training.uat"))
-    svc.save_uat_position(trainee, key)
-    attempts = svc.uat_history(trainee).get(key, [])
+            if status not in UAT_STATUSES:
+                return redirect(url_for("training.uat_case", key=key))
+            # Render the same form with its inputs, without storing notes in cookies.
+        else:
+            flash("Result saved.", "success")
+            if request.form.get("action") == "exit":
+                return redirect(url_for("training.uat"))
+            nxt = svc.next_uat_after(trainee, key)
+            return redirect(url_for("training.uat_case", key=nxt) if nxt else url_for("training.uat"))
+    else:
+        svc.save_uat_position(trainee, key)
     module = next((m for m in C.modules() if m.key == case.module_key), None)
     from app.workflow_map import definition as WD
     from app.workflow_map.pages import training_viewer

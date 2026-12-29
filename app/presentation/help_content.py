@@ -271,7 +271,9 @@ OFFICE_ESTIMATING = HelpTopic(
     do=(
         "Open an estimate to review costing and Gross Margin Pricing. Pricing "
         "recorded and Labour rates recorded stay on the related specialist "
-        "screens. This list does not change calculations."
+        "screens. This list does not change calculations. On the review page, "
+        "View Estimate opens the detailed estimate for this version in a new tab. View Project P&L shows how the profit was calculated. The live "
+        "profit and loss shows margin and profit. Looking changes nothing."
     ),
     next=(
         "When the estimate is ready, issue a proposal from the Project Hub "
@@ -413,7 +415,9 @@ OFFICE_TIME_REVIEW = HelpTopic(
         "payroll. Shop, yard, equipment and safety-meeting time is Shop / "
         "Company Work, never a customer job; once it is set up (Hours policy "
         "or Shop / Company Work) choose it in the Project filter and approve it "
-        "like any other time."
+        "like any other time. Return an entry with a reason and the worker "
+        "sends it again. Correct an approved entry and the original is kept "
+        "as Replaced. Nothing is deleted."
     ),
     next=(
         "Keep current hours reviewed so the job record stays accurate. After "
@@ -506,7 +510,8 @@ FIELD_TODAY = HelpTopic(
     what="Today shows the work scheduled for you today.",
     do=(
         "Confirm the Project you are standing on. Capture notes or photos, "
-        "enter Time, or record Extra work. This screen does not change dates."
+        "enter Time, or record Extra work. At the end of the day, the evening "
+        "list on this page shows what is still to send. This screen does not change dates."
     ),
     next="If nothing is listed, open This week or choose a Project.",
     surface=SURFACE_FIELD,

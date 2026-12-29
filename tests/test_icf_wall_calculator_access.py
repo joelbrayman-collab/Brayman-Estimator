@@ -105,8 +105,8 @@ def test_icf_wall_calculator_is_in_the_calculators_section():
         "Flooring calculator",
     ]
     assert NAV_SECTIONS[0]["title"] is None
-    # Reachable: the sidebar's More link opens the page that lists each calculator (main.more).
-    assert any(item["endpoint"] == "main.more" for row in NAV_SECTIONS for item in row["links"])
+    from app.navigation import WORKFLOW_LINKS
+    assert "calculators.wall_form" in {i["endpoint"] for i in WORKFLOW_LINKS["estimates.list_estimates"]}
     assert {item["endpoint"] for item in section["links"]} >= {"calculators.wall_form", "calculators.concrete",
                                                                "calculators.stairs", "calculators.footing"}
 

@@ -130,10 +130,12 @@ def new_quote(supplier_id):
         except P.ProDeskError as exc:
             flash(str(exc), "error")
             return render_template("supplier/pro_desk/new.html", supplier=supplier, areas=_areas(), locations=locations,
-                                   form=request.form), 400
+                                   form=request.form, form_token=P.new_form_token() if isinstance(exc, P.ReusedFormError)
+                                   else (request.form.get("form_token") or P.new_form_token())), 400
         flash(f"Quotation {quote.number} started for {quote.customer.display_name}.", "success")
         return _back(supplier, quote, "#sketch")
-    return render_template("supplier/pro_desk/new.html", supplier=supplier, areas=_areas(), locations=locations, form={})
+    return render_template("supplier/pro_desk/new.html", supplier=supplier, areas=_areas(), locations=locations, form={},
+                           form_token=P.new_form_token())
 
 
 @supplier_pro_desk_bp.route("/<int:supplier_id>/pro-desk/quick", methods=["GET", "POST"])
@@ -151,11 +153,16 @@ def quick(supplier_id):
                                           demo_synthetic=request.form.get("demo_synthetic") == "yes")
         except P.ProDeskError as exc:
             quote, errors = None, [str(exc)]
+            reused = isinstance(exc, P.ReusedFormError)
+        else:
+            reused = False
         if errors:
             return render_template("supplier/pro_desk/quick.html", form=request.form, errors=errors,
-                                   started_at=request.form.get("started_at", ""), **context), 400
+                                   started_at=request.form.get("started_at", ""),
+                                   form_token=P.new_form_token() if reused else (request.form.get("form_token") or P.new_form_token()),
+                                   **context), 400
         upload = request.files.get("sketch")
-        if upload and upload.filename:
+        if upload and upload.filename and not P.active_sketches(quote):
             try:
                 P.add_sketch(quote, filename=upload.filename, content=upload.read(P.MAX_SKETCH_BYTES + 1), user=current_user)
             except P.ProDeskError as exc:
@@ -164,7 +171,7 @@ def quick(supplier_id):
         return _back(supplier, quote, "#pricing")
     from datetime import datetime
 
-    return render_template("supplier/pro_desk/quick.html", form={}, errors=[],
+    return render_template("supplier/pro_desk/quick.html", form={}, errors=[], form_token=P.new_form_token(),
                            started_at=datetime.utcnow().isoformat(timespec="seconds"), **context)
 
 
@@ -172,7 +179,7 @@ def quick(supplier_id):
 def standards(supplier_id):
     """The store's standard buildings for Quick Quote: set up once, used on every walk-in."""
     supplier = _supplier(supplier_id)
-    form, errors = {}, []
+    form, errors, fresh_token = {}, [], None
     if request.method == "POST":
         if request.form.get("retire"):
             try:
@@ -181,8 +188,11 @@ def standards(supplier_id):
                 abort(404)
             flash(f"\u201c{row.name}\u201d retired. Quotations already made keep their record of it.", "success")
             return redirect(url_for("supplier_pro_desk.standards", supplier_id=supplier.id))
-        row, errors = P.save_assembly(supplier, request.form, user=current_user,
-                                      demo_synthetic=request.form.get("demo_synthetic") == "yes")
+        try:
+            row, errors = P.save_assembly(supplier, request.form, user=current_user,
+                                          demo_synthetic=request.form.get("demo_synthetic") == "yes")
+        except P.ReusedFormError as exc:
+            row, errors, fresh_token = None, [str(exc)], P.new_form_token()
         if row is not None:
             flash(f"Standard building \u201c{row.name}\u201d saved for Quick Quote.", "success")
             return redirect(url_for("supplier_pro_desk.standards", supplier_id=supplier.id))
@@ -192,7 +202,8 @@ def standards(supplier_id):
     rows = (SupplierBuildingAssembly.query.filter_by(supplier_id=supplier.id)
             .order_by(SupplierBuildingAssembly.status, SupplierBuildingAssembly.name).all())
     return render_template("supplier/pro_desk/standards.html", supplier=supplier, areas=_areas(), rows=rows, form=form,
-                           errors=errors, keys=S.ASSEMBLY_KEYS, fields=S.FIELD_BY_KEY, systems=S.BUILDING_SYSTEMS,
+                           errors=errors, form_token=fresh_token or (request.form.get("form_token") if request.method == "POST" else None) or P.new_form_token(),
+                           keys=S.ASSEMBLY_KEYS, fields=S.FIELD_BY_KEY, systems=S.BUILDING_SYSTEMS,
                            roofs=S.ROOF_TYPES), (400 if errors else 200)
 
 
@@ -464,7 +475,10 @@ def prices(supplier_id):
             content = upload.read(P.MAX_PRICE_FILE_BYTES + 1) if upload else b""
             record = P.import_price_file(supplier, filename=upload.filename if upload else "", content=content,
                                          authorized_by=request.form.get("authorized_by", ""), user=current_user,
-                                         demo_synthetic=request.form.get("demo_synthetic") == "yes")
+                                         demo_synthetic=request.form.get("demo_synthetic") == "yes",
+                                         form_token=request.form.get("form_token", ""))
+        except P.ReusedFormError:
+            flash("This page was already used to load a different file. Nothing was changed. Choose the file again to load it.", "error")
         except P.ProDeskError as exc:
             flash(str(exc), "error")
         else:
@@ -472,6 +486,7 @@ def prices(supplier_id):
                   "success" if not record.rows_rejected else "error")
         return redirect(url_for("supplier_pro_desk.prices", supplier_id=supplier.id))
     return render_template("supplier/pro_desk/prices.html", supplier=supplier, areas=_areas(), imports=P.price_imports(supplier.id),
+                           form_token=P.new_form_token(), visible_rejections=P.visible_rejections,
                            columns=P.PRICE_COLUMNS, required=P.REQUIRED_PRICE_COLUMNS)
 
 
@@ -480,10 +495,11 @@ def settings(supplier_id):
     supplier = _supplier(supplier_id)
     if request.method == "POST":
         try:
-            P.save_settings(supplier, request.form, user=current_user)
+            P.save_settings(supplier, request.form, user=current_user, seen_version=request.form.get("seen_version", ""))
         except P.ProDeskError as exc:
             flash(str(exc), "error")
         else:
             flash("Quote settings saved.", "success")
         return redirect(url_for("supplier_pro_desk.settings", supplier_id=supplier.id))
-    return render_template("supplier/pro_desk/settings.html", supplier=supplier, areas=_areas(), s=P.settings_for(supplier.id))
+    return render_template("supplier/pro_desk/settings.html", supplier=supplier, areas=_areas(), s=P.settings_for(supplier.id),
+                           settings_version=P.settings_version(supplier.id))

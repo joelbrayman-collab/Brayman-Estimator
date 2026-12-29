@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Check {{ spec.label }} | {{ platform_name() }}{% endblock %}
+{% block page_title %}Check before adding{% endblock %}
+{% block content %}
+<section class="page-header"><div><h2 class="page-title">Check before adding</h2>
+<p class="page-purpose" data-import-summary>{{ result.new|length }} new, {{ result.existing|length }} already there, {{ result.errors|length }} with a problem.
+Nothing has been added yet. Rows already there are left as they are; rows with a problem are skipped. {% if kind == 'customers' %}Each new customer's address becomes its service address and its email or phone its contact, so it can be quoted straight away.{% endif %}</p></div></section>
+{% if result.ignored_columns %}<p data-ignored-columns>Columns not used: {{ result.ignored_columns|join(", ") }}.</p>{% endif %}
+<table class="register" data-import-rows>
+  <thead><tr><th>Line</th><th>Result</th>{% for c in spec.preview_columns %}<th>{{ c }}</th>{% endfor %}<th>Note</th></tr></thead>
+  <tbody>
+  {% for row in result.rows %}
+  <tr data-row-status="{{ row.status }}" data-line="{{ row.line }}"><td>{{ row.line }}</td>
+    <td>{{ {'NEW':'Will be added','EXISTS':'Already there','ERROR':'Problem'}[row.status] }}</td>
+    {% for c in spec.preview_columns %}<td>{{ row.values[c] }}</td>{% endfor %}
+    <td>{{ row.messages|join(" ") }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if result.new %}
+<form method="post" action="{{ url_for('data_import.import_confirm', kind=kind) }}" data-import-confirm>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="sha256" value="{{ result.sha256 }}">
+  <textarea name="csv_text" hidden>{{ result.text }}</textarea>
+  <label><input type="checkbox" name="confirm" value="yes"> Yes, add the {{ result.new|length }} new {{ spec.label|lower }} listed above.</label>
+  <button class="button-primary" type="submit">Add them</button>
+</form>
+{% else %}<p data-nothing-to-add>There is nothing new to add from this file.</p>{% endif %}
+<p><a href="{{ url_for('data_import.import_preview', kind=kind) }}">Choose a different file</a></p>
+{% endblock %}

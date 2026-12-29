@@ -421,7 +421,7 @@ test("one synthetic job from estimate to a closed project, office, customer, sup
     assert.match(await dana.flash(), /Quote returned to the contractor/);
     // Ben approves the quote and places the order, following the scheduled footing work.
     await ben.go(`/projects/${projectId}/supplier-requests`);
-    assert.match(await page.locator("[data-concrete-quote-returned]").innerText(), /2\.40 m³ at \$200 = \$480\.00/);
+    assert.match(await page.locator("[data-concrete-quote-returned]").innerText(), /2\.40 m³ at \$200\.00 = \$480\.00/);
     await ben.submit(page.locator("[data-approve-quote] button"));
     assert.match(await ben.flash(), /Concrete quote approved/);
     const order = page.locator("[data-place-order]");

@@ -398,6 +398,10 @@ WALKTHROUGH_STATE_REVOKED = (
     "The Final Walkthrough invitation is no longer usable. "
     "Send a new invitation if the client should respond again."
 )
+WALKTHROUGH_STATE_EXPIRED = (
+    "The Final Walkthrough link has expired and no longer opens. "
+    "Send a new invitation if the client should respond again."
+)
 WALKTHROUGH_STATE_RESPONDED = "Client responded"
 WALKTHROUGH_STATE_AWAITING = "Client input awaiting review"
 WALKTHROUGH_STATE_NOTHING = "Client had nothing to add"

@@ -11,7 +11,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1] / "calculation-engines" / "employment-vs-entrepreneurship"
 ORIGINAL = ROOT / "website-source" / "public" / "employment-vs-entrepreneurship" / "index.html"
-V11 = ROOT / "v1.1" / "index.html"
+V11 = ROOT / "v1.1.1" / "index.html"
 OUTPUTS = ["lBill", "lAnnual", "lRev", "lOwner", "lCost", "lPayroll", "lTotalCost", "lCostRev", "cur", "biz", "delta",
            "curHr", "bizHr", "hourDelta", "cash", "benefits", "curHours", "revenue", "allCosts", "bizHours", "beRate",
            "tBill", "tWeeks", "tUtil", "rateMsg", "sum1", "sum2"]
@@ -107,4 +107,21 @@ def test_the_original_file_is_unchanged_and_still_reads_bad_entries_as_zero(brow
     assert hashlib.sha256(ORIGINAL.read_bytes()).hexdigest() == "41f449de2a148a4f26b89cf52d6e878052a97d61e341f8a3fac8b5586e5fa295"
     page = _open(browser, ORIGINAL)
     assert _results(page, {"wage": ""})["cash"] != _results(page, {"wage": "45"})["cash"]
+    page.close()
+
+
+def test_changing_regular_helper_updates_business_choice_and_payroll(browser):
+    page = _open(browser, V11)
+    page.click('[data-go=business]')
+    page.click('[data-m=Helper]')
+    page.fill('#weeks', '40')
+    page.click('[data-go=market]')
+    page.fill('#hw', '25')
+    page.fill('#hh', '30')
+    page.fill('#burden', '10')
+    assert page.input_value('#helper') == 'yes'
+    for choice, model, pay in [('no', 'Solo', 0), ('yes', 'Helper', 33000)]:
+        page.select_option('#helper', choice)
+        assert page.locator('[data-m].sel').get_attribute('data-m') == model
+        assert float(page.text_content('#lPayroll').replace('$', '').replace(',', '')) == pay
     page.close()

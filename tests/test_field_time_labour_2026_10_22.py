@@ -48,6 +48,7 @@ from app.services.time_entry import (
     submit_time,
 )
 from app.services.work_scope import add_authorized_change_order_activity
+from tests.service_forms import time_rev
 from tests.auth_fixtures import create_membership, create_user, ensure_office_user, login_office_user
 from tests.test_work_time_fg035 import _seeded_project, app  # noqa: F401
 
@@ -122,7 +123,7 @@ def test_kevin_records_reviews_corrects_and_ben_approves(app):
     b = _client(app, BEN)
     review = b.get("/time").get_data(as_text=True)
     assert "Kevin Fieldhand (synthetic)" in review and f'data-time-entry="{entry.id}"' in review
-    r = b.post(f"/time/{entry.id}/return", data={"reason": "Lunch is not paid: 7 hours"}, follow_redirects=True)
+    r = b.post(f"/time/{entry.id}/return", data={"reason": "Lunch is not paid: 7 hours", **time_rev(entry.id)}, follow_redirects=True)
     assert "Time returned." in r.get_data(as_text=True)
     assert db.session.get(LabourTimeEntry, entry.id).status == TIME_STATUS_RETURNED
 
@@ -133,7 +134,7 @@ def test_kevin_records_reviews_corrects_and_ben_approves(app):
     assert 'data-returned-count="1"' in my_time
     fix = k.get(f"/field/projects/{project.id}/time?returned_id={entry.id}").get_data(as_text=True)
     assert "Returned: Lunch is not paid" in fix and 'value="7.50"' in fix
-    r = _post_time(k, project.id, activity.id, "7", returned_id=entry.id)
+    r = _post_time(k, project.id, activity.id, "7", returned_id=entry.id, **time_rev(entry.id))
     assert r.status_code == 302
     entry = db.session.get(LabourTimeEntry, entry.id)
     db.session.refresh(entry)
@@ -147,7 +148,7 @@ def test_kevin_records_reviews_corrects_and_ben_approves(app):
 
     # Ben approves; the whole history is kept
     b = _client(app, BEN)
-    r = b.post(f"/time/{entry.id}/approve", follow_redirects=True)
+    r = b.post(f"/time/{entry.id}/approve", data=time_rev(entry.id), follow_redirects=True)
     assert "Time approved." in r.get_data(as_text=True)
     db.session.refresh(entry)
     assert entry.status == TIME_STATUS_APPROVED and entry.reviewed_by_user_id == ben.id
@@ -161,8 +162,11 @@ def test_kevin_records_reviews_corrects_and_ben_approves(app):
     # 4/5: the project shows estimated vs actual hours and cost to Ben
     hub = b.get(f"/projects/{project.id}").get_data(as_text=True)
     assert "Estimated and actual labour" in hub
-    assert "$2,600.00" in hub and "$455.00" in hub  # 40 h x $65 estimated; 7 h x $65 actual
-    assert "Wages and payroll are not used" in hub
+    # 40 h x $65 estimated; the 7 h are an unlinked worker's, so $455.00 is provisional and not counted
+    assert "$2,600.00" in hub and "provisional at the company rate, not counted: $455.00" in hub
+    assert "approved hours at each worker’s loaded rate for the work date" in hub
+    assert "Hours without a worker rate are excluded from actual cost" in hub
+    assert "Actual is approved time only, at the company costing rate" not in hub
 
 
 # ------------------------------------------------------------------ 4-6: performance and cost, kept apart
@@ -189,19 +193,25 @@ def test_estimated_vs_actual_hours_and_cost_by_original_change_order_and_extra(a
     assert set(rows) == {"ORIGINAL", "CHANGE_ORDER", "EXTRA_WORK"}
     o, c, x = rows["ORIGINAL"], rows["CHANGE_ORDER"], rows["EXTRA_WORK"]
     assert (o["estimated_hours"], o["actual_hours"], o["waiting_hours"]) == (Decimal("40.00"), Decimal("8.00"), Decimal("1.00"))
-    assert (o["estimated_cost"], o["actual_cost"], o["cost_difference"]) == (Decimal("2600.00"), Decimal("520.00"), Decimal("-2080.00"))
+    # V2-007: Kevin is not linked to a person cost profile, so his approved hours are a gap, not an actual. The
+    # company rate is shown only as a separately labelled provisional figure and never enters actual cost.
+    assert (o["estimated_cost"], o["actual_cost"], o["cost_difference"]) == (Decimal("2600.00"), Decimal("0.00"), None)
+    assert (o["gap_hours"], o["provisional_cost"], o["cost_state"]) == (Decimal("8.00"), Decimal("520.00"), "INCOMPLETE")
     assert c["change_order_id"] == co.id and co.number in c["label"]
-    assert (c["estimated_hours"], c["actual_hours"], c["actual_cost"]) == (Decimal("10.00"), Decimal("4.00"), Decimal("260.00"))
-    assert x["estimated_hours"] is None and x["actual_hours"] == Decimal("2.50") and x["actual_cost"] == Decimal("162.50")
+    assert (c["estimated_hours"], c["actual_hours"], c["actual_cost"], c["provisional_cost"]) == (Decimal("10.00"), Decimal("4.00"), Decimal("0.00"), Decimal("260.00"))
+    assert x["estimated_hours"] is None and x["actual_hours"] == Decimal("2.50") and x["actual_cost"] == Decimal("0.00")
+    assert x["provisional_cost"] == Decimal("162.50")
     total = cost["total"]
-    assert total["actual_hours"] == Decimal("14.50") and total["actual_cost"] == Decimal("942.50")
+    assert total["actual_hours"] == Decimal("14.50") and total["actual_cost"] == Decimal("0.00")
+    assert (total["gap_hours"], total["provisional_cost"], total["cost_state"]) == (Decimal("14.50"), Decimal("942.50"), "INCOMPLETE")
     assert total["estimated_hours"] == Decimal("50.00") and total["waiting_hours"] == Decimal("1.00")
 
     # Approved time only: the waiting hour is not cost, and a correction replaces (not adds to) the actual
     correct_approved_time(time_entry_id=ids[0], hours="6", reason="Left early", reviewer_user_id=ben.id)
     cost = assemble_project_labour_cost(ORG, project.id)
     rows = {r["kind"]: r for r in cost["rows"]}
-    assert rows["ORIGINAL"]["actual_hours"] == Decimal("6.00") and rows["ORIGINAL"]["actual_cost"] == Decimal("390.00")
+    assert rows["ORIGINAL"]["actual_hours"] == Decimal("6.00") and rows["ORIGINAL"]["provisional_cost"] == Decimal("390.00")
+    assert rows["ORIGINAL"]["actual_cost"] == Decimal("0.00")
 
     # Kept apart in the office review and in the QuickBooks file too
     b = _client(app, BEN)
@@ -227,7 +237,7 @@ def test_costing_rate_on_the_work_date_and_no_rate_is_said_plainly(app):
     assert row["actual_hours"] == Decimal("3.00") and row["actual_cost"] == Decimal("0.00")
     assert row["unrated_hours"] == Decimal("3.00")
     hub = _client(app, BEN).get(f"/projects/{project.id}").get_data(as_text=True)
-    assert "none authorized yet" in hub and "with no costing rate" in hub
+    assert "none authorized yet" in hub and "have no person cost rate yet" in hub
 
 
 # ------------------------------------------------------------------ 5: field-only never sees money
@@ -294,7 +304,8 @@ def test_shop_time_goes_on_company_time_never_a_customer_job(app):
     assert company.client.name not in customers and "Synthetic Mill Pond deck Client" in customers
     cost = assemble_project_labour_cost(ORG, company.id)
     assert [r["kind"] for r in cost["rows"]] == ["COMPANY"]
-    assert cost["rows"][0]["actual_cost"] == Decimal("130.00")
+    assert cost["rows"][0]["actual_cost"] == Decimal("0.00") and cost["rows"][0]["provisional_cost"] == Decimal("130.00")
+    assert cost["rows"][0]["gap_hours"] == Decimal("2.00")
     assert assemble_project_labour_cost(ORG, project.id)["total"]["actual_hours"] == Decimal("0.00")
 
 

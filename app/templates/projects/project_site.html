@@ -18,11 +18,12 @@
     <p>Now: <strong data-project-site>{{ current.label if current else "No saved site" }}</strong></p>
     <label>Saved site
         <select name="site_id" data-project-site-select>
+            {% if keep_current %}<option value="keep" selected>Keep current link (no longer a work site)</option>{% endif %}
             <option value="">No saved site</option>
             {% for s in sites %}<option value="{{ s.id }}" {% if current and current.id == s.id %}selected{% endif %}>{{ s.label }}{% if s.street_address %}, {{ s.street_address }}{% endif %}</option>{% endfor %}
         </select>
     </label>
-    {% if not sites %}<p class="muted-copy">{{ project.client.name }} has no saved sites yet. Add one on the customer's Contacts and Sites page.</p>{% endif %}
+    {% if not sites %}<p class="muted-copy">{{ project.client.name }} has no active work sites. Add one or change the address use on the customer's Contacts and Sites page.</p>{% endif %}
     <button type="submit" class="button-link">Save site</button>
 </form>
 {% endblock %}

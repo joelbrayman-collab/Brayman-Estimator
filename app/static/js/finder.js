@@ -23,7 +23,7 @@
       if (node.children) cols.appendChild(column(node.children, i + 1, path[i + 1], node));
     }
     cols.scrollLeft = cols.scrollWidth;
-    const crumb = root.querySelector("[data-finder-crumb]");
+    const crumb = document.querySelector("[data-documents-finder-page] [data-finder-crumb]");
     if (crumb) crumb.textContent = [tree.name].concat(path.map((n) => n.name)).join("  ›  ");
   }
   function column(items, depth, selected, parent) {

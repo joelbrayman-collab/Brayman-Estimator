@@ -65,9 +65,12 @@ def test_cost_report_and_closeout_by_package(app):
     assert row["estimate_hours"] == M("84.00") and row["actual_hours"] == M("96.00")
     assert row["estimate_direct"] == M("17021.28")  # 10,721.28 + 84 h x $75
     assert row["committed"] == M("2500.00") and row["change"] == M("1200.00")
-    assert row["actual_labour"] == M("7200.00")
-    assert row["forecast"] == M("10721.28") + M("7200.00")  # non-labour estimate + labour already beyond estimate
-    assert row["margin"] == row["revenue"] - row["forecast"]
+    # FG-042 / V2-007: this worker has no linked person or cost profile, so actual labour cost is unknown, never $0 or the
+    # estimate's rate; the hours stay visible and the forecast and margin are withheld.
+    assert row["actual_labour"] is None and row["gap_hours"] == M("96.00")
+    assert row["forecast"] is None and row["margin"] is None
+    assert report["state"] == "INCOMPLETE" and report["gap_hours"] == M("96.00")
+    assert report["totals"]["actual_labour"] is None and report["totals"]["margin"] is None
     assert report["totals"]["estimate_hours"] == M("304.00")
 
     closeout = PC.closeout_report(project)

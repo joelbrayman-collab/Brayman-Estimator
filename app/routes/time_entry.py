@@ -272,7 +272,7 @@ def _send_to_quickbooks_time():
 @time_entry_bp.route("/<int:time_entry_id>/approve", methods=["POST"])
 def approve(time_entry_id):
     try:
-        approve_time(time_entry_id=time_entry_id)
+        approve_time(time_entry_id=time_entry_id, seen_revision=request.form.get("seen_revision", ""))
         flash("Time approved.", "success")
         _send_to_quickbooks_time()
     except (TimeEntryError, TimeEntryForbiddenError, TimeEntryNotFoundError) as exc:
@@ -283,7 +283,8 @@ def approve(time_entry_id):
 @time_entry_bp.route("/<int:time_entry_id>/return", methods=["POST"])
 def return_entry(time_entry_id):
     try:
-        return_time(time_entry_id=time_entry_id, reason=request.form.get("reason") or "")
+        return_time(time_entry_id=time_entry_id, reason=request.form.get("reason") or "",
+                    seen_revision=request.form.get("seen_revision", ""))
         flash("Time returned.", "success")
     except (TimeEntryError, TimeEntryForbiddenError, TimeEntryNotFoundError) as exc:
         flash(str(exc), "error")
@@ -297,7 +298,7 @@ def approve_selected():
     errors = []
     for raw in ids:
         try:
-            approve_time(time_entry_id=int(raw))
+            approve_time(time_entry_id=int(raw), seen_revision=request.form.get(f"seen_{raw}", ""))
             approved += 1
         except (TimeEntryError, TimeEntryForbiddenError, TimeEntryNotFoundError, ValueError) as exc:
             errors.append(str(exc))
@@ -317,6 +318,7 @@ def correct(time_entry_id):
             hours=request.form.get("hours"),
             reason=request.form.get("reason") or "",
             work_date=request.form.get("work_date") or None,
+            seen_revision=request.form.get("seen_revision", ""),
         )
         flash("Approved time corrected. The original entry is kept.", "success")
         _send_to_quickbooks_time()

@@ -6,12 +6,17 @@ Projects owns Schedule. Hub is a project-filtered view of the same service.
 from datetime import date, timedelta
 from app.services.local_time import local_today
 
+import uuid
+
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 
 from app.services.appointments import (
     AppointmentError,
     AppointmentNotFoundError,
+    ReusedFormError,
+    StaleAppointmentError,
+    appointment_revision,
     AppointmentPermissionError,
     calendar_rows,
     can_manage,
@@ -475,20 +480,59 @@ def edit_item(item_id):
         parent_item = active_element_schedule_item(
             item.project_work_element_id, organization_id=organization.id
         )
+
+    from app.services import stale_edit as SE
+
+    def _basis_values(it, parent):
+        return {"scheduled_start": it.scheduled_start.isoformat(), "scheduled_end": it.scheduled_end.isoformat(),
+                "element_scheduled_start": parent.scheduled_start.isoformat() if parent else "",
+                "element_scheduled_end": parent.scheduled_end.isoformat() if parent else ""}
+
     if request.method == "POST":
-        confirm_element = (request.form.get("confirm_element_adjustment") or "").strip() == "1"
+        from app.services.company_claim import claim_company
+
+        from app import db
+
+        claim_company(organization.id)  # two tabs saving at once take turns
+        db.session.refresh(item)
+        if parent_item is not None:
+            db.session.refresh(parent_item)
+        form = request.form
+        basis = SE.read_basis(request.form.get("form_basis"))
+        if basis is not None:
+            current = _basis_values(item, parent_item)
+            mine = {k: (request.form.get(k) or "") for k in current}
+            merged, clashes = SE.merge(basis, mine, current)
+            if clashes:
+                db.session.rollback()
+                names = {"scheduled_start": "start date", "scheduled_end": "end date",
+                         "element_scheduled_start": "work item start", "element_scheduled_end": "work item end"}
+                flash("Someone changed this schedule while you had it open, so nothing was saved. Changed meanwhile: "
+                      + "; ".join(f"{names[c]} is now {current[c] or 'blank'}" for c in clashes)
+                      + ". Check the dates below and make your change again.", "error")
+                return render_template(
+                    "schedule/item_form.html", item=item, parent_item=parent_item, projects=[], selected_project_id=item.project_id,
+                    choices=[], confirm_element=bool(item.project_work_activity_id), form_basis=SE.basis_of(current),
+                    assignments=list_item_assignments(item.id, organization_id=organization.id),
+                    people=list_assignable_people(organization.id), crews=list_assignable_crews(organization.id),
+                    next_view=request.args.get("next") or request.form.get("next") or "company", cancel_url=_return_after_item(item)), 409
+            form = request.form.copy()
+            for field, value in merged.items():
+                if value or field in form:
+                    form[field] = value
+        confirm_element = (form.get("confirm_element_adjustment") or "").strip() == "1"
         try:
             if item.project_work_activity_id and confirm_element:
                 schedule_activity_with_element_adjustment(
                     project_id=item.project_id,
                     project_work_element_id=item.project_work_element_id,
                     project_work_activity_id=item.project_work_activity_id,
-                    activity_scheduled_start=request.form.get("scheduled_start"),
-                    activity_scheduled_end=request.form.get("scheduled_end"),
-                    element_scheduled_start=request.form.get("element_scheduled_start")
-                    or request.form.get("scheduled_start"),
-                    element_scheduled_end=request.form.get("element_scheduled_end")
-                    or request.form.get("scheduled_end"),
+                    activity_scheduled_start=form.get("scheduled_start"),
+                    activity_scheduled_end=form.get("scheduled_end"),
+                    element_scheduled_start=form.get("element_scheduled_start")
+                    or form.get("scheduled_start"),
+                    element_scheduled_end=form.get("element_scheduled_end")
+                    or form.get("scheduled_end"),
                     organization_id=organization.id,
                     activity_item_id=item.id,
                 )
@@ -498,13 +542,13 @@ def edit_item(item_id):
                 from app.services import governed_schedule as GS
                 from app.services.schedule import parse_schedule_window
 
-                start, end = parse_schedule_window(request.form.get("scheduled_start"),
-                                                   request.form.get("scheduled_end"))
+                start, end = parse_schedule_window(form.get("scheduled_start"),
+                                                   form.get("scheduled_end"))
                 if GS.impact_analysis(item, start, end)["blocking"]:
                     try:
                         _applied, change = GS.request_schedule_change(
                             item, new_start=start.isoformat(), new_end=end.isoformat(),
-                            reason=request.form.get("change_reason", ""), user=current_user)
+                            reason=form.get("change_reason", ""), user=current_user)
                     except GS.GovernedScheduleError as exc:
                         raise ScheduleError(str(exc)) from exc
                     flash(f"This move affects crews on other projects, so it was not applied. Company Schedule "
@@ -513,8 +557,8 @@ def edit_item(item_id):
                     return redirect(url_for("schedule.planning", project_id=item.project_id))
                 update_schedule_window(
                     item.id,
-                    scheduled_start=request.form.get("scheduled_start"),
-                    scheduled_end=request.form.get("scheduled_end"),
+                    scheduled_start=form.get("scheduled_start"),
+                    scheduled_end=form.get("scheduled_end"),
                     organization_id=organization.id,
                 )
             flash("Schedule updated.", "success")
@@ -532,6 +576,7 @@ def edit_item(item_id):
         selected_project_id=item.project_id,
         choices=[],
         confirm_element=bool(item.project_work_activity_id),
+        form_basis=SE.basis_of(_basis_values(item, parent_item)),
         assignments=list_item_assignments(item.id, organization_id=organization.id),
         people=list_assignable_people(organization.id),
         crews=list_assignable_crews(organization.id),
@@ -671,8 +716,35 @@ def retire_dependency(dependency_id):
 
 def _appointment_return(appt_date, view_name="day"):
     view_name = view_name if view_name in ("day", "week", "month") else "day"
-    scope = "company" if (request.values.get("scope") or "") == "company" else None
-    return url_for("schedule.company", year=appt_date.year, month=appt_date.month, day=appt_date.day, view=view_name, scope=scope)
+    project_id = _calendar_filter_project()
+    asked = request.values.get("scope") or ""
+    # "company" always comes back as the company view; "mine" is named only where leaving it out would let a project filter switch
+    # the calendar to the company view and hide the person's personal entry.
+    scope = "company" if asked == "company" else ("mine" if asked == "mine" and project_id is not None else None)
+    return url_for("schedule.company", year=appt_date.year, month=appt_date.month, day=appt_date.day, view=view_name, scope=scope,
+                   project_id=project_id)
+
+
+def _appointment_keep():
+    """The calendar context to carry when this page sends the person to another appointment page."""
+    asked = request.values.get("scope") or ""
+    return {"scope": asked if asked in ("company", "mine") else None, "cal_project": _calendar_filter_project()}
+
+
+def _calendar_filter_project():
+    """The project the calendar was filtered to when the person started, handed back on return so the same view comes back. Only a
+    current project of this company counts; anything else is dropped."""
+    raw = request.values.get("cal_project")
+    try:
+        project_id = _optional_int(raw)
+    except (TypeError, ValueError):
+        return None
+    if project_id is None:
+        return None
+    organization = _org()
+    if any(p.id == project_id for p in list_current_operating_projects(organization.id)):
+        return project_id
+    return None
 
 
 def _appointment_form_context(organization, **extra):
@@ -681,6 +753,9 @@ def _appointment_form_context(organization, **extra):
         people=list_people(organization.id),
         clients=list_clients(organization.id),
         projects=list_current_operating_projects(organization.id),
+        revision_for=appointment_revision,
+        posted_revision=request.form.get("seen_revision") if request.method == "POST" else None,
+        submission_token=(request.form.get("submission_token") if request.method == "POST" else None) or uuid.uuid4().hex,
         **extra,
     )
 
@@ -705,6 +780,8 @@ def _prefill_from_query():
         project_id = _optional_int(request.args.get("project_id"))
     except (TypeError, ValueError):
         project_id = None
+    if project_id is not None and not any(p.id == project_id for p in list_current_operating_projects(_org().id)):
+        project_id = None  # only a current project of this company is carried into a new appointment
     return {
         "title": "", "appointment_type": "GENERAL", "appointment_date": day.isoformat(),
         "all_day": all_day, "start_time": start, "end_time": end, "location": "", "notes": "",
@@ -750,13 +827,17 @@ def new_appointment():
     back = (request.values.get("back") or "day").strip()
     if request.method == "POST":
         try:
-            appt = create_appointment(organization.id, read_form(request.form), current_user)
+            appt = create_appointment(organization.id, read_form(request.form), current_user,
+                                      submission_token=request.form.get("submission_token", ""))
         except (AppointmentError, AppointmentPermissionError) as exc:
             flash(str(exc), "error")
+            context = _appointment_form_context(organization)
+            if isinstance(exc, ReusedFormError):
+                context["submission_token"] = uuid.uuid4().hex  # the changes ride on a fresh form, so Save adds another meeting
             return render_template(
                 "schedule/appointment_form.html", appointment=None, values=_values_from_form(), back=back,
                 cancel_url=_appointment_return(_optional_date_safe(request.form.get("appointment_date")), back),
-                **_appointment_form_context(organization),
+                **context,
             ), 400
         flash("Appointment added.", "success")
         return redirect(_appointment_return(appt.appointment_date, back))
@@ -787,10 +868,14 @@ def edit_appointment(appointment_id):
         abort(404)  # someone else's personal appointment: not shown, not even that it exists
     if request.method == "POST":
         try:
-            appt = update_appointment(appointment_id, organization.id, read_form(request.form), current_user)
+            appt = update_appointment(appointment_id, organization.id, read_form(request.form), current_user,
+                                      seen_revision=request.form.get("seen_revision", ""))
         except AppointmentPermissionError as exc:
             flash(str(exc), "error")
             return redirect(_appointment_return(appt.appointment_date, back))
+        except StaleAppointmentError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("schedule.edit_appointment", appointment_id=appointment_id, back=back, **_appointment_keep()))
         except AppointmentError as exc:
             flash(str(exc), "error")
             return render_template(
@@ -821,13 +906,14 @@ def cancel_appointment_route(appointment_id):
     if not can_see_details(appt, current_user):
         abort(404)
     try:
-        appt = cancel_appointment(appointment_id, organization.id, current_user)
+        appt = cancel_appointment(appointment_id, organization.id, current_user,
+                                  seen_revision=request.form.get("seen_revision", ""))
     except AppointmentNotFoundError:
         abort(404)
-    except AppointmentPermissionError as exc:
+    except (AppointmentPermissionError, AppointmentError) as exc:
         flash(str(exc), "error")
         appt = get_appointment(appointment_id, organization.id)
-        return redirect(_appointment_return(appt.appointment_date, back))
+        return redirect(url_for("schedule.edit_appointment", appointment_id=appt.id, back=back, **_appointment_keep()))
     flash("Appointment cancelled.", "success")
     return redirect(_appointment_return(appt.appointment_date, back))
 

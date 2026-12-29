@@ -331,6 +331,14 @@ def test_approval_freezes_the_figures_and_files_the_pdf_in_the_project_documents
            .filter(Document.document_type == "INTERNAL_FINANCIAL_SUMMARY", DocumentLink.project_id == project.id,
                    DocumentLink.record_kind == "ESTIMATE_VERSION", DocumentLink.record_id == version.id).one())
     assert doc.sensitivity == "EMPLOYEE_COST"  # carries the crew's loaded rates: economics + employee cost only
+    # A stale tab cannot change the crew on the approved estimate.
+    from app.services.estimate_crew import current_rows
+    ids = [row.id for row in current_rows(guided.estimate)]
+    assert len(ids) == 2
+    c["owner"].post(f"/projects/{project.id}/guided/crew",
+                    data={"version_id": str(version.id), "person_id": [str(b.id)]})
+    db.session.expire_all()
+    assert [row.id for row in current_rows(guided.estimate)] == ids
     # A later wage change does not move the approved summary.
     c["owner"].post(f"/settings/people/employees/{a.id}", data=dict(WORKER_A, hourly_wage="40", action="save"))
     data = IFS.data_for(version)
@@ -381,3 +389,54 @@ def test_office_staff_field_crew_and_customers_never_see_the_summary(env):
     assert "Internal Project Financial Summary" not in library
     owner_library = c["owner"].get(f"/projects/{project.id}/documents")
     assert "Internal Project Financial Summary" in owner_library
+
+
+def test_review_three_actions_same_version_access_and_profit(env):
+    _app, c, _users = env
+    _template()
+    owner = c["owner"]
+    project, guided = _job_with_labour(owner)
+    v = G.current_version(guided)
+    base = f"/projects/{project.id}/guided"
+    path = f"{base}/review-profit/{v.id}"
+    page = owner.get(base + "/pricing")
+    assert page.index("data-view-project-profit") < page.index("data-view-estimate") < page.index("data-approve-estimate-form")
+    assert path in page and f"/estimates/{v.estimate_id}/versions/{v.id}/review-detail" in page
+    assert _approve_form(page)["version_id"] == str(v.id)
+    assert "Profit pending cost review" in owner.get(path)
+    owner.get(f"{base}/review-profit/999999", status=404)
+    c["staff"].get(path, status=403)
+    assert "data-view-project-profit" not in c["staff"].get(base + "/pricing")
+    worker = _add_employee(owner, WORKER_B)
+    owner.post(base + "/crew", data={"person_id": [str(worker.id)]})
+    owner.get(base + "/pricing")  # consume the crew setup confirmation before opening the P&L
+    result = owner.get(path)
+    assert "$3,464.71 revenue" in result and "$2,225.00 estimated costs" in result
+    assert "$1,239.71 gross profit" in result and "Worker B (synthetic)" not in result
+    assert not v.is_locked
+
+
+def test_decision_breaks_out_labour_and_materials_at_actual_allocations(env):
+    _app, c, _users = env
+    _template()
+    owner = c["owner"]
+    project, guided = _job_with_labour(owner)
+    v = G.current_version(guided)
+    base = f"/projects/{project.id}/guided"
+    def table(page):
+        return page.split("data-decision-pl>")[1].split("</section>")[0]
+    def row(page, key):
+        return page.split('data-profit-row="' + key + '"')[1].split("</tr>")[0]
+    pending = table(owner.get(base + "/pricing"))
+    assert "Loaded labour cost unavailable" in pending
+    assert "$264.71" in row(pending, "mat") and "—" in row(pending, "lc")
+    assert "data-decision-pl" not in c["staff"].get(base + "/pricing")
+    worker = _add_employee(owner, WORKER_B)
+    owner.post(base + "/crew", data={"person_id": [str(worker.id)]})
+    page = owner.get(base + "/pricing")
+    report = table(page)
+    assert report == table(owner.get(f"{base}/review-profit/{v.id}"))
+    assert all(x in row(report, "mat") for x in ["$1,764.71", "$1,500.00", "$264.71", "15.00%"])
+    assert all(x in row(report, "lc") for x in ["20.00 h", "$1,600.00", "$625.00", "$975.00", "60.94%"])
+    assert all(x in row(report, "total") for x in ["$3,464.71", "$2,225.00", "$1,239.71"])
+    assert "$31.25" not in report and "Approval locks" not in page

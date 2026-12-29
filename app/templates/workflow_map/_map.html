@@ -17,7 +17,7 @@
 {% if link %}<a class="wf-btn wf-btn-{{ kind }}{% if link.choose %} is-choose{% endif %}" href="{{ link.href }}" {{ extra|safe }}>{{ link.label }}</a>{% endif %}
 {%- endmacro %}
 
-{% macro workflow_map(wf) -%}
+{% macro workflow_map(wf, office_shell=false) -%}
 {% set cur = wf.current %}
 <section class="wf" id="workflow-map" data-wf-map="{{ wf.key }}" data-wf-current="{{ cur.id }}" data-wf-version="{{ wf.version }}" aria-labelledby="wf-title">
   <header class="wf-head">
@@ -205,7 +205,9 @@
         <p>{{ b.description }}</p>
         <p class="wf-branch-links">
           {% for l in b.links %}{% if l.href %}<a href="{{ l.href }}" data-wf-link>{{ l.label }}</a>{% else %}<span class="wf-reason" data-wf-reason>{{ l.label }}: {{ l.reason }}</span>{% endif %}{% endfor %}
-          {% if b.opens_cal %}<button type="button" class="wf-btn wf-btn-quiet" data-wf-open-cal>Ask Cal</button>{% endif %}
+          {% if b.opens_cal and not office_shell %}
+          <a class="wf-go-quiet" href="{{ url_for('workflow_map.contractor', _anchor='wf-ask-cal') }}" data-wf-cal-office>Go to Office to ask Cal</a>
+          {% elif b.opens_cal %}<button id="wf-ask-cal" type="button" class="wf-btn wf-btn-quiet" data-wf-open-cal>Ask Cal</button>{% endif %}
           {% for l in b.lessons %}<a href="{{ l.href }}" class="wf-go-quiet">Lesson: {{ l.title }}</a>{% endfor %}
         </p>
       </li>

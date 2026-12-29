@@ -175,7 +175,7 @@ def quickbooks_time_check():
 def banked_hours_index():
     """Office: everyone's banked balance under the company's own hours policy."""
     org = _org()
-    policy = banked.latest_policy(org)
+    policy = banked.policy_in_force(org, local_today()) or banked.latest_policy(org)
     return render_template("payroll_time/banked_index.html", rows=banked.organization_balances(org), policy=policy,
                            policy_text=banked.policy_summary(policy), can_administer=_can_administer(org))
 
@@ -199,7 +199,8 @@ def banked_hours_time_off(user_id):
     """Office: record banked time taken off (reduces the balance; reason kept)."""
     try:
         banked.record_time_off(_org(), user_id, hours=request.form.get("hours"), on_date=request.form.get("on_date"),
-                               reason=request.form.get("reason"), actor=current_user)
+                               reason=request.form.get("reason"), actor=current_user,
+                               seen_ledger=request.form.get("seen_ledger", ""))
         flash("Time off recorded.", "success")
     except banked.BankedHoursError as exc:
         db.session.rollback()
@@ -212,7 +213,7 @@ def banked_hours_adjust(user_id):
     """Office: add or remove banked hours with a reason (kept in the ledger)."""
     try:
         banked.adjust(_org(), user_id, hours=request.form.get("hours"), reason=request.form.get("reason"),
-                      actor=current_user)
+                      actor=current_user, seen_ledger=request.form.get("seen_ledger", ""))
         flash("Banked hours adjusted.", "success")
     except banked.BankedHoursError as exc:
         db.session.rollback()
@@ -231,7 +232,7 @@ def hours_policy():
     form = request.form if request.method == "POST" else {}
     if request.method == "POST":
         try:
-            row = banked.save_policy(org, current_user, request.form)
+            row = banked.save_policy(org, current_user, request.form, seen_version=request.form.get("seen_version", ""))
             flash(f"Hours policy saved (version {row.version}, in effect from {row.effective_from.strftime('%b %d, %Y')}).",
                   "success")
             return redirect(url_for("payroll_time.hours_policy"))
@@ -240,9 +241,13 @@ def hours_policy():
             flash(str(exc), "error")
     from app.services.time_entry import get_company_time_project
 
-    return render_template("payroll_time/hours_policy.html", current=current, versions=banked.policy_versions(org),
-                           policy_text=banked.policy_summary(current), form=form, days=banked.DAY_NAMES,
-                           fields=dict(banked.POLICY_FIELDS), today=local_today(),
+    in_force = banked.policy_in_force(org, local_today())
+    scheduled = [v for v in banked.policy_versions(org) if v.effective_from > local_today()]
+    return render_template("payroll_time/hours_policy.html", current=current, in_force=in_force, scheduled=scheduled,
+                           versions=banked.policy_versions(org),
+                           policy_text=banked.policy_summary(in_force) if in_force is not None
+                           else (banked.policy_summary(None) if current is None else "No hours policy is in use yet."), form=form, days=banked.DAY_NAMES,
+                           fields=dict(banked.POLICY_FIELDS), today=local_today(), policy_summary_for=banked.policy_summary,
                            company_time_project=get_company_time_project(org))
 
 

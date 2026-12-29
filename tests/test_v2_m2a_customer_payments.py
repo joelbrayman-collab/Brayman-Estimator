@@ -50,7 +50,7 @@ def test_refusals(app, people, job):
     with pytest.raises(acc.AccountingError, match="Send the invoice"):
         cp.record_payment(ORG, inv.id, user=ben, amount="10", method="CASH")
     _sent(inv)
-    for amount, text in (("0", "more than zero"), ("-5", "more than zero"), ("abc", "must be a number")):
+    for amount, text in (("0", "more than zero"), ("-5", "more than zero"), ("abc", "cannot be read as a number")):
         with pytest.raises(acc.AccountingError, match=text):
             cp.record_payment(ORG, inv.id, user=ben, amount=amount, method="CASH")
     with pytest.raises(acc.AccountingError, match="how the customer paid"):
@@ -170,20 +170,31 @@ def test_schedule_screen_plan_and_invoice_steps(app, people, job):
     client = app.test_client()
     login_office_user(client, email="ben.office@example.invalid", password="office-test-password")
     url = f"/accounting/projects/{job['project'].id}/schedule/{job['proposal'].id}"
+    def version():
+        from lxml import html
+        return html.fromstring(client.get(url).data).xpath('//input[@name="schedule_version"]/@value')[0]
+
+    empty = version()
     assert b"Plan the steps" in client.get(url).data
     assert b"Plan the payment schedule" in client.get(f"/accounting/projects/{job['project'].id}/invoices/new").data
-    data = {"action": "plan", "label": ["Deposit", "Framing", "Final", "", "", ""], "basis": ["PERCENT"] * 6,
+    data = {"action": "plan", "schedule_version": empty, "label": ["Deposit", "Framing", "Final", "", "", ""], "basis": ["PERCENT"] * 6,
             "value": ["30", "50", "20", "", "", ""], "holdback_percent": ["0", "10", "10", "0", "0", "0"]}
     r = client.post(url, data=data, follow_redirects=True)
     assert b"Payment schedule saved" in r.data and b"Not billed yet" in r.data and b"$11,764.71" in r.data
-    over = dict(data, value=["30", "50", "40", "", "", ""])
+    current = version()
+    assert current != empty
+    assert b"schedule has changed" in client.post(url, data=data, follow_redirects=True).data
+    over = dict(data, schedule_version=current, value=["30", "50", "40", "", "", ""])
     assert b"more than the contract" in client.post(url, data=over, follow_redirects=True).data
     first = PaymentMilestone.query.order_by(PaymentMilestone.position).first()
-    r = client.post(url, data={"action": "invoice", "milestone_id": str(first.id)}, follow_redirects=True)
+    stale = {"action": "invoice", "milestone_id": str(first.id), "schedule_version": empty}
+    assert b"schedule has changed" in client.post(url, data=stale, follow_redirects=True).data
+    assert PaymentMilestone.query.filter_by(state="INVOICED").count() == 0
+    r = client.post(url, data={"action": "invoice", "schedule_version": current, "milestone_id": str(first.id)}, follow_redirects=True)
     assert b"made for that step" in r.data and b"3,529.41" in r.data
     assert b"Open invoice" in client.get(url).data
     second = PaymentMilestone.query.order_by(PaymentMilestone.position).all()[2]
-    assert b"in order" in client.post(url, data={"action": "invoice", "milestone_id": str(second.id)}, follow_redirects=True).data
+    assert b"in order" in client.post(url, data={"action": "invoice", "schedule_version": version(), "milestone_id": str(second.id)}, follow_redirects=True).data
     assert client.get(f"/accounting/projects/{job['project'].id}/schedule/99999").status_code == 404
 
 
@@ -233,3 +244,19 @@ def test_aging_buckets_exclude_holdback_draft_and_other_company(app, people, job
     inv.due_date = local_today() + timedelta(days=5)
     db.session.commit()
     assert cp.aging(ORG)["buckets"]["CURRENT"] == inv.balance_due
+
+
+def test_void_releases_schedule_amount_and_keeps_invoice_history(app, people, job):
+    ben, project, proposal = people["ben"], job["project"], job["proposal"]
+    steps = [{"label": "Full", "basis": "PERCENT", "value": 100}]
+    first, = cp.plan_schedule(ORG, project, proposal.id, steps, user=ben)
+    old = cp.invoice_milestone(ORG, project, first.id, user=ben)
+    acc.void_invoice(ORG, old, user=ben, reason="Wrong terms")
+    assert first.state == "CANCELLED" and first.invoice_id == old.id
+    first.state = "INVOICED"  # historical void without cancellation
+    db.session.commit()
+    new, = cp.plan_schedule(ORG, project, proposal.id, steps, user=ben)
+    assert first.state == "CANCELLED" and new.position > first.position
+    replacement = cp.invoice_milestone(ORG, project, new.id, user=ben)
+    assert replacement.kind == "DEPOSIT" and replacement.subtotal == old.subtotal
+    assert old.status == "VOID" and first.invoice_id == old.id

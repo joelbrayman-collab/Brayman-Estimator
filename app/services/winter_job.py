@@ -199,7 +199,7 @@ def _parse(value, label, *, places=CENT, minimum=Decimal("0"), maximum=None) -> 
 
 
 def set_winter_settings(version, *, actor: str, winter_job: Optional[bool] = None, increase_percent=None,
-                        propane_per_crew_day=None, user_id=None) -> dict:
+                        propane_per_crew_day=None, user_id=None, commit: bool = True) -> dict:
     """Change the version's winter settings and recalculate through the ordinary costing and pricing steps."""
     from app.services.estimate_costing import (
         EstimateCostingError,
@@ -248,5 +248,8 @@ def set_winter_settings(version, *, actor: str, winter_job: Optional[bool] = Non
     except (EstimateCostingError, PricingEngineError) as exc:
         db.session.rollback()
         raise WinterJobError(str(exc)) from exc
-    db.session.commit()
+    if commit:
+        db.session.commit()
+    else:
+        db.session.flush()
     return {"changed": True, **summary(version)}

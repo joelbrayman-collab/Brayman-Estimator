@@ -1,4 +1,3 @@
-{# Task-First UX (31 Oct 2026): six primary destinations, then More (app/navigation.py). Admin is the header gear. #}
 <aside class="shell-sidebar" id="shell-sidebar" aria-label="Primary">
     <div class="sidebar-brand">
         <a class="sidebar-brand-link" href="{{ url_for('main.dashboard') }}" aria-label="{{ company_name or product_name }} home">
@@ -48,18 +47,26 @@
         {% endif %}
             <ul class="sidebar-nav-list">
                 {% for item in section.links %}
-                <li>
+                <li{% if item.children %} class="workflow-parent"{% endif %}>
                     {% if item.enabled and item.endpoint %}
                     <a
                         class="sidebar-link{% if item.active %} is-active{% endif %}"
                         href="{{ url_for(item.endpoint) }}"
-                        {% if item.active %}aria-current="page"{% endif %}
+                        {% if item.active and not item.in_group %}aria-current="page"{% endif %}
                         title="{{ item.title }}"
                     >
                         <i class="bi {{ item.icon }}" aria-hidden="true"></i>
                         <span class="sidebar-link-label">{{ item.title }}</span>
                         {% if item.endpoint == 'main.dashboard' %}<span class="sidebar-count" data-attention-bell-count hidden></span>{% endif %}
                     </a>
+                    {% if item.children %}
+                    <details data-sidebar-group="{{ item.endpoint }}"{% if item.in_group %} open data-has-active="true"{% endif %}>
+                        <summary aria-label="{{ item.title }} tools" title="{{ item.title }} tools"><i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+                        {% for child in item.children %}
+                        <a class="workflow-tool" href="{{ url_for(child.endpoint) }}"{% if request.endpoint == child.endpoint %} aria-current="page"{% endif %}>{{ child.title }}</a>
+                        {% endfor %}
+                    </details>
+                    {% endif %}
                     {% else %}
                     <span
                         class="sidebar-link is-disabled"

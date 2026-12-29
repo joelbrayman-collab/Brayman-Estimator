@@ -69,6 +69,8 @@ def _share(raw) -> Decimal:
         raise EstimateCrewError(f"A share of the hours must be a number (you entered “{raw}”).") from None
     if not value.is_finite() or value <= 0:
         raise EstimateCrewError("A share of the hours must be more than 0.")
+    if value >= 10000 or value != value.quantize(Decimal("0.0001")):
+        raise EstimateCrewError("Use a share between 0.0001 and 9999.9999 with up to four decimal places.")
     return value.quantize(Decimal("0.0001"))
 
 

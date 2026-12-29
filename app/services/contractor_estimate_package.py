@@ -169,7 +169,15 @@ def build_contractor_estimate_package(version, *, generated_by: str = "") -> byt
 
     # 1. Work packages
     story.append(Paragraph("1. Work packages", s["h2"]))
-    data = [["Work package", "Status", "Delivery", "Hours", "Direct cost", "Selling price"]]
+    saved_total = sum((r["sell"] for r in rows if r["participates"]), Decimal("0"))
+    mismatch = saved_total != e.get("selling_price")
+    if mismatch:
+        story.append(Paragraph(
+            "Check pricing before approval. Saved line prices total " + _money(saved_total)
+            + " but the current estimate is " + _money(e.get("selling_price"))
+            + " before tax. The customer preview is withheld until these agree.", s["meta"]))
+    story.append(Paragraph("Pricing inputs may include markup or billable labour. Verify supplier quotes separately.", s["meta"]))
+    data = [["Work package", "Status", "Delivery", "Hours", "Pricing basis", "Saved price"]]
     muted = []
     for i, row in enumerate(rows, start=1):
         data.append([Paragraph(_esc(row["name"]) + (" <font color='#5f6b7a'>(shared)</font>" if row["shared"] else ""),
@@ -179,8 +187,8 @@ def build_contractor_estimate_package(version, *, generated_by: str = "") -> byt
                      _money(row["sell"]) if row["participates"] else "not priced"])
         if not row["participates"]:
             muted.append(i)
-    data.append(["Brayman's price", "", "", _hours(e.get("labour_hours")), _money(e.get("direct_cost")),
-                 _money(e.get("selling_price"))])
+    data.append(["Included lines", "", "", _hours(e.get("labour_hours")), _money(e.get("direct_cost")),
+                 _money(saved_total)])
     widths = [usable * f for f in (0.30, 0.22, 0.14, 0.09, 0.125, 0.125)]
     t = _table(data, widths, total=True, muted_rows=muted)
     t.setStyle(TableStyle([("ALIGN", (3, 0), (-1, -1), "RIGHT")]))
@@ -190,7 +198,7 @@ def build_contractor_estimate_package(version, *, generated_by: str = "") -> byt
     summary = [["Labour rate", _money(e.get("labour_rate")) + " / h"],
                ["Target gross margin", (f"{Decimal(str(e['target_gross_margin'])) * 100:.2f}%"
                                         if e.get("target_gross_margin") is not None else "—")],
-               ["Direct cost", _money(e.get("direct_cost"))],
+               ["Pricing basis", _money(e.get("direct_cost"))],
                ["Selling price (before tax)", _money(e.get("selling_price"))],
                [f"Tax ({e.get('tax_percent') or 0}%)", _money(e.get("tax"))],
                ["Customer total", _money(e.get("customer_total"))]]
@@ -204,7 +212,7 @@ def build_contractor_estimate_package(version, *, generated_by: str = "") -> byt
     story += header("INTERNAL — CONTRACTOR COPY · Line detail by work package")
     hours_by_line = _line_hours(version)
     for row in rows:
-        data = [["Line", "Qty", "Unit", "Unit cost", "Extended cost", "Hours", "Selling price"]]
+        data = [["Line", "Qty", "Unit", "Unit input", "Pricing basis", "Hours", "Saved price"]]
         for line in row["lines"]:
             data.append([Paragraph(_esc(line.description), s["cell"]), f"{Decimal(str(line.quantity or 0)):,.2f}",
                          _esc(line.unit), _money(line.unit_cost), _money(line.extended_cost),
@@ -221,14 +229,17 @@ def build_contractor_estimate_package(version, *, generated_by: str = "") -> byt
     # 3. Customer view
     story.append(PageBreak())
     story += header("Customer view: what the customer is offered (selling prices only)")
-    data = [["Included in Brayman Construction scope", "Selling price"]]
-    for row in rows:
-        if row["participates"]:
-            data.append([Paragraph(_esc(row["name"]), s["cell"]), _money(row["sell"])])
-    data.append(["Selling price (before tax)", _money(e.get("selling_price"))])
-    t = _table(data, [usable * 0.6, usable * 0.2], total=True)
-    t.setStyle(TableStyle([("ALIGN", (1, 0), (1, -1), "RIGHT")]))
-    story.append(t)
+    if mismatch:
+        story.append(Paragraph("Preview unavailable. Saved selling prices disagree with the estimate.", s["meta"]))
+    else:
+        data = [["Included in Brayman Construction scope", "Selling price"]]
+        for row in rows:
+            if row["participates"]:
+                data.append([Paragraph(_esc(row["name"]), s["cell"]), _money(row["sell"])])
+        data.append(["Selling price (before tax)", _money(e.get("selling_price"))])
+        t = _table(data, [usable * 0.6, usable * 0.2], total=True)
+        t.setStyle(TableStyle([("ALIGN", (1, 0), (1, -1), "RIGHT")]))
+        story.append(t)
     excluded = [row for row in rows if row["exclusion_text"]]
     if excluded:
         story.append(Paragraph("Excluded / By Others", s["h2"]))

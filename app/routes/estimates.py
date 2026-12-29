@@ -171,6 +171,7 @@ def _builder_context(estimate, version, **extra):
         "sign_off_blockers": _sign_off_blockers(version),
         "approval_email": _approval_email_context(version),
         "project_economics": _project_economics(version),
+        "pricing_gap": _pricing_gap(version),
     }
     context.update(extra)
     return context
@@ -187,16 +188,29 @@ def _approval_email_context(version):
         can, why = ERF.can_send(version, user)
         candidates, default = ERF.reviewer_options(version, user)
         pending = ERF.pending_request(version)
+        changed = ERF.changed_after_sent(version)
+        ended = ERF.outcome(version)
     except Exception:  # noqa: BLE001 - the page still opens without the button
-        return {"can": False, "why": "", "pending": None, "candidates": [], "default": None}
+        return {"can": False, "why": "", "pending": None, "candidates": [], "default": None, "changed": False,
+                "ended": None, "withdraw": None}
+    ended = ended if ended and ended["state"] in ("declined", "voided", "expired") else None
     return {"can": bool(can and candidates), "why": why, "pending": pending, "candidates": candidates,
-            "default": default}
+            "default": default, "changed": changed, "ended": ended, "withdraw": ERF.withdraw_request_id(pending, user)}
 
 
 def _project_economics(version):
     from app.services.estimate_economics import economics
 
     return economics(version)
+
+
+def _pricing_gap(version):
+    from app.services.estimate_economics import preview_gap
+
+    try:
+        return preview_gap(version)
+    except Exception:  # noqa: BLE001 - an explanation never blocks the page
+        return None
 
 
 def _render_builder(estimate, version, **extra):
@@ -576,6 +590,32 @@ def create_version(id):
     return redirect(url_for("estimates.view_estimate", id=estimate.id))
 
 
+@estimates_bp.route("/<int:id>/versions/<int:version_id>/review-detail")
+def review_detail(id, version_id):
+    from app.models.subcontractor import SubcontractQuoteEvidence
+    from app.services.financial_access import can_issue_customer_estimate
+    from app.services.work_packages import participating_lines
+
+    estimate, version = _get_estimate_version(id, version_id)
+    org = get_current_organization_id()
+    if not can_issue_customer_estimate(current_user, org):
+        abort(403)
+    quotes = SubcontractQuoteEvidence.query.filter_by(
+        organization_id=org, project_id=estimate.project_id, estimate_id=id,
+        estimate_version_id=version_id, selection_status="SELECTED",
+    ).all()
+    from app.services.estimate_economics import preview_gap
+    lines = participating_lines(version)
+    saved = sum((line.sell_price or Decimal(0) for line in lines), Decimal(0))
+    figures = _project_economics(version)
+    return render_template(
+        "estimates/review_detail.html", estimate=estimate, version=version,
+        quotes={q.estimate_line_item_id: q for q in quotes},
+        included={line.id for line in lines}, figures=figures, saved_total=saved,
+        pricing_gap=preview_gap(version, figures, saved_line_total=saved),
+    )
+
+
 @estimates_bp.route("/<int:id>/versions/<int:version_id>/internal-breakdown")
 def internal_cost_breakdown(id, version_id):
     estimate, version = _get_estimate_version(id, version_id)
@@ -790,7 +830,7 @@ def update_project_pricing(id, version_id):
             organization_id=estimate.project.organization_id,
             user_id=getattr(current_user, "id", None),
         )
-        db.session.commit()
+        # Both parts of this single form must succeed before saving either.
         if request.form.get("winter_form") == "1":
             from app.services.winter_job import WinterJobError, set_winter_settings
 
@@ -799,7 +839,7 @@ def update_project_pricing(id, version_id):
                     version, actor=signed_in_approver(), winter_job=request.form.get("winter_job") == "1",
                     increase_percent=request.form.get("winter_time_increase_percent", "").strip(),
                     propane_per_crew_day=request.form.get("propane_per_crew_day", "").strip(),
-                    user_id=getattr(current_user, "id", None))
+                    user_id=getattr(current_user, "id", None), commit=False)
             except WinterJobError as exc:
                 raise EstimateEconomicsError(str(exc)) from exc
             if winter["changed"]:
@@ -807,6 +847,7 @@ def update_project_pricing(id, version_id):
                 flash("Winter settings saved: " + (
                     f"winter job on, {winter['adjusted_labour_hours']} labour hours, {winter['crew_days']} crew days, "
                     f"propane ${winter['winter_heat_cost']}." if winter["winter_job"] else "winter job off."), "success")
+        db.session.commit()
     except EstimateEconomicsError as exc:
         db.session.rollback()
         flash(str(exc), "error")

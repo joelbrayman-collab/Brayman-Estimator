@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import csv
 import io
-from datetime import date
+from datetime import date, datetime, timedelta
 from app.services.local_time import local_today
 from decimal import Decimal
 
@@ -109,6 +109,10 @@ def test_quickbooks_acceptance(app, people, job):
     co_invoice = svc.create_invoice(ORG, project, user=ben, change_order_id=job["co"].id)
     assert co_invoice.subtotal == Decimal("1100.00")  # 1,000 + 10 % markup
     assert co_invoice.tax_amount == Decimal(job["co"].tax) == Decimal("143.00")
+    again = svc.create_invoice(ORG, project, user=ben, change_order_id=job["co"].id)  # a second press moments later is handed back
+    assert again.id == co_invoice.id and again.replayed
+    co_invoice.created_at = datetime.utcnow() - timedelta(minutes=5)
+    db.session.commit()
     with pytest.raises(svc.AccountingError, match="already invoiced"):
         svc.create_invoice(ORG, project, user=ben, change_order_id=job["co"].id)
 

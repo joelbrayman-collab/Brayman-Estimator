@@ -46,3 +46,14 @@ def test_office_pages_load_the_stylesheet_with_the_getting_started_styles(app, c
     page = client.get("/getting-started").get_data(as_text=True)
     assert "/static/css/style.css" in page
     assert client.get("/static/css/style.css").status_code == 200
+
+
+def test_proposal_first_day_action_opens_document_templates(app, client):
+    from flask import url_for
+    from lxml import html
+
+    page = html.fromstring(client.get("/getting-started").data)
+    links = page.xpath("//li[@id='step-proposal']//a[normalize-space(.)='Go there']/@href")
+    with app.test_request_context():
+        assert links == [url_for("proposal_templates.list_templates")]
+    assert client.get(links[0]).status_code == 200

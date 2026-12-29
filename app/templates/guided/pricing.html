@@ -15,7 +15,7 @@
   {% set _facts = [project.project_number, project.client.name if project.client else None] %}
   {% if version %}{% set _facts = _facts + [guided.estimate.estimate_number ~ " · " ~ version.display_label] %}{% endif %}
   {{ ts.context(project.name, facts=_facts) }}
-  {{ ts.purpose("Review This Estimate", "Check what the customer will pay, then approve it. The proposal is built from the approved estimate.", title_in_header=True) }}
+  {{ ts.purpose("Review This Estimate", "Review the figures and line items before approving this version.", title_in_header=True) }}
 
   {% set f = review.figures %}
   {% if review.approved %}
@@ -28,14 +28,19 @@
     {% if review.proposal %}<a class="ts-primary" href="{{ url_for('proposals.view_proposal', id=review.proposal.id) }}" data-next-step-action>Open the proposal</a>{% endif %}
   </section>
   {% elif review.can_approve %}
-  <section class="ts-next" data-next-step="approve" aria-label="Approve">
+  <section class="ts-next ts-review-decision" data-next-step="approve" aria-label="Approve">
     <div>
       <p class="ts-next-eyebrow">Your decision</p>
-      <p class="ts-next-title">Approve this estimate at {{ money(f.customer_total) }} including HST</p>
-      <p class="ts-next-why" data-approve-consequence>Approving confirms the costs, prices the job at {% if f.pricing_method == "LABOUR_AT_RATE_MATERIAL_MARGIN" %}{{ money(f.labour_rate) }} an hour for labour (no margin) and {{ '%.2f'|format(f.margin_percent|float) if f.margin_percent is not none else '—' }}% margin on materials{% else %}{{ '%.2f'|format(f.margin_percent|float) if f.margin_percent is not none else '—' }}% margin and {{ money(f.labour_rate) }} an hour{% endif %}, and locks {{ version.display_label }} at {{ money(f.customer_total) }}. The proposal is built from it. An approved estimate is never unlocked; a change is a new version.</p>
+      {% if financial %}
+        {% with summary=financial.summary %}{% include "guided/_decision_summary.html" %}{% endwith %}
+      {% endif %}
+      <p class="ts-next-why" data-approval-total>Customer total <strong>{{ money(f.customer_total) }}</strong> including {{ money(f.tax) }} HST</p>
     </div>
     <div class="ts-next-actions">
-    <a class="ts-view-estimate" href="{{ url_for('estimates.contractor_estimate_package', id=version.estimate_id, version_id=version.id) }}" target="_blank" rel="noopener" data-view-estimate>View Estimate</a>
+    {% if financial %}
+    <a class="ts-view-estimate ts-view-profit" href="{{ url_for('guided_tasks.review_profit', project_id=project.id, version_id=version.id) }}" target="_blank" rel="noopener" data-view-project-profit>View Project P&amp;L</a>
+    {% endif %}
+    <a class="ts-view-estimate" href="{{ url_for('estimates.review_detail', id=version.estimate_id, version_id=version.id) }}" target="_blank" rel="noopener" data-view-estimate>View Estimate</a>
     <form method="post" action="{{ url_for('guided_tasks.approve_estimate', project_id=project.id) }}" data-approve-estimate-form>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="version_id" value="{{ version.id }}">
@@ -93,9 +98,9 @@
     <h2>3. Apply the company pricing</h2>
     {% if snapshot %}
     <table class="ge-table" data-pricing-snapshot>
-      <tr><td>Direct cost</td><td class="num">{{ "${:,.2f}".format(snapshot.direct_cost_basis|float) }}</td></tr>
-      <tr><td>Method</td><td class="num">{{ snapshot.method|replace('_',' ')|title }}</td></tr>
-      {% if snapshot.target_gross_margin is not none %}<tr><td>True gross margin</td><td class="num" data-gross-margin>{{ '%.1f'|format(snapshot.target_gross_margin|float * 100) }}%</td></tr>{% endif %}
+      <tr><td>Pricing basis</td><td class="num">{{ "${:,.2f}".format(snapshot.direct_cost_basis|float) }}</td></tr>
+      <tr><td>Method</td><td class="num">{{ snapshot.method|replace('_',' ')|capitalize }}</td></tr>
+      {% if snapshot.target_gross_margin is not none %}<tr><td>Pricing target for eligible costs</td><td class="num" data-gross-margin>{{ '%.1f'|format(snapshot.target_gross_margin|float * 100) }}%</td></tr>{% endif %}
       <tr><td>Selling price before tax</td><td class="num" data-selling-price>{{ "${:,.2f}".format(snapshot.pre_tax_selling_price|float) }}</td></tr>
       <tr><td>Tax ({{ snapshot.tax_jurisdiction or '' }} {{ snapshot.tax_percent }}%)</td><td class="num">{{ "${:,.2f}".format(snapshot.tax_amount|float) }}</td></tr>
       <tr><td><strong>Customer total</strong></td><td class="num" data-customer-total><strong>{{ "${:,.2f}".format(snapshot.customer_total|float) }}</strong></td></tr>
@@ -122,12 +127,13 @@
     {% if financial.employee_cost %}
     <form method="post" action="{{ url_for('guided_tasks.assign_crew', project_id=project.id) }}" class="ts-form" data-crew-form>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <fieldset class="ts-group"><legend>Crew for this estimate (share of the hours; blank shares are equal)</legend>
+      <input type="hidden" name="version_id" value="{{ version.id }}">
+      <fieldset class="ts-group"{% if review.approved %} disabled{% endif %}><legend>Crew for this estimate (share of the hours; blank shares are equal)</legend>
       {% if financial.assignable %}
       <div class="ts-row">
         {% for row in financial.assignable %}{% set on = financial.on_crew.get(row.person.id) %}
         <label class="crew-pick"><span><input type="checkbox" name="person_id" value="{{ row.person.id }}" {{ "checked" if on }} data-crew-person="{{ row.person.id }}" data-llr="{{ row.loaded_rate }}"> {{ row.person.full_name }} · {{ "${:,.2f}".format(row.loaded_rate|float) }}/h loaded</span>
-          <input name="share_{{ row.person.id }}" data-crew-share="{{ row.person.id }}" inputmode="decimal" placeholder="1" value="{{ '%g'|format(on.share|float) if on else '' }}" aria-label="Share of the hours for {{ row.person.full_name }}"></label>
+          <input name="share_{{ row.person.id }}" data-crew-share="{{ row.person.id }}" inputmode="decimal" placeholder="1" value="{{ on.share if on else '' }}" aria-label="Share of the hours for {{ row.person.full_name }}"></label>
         {% endfor %}
       </div>
       {% else %}<p class="ge-muted">No employee has a complete cost profile yet.</p>{% endif %}
@@ -151,11 +157,11 @@
         <thead><tr><th>Work package</th><th>By others</th><th class="num">Internal price</th><th class="num">Client budget</th><th class="num">Revenue</th><th class="num">Real cost</th><th class="num">Profit</th><th class="num">Margin</th></tr></thead>
         <tbody>
         {% for r in sc.rows %}
-        <tr data-pl-row="{{ r.key }}" data-materials="{{ r.materials }}" data-hours="{{ r.hours }}" data-at-cost="{{ r.at_cost }}" data-sub="{{ r.subcontracts }}" data-passthrough="{{ r.passthrough }}" data-internal="{{ r.internal_price }}" data-labour-cost="{{ r.labour_cost if r.labour_cost is not none else '' }}" class="{{ '' if r.included else 'is-out' }}">
+        <tr data-pl-row="{{ r.key }}" data-materials="{{ r.materials }}" data-hours="{{ r.hours }}" data-labour-units="{{ r.labour_units|join(',') }}" data-at-cost="{{ r.at_cost }}" data-sub="{{ r.subcontracts }}" data-passthrough="{{ r.passthrough }}" data-internal="{{ r.internal_price }}" data-labour-cost="{{ r.labour_cost if r.labour_cost is not none else '' }}" class="{{ '' if r.included else 'is-out' }}">
           <td>{{ r.name }}{% if r.passthrough %}<br><span class="ge-muted">incl. {{ money(r.passthrough) }} billed at cost</span>{% endif %}{% if not r.included %}<br><span class="ge-muted" data-pl-responsible>{{ r.responsible }}</span>{% endif %}</td>
           <td>{% if r.stage_id %}<input type="hidden" name="present_{{ r.stage_id }}" value="1"><label><input type="checkbox" name="by_others_{{ r.stage_id }}" value="1" {{ "checked" if not r.included }} {{ "disabled" if not sc.editable }} data-pl-by-others> By others</label>{% else %}—{% endif %}</td>
           <td class="num" data-pl-internal>{{ money(r.internal_price) }}</td>
-          <td class="num">{% if r.stage_id %}<input name="budget_{{ r.stage_id }}" inputmode="decimal" size="9" value="{{ r.budget if r.budget is not none else '' }}" placeholder="—" {{ "disabled" if not sc.editable }} data-pl-budget aria-label="Client budget for {{ r.name }}"><input type="hidden" name="budget_label_{{ r.stage_id }}" value="{{ r.budget_label or 'client budget' }}">{% else %}—{% endif %}</td>
+          <td class="num">{% if r.fixed_quote %}Profit included{% elif r.stage_id %}<input name="budget_{{ r.stage_id }}" inputmode="decimal" size="9" value="{{ r.budget if r.budget is not none else '' }}" placeholder="—" {{ "disabled" if not sc.editable }} data-pl-budget aria-label="Client budget for {{ r.name }}"><input type="hidden" name="budget_label_{{ r.stage_id }}" value="{{ r.budget_label or 'client budget' }}">{% else %}—{% endif %}</td>
           <td class="num" data-pl-revenue>{{ money(r.revenue) }}</td>
           <td class="num" data-pl-cost>{{ money(r.cost) }}</td>
           <td class="num" data-pl-profit>{{ money(r.profit) }}</td>
@@ -165,7 +171,7 @@
         <tr class="live-pl-total"><th>Whole job</th><th></th><th></th><th></th><th class="num" data-pl-total-revenue>{{ money(sc.revenue) }}</th><th class="num" data-pl-total-cost>{{ money(sc.cost) }}</th><th class="num" data-pl-total-profit>{{ money(sc.profit) }}</th><th class="num" data-pl-total-margin></th></tr>
         </tbody>
       </table>
-      <p class="ge-muted">Internal price = labour at {{ money(sc.labour_rate) }}/h (no margin) + materials at {{ '%.0f'|format(sc.margin|float * 100) }}% margin + equipment and pass-throughs at cost. Real cost uses the crew's loaded labour rates{% if sc.blend is none %} — <strong data-pl-no-crew>crew not assigned: real labour cost not available</strong>{% endif %}.</p>
+      <p class="ge-muted">{% if sc.whole_job %}Internal prices use the whole estimate’s gross margin. A quote with profit included keeps its selling price.{% else %}Internal price = labour at {{ money(sc.labour_rate) }}/h (no margin) + materials at {{ '%.0f'|format(sc.margin|float * 100) }}% margin + equipment and pass-throughs at cost.{% endif %} Real cost uses the crew’s loaded labour rates for labour hours{% if sc.cost is none %} — <strong data-pl-no-crew>crew not assigned: real labour cost not available</strong>{% endif %}.</p>
       {% if sc.editable %}<label>Reason (kept with the estimate)<input name="reason" maxlength="300"></label>
       <div class="ts-actions"><button type="submit" class="ge-secondary" data-save-scenario>Save the scenario and re-price</button></div>{% endif %}
     </form>
@@ -202,22 +208,50 @@
     var box = document.querySelector("[data-live-pl]"); if (!box) return;
     var rate = parseFloat(box.dataset.labourRate) || 0, margin = parseFloat(box.dataset.margin) || 0;
     function money(v) { if (v === null || isNaN(v)) return "—"; var s = Math.abs(v).toLocaleString("en-CA", {minimumFractionDigits: 2, maximumFractionDigits: 2}); return v < 0 ? "($" + s + ")" : "$" + s; }
-    function cents(v) { return Math.round(v * 100) / 100; }
+    // Rates are cents, shares and hours have four decimal places. Round each
+    // labour line half up before adding, as the internal financial summary does.
+    var crewEdited = false;
     function blend() {
-      var picks = document.querySelectorAll("[data-crew-person]"), total = 0, w = 0;
-      if (!picks.length) return undefined;  // no crew detail on this page: use the server's real labour cost
-      picks.forEach(function (p) { if (!p.checked) return; var s = document.querySelector('[data-crew-share="' + p.value + '"]'); var share = parseFloat(s && s.value) || 1; total += parseFloat(p.dataset.llr) * share; w += share; });
-      return w ? total / w : null;
+      if (!crewEdited) return undefined;
+      var picks = document.querySelectorAll("[data-crew-person]");
+      if (!picks.length) return undefined;
+      var total = 0n, weight = 0n;
+      for (var p of picks) {
+        if (!p.checked) continue;
+        var input = document.querySelector('[data-crew-share="' + p.value + '"]');
+        var share = Number(input && input.value.replace("%", "").trim() || "1");
+        var rate = Number(p.dataset.llr);
+        if (!Number.isFinite(rate) || !(share > 0 && share < 10000)) return null;
+        if (Math.round(share * 10000) / 10000 !== share) return null;
+        var units = BigInt(Math.round(share * 10000));
+        if (!units) return null;
+        total += BigInt(Math.round(rate * 100)) * units;
+        weight += units;
+      }
+      return weight ? {total: total, divisor: weight * 10000n} : null;
+    }
+    function labourCost(row, crew) {
+      if (crew === undefined) return row.labourCost === "" ? null : Number(row.labourCost);
+      if (!row.labourUnits) return 0;
+      if (!crew) return null;
+      var cents = 0n;
+      for (var units of row.labourUnits.split(",")) {
+        var amount = BigInt(units) * crew.total;
+        var half = crew.divisor / 2n;
+        cents += (amount + (amount < 0n ? -half : half)) / crew.divisor;
+      }
+      return Number(cents) / 100;
     }
     function recalc() {
-      var b = blend(), R = 0, C = 0;
+      var b = blend(), R = 0, C = 0, missing = false;
       box.querySelectorAll("[data-pl-row]").forEach(function (row) {
         var d = row.dataset, out = row.querySelector("[data-pl-by-others]"), budget = row.querySelector("[data-pl-budget]");
         var included = !(out && out.checked);
         var internal = parseFloat(d.internal), pt = parseFloat(d.passthrough);
         var bv = budget && budget.value.trim() !== "" ? parseFloat(budget.value.replace(/[$,]/g, "")) : null;
         var rev = included ? (bv !== null && !isNaN(bv) ? bv + pt : internal) : 0;
-        var lab = b === undefined ? (d.labourCost === "" ? null : parseFloat(d.labourCost)) : (b === null ? null : cents(parseFloat(d.hours) * b));
+        var lab = included ? labourCost(d, b) : 0;
+        if (included && lab === null) missing = true;
         var cost = lab === null ? null : (included ? parseFloat(d.materials) + lab + parseFloat(d.atCost) + parseFloat(d.sub) : 0);
         row.classList.toggle("is-out", !included);
         row.querySelector("[data-pl-revenue]").textContent = money(rev);
@@ -227,13 +261,17 @@
         R += rev; if (cost !== null) C += cost;
       });
       box.querySelector("[data-pl-total-revenue]").textContent = money(R);
-      var none = b === null || (b === undefined && box.querySelector("[data-pl-no-crew]"));
+      var none = missing;
       box.querySelector("[data-pl-total-cost]").textContent = none ? "—" : money(C);
       box.querySelector("[data-pl-total-profit]").textContent = none ? "—" : money(R - C);
       box.querySelector("[data-pl-total-margin]").textContent = none || !R ? "—" : ((R - C) / R * 100).toFixed(1) + "%";
     }
-    document.addEventListener("input", function (e) { if (e.target.closest("[data-live-pl], [data-crew-form]")) recalc(); });
-    document.addEventListener("change", function (e) { if (e.target.closest("[data-live-pl], [data-crew-form]")) recalc(); });
+    function updatePreview(e) {
+      if (e.target.closest("[data-crew-form]")) crewEdited = true;
+      if (e.target.closest("[data-live-pl], [data-crew-form]")) recalc();
+    }
+    document.addEventListener("input", updatePreview);
+    document.addEventListener("change", updatePreview);
     recalc();
   })();
   </script>
@@ -263,6 +301,13 @@
             <input name="approver_name" placeholder="Approver's name" required maxlength="150" aria-label="Approver's name for {{ r.label }}">
             <input type="email" name="approver_email" placeholder="Approver's email" required maxlength="255" aria-label="Approver's email for {{ r.label }}">
             <button type="submit" class="ge-secondary">Send for internal approval</button>
+          </form>
+          {% elif st.state == "awaiting_approver" and st.request %}
+          <form method="post" action="{{ url_for('signing_office.void', request_id=st.request.id) }}" class="ts-inline" data-withdraw-review-request="{{ r.label }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="return_to" value="{{ url_for('guided.pricing', project_id=project.id) }}#ts-review-internal-approval">
+            <input name="void_reason" placeholder="Why withdraw it?" required maxlength="500" aria-label="Why you are withdrawing the review request for {{ r.label }}">
+            <button type="submit" class="ge-secondary">Withdraw review request</button>
           </form>
           {% elif st.state == "awaiting_countersign" %}
           <form method="post" action="{{ url_for('guided_tasks.countersign_summary_revision', project_id=project.id, revision_id=r.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="ge-secondary">Countersign</button></form>

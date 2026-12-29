@@ -11,7 +11,7 @@
 <section class="ds-page-header">
     <div class="ds-page-header-text">
         <h1 class="page-title">Clients</h1>
-        <p class="page-purpose">{{ contractor_copy.CLIENTS_LEDE }}</p>
+        <p class="page-purpose">{{ contractor_copy.CLIENTS_LEDE }} <a data-data-import-link href="{{ url_for('data_import.index') }}">Import or export from a spreadsheet</a></p>
     </div>
     <a class="ch-btn ch-btn-primary" href="{{ url_for('clients.create_client') }}"><i class="bi bi-plus-square" aria-hidden="true"></i> <span>New Client</span></a>
 </section>

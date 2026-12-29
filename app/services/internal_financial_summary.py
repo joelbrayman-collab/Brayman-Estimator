@@ -123,13 +123,15 @@ def _quoted_price(package, version, e) -> Decimal:
             sold = sum((D(str(l.sell_price or 0)) for l in WP.package_lines(package, earlier)), ZERO)
             if sold:
                 return as_money(sold)
-    lines = WP.package_lines(package, version)
+    from app.services.embedded_quote import split
+    quoted, lines = split(WP.package_lines(package, version))
+    fixed_sales = sum(quoted.values(), ZERO)
     margin = e.get("target_gross_margin") if e else None
     if margin is None:
-        return as_money(sum((D(str(l.extended_cost or 0)) for l in lines), ZERO))
+        return fixed_sales + as_money(sum((D(str(l.extended_cost or 0)) for l in lines), ZERO))
     if (e or {}).get("pricing_method") == "LABOUR_AT_RATE_MATERIAL_MARGIN":
-        return labour_material_margin_price(lines, margin, None, (e or {}).get("pricing_rules"))["pre_tax"]
-    return true_gross_margin_pre_tax(sum((D(str(l.extended_cost or 0)) for l in lines), ZERO), margin)
+        return fixed_sales + labour_material_margin_price(lines, margin, None, (e or {}).get("pricing_rules"))["pre_tax"]
+    return fixed_sales + true_gross_margin_pre_tax(sum((D(str(l.extended_cost or 0)) for l in lines), ZERO), margin)
 
 
 def _excluded(version, e) -> list:
@@ -159,7 +161,14 @@ def _line_sell_prices(version, e) -> dict:
     selling, direct = e.get("selling_price"), e.get("direct_cost")
     if selling is None or not lines:
         return {}
-    out, remaining = {}, as_money(selling)
+    from app.services.embedded_quote import split
+    fixed, lines = split(lines)
+    if fixed:
+        direct = sum((line.extended_cost for line in lines), ZERO)
+        selling -= sum(fixed.values(), ZERO)
+        if not lines:
+            return fixed
+    out, remaining = dict(fixed), as_money(selling)
     for line in lines[:-1]:
         share = (as_money(D(selling) * D(str(line.extended_cost or 0)) / D(direct)) if direct
                  else as_money(D(selling) / D(len(lines))))
@@ -236,7 +245,9 @@ def _subcontract_row(line, package_name) -> dict:
     quote = selected_quote_for_line(line)
     company = (quote.subcontractor.legal_name if quote is not None and quote.subcontractor is not None else "—")
     scope = (quote.included_scope if quote is not None and (quote.included_scope or "").strip() else line.description)
-    return {"trade": package_name, "company": company, "scope": " ".join((scope or "").split())[:90],
+    from app.services.embedded_quote import price
+    included = price(line)
+    return {**({"fixed_sale": str(included)} if included is not None else {}), "trade": package_name, "company": company, "scope": " ".join((scope or "").split())[:90],
             "cost": str(q(line.extended_cost or 0)), "ref": quote.quote_reference if quote is not None else ""}
 
 
@@ -383,6 +394,8 @@ def compute(data: dict):
     crew = P.get("crew") or []
     share_total = sum((D(c["share"]) for c in crew), ZERO)
     blend = (sum((D(c["loaded_rate"]) * D(c["share"]) for c in crew), ZERO) / share_total) if crew else None
+    no_labour = not any(k.get("labour") for k in P["packages"])
+    no_labour_cost = no_labour and bool(P["packages"])
     pk = []
     for k in P["packages"]:
         mats = [dict(r, qty_d=D(str(r["qty"]).replace(",", "") or "0"), price=D(r["price"]), cost=D(r["cost"]))
@@ -398,12 +411,12 @@ def compute(data: dict):
             r["ip"] = D(r.get("ip") or r["cost"])
         subs = [dict(r, cost=D(r["cost"])) for r in k.get("subcontracts", [])]
         for r in subs:
-            r["ip"] = q(r["cost"] * (1 + S["sub_markup"]))
+            r["ip"] = D(r["fixed_sale"]) if r.get("fixed_sale") else q(r["cost"] * (1 + S["sub_markup"]))
         rev = [dict(r, amount=D(r["amount"])) for r in k.get("revenue", [])]
         T = dict(rev=sum((r["amount"] for r in rev), ZERO), mat=sum((r["cost"] for r in mats), ZERO),
                  mk=sum((r["mk"] for r in mats), ZERO), h=sum((r["hours"] for r in labs), ZERO),
                  v=sum((r["v"] for r in labs), ZERO),
-                 lc=sum((r["lc"] for r in labs), ZERO) if blend is not None else None,
+                 lc=sum((r["lc"] for r in labs), ZERO) if blend is not None or no_labour_cost else None,
                  eq=sum((r["cost"] for r in eqs), ZERO), eqip=sum((r["ip"] for r in eqs), ZERO),
                  sub=sum((r["cost"] for r in subs), ZERO),
                  subip=sum((r["ip"] for r in subs), ZERO))
@@ -417,7 +430,7 @@ def compute(data: dict):
     for key in keys:
         values = [p["T"][key] for p in pk]
         tot[key] = None if any(v is None for v in values) else sum(values, ZERO)
-    if blend is None:
+    if blend is None and not no_labour_cost:
         tot["lc"] = tot["cost"] = tot["profit"] = None
     split = []
     acc = ZERO
@@ -478,7 +491,7 @@ def _build(P, S, pk, tot, split, blend, out, total_pages=None) -> int:
     BOTTOM = 70
     cur_notes = [[]]
     crew_text = P.get("crew_problem") or "Crew not assigned — real labour cost not available"
-    no_crew = blend is None
+    no_crew = tot["profit"] is None
     new_method = S.get("pricing_method") == "LABOUR_AT_RATE_MATERIAL_MARGIN"
     # Ruling 1: a viewer who may see project economics but not employee cost gets no crew names or loaded rates.
     detail = P.get("employee_detail", True) is not False
@@ -603,20 +616,32 @@ def _build(P, S, pk, tot, split, blend, out, total_pages=None) -> int:
         c.setStrokeColor(RULE); c.setLineWidth(0.4); c.line(L, yy - 5, L + bw, yy - 5); yy -= 15
     x2 = L + bw + 30; yy = y0
     t(x2, yy, "How we price it internally", 10.5, True, NAVY); yy -= 18
+    included_profit = sum((D(row["fixed_sale"]) - row["cost"] for p in pk for row in p["subs"]
+                           if row.get("fixed_sale")), ZERO)
     if new_method:
         ip = [(f"Materials + {margin_pct} margin", m(tot["mk"]), False),
               (f"Labour, {tot['h']:.2f} h at ${S['labour_rate']:.2f} (no margin)", m(tot["v"]), False)]
         if tot["sub"]:
-            ip.append((f"Subcontractors + {S['sub_markup'] * 100:.0f}%", m(tot["subip"]), False))
+            label = ("Subcontracts including fixed quotes" if included_profit else
+                     f"Subcontractors + {S['sub_markup'] * 100:.0f}%")
+            ip.append((label, m(tot["subip"]), False))
+            if included_profit:
+                ip.append(("Of which profit already included", m(included_profit), False))
         ip += [("Equipment at cost" if tot["eqip"] == tot["eq"] else "Equipment, delivery & other (company rules)",
                 m(tot["eqip"]), False), ("Internal price", m(tot["ip"]), True)]
         internal = tot["ip"]
     else:
         direct = D(S.get("direct_cost") or (tot["mat"] + tot["v"] + tot["eq"] + tot["sub"]))
         selling = D(S.get("selling_price") or tot["rev"])
-        ip = [(f"Direct cost (labour at ${S['labour_rate']:.2f}/h)", m(direct), False),
-              (f"+ {margin_pct} true gross margin on all costs (this estimate's pricing method)", m(selling - direct), False),
-              ("Internal price", m(selling), True)]
+        if included_profit:
+            ip = [("Pricing basis", m(direct), False),
+                  ("Profit already included in quotes", m(included_profit), False),
+                  (f"Additional pricing on eligible costs ({margin_pct} target)", m(selling - direct - included_profit), False),
+                  ("Internal price", m(selling), True)]
+        else:
+            ip = [(f"Direct cost (labour at ${S['labour_rate']:.2f}/h)", m(direct), False),
+                  (f"+ {margin_pct} true gross margin on all costs (this estimate's pricing method)", m(selling - direct), False),
+                  ("Internal price", m(selling), True)]
         internal = selling
     ip += [("Revenue", m(tot["rev"]), True), ("Revenue above / (below) internal price", m(tot["rev"] - internal), False)]
     for lab, val, b in ip:
@@ -719,6 +744,60 @@ def render_pdf(data: dict) -> bytes:
     out = BytesIO()
     _build(P, S, pk, tot, split, blend, out, total_pages=n)
     return out.getvalue()
+
+
+def decision_summary(version):
+    """Read-only project economics. Group the actual line allocations used by the financial report."""
+    from app.services.estimate_economics import economics
+    from app.services.embedded_quote import confirmed
+    from app.services.pricing_engine import BUCKET_LABOUR, BUCKET_MATERIAL, BUCKET_SUBCONTRACT, pricing_bucket
+    from app.services.subcontract_quote import selected_quote_for_line
+    from app.services.work_packages import participating_lines
+
+    data = data_for(version)
+    _, _, packages, totals, _, _ = compute(data)
+    figures = economics(version)
+    prices = _line_sell_prices(version, figures)
+    keys = {BUCKET_MATERIAL: "mat", BUCKET_LABOUR: "lc", BUCKET_SUBCONTRACT: "sub"}
+    revenues = {}
+    uncertain = set()
+    issues = []
+    for line in participating_lines(version):
+        key = keys.get(pricing_bucket(line), "eq")
+        revenues[key] = revenues.get(key, ZERO) + prices.get(line.id, ZERO)
+        if key != "sub":
+            continue
+        quote = selected_quote_for_line(line)
+        if confirmed(line, quote):
+            continue
+        if (not quote or quote.organization_id != version.estimate.project.organization_id
+                or quote.estimate_version_id != version.id or quote.project_id != version.estimate.project_id
+                or quote.currency != "CAD" or quote.amount != line.extended_cost):
+            uncertain.add("sub")
+    if "sub" in uncertain:
+        issues.append("Subcontract cost awaiting quote confirmation.")
+    if totals["lc"] is None:
+        uncertain.add("lc")
+        issues.append("Loaded labour cost unavailable.")
+    reconciled = totals["rev"] == figures["selling_price"] == sum(revenues.values(), ZERO)
+    if not reconciled:
+        issues.append("Revenue differs from the approval amount.")
+
+    def row(key, name, revenue, cost):
+        profit = revenue - cost if cost is not None and revenue is not None else None
+        return dict(key=key, name=name, revenue=revenue, cost=cost, profit=profit,
+                    margin=q(profit * 100 / revenue) if profit is not None and revenue else None)
+
+    rows = []
+    for key, name in (("mat", "Materials"), ("lc", "Labour"), ("sub", "Subcontracts"), ("eq", "Equipment & other")):
+        if key not in revenues and key in ("eq", "sub"):
+            continue
+        rows.append(row(key, name, revenues.get(key, ZERO) if reconciled else None,
+                        None if key in uncertain else totals[key]))
+    total = row("total", "Project total", totals["rev"] if reconciled else None,
+                totals["cost"] if not uncertain else None)
+    return dict(rows=rows, total=total, hours=totals["h"], issues=issues, totals=totals,
+                packages=[(item["name"], item["T"]) for item in packages])
 
 
 def totals(data: dict) -> dict:

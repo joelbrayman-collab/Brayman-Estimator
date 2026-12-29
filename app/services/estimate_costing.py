@@ -224,6 +224,11 @@ def working_matches_costing_snapshot(version, snapshot):
             return False
         if _q2(item.waste_percent) != _q2(row.waste_percent):
             return False
+        from app.services.embedded_quote import embedded, price
+        if getattr(item, "pricing_treatment", None) == "RECONFIRM_QUOTE":
+            return False
+        if embedded(item) and (price(item) is None or price(item) != row.subcontract_quoted_amount):
+            return False
         if _q2(item.extended_cost) != _q2(row.extended_cost):
             return False
     return True
@@ -307,7 +312,13 @@ def _line_extended_facts_complete(line_item):
     if line_item.waste_percent is None or line_item.waste_percent == "":
         return False
     try:
-        apply_line_item_calculations(line_item)
+        # Only check that the line can be calculated. It must not write: this runs when a page is read, and writing the
+        # line's selling price here replaced the applied pricing (markup and margin) with plain cost, so merely opening
+        # an estimate changed the figures a reviewer had been sent (27 Dec 2026).
+        from app.services.estimate_builder import calculate_extended_cost, calculate_sell_price
+
+        extended = calculate_extended_cost(line_item.quantity, line_item.unit_cost, line_item.waste_percent)
+        calculate_sell_price(extended, line_item.markup_percent)
     except Exception:
         return False
     return True
@@ -356,6 +367,9 @@ def evaluate_costing(version):
 
         from app.services.subcontract_quote import quote_amount_differs_from_working_cost
 
+        from app.services.embedded_quote import embedded, price
+        if getattr(item, "pricing_treatment", None) == "RECONFIRM_QUOTE" or (embedded(item) and price(item) is None):
+            line_blocks.append("RECONFIRM_EMBEDDED_QUOTE")
         if quote_amount_differs_from_working_cost(item):
             line_warns.append(WARN_SUBCONTRACT_QUOTE_AMOUNT_DIFFERS)
 

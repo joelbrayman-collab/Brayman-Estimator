@@ -6,4 +6,32 @@
   <p class="page-purpose">What is done and what comes next, read from the company's own records.</p></div>
   <a class="button button-secondary" href="{{ url_for('platform_companies.index') }}">Companies</a></section>
 <div class="form-panel"><ol data-setup-steps>{% for s in steps %}<li data-step="{{ s.key }}" data-done="{{ 'yes' if s.done else 'no' }}"><strong>{{ s.title }}</strong>: {{ 'Done' if s.done else s.hint }}</li>{% endfor %}</ol></div>
+<form class="form-panel" method="post" action="{{ url_for('platform_companies.details', org_id=org.id) }}" data-company-details>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h3>Company address and region</h3>
+  <label>Address <input type="text" name="address" maxlength="255" value="{{ org.primary_address or '' }}" required></label>
+  <label>Region <input type="text" name="region" maxlength="100" value="{{ org.default_region or '' }}" required></label>
+  <button type="submit" class="button">Save</button>
+</form>
+<section class="form-panel" data-company-trades>
+  <h3>Trades</h3>
+  <ul>{% for profile in enabled %}
+    <li data-trade="{{ profile.key }}">{{ profile.name }}{% if profile == primary %} (main trade){% endif %}</li>
+  {% else %}<li>No trade selected yet.</li>{% endfor %}</ul>
+  {% if available %}
+  <details>
+    <summary>{{ 'Add another trade' if enabled else 'Add a trade' }}</summary>
+    <form method="post" action="{{ url_for('platform_companies.add_trade', org_id=org.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Trade
+        <select name="trade_key" required>
+          <option value="">Choose a trade</option>
+          {% for profile in available %}<option value="{{ profile.key }}">{{ profile.name }}</option>{% endfor %}
+        </select>
+      </label>
+      <button type="submit" class="button">Enable trade</button>
+    </form>
+  </details>
+  {% endif %}
+</section>
 {% endblock %}

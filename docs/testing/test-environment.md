@@ -85,3 +85,9 @@ Report exact counts (passed, failed, skipped, errors, warnings), duration and th
 Mac's default folder (`~/Documents/CalibAi/Approved Document Templates/Reusable Master Template Family V1/MASTER DOCX`).
 A machine without that folder (the cloud workspace) points `CALIBRAYTAI_APPROVED_MASTER_DIR` at a copy kept
 outside the repository. The copies are checked against the governed SHA-256 and never committed.
+
+## Isolated V2 regression on an existing Mac worktree
+
+Before starting the browser tests, check that the worktree has an executable `venv/bin/python` and that Node can resolve Playwright from **both** the concrete and stair calculator directories. The page tests start Python using the worktree path. A working pytest interpreter elsewhere does not satisfy that path. Local links to matching existing dependencies are ignored by Git. Compare each package lock before reusing dependencies.
+
+Use a disposable home for synthetic upload tests and explicitly set the governed master paths before changing home. The historical upload guard checks the Desktop under that home. Give it a synthetic sentinel file and verify that its bytes are unchanged. Keep the 11 archived ingestion checks separate when the source folder requires authorization. With authorization, point `CALIBRAYTAI_HISTORICAL_ESTIMATES_DIR` at the approved read-only copies for that module only. Report both results against the same commit. A missing dependency or skipped module leaves that coverage open.

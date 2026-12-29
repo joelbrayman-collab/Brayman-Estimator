@@ -59,6 +59,7 @@ from app.services.time_entry import (
     recent_worker_activities,
     recent_worker_time,
     resubmit_time,
+    time_revision,
     returned_time_for_worker,
     submit_time,
     time_entry_presentation,
@@ -149,6 +150,19 @@ def _visible_projects(organization):
     rows = list_current_operating_projects(organization.id)
     ids = _visible_ids(organization)
     return rows if ids is None else [p for p in rows if p.id in ids]
+
+
+def _remember_wanted(project_id: int, action: str) -> None:
+    """The page the worker was opening when the job had to be confirmed first, so the confirmation offers it (kept in the
+    session, not in the address, so the redirect stays as it was)."""
+    session["field_confirm_wanted"] = {"project": project_id, "action": action}
+
+
+def _take_wanted(project_id: int):
+    wanted = session.pop("field_confirm_wanted", None)
+    if isinstance(wanted, dict) and wanted.get("project") == project_id and wanted.get("action") in ("capture", "extra_work"):
+        return wanted["action"]
+    return None
 
 
 def _project_or_redirect(organization, project_id: int):
@@ -245,6 +259,10 @@ def today():
         service_calls=_my_service_calls(organization.id),
         service_waiting=_my_waiting_calls(organization.id),
         service_entries=_my_call_entries(organization.id),
+        service_deficiencies=_my_deficiencies(organization.id),
+        service_sent_back=_my_sent_back(organization.id),
+        service_cycles=_my_cycles(organization.id),
+        **_delivery_context(organization.id),
     )
 
 
@@ -256,11 +274,61 @@ def service_step(order_id, step):
         abort(404)
     try:
         sw.technician_advance(_organization().id, order_id, user=current_user, to_status=to,
-                              note=request.form.get("note", ""), seen_status=request.form.get("seen_status") or None)
+                              note=request.form.get("note", ""), seen_status=request.form.get("seen_status") or None,
+                              seen_cycle=request.form.get("seen_cycle"))
     except sw.ServiceError as exc:
         flash(str(exc), "error")
     else:
         flash("Started." if to == "IN_PROGRESS" else "Sent for the customer to confirm.", "success")
+    return redirect(url_for("field.today"))
+
+
+def _delivery_context(organization_id):
+    """On the isolated schema only: the purchase orders on each of this technician's calls (lines and quantities, never a price) and
+    one fresh id per order for this page load, so a double press is the same confirmation."""
+    import secrets
+    from app.services import service_receipt_profit as rp
+
+    if not rp.available():
+        return {"service_orders": {}, "delivery_tokens": {}}
+    orders = {}
+    for o in _my_service_calls(organization_id):
+        found = rp.field_orders(organization_id, o.id)
+        if found:
+            orders[o.id] = found
+    return {"service_orders": orders,
+            "delivery_tokens": {po["id"]: secrets.token_hex(16) for found in orders.values() for po in found}}
+
+
+@field_bp.route("/service/<int:order_id>/delivery/<int:po_id>", methods=["POST"])
+def service_delivery(order_id, po_id):
+    """The assigned technician confirms what arrived on a purchase order for their own call. Any other person's call, a company
+    without the isolated schema, a repeated or unknown line or a bad number records nothing."""
+    from app.services import service_purchasing as sp
+    from app.services import service_receipt_profit as rp
+    from app.services import service_work_orders as sw
+
+    org, f = _organization().id, request.form
+    if not rp.available() or order_id not in {o.id for o in _my_service_calls(org)}:
+        abort(404)
+    try:
+        received = {}
+        for key in f.keys():
+            if key.startswith("received_"):
+                if len(f.getlist(key)) > 1:
+                    raise sp.ServicePurchasingError(f"Line {key[9:][:6]} was sent more than once. Nothing was recorded.")
+                received[key[9:]] = f.get(key)
+        if len(f.getlist("client_uuid")) != 1:
+            raise sp.ServicePurchasingError("This confirmation needs its own id. Nothing was recorded.")
+        order = sw.get(org, order_id)
+        if not any(po["id"] == po_id for po in rp.orders_on_call(org, order.id)):
+            raise sp.ServicePurchasingError("That order is not on this call.")
+        _, made = sp.confirm_delivery(sp.one_target(organization_id=org, service_work_order_id=order.id), user=current_user, order_id=po_id,
+                                      received=received, client_uuid=f.get("client_uuid"), note=f.get("note", ""))
+    except (sp.ServicePurchasingError, sw.ServiceError) as exc:
+        flash(str(exc), "error")
+    else:
+        flash("Delivery confirmed." if made else "That delivery was already confirmed. Nothing was added twice.", "success")
     return redirect(url_for("field.today"))
 
 
@@ -273,26 +341,95 @@ def service_entry(order_id, kind):
     token = f.get("submission_token")
     try:
         if kind == "time":
-            sj.add_time(org, order_id, user=current_user, hours=f.get("hours"), note=f.get("note", ""), submission_token=token)
+            row = sj.add_time(org, order_id, user=current_user, hours=f.get("hours"), note=f.get("note", ""), submission_token=token, seen_cycle=f.get("seen_cycle"))
         elif kind == "part":
-            sj.add_part(org, order_id, user=current_user, description=f.get("description"), quantity=f.get("quantity"),
-                        submission_token=token)
+            row = sj.add_part(org, order_id, user=current_user, description=f.get("description"), quantity=f.get("quantity"),
+                              submission_token=token, seen_cycle=f.get("seen_cycle"))
         elif kind == "photo":
             upload = request.files.get("photo")
-            sj.add_photo(org, order_id, user=current_user, data=upload.read() if upload else b"",
-                         caption=f.get("caption", ""), submission_token=token)
+            row = sj.add_photo(org, order_id, user=current_user, data=upload.read() if upload else b"",
+                               caption=f.get("caption", ""), submission_token=token, seen_cycle=f.get("seen_cycle"))
         else:
             abort(404)
     except sw.ServiceError as exc:
+        message = str(exc)
+        if message == sw.STALE_CYCLE:
+            # nothing is saved, and nothing the technician typed is lost silently: the message repeats it so it can be entered again
+            typed = {"time": f"{f.get('hours', '')} h {f.get('note', '')}", "part": f"{f.get('quantity', '')} x {f.get('description', '')}",
+                     "photo": "the photo (take it again)"}.get(kind, "")
+            message = f"NOT SAVED: {typed.strip()}. {sw.STALE_CYCLE}"
+        flash(message, "error")
+    else:
+        if getattr(row, "replayed", False) and row.status == "REJECTED":
+            # an old page pressed again for an entry that was sent back or taken back: say so, never "Saved"
+            flash("That entry was sent back or taken back, so it is not on the call. Enter it again with the right figures.", "error")
+        else:
+            flash("Saved.", "success")
+    return redirect(url_for("field.today"))
+
+
+@field_bp.route("/service/<int:order_id>/deficiency", methods=["POST"])
+def service_deficiency(order_id):
+    """The technician notes something left to put right on their own call."""
+    from app.services import service_deficiencies as sd
+    from app.services import service_work_orders as sw
+    try:
+        sd.note(_organization().id, order_id, user=current_user, text=request.form.get("text"), as_technician=True,
+                seen_cycle=request.form.get("seen_cycle"))
+    except sw.ServiceError as exc:
         flash(str(exc), "error")
     else:
-        flash("Saved.", "success")
+        flash("Noted. The office can see it.", "success")
+    return redirect(url_for("field.today"))
+
+
+@field_bp.route("/service/<int:order_id>/deficiency/<int:deficiency_id>/fixed", methods=["POST"])
+def service_deficiency_fixed(order_id, deficiency_id):
+    from app.services import service_deficiencies as sd
+    from app.services import service_work_orders as sw
+    try:
+        sd.resolve(_organization().id, order_id, deficiency_id, user=current_user, outcome="fixed", as_technician=True,
+                   note_text=request.form.get("note", ""), seen_cycle=request.form.get("seen_cycle"))
+    except sw.ServiceError as exc:
+        flash(str(exc), "error")
+    else:
+        flash("Marked fixed.", "success")
+    return redirect(url_for("field.today"))
+
+
+@field_bp.route("/service/<int:order_id>/entry/<int:entry_id>/withdraw", methods=["POST"])
+def service_entry_withdraw(order_id, entry_id):
+    """Take back my own time or part entry that the office has not looked at yet."""
+    from app.services import service_job as sj
+    from app.services import service_work_orders as sw
+    try:
+        sj.withdraw_entry(_organization().id, order_id, entry_id, user=current_user, seen_cycle=request.form.get("seen_cycle"))
+    except sw.ServiceError as exc:
+        flash(str(exc), "error")
+    else:
+        flash("Taken back. Enter it again if it should be there.", "success")
     return redirect(url_for("field.today"))
 
 
 def _my_waiting_calls(organization_id):
     from app.services import service_work_orders as sw
     return sw.calls_waiting_on_customer(organization_id, current_user.id)
+
+
+def _my_cycles(organization_id):
+    from app.services import service_work_orders as sw
+    return {o.id: sw.cycle(organization_id, o.id) for o in sw.calls_for_technician(organization_id, current_user.id, local_today())}
+
+
+def _my_sent_back(organization_id):
+    from app.services import service_work_orders as sw
+    return {o.id: sw.last_sent_back(organization_id, o.id) for o in sw.calls_for_technician(organization_id, current_user.id, local_today())}
+
+
+def _my_deficiencies(organization_id):
+    from app.services import service_deficiencies as sd
+    from app.services import service_work_orders as sw
+    return {o.id: sd.deficiencies(organization_id, o.id) for o in sw.calls_for_technician(organization_id, current_user.id, local_today())}
 
 
 def _my_call_entries(organization_id):
@@ -547,6 +684,7 @@ def project_confirm(project_id):
         confirm_project=project,
         confirmed_id=operating.id if operating is not None else None,
         recent=recent,
+        wanted=_take_wanted(project.id),
     )
 
 
@@ -559,6 +697,7 @@ def capture(project_id):
     if not _project_is_active(project) or not _is_confirmed_operating(
         organization, project.id
     ):
+        _remember_wanted(project.id, "capture")
         return redirect(url_for("field.project_confirm", project_id=project.id), code=302)
     return render_template(
         "field/capture.html",
@@ -580,6 +719,7 @@ def extra_work(project_id):
                 url_for("field.project_confirm", project_id=project.id), code=302
             )
     elif not is_active or not _is_confirmed_operating(organization, project.id):
+        _remember_wanted(project.id, "extra_work")
         return redirect(url_for("field.project_confirm", project_id=project.id), code=302)
     if request.method == "POST":
         # Magnificent Seven (25 Oct 2026): the same extra-work activity as before (work_scope.create_extra_work),
@@ -700,6 +840,7 @@ def time_entry(project_id):
                     project_work_activity_id=_posted_activity_id(organization.id, project.id),
                     worker_note=request.form.get("worker_note"),
                     organization_id=organization.id,
+                    seen_revision=request.form.get("seen_revision", ""),
                 )
             else:
                 entry = submit_time(
@@ -717,7 +858,10 @@ def time_entry(project_id):
                 )
             if not company_time:
                 session[LAST_TIME_ELEMENT_SESSION_KEY] = entry.project_work_element_id
-            flash("Time sent again for approval." if returned is not None else "Time sent for approval.", "success")
+            if getattr(entry, "replayed", False):
+                flash("That time was already sent a moment ago. Nothing was recorded twice.", "success")
+            else:
+                flash("Time sent again for approval." if returned is not None else "Time sent for approval.", "success")
             return redirect(url_for("field.my_time"), code=302)
         except (TimeEntryError, TimeEntryForbiddenError, TypeError, ValueError) as exc:
             flash(
@@ -752,6 +896,7 @@ def time_entry(project_id):
         recent_activity_ids=recent_ids,
         last_element_id=last_element_id,
         returned=returned,
+        returned_revision=time_revision(returned) if returned is not None else "",
         suggestions=[] if company_time else suggestions,
         company_time=company_time,
         today=local_today().isoformat(),

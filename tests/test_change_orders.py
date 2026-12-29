@@ -1,3 +1,4 @@
+from tests.service_forms import co_rev as _co_rev
 from datetime import date
 from app.services.local_time import local_today
 from decimal import Decimal
@@ -333,7 +334,7 @@ def test_change_order_credit_lines_service_and_ui(client, project):
     # Adding a credit via entry_type="credit" with positive input stores negative unit_price
     resp = client.post(
         f"/project-controls/change-orders/{co.id}/items/new",
-        data={
+        data={**_co_rev(co.id),
             "description": "Brayman absorbs 50% of Home Depot receipt 7079-00002-95485 (credit)",
             "entry_type": "credit",
             "quantity": "1",
@@ -348,7 +349,7 @@ def test_change_order_credit_lines_service_and_ui(client, project):
     # Adding a credit directly via negative unit_price also works
     resp = client.post(
         f"/project-controls/change-orders/{co.id}/items/new",
-        data={
+        data={**_co_rev(co.id),
             "description": "Brayman absorbs 50% of Rideau receipt 1218612 (credit)",
             "entry_type": "charge",
             "quantity": "1",
@@ -371,7 +372,7 @@ def test_change_order_credit_lines_service_and_ui(client, project):
 
     resp = client.post(
         f"/project-controls/change-orders/{co.id}/items/{credit.id}/edit",
-        data={
+        data={**_co_rev(co.id),
             "description": "Updated credit",
             "entry_type": "credit",
             "quantity": "1",

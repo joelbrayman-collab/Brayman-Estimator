@@ -7,7 +7,8 @@ from io import BytesIO
 
 from flask import current_app, flash, redirect, render_template, request, send_file, session, url_for
 
-from app.models.estimate import Estimate
+from app import db
+from app.models.estimate import Estimate, EstimateVersion
 from app.models.project import Project
 from app.models.project_contract import GeneratedProjectContract
 from app.models.proposal import Proposal
@@ -105,7 +106,11 @@ def review_contract(id):
     from app.services.proposal_acceptance import acceptance_for_contract
 
     acceptances = {row.id: acceptance_for_contract(row.id, org_id) for row in contracts}
+    from app.services.contract_revision import info as revision_info
+
+    revisions = {row.id: revision_info(row, org_id) for row in contracts}
     invitation_request_id = session.get("signing_invitation_request_id")
+    gaps = _page_gaps(project, org_id)
     return render_template(
         "projects/contract_review.html",
         project=project,
@@ -113,11 +118,30 @@ def review_contract(id):
         pairs=_eligible_pairs(project.id),
         contracts=contracts,
         signing_overlays=overlays,
+        contract_revisions=revisions,
         contract_acceptances={key: value for key, value in acceptances.items() if value is not None},
         invitation_request_id=invitation_request_id,
         invitation_url=session.get("signing_invitation_url") or "",
         generated_note=contractor_copy.CONTRACT_GENERATED_NOT_SIGNED,
+        contract_gaps=gaps,
     )
+
+
+def _page_gaps(project, org_id):
+    """What stands in the way of a contract for this job's newest estimate and proposal, in plain words with the fix."""
+    from flask_login import current_user
+
+    from app.services.contract_readiness import contract_gaps
+
+    proposal = (Proposal.query.join(Estimate, Estimate.id == Proposal.estimate_id)
+                .filter(Estimate.project_id == project.id, Proposal.status.in_(tuple(ELIGIBLE_PROPOSAL_STATUSES)))
+                .order_by(Proposal.id.desc()).first())
+    if proposal is None or proposal.estimate_version is None:
+        return []
+    try:
+        return contract_gaps(project, proposal.estimate_version, proposal, organization_id=org_id, user=current_user)
+    except Exception:  # noqa: BLE001 - guidance never breaks the page
+        return []
 
 
 @projects_bp.route("/<int:id>/contract/generate", methods=["POST"])
@@ -135,16 +159,58 @@ def generate_contract(id):
         actor_identifier=actor,
         actor_kind="HUMAN",
         proposal_id=proposal_id,
+        commit=False,  # the contract, its snapshot and the acceptance's pointer are saved together, or not at all
     )
     if not result.generated:
+        db.session.rollback()
         sentence = _BLOCK_SENTENCES.get(
             result.block_code or "",
             "The contract was not generated.",
         )
-        flash(f"{sentence} Office detail: {result.block_code}.", "error")
+        from flask_login import current_user
+
+        from app.services.contract_readiness import contract_gaps
+
+        version = db.session.get(EstimateVersion, version_id) if version_id else None
+        proposal = db.session.get(Proposal, proposal_id) if proposal_id else None
+        gaps = []
+        if version is not None and version.estimate is not None and version.estimate.project_id == project.id:
+            gaps = contract_gaps(project, version, proposal, organization_id=org_id, user=current_user,
+                                 block_code=result.block_code if result.block_code != "MISSING_COMMERCIAL_FACTS" else None)
+        if gaps:
+            flash("The contract could not be made yet. Missing: " + " ".join(g["text"] for g in gaps), "error")
+        else:
+            flash(f"{sentence} Office detail: {result.block_code}.", "error")
     else:
-        flash(contractor_copy.CONTRACT_GENERATED_NOT_SIGNED, "success")
+        try:
+            _link_acceptance(proposal_id, org_id, result)
+            db.session.commit()
+        except Exception:
+            # Fail closed: nothing was saved (no half-made revision), so the proposal still points at the contract it did.
+            db.session.rollback()
+            current_app.logger.exception("contract for proposal %s not saved; link and contract rolled back together", proposal_id)
+            flash("The contract could not be saved, so nothing was changed. Press Generate contract again.", "error")
+            return redirect(url_for("projects.review_contract", id=project.id))
+        if getattr(result, "already_made", False):
+            flash("This contract was already made from the same wording and facts, so no second copy was created.", "success")
+        else:
+            flash(contractor_copy.CONTRACT_GENERATED_NOT_SIGNED, "success")
     return redirect(url_for("projects.review_contract", id=project.id))
+
+
+def _link_acceptance(proposal_id, org_id, result) -> None:
+    """Point the client's acceptance at the contract just made (or, when the same facts come back, at the earlier one:
+    an intentional revert). Flushes only: the caller commits this together with the contract, so there is no state where
+    both contracts exist and the proposal still points at the old one. Raises on failure; the caller rolls everything back."""
+    from app.models.proposal_acceptance import ProposalAcceptance
+
+    if not proposal_id or not getattr(result, "contract_id", None):
+        return
+    acceptance = ProposalAcceptance.query.filter_by(proposal_id=proposal_id, organization_id=org_id).first()
+    if acceptance is not None and acceptance.contract_id != result.contract_id:
+        acceptance.contract_id = result.contract_id
+        acceptance.contract_block_code = None
+        db.session.flush()
 
 
 @projects_bp.route("/<int:id>/contract/<int:contract_id>/download", methods=["GET"])

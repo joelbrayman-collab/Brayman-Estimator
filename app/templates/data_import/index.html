@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Load or export your data | {{ platform_name() }}{% endblock %}
+{% block page_title %}Load or export your data{% endblock %}
+{% block content %}
+<section class="page-header"><div><h2 class="page-title">Load or export your data</h2>
+<p class="page-purpose">Bring in your customer list and your pricebook from a spreadsheet, or take them out. You see a preview first and nothing is added until you confirm.</p></div></section>
+{% for key, spec in kinds.items() %}
+<section class="section-card" data-data-kind="{{ key }}">
+  <h3>{{ spec.label }}</h3>
+  <p class="ge-actions">
+    <a class="button-primary" data-import-link="{{ key }}" href="{{ url_for('data_import.import_preview', kind=key) }}">Import {{ spec.label|lower }} from CSV</a>
+    <a data-template-link="{{ key }}" href="{{ url_for('data_import.template', kind=key) }}">Blank template</a>
+    <a data-export-link="{{ key }}" href="{{ url_for('data_import.export', kind=key) }}">Export {{ spec.label|lower }} (CSV)</a>
+  </p>
+</section>
+{% endfor %}
+<section class="section-card" data-data-kind="records"><h3>Projects and estimates (list only)</h3>
+  <p class="ge-actions">{% for key, spec in export_only.items() %}<a data-export-link="{{ key }}" href="{{ url_for('data_import.export', kind=key) }}">Export {{ spec.label|lower }} (CSV)</a> {% endfor %}</p></section>
+<p class="ge-actions"><a data-archive-link href="{{ url_for('data_import.archive') }}">Download everything above as one ZIP (with a manifest)</a></p>
+<section class="section-card" data-export-exclusions>
+  <h3>What an export leaves out</h3>
+  <ul>{% for line in exclusions %}<li>{{ line }}</li>{% endfor %}</ul>
+</section>
+{% endblock %}

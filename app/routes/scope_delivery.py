@@ -112,7 +112,11 @@ def _suggestion_action(project_id, line_id, which, done):
         return _review_redirect(project)
     action = getattr(sc, which)
     try:
-        action(line_id, actor=form_actor("actor_display_name"), version=version)
+        options = {}
+        if which == "apply_labour_suggestion":
+            options = dict(includes_profit=request.form.get("includes_profit") == "yes",
+                           payable=request.form.get("payable", ""), quote_id=request.form.get("quote_id"))
+        action(line_id, actor=form_actor("actor_display_name"), version=version, **options)
         flash(done, "success")
     except (sc.SuggestedCostError, SubcontractQuoteError) as exc:
         db.session.rollback()

@@ -39,7 +39,7 @@ from app.models.signing import (
     SigningRequest,
 )
 from app.project_controls.pdf import generate_change_order_pdf
-from app.project_controls.services import add_change_order_item
+from app.project_controls.services import ChangeOrderServiceError, add_change_order_item
 from app.services.estimates import create_estimate
 from app.services.organizations import DEFAULT_ORGANIZATION_ID
 from app.services.signing import (
@@ -542,14 +542,18 @@ def test_later_change_order_mutation_does_not_change_artifacts(app):
     )
     executed_sha = completed.executed_artifact.sha256
     executed_bytes = retrieve_executed_artifact_bytes(completed.id, DEFAULT_ORGANIZATION_ID)
+    # the service now refuses to change the terms of a change order that was sent (nothing is recorded) ...
+    with pytest.raises(ChangeOrderServiceError, match="cannot change"):
+        add_change_order_item(
+            change_order,
+            description="post-execute mutation",
+            quantity=2,
+            unit="ls",
+            unit_price=99,
+        )
+    assert not [i for i in change_order.items if i.description == "post-execute mutation"]
+    # ... and a raw edit of the live record (what the artifacts must be immune to) still cannot touch them
     change_order.title = "MUTATED AFTER EXECUTE — MUST NOT TOUCH ARTIFACTS"
-    add_change_order_item(
-        change_order,
-        description="post-execute mutation",
-        quantity=2,
-        unit="ls",
-        unit_price=99,
-    )
     db.session.commit()
     live = generate_change_order_pdf(change_order).getvalue()
     assert sha256_hex(live) != frozen_sha

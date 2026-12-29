@@ -174,3 +174,25 @@ def test_commitments_page_proposes_records_exception_and_approves(app):
     assert db.session.get(SubcontractCommitment, commitment.id).status == "APPROVED"
     page = http.get(url).get_data(as_text=True)
     assert "Exterior trim: $1900.00" in page and "data-open-subcontract-signing" in page
+
+
+def test_revised_exposure_replaces_earlier_authority_in_both_directions(app):
+    guided, _, _ = build_paulusse()
+    project = guided.project
+    manager = company_manager(project.organization_id)
+    item = P.propose_subcontract(project, actor_name=JOEL, subcontractor_name="Synthetic Roof",
+                                 scope_text="Roof", amount="1100")
+
+    def authorize(amount):
+        return P.record_early_exception(project, user=manager, subcontract_commitment_id=item.id,
+                                        reason="Lead time", proposed_commitment="Roof", financial_exposure=amount)
+
+    initial = authorize("1250")
+    reduced = authorize("400")
+    assert initial.status == "WITHDRAWN"
+    with pytest.raises(P.ProcurementGateError, match="more than"):
+        P.approve_subcontract(item, user=manager)
+    revised = authorize("1100")
+    P.approve_subcontract(item, user=manager)
+    assert revised.status == "USED" and reduced.status == "WITHDRAWN"
+    assert item.early_exception_id == revised.id

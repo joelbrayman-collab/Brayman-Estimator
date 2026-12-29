@@ -4,7 +4,7 @@ from flask import request
 from flask_login import current_user
 from sqlalchemy import or_
 
-from app.navigation import ADMIN_SECTIONS, MORE_SECTIONS, NAV_SECTIONS, is_nav_item_active
+from app.navigation import ADMIN_SECTIONS, MORE_SECTIONS, NAV_SECTIONS, WORKFLOW_LINKS, is_nav_item_active
 from app.presentation import cal_copy, contractor_copy, help_content
 
 
@@ -19,9 +19,13 @@ def register_shell_context(app):
             for item in section["links"]:
                 if not _nav_item_visible(item, authenticated):
                     continue
+                children = [c for c in WORKFLOW_LINKS.get(item["endpoint"], ())
+                            if _nav_item_visible(c, authenticated)]
                 links.append(
                     {
                         **item,
+                        "children": children,
+                        "in_group": endpoint != item["endpoint"] and is_nav_item_active(item, endpoint),
                         "active": is_nav_item_active(item, endpoint),
                     }
                 )
@@ -114,6 +118,7 @@ def register_shell_context(app):
             "shell_recent_estimates": recent_estimates,
             "shell_recent_proposals": recent_proposals,
             "company_name": company_name,
+            "project_number_label": "Brayman Project #" if is_first_company else "Project #",
             "sidebar_logo_url": sidebar_logo_url,
             "sidebar_logo_is_uploaded": sidebar_logo_is_uploaded,
             # V2-002: until a company uploads its own logo, only the first company shows Brayman's mark. Everyone

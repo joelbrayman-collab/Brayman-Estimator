@@ -1,6 +1,7 @@
 """Follow-up for unsigned change orders: reminders (off by default), extend expiry, waiting days, owner summary."""
 from __future__ import annotations
 
+from tests.service_forms import co_rev as _co_rev
 from datetime import datetime, timedelta
 
 import pytest
@@ -27,7 +28,7 @@ def sent_co(app, client, tmp_path):
         "status": "Draft", "tax_percent": "13.00"}, follow_redirects=True)
     co = ChangeOrder.query.order_by(ChangeOrder.id.desc()).first()
     add_change_order_item(co, description="Door", quantity=1, unit="ls", unit_price=1250)
-    client.post(f"/project-controls/change-orders/{co.id}/status", data={"status": "Pending Approval"},
+    client.post(f"/project-controls/change-orders/{co.id}/status", data={**_co_rev(co.id), "status": "Pending Approval"},
                 follow_redirects=True)
     from app.services.change_order_review import build_review_token, change_order_review_fingerprint
     from pathlib import Path
@@ -90,7 +91,11 @@ def test_extend_expiry_open_request_only(app, sent_co, monkeypatch):
     f.extend_expiry(req.id, organization_id=req.organization_id, actor_user_id=1,
                     actor_identifier="joel@brayman.ca", days=14)
     db.session.refresh(req)
-    assert req.expires_at > before + timedelta(days=5)
+    assert req.expires_at == before + timedelta(days=14)
+    with pytest.raises(f.ExtendError, match="deadline has changed"):
+        f.extend_expiry(req.id, organization_id=req.organization_id, actor_user_id=1,
+                        actor_identifier="office", days=14, expected_expiry=before.isoformat())
+    assert req.expires_at == before + timedelta(days=14)
     assert any(h["action"] == f.ACTION_EXTENDED for h in list_change_order_history(co))
     with pytest.raises(f.ExtendError):
         f.extend_expiry(req.id, organization_id=req.organization_id, actor_user_id=1,

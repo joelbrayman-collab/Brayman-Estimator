@@ -260,7 +260,14 @@ def test_view_estimate_button_sits_beside_approve_and_opens_the_estimate_documen
     link = re.search(r'<a[^>]*data-view-estimate[^>]*>View Estimate</a>', page)
     assert link, "the View Estimate button"
     href = re.search(r'href="([^"]+)"', link.group(0)).group(1)
-    assert re.fullmatch(rf"/estimates/\d+/versions/{values['version_id']}/contractor-package\.pdf", href)
+    assert re.fullmatch(rf"/estimates/\d+/versions/{values['version_id']}/review-detail", href)
+    detail = d.get(href)
+    assert "Siding (synthetic)" in detail and project.name in detail
+    assert "Selected quote" in detail and "Saved price" in detail
+    version = G.current_version(guided)
+    assert version.id == int(values["version_id"])
+    assert not version.is_locked
+    d.get(f"/estimates/{version.estimate_id}/versions/999999/review-detail", status=404)
     assert 'target="_blank"' in link.group(0)
     # beside Approve, in the same actions row, and it is not a second primary decision
     assert page.index("data-view-estimate") < page.index("data-approve-estimate-form")
@@ -279,7 +286,7 @@ def test_review_this_estimate_has_one_approve_with_its_consequence(env):
     version = G.current_version(guided)
     assert values["version_id"] == str(version.id)
     total = Decimal(values["expected_total"])
-    assert f"${total:,.2f}" in main and "locks" in main  # what approving does, with the figure
+    assert f"${total:,.2f}" in main and "data-approval-total" in main
     # The two software checks are no longer separate primary buttons; they stay reachable, closed.
     closed = main.split('data-ts-section="ts-approve-steps"', 1)[1].split("</details>", 1)[0]
     assert "data-approve-costing" in closed and "data-apply-pricing" in closed
@@ -448,3 +455,27 @@ def test_set_up_starts_the_estimate_only_when_the_work_type_and_role_are_chosen(
                                    "guided_project_type": "OTHER", "contractor_role": "GENERAL_CONTRACTOR",
                                    "description": "A one-off job, described (synthetic)"})  # Custom project needs it
     assert G.get_guided(ORG, Project.query.filter_by(name="Typed (synthetic)").one().id) is not None
+
+
+def test_saved_prices_disagree_with_approval_preview(env):
+    from io import BytesIO
+    from pypdf import PdfReader
+    from app.services.contractor_estimate_package import build_contractor_estimate_package
+    from app.services.estimate_economics import economics
+    from app.services.work_packages import participating_lines
+
+    _app, d, _ben = env
+    _template()
+    project, guided = _priced_job(d)
+    version = G.current_version(guided)
+    line, = participating_lines(version)
+    price = economics(version)["selling_price"]
+    line.sell_price = price + Decimal("132.00")
+    db.session.commit()
+    detail = d.get(f"/estimates/{version.estimate_id}/versions/{version.id}/review-detail")
+    assert 'data-price-mismatch' in detail and 'Difference of $132.00' in detail
+    pdf = PdfReader(BytesIO(build_contractor_estimate_package(version)))
+    text = " ".join(page.extract_text() for page in pdf.pages)
+    assert "Check pricing before approval" in text and "Preview unavailable" in text
+    assert "Direct cost" not in text
+    assert line.sell_price == price + Decimal("132.00")

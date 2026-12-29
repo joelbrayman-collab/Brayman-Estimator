@@ -135,7 +135,7 @@ def _flash_invitation(issue, *, resent=False) -> None:
     label = office_email_delivery_label(row.status) if row is not None else EMAIL_NOT_SENT
     if resent:
         flash(
-            f"A new invitation link was generated. The previous link no longer works. {label}. {SIGNING_LINK_COPY_HINT}",
+            f"Previously shared links may still work. To stop access, void the request. {label}. {SIGNING_LINK_COPY_HINT}",
             "success",
         )
         return
@@ -255,6 +255,12 @@ def send_contract_for_signature(project_id, contract_id):
     if contract is None:
         abort(404)
     back = url_for("projects.review_contract", id=project_id, _anchor=f"contract-snapshot-{contract_id}")
+    from app.services.contract_revision import send_blocker
+
+    blocked = send_blocker(contract, organization_id, request.form)
+    if blocked:
+        flash(blocked, "error")
+        return redirect(back)
     actor_kind, actor_user_id, actor_identifier = _actor()
     countersign_required = (request.form.get("countersign_required") or "").strip() == "yes"
     signer_name, signer_email, signer_problem = _chosen_signer(organization_id, project_id)
@@ -323,7 +329,13 @@ def invite(request_id):
 def resend(request_id):
     organization_id = _organization_id()
     actor_kind, actor_user_id, actor_identifier = _actor()
+    from app.services.signing import recently_resent
+
     try:
+        if recently_resent(request_id, organization_id=organization_id):
+            flash("A recent resend was recorded, so nothing more was sent.",
+                  "success")
+            return _redirect_for_request(request_id, organization_id)
         issue = resend_customer_invitation(
             request_id,
             organization_id=organization_id,
@@ -341,7 +353,7 @@ def resend(request_id):
 
 @signing_office_bp.route("/signing-requests/<int:request_id>/link", methods=["POST"])
 def share_link(request_id):
-    """A fresh signing link with no email sent: the office copies it or texts it to the customer by hand."""
+    """The signing link with no email sent: the office copies it or texts it to the customer by hand."""
     organization_id = _organization_id()
     actor_kind, actor_user_id, actor_identifier = _actor()
     try:
@@ -357,7 +369,7 @@ def share_link(request_id):
         _flash_error(exc.code)
         return _redirect_for_request(request_id, organization_id)
     _store_invitation(issue)
-    flash("Here is a new signing link. No email was sent and the previous link no longer works. "
+    flash("No email was sent. Previously shared links may still work. To stop access, void the request. "
           "Copy it or text it to the customer below.", "success")
     return _redirect_for_request(request_id, organization_id)
 
@@ -369,12 +381,13 @@ def extend(request_id):
     organization_id = _organization_id()
     _actor_kind, actor_user_id, actor_identifier = _actor()
     try:
-        extend_expiry(
+        _, message = extend_expiry(
             request_id,
             organization_id=organization_id,
             actor_user_id=actor_user_id,
             actor_identifier=actor_identifier,
             days=request.form.get("days", ""),
+            expected_expiry=request.form.get("expected_expiry", ""),
         )
     except ExtendError as exc:
         flash(str(exc), "error")
@@ -382,7 +395,28 @@ def extend(request_id):
     except SigningServiceError as exc:
         _flash_error(exc.code)
         return _redirect_for_request(request_id, organization_id)
-    flash("The signing deadline was extended and the customer was sent a new link.", "success")
+    from app.services.signing_mail import message_was_delivered
+    if message and message_was_delivered(message):
+        flash("The signing deadline was extended and the customer was sent the signing link again.", "success")
+    else:
+        flash("The deadline was extended. Email delivery is unconfirmed. Check the invitation before resending.", "warning")
+    return _redirect_for_request(request_id, organization_id)
+
+
+def _withdraw_return(request_id: int, organization_id: str):
+    """Where Withdraw review request returns to: the page it was pressed on (a same-site path only), else the estimate
+    version the review was sent from, else the request's own page (27 Dec 2026)."""
+    from app.routes.auth import safe_next_url
+
+    target = (request.form.get("return_to") or "").strip()
+    if target and safe_next_url(target) == target:
+        return redirect(target)
+    from app.models.estimate_approval_request import EstimateApprovalRequest
+
+    row = (EstimateApprovalRequest.query.filter_by(signing_request_id=request_id, organization_id=organization_id)
+           .order_by(EstimateApprovalRequest.id.desc()).first())
+    if row is not None:
+        return redirect(url_for("estimates.view_version", id=row.estimate_id, version_id=row.estimate_version_id))
     return _redirect_for_request(request_id, organization_id)
 
 
@@ -401,11 +435,11 @@ def void(request_id):
         )
     except SigningServiceError as exc:
         _flash_error(exc.code)
-        return _redirect_for_request(request_id, organization_id)
+        return _withdraw_return(request_id, organization_id)
     session.pop("signing_invitation_url", None)
     session.pop("signing_invitation_request_id", None)
     flash("Signing request voided. The invitation can no longer be used.", "success")
-    return _redirect_for_request(request_id, organization_id)
+    return _withdraw_return(request_id, organization_id)
 
 
 @signing_office_bp.route("/signing-requests/<int:request_id>/countersign", methods=["POST"])

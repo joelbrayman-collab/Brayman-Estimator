@@ -18,21 +18,47 @@
     <tr><td data-label="Balance due">Balance due</td><td class="num" data-balance>${{ '{:,.2f}'.format(invoice.balance_due) }}</td></tr>
     {% if holdback > 0 %}<tr><td data-label="Holdback">Holdback kept until release</td><td class="num" data-holdback>${{ '{:,.2f}'.format(holdback) }}</td></tr>
     <tr><td data-label="Due now">Due now (balance less holdback)</td><td class="num" data-due-now>${{ '{:,.2f}'.format(due_now) }}</td></tr>{% endif %}
+    {% if released and base_holdback > 0 %}<tr><td data-label="Holdback">Holdback released</td><td class="num" data-holdback-released>${{ '{:,.2f}'.format(base_holdback) }} released by {{ release_event.actor_name }} on {{ release_event.occurred_at.strftime('%d %b %Y') }}</td></tr>{% endif %}
     <tr><td data-label="Status">Status</td><td class="num" data-status>{{ invoice.status_label }}</td></tr>
   </table>
   {% if invoice.void_reason %}<p><strong>Void:</strong> {{ invoice.void_reason }}</p>{% endif %}
 </div>
+{% if base_holdback > 0 and invoice.status in ('SENT', 'PARTLY_PAID') %}
+<section class="form-panel" data-holdback-panel>
+  <h3>Holdback</h3>
+  {% if not released %}
+  <p class="muted-copy">${{ '{:,.2f}'.format(base_holdback) }} is held back until the work is accepted. Releasing it makes it due now. It never releases by itself.</p>
+  <form method="post" action="{{ url_for('accounting.holdback', invoice_id=invoice.id, action='release') }}" data-release-holdback>
+    <input type="hidden" name="expect_event" value="{{ release_event.id if release_event else 0 }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="expect_held" value="{{ '%.2f' % base_holdback }}"><input type="hidden" name="expect_paid" value="{{ paid_basis }}">
+    <input type="text" name="note" maxlength="500" placeholder="Note (optional)" aria-label="Release note">
+    <div class="acct-actions"><button class="button" type="submit">Release holdback</button></div></form>
+  {% else %}
+  <p data-holdback-state>Holdback released. Total due now ${{ '{:,.2f}'.format(due_now) }}.</p>
+  <form method="post" action="{{ url_for('accounting.holdback', invoice_id=invoice.id, action='undo') }}" data-undo-release>
+    <input type="hidden" name="expect_event" value="{{ release_event.id if release_event else 0 }}">
+    <input type="hidden" name="expect_paid" value="{{ paid_basis }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="text" name="reason" maxlength="500" placeholder="Why undo the release?" aria-label="Why undo the release">
+    <div class="acct-actions"><button class="button button-secondary" type="submit">Undo release</button></div></form>
+  {% endif %}
+</section>
+{% endif %}
 <section class="form-panel" data-bill-to>
   <h3>Bill to</h3>
   {% if invoice.billed_to_name %}<p data-billed-to>{{ invoice.billed_to_name }}{% if invoice.billed_to_email %} — {{ invoice.billed_to_email }}{% endif %}</p>{% else %}<p class="muted-copy" data-billed-to>The customer on file.</p>{% endif %}
   {% if invoice.status == 'DRAFT' %}{% set _rc = recipient_contacts(invoice.project) %}{% if _rc %}
   <form method="post" action="{{ url_for('accounting.bill_to', invoice_id=invoice.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="shown_name" value="{{ invoice.billed_to_name or '' }}">
+    <input type="hidden" name="shown_email" value="{{ invoice.billed_to_email or '' }}">
     <label>Bill to one of the customer's contacts <select name="contact_id" data-bill-to-contact><option value="">The customer on file</option>{% for c in _rc %}<option value="{{ c.id }}" {{ 'selected' if invoice.billed_to_email == c.email }}>{{ c.name }}{% if c.role %} ({{ c.role }}){% endif %}{% if c.main %}, main contact{% endif %} — {{ c.email }}</option>{% endfor %}</select></label>
     <div class="acct-actions"><button class="button" type="submit">Save</button></div></form>{% endif %}{% endif %}
 </section>
 {% if invoice.status == 'DRAFT' %}
 <form class="form-panel" method="post" action="{{ url_for('accounting.mark_sent', invoice_id=invoice.id) }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="shown_name" value="{{ invoice.billed_to_name or '' }}">
+    <input type="hidden" name="shown_email" value="{{ invoice.billed_to_email or '' }}">
   <h3>Payments</h3>
   <p class="muted-copy">This invoice is a draft. Mark it as sent once it has gone to the customer, then you can record what they pay.</p>
   <div class="acct-actions"><button class="button" type="submit">Mark as sent</button></div>
@@ -54,6 +80,8 @@
   {% if invoice.balance_due > 0 %}
   <form method="post" action="{{ url_for('accounting.record_payment', invoice_id=invoice.id) }}" data-record-payment>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="after_payment_id" value="{{ last_payment_id }}">
+    <input type="hidden" name="paid_basis" value="{{ paid_basis }}">
     <h4>Record a payment</h4>
     <div class="acct-actions">
       <label>Amount <input type="text" name="amount" inputmode="decimal" required value="{{ '%.2f'|format(due_now if due_now > 0 else invoice.balance_due) }}"></label>
@@ -68,6 +96,7 @@
 {% endif %}
 <form class="form-panel" method="post" action="{{ url_for('accounting.correction', invoice_id=invoice.id) }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="form_token" value="{{ correction_token }}">
   <h3>Record a correction</h3>
   <p class="muted-copy">When QuickBooks and CalibraytAI differ, fix it in QuickBooks and say here what you did. It stays in the history.</p>
   <div class="acct-actions"><input type="text" name="note" maxlength="1000" aria-label="What was corrected"><button class="button button-secondary" type="submit">Record</button></div>

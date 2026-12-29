@@ -193,6 +193,7 @@ def price_this_job(project, guided, view: dict) -> dict:
 # ------------------------------------------------------------------------------------------------ Review This Estimate
 # Plain words for the costing checks (app/services/estimate_costing.py). The codes never show.
 COSTING_BLOCK_WORDS = {
+    "RECONFIRM_EMBEDDED_QUOTE": "Confirm the subcontract quote and amount payable on this revision.",
     "MISSING_COST_ITEM_COST": "A material line has no cost yet.",
     "MISSING_ASSEMBLY_COST": "An assembly line has no cost yet.",
     "MISSING_EXTENDED_COST_FACTS": "A line is missing its quantity or cost.",
@@ -247,13 +248,13 @@ def review_this_estimate(project, guided) -> dict:
                                  " priced", "status": "done" if view["included"] and view["done"] == view["included"]
                          else "attention", "href": url_for("guided.workflow", project_id=project.id),
                          "link": TASK_NAMES[PRICE]})
-    if figures.get("labour_hours") is not None:
+    if figures.get("labour_hours"):
         rate = figures.get("labour_rate")
         out["known"].append({"text": f"Labour: {figures['labour_hours']:g} hours"
                                      + (f" at ${Decimal(str(rate)):,.2f} an hour" if rate is not None else ""),
                              "status": "done"})
     if figures.get("margin_percent") is not None:
-        out["known"].append({"text": f"Target margin {Decimal(str(figures['margin_percent'])):.2f}%"
+        out["known"].append({"text": f"Pricing target for eligible costs {Decimal(str(figures['margin_percent'])):.2f}%"
                                      + (" (this job)" if figures.get("margin_is_override") else " (company default)"),
                              "status": "done"})
     if figures.get("tax_percent") is not None:

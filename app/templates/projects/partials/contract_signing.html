@@ -1,8 +1,9 @@
 {# Customer signature on a generated contract: CaliSIGN on the contract itself (the same FG-033 engine as a Change Order). #}
-{% from "signing/_calisign_office.html" import calisign_office_panel %}
+{% from "signing/_calisign_office.html" import calisign_office_panel with context %}
 {% set prefill = contract_acceptances.get(contract.id) if contract_acceptances is defined else None %}
 {% set _signer = {"name": prefill.accepted_name, "email": prefill.accepted_email or "", "source": "acceptance"} if prefill else None %}
 {% set _note = ("data-contract-from-acceptance", "Generated when " ~ prefill.accepted_name ~ " accepted proposal " ~ prefill.proposal.proposal_number ~ ". Check the details, then send.") if prefill else None %}
 {{ calisign_office_panel(signing_overlay, "CONTRACT", contract.id, url_for('signing_office.send_contract_for_signature', project_id=project.id, contract_id=contract.id),
    "Contract " ~ (contract.contract_number or ""), "contract", project, prefill=_signer, prefill_note=_note, invitation_url=invitation_url,
-   show_invitation=(invitation_request_id == signing_overlay.request_id and signing_overlay.request_status == "SENT"), countersign_party=calisign_company()) }}
+   show_invitation=(invitation_request_id == signing_overlay.request_id and signing_overlay.request_status == "SENT"), countersign_party=calisign_company(),
+   review_required_text=("I reviewed this revised contract and what changed. The client's acceptance of the proposal stands; this is not a new acceptance." if (contract_revisions is defined and contract_revisions.get(contract.id) and contract_revisions.get(contract.id).is_revision) else "")) }}

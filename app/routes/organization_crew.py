@@ -3,6 +3,9 @@
 Dedicated /settings/crews. Not Brand Profile settings.
 """
 
+from datetime import timedelta
+
+from app.services.local_time import local_today
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from app.services.organization_crew import (
@@ -74,6 +77,7 @@ def detail(crew_id):
         "settings/crews/detail.html",
         crew=crew,
         people=list_org_people(organization.id),
+        yesterday=(local_today() - timedelta(days=1)).isoformat(),
     )
 
 
@@ -121,6 +125,8 @@ def close_member(crew_id, member_id):
             member_id,
             effective_to=request.form.get("effective_to"),
             organization_id=organization.id,
+            crew_id=crew_id,
+            seen_end=request.form.get("seen_end", "-"),
         )
         flash("Crew dates closed.", "success")
         return redirect(url_for("organization_crew.detail", crew_id=crew_id))

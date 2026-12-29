@@ -275,7 +275,11 @@ F09 = Module(
                 Step(title="Confirm Delivery", app=F, where="Field Today → Confirm Delivery → the order",
                      do="Choose Received, Short or Damaged; count each line; add a note and photos; Save",
                      expect="Received with empty boxes means everything due arrived. Short or Damaged goes to the "
-                            "office.", if_wrong="Order not listed? It is not ordered yet, or already delivered.",
+                            "office. The Still due column is what has not been counted yet; when the rest arrives, count only what came this time.",
+                     if_wrong="Order not listed? It is not ordered yet, or already delivered. Short or Damaged without a note is "
+                              "refused. Damaged pieces are not counted as arrived. Says more than is still to come, or that everything "
+                              "was already counted? Someone counted it first or you pressed from an old page: reload, read Still due "
+                              "and tell the office if something is wrong. Nothing is recorded twice.",
                      shot="m7-delivery-short-phone.png", endpoint="field.delivery_confirm"),
                 Step(title="Job Update", app=F, where="Field Today → Job Update",
                      do="Check what CalibraytAI filled in, answer the three questions, Save Job Update",

@@ -1,0 +1,24 @@
+{% macro dollars(value) -%}
+  {%- if value is none -%}—{% else %}{{ '−' if value < 0 else '' }}{{ '${:,.2f}'.format(value|abs) }}{% endif -%}
+{%- endmacro %}
+<section class="decision-pl" aria-label="Estimated project profit and loss" data-decision-pl>
+  <h2>Estimated gross profit
+    {% if summary.total.profit is none %}pending{% else %}{{ dollars(summary.total.profit) }}{% endif %}
+    {% if summary.total.margin is not none %} · {{ summary.total.margin }}% margin{% endif %}
+  </h2>
+  {% for issue in summary.issues %}<p>{{ issue }}</p>{% endfor %}
+  <table aria-label="Estimated revenue, costs and gross profit before tax">
+    <thead><tr><th scope="col">Category</th><th scope="col">Revenue before tax</th><th scope="col">Estimated cost</th><th scope="col">Gross profit</th><th scope="col">Margin</th></tr></thead>
+    <tbody>
+    {% for row in summary.rows + [summary.total] %}
+      <tr data-profit-row="{{ row.key }}">
+        <th scope="row">{{ row.name }}{% if row.key == 'lc' %} <small>({{ '{:,.2f}'.format(summary.hours) }} h)</small>{% endif %}</th>
+        <td data-label="Revenue before tax">{{ dollars(row.revenue) }}</td>
+        <td data-label="Estimated cost">{{ dollars(row.cost) }}</td>
+        <td data-label="Gross profit">{{ dollars(row.profit) }}</td>
+        <td data-label="Margin">{{ row.margin|string ~ '%' if row.margin is not none else '—' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>

@@ -51,7 +51,8 @@ def apply_line_item_calculations(line_item):
     )
     sell = calculate_sell_price(extended, line_item.markup_percent)
     line_item.extended_cost = as_money(extended)
-    line_item.sell_price = as_money(sell)
+    from app.services.embedded_quote import price
+    line_item.sell_price = price(line_item) or as_money(sell)
     return line_item
 
 
@@ -420,9 +421,13 @@ def update_line_item(
     notes=None,
     costing_override_reason=None,
     actor=None,
+    commit=True,
 ):
     version = line_item.section.estimate_version
     ensure_version_editable(version)
+    from app.services.embedded_quote import embedded
+    if embedded(line_item):
+        raise EstimateServiceError("Undo the profit-included quote before changing the line.")
 
     if description is not None:
         description = description.strip()
@@ -464,7 +469,10 @@ def update_line_item(
     )
     apply_line_item_calculations(line_item)
     recalculate_version(version)
-    db.session.commit()
+    if commit:
+        db.session.commit()
+    else:
+        db.session.flush()
     return line_item
 
 
@@ -593,6 +601,11 @@ def clone_sections_to_version(source_version, target_version):
             from app.services.subcontract_quote import copy_quotes_for_cloned_line
 
             copy_quotes_for_cloned_line(item, new_item)
+            # Cloned quotes are RECEIVED. A fresh selection must not inherit a prior confirmation.
+            if item.pricing_treatment == "PROFIT_INCLUDED":
+                new_item.pricing_treatment = "RECONFIRM_QUOTE"
+                new_item.costing_override_reason = None
+                new_item.costing_override_by = new_item.costing_override_at = None
 
     db.session.flush()
     recalculate_version(target_version)

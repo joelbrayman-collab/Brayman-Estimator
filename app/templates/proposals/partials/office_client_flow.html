@@ -8,9 +8,17 @@
         {% set project_id = proposal.estimate.project_id if proposal.estimate else None %}
         {% if acceptance.contract_id %}
         <p data-contract-ready="true">The contract was generated from this proposal and is ready to send for the client's electronic signature.</p>
-        {% if project_id %}<p><a class="button is-primary" href="{{ url_for('projects.review_contract', id=project_id) }}#contract-snapshot-{{ acceptance.contract_id }}">Review and send the contract</a></p>{% endif %}
+        {% if contract_revision and contract_revision.total > 1 %}
+        <p data-contract-revised="true">The contract was revised {{ contract_revision.total - 1 }} time{{ 's' if contract_revision.total > 2 }} after the proposal was accepted{% if contract_revision.changes %} (latest change: {{ contract_revision.changes|join('; ') }}){% endif %}. Review the current version before sending. The client's acceptance of the proposal on {{ acceptance.accepted_at|local_time("%B %d, %Y") }} stands; this is not a new acceptance. Earlier versions are kept.</p>
+        {% endif %}
+        {% set _target = contract_revision.current.id if contract_revision and contract_revision.current else acceptance.contract_id %}
+        {% if project_id %}<p><a class="button is-primary" href="{{ url_for('projects.review_contract', id=project_id) }}#contract-snapshot-{{ _target }}">{{ 'Review the current contract' if contract_revision and contract_revision.total > 1 else 'Review and send the contract' }}</a></p>{% endif %}
         {% else %}
-        <p class="muted-copy" data-contract-blocked="{{ acceptance.contract_block_code }}">The contract could not be generated automatically ({{ acceptance.contract_block_code }}). Open the Contract page to see what is missing.</p>
+        <div data-contract-blocked="true">
+        <p class="muted-copy">The contract could not be made yet{% if contract_gaps %}. What is missing:{% else %}. Open the Contract page to see why.{% endif %}</p>
+        {% if contract_gaps %}<ul data-contract-gaps>{% for g in contract_gaps %}<li data-contract-gap="{{ g.code }}">{{ g.text }}{% if g.fix_url %} <a href="{{ g.fix_url }}">{{ g.fix_label }}</a>{% endif %}</li>{% endfor %}</ul>
+        <p class="muted-copy">When it is fixed, open the Contract page and press Generate contract again.</p>{% endif %}
+        </div>
         {% if project_id %}<p><a class="button button-secondary" href="{{ url_for('projects.review_contract', id=project_id) }}">Open the Contract page</a></p>{% endif %}
         {% endif %}
     </div>

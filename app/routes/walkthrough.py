@@ -69,7 +69,7 @@ def _walkthrough_logo_url(access, credential: str) -> str | None:
     return None
 
 
-def _form_context(access, *, credential, error=None):
+def _form_context(access, *, credential, error=None, typed_items=None, nothing_checked=False):
     identity = walkthrough_public_identity(access)
     return {
         "credential": credential,
@@ -78,6 +78,9 @@ def _form_context(access, *, credential, error=None):
         "project_name": identity["project_name"],
         "client_name": identity["client_name"],
         "error": error,
+        # what was typed, given back after a refusal so the client never has to write it again
+        "typed_items": [t for t in (typed_items or [])] or [""],
+        "nothing_checked": bool(nothing_checked),
         "nothing_to_add_label": contractor_copy.WALKTHROUGH_NOTHING_TO_ADD,
         "heading": contractor_copy.WALKTHROUGH_CLIENT_HEADING,
         "lede": contractor_copy.WALKTHROUGH_CLIENT_LEDE,
@@ -161,7 +164,9 @@ def submit(credential):
             render_template(
                 "walkthrough/form.html",
                 **_form_context(
-                    refreshed, credential=credential, error=str(exc)
+                    refreshed, credential=credential, error=str(exc), typed_items=items,
+                    # a response that said both is given back with the box clear: the typed items are kept and the choice is theirs
+                    nothing_checked=nothing_to_add and not any((i or "").strip() for i in items),
                 ),
             ),
             400,

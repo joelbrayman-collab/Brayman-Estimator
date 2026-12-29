@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Edit site | CalibraytAI{% endblock %}
+{% block page_title %}Edit site{% endblock %}
+{% block content %}
+<section class="ds-page-header"><div class="ds-page-header-text"><h1 class="page-title">{{ client.name }}: {{ site.label }}</h1>
+  <p class="page-purpose">Correct the address or access notes. Open quotes and service calls at this site, and the crew's phone, show the corrected address.</p></div>
+  <a class="ch-btn" href="{{ url_for('clients.contacts_sites', client_id=client.id) }}">Back to contacts and sites</a></section>
+{% if error %}<p class="form-error" role="alert" data-site-error>{{ error }}</p>{% endif %}
+<form method="post" class="form-panel" data-edit-site-form><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="form_basis" value="{{ form_basis }}">
+  <label>Site name <input name="label" value="{{ vals.get('label','') }}" required></label>
+  <label>Street address <input name="street_address" value="{{ vals.get('street_address','') }}"></label>
+  <label>Unit <input name="unit" value="{{ vals.get('unit','') }}"></label>
+  <label>City <input name="city" value="{{ vals.get('city','') }}"></label>
+  <label>Province or state <input name="province_state" value="{{ vals.get('province_state','') }}"></label>
+  <label>Postal code <input name="postal_code" value="{{ vals.get('postal_code','') }}"></label>
+  <label>Access notes (gate code, who to ask) <textarea name="access_notes">{{ vals.get('access_notes','') }}</textarea></label>
+  <div class="form-actions"><button type="submit">Save site</button></div></form>
+{% endblock %}

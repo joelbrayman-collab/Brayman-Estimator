@@ -167,16 +167,16 @@ def test_the_office_shell_links_the_task_screen_styles_and_behaviour(client):
 
 
 # ============================================================================================ B. navigation
-def test_six_primary_destinations_then_more():
+def test_primary_destinations_documents_and_help():
     from app.navigation import NAV_SECTIONS, PRIMARY_NAV
 
-    assert [i["title"] for i in PRIMARY_NAV] == ["Home", "Projects", "Calendar", "Customers", "Estimator", "Proposals",
+    assert [i["title"] for i in PRIMARY_NAV] == ["Home", "Projects", "Service calls", "Calendar", "Customers", "Estimator", "Proposals",
                                                    "Purchasing",
                                                  "Time & Money"]
     sidebar = [i["endpoint"] for s in NAV_SECTIONS for i in s["links"]]
-    assert sidebar == ["main.dashboard", "projects.list_projects", "schedule.company", "clients.list_clients",
+    assert sidebar == ["main.dashboard", "projects.list_projects", "service_work_orders.index", "schedule.company", "clients.list_clients",
                        "estimates.list_estimates", "proposals.list_proposals",
-                       "main.purchasing", "main.time_and_money", "main.more"]
+                       "main.purchasing", "main.time_and_money", "documents.library", "getting_started.index"]
 
 
 def test_every_destination_the_sidebar_had_is_still_reachable():
@@ -222,14 +222,16 @@ def test_the_sidebar_highlights_the_area_you_are_in(client, app):
     active = re.findall(r'class="sidebar-link is-active"[^>]*href="([^"]+)"|href="([^"]+)"\s+aria-current="page"',
                         concrete)
     assert concrete.count('class="sidebar-link is-active"') == 1
-    assert 'href="/more"\n                        aria-current="page"' in concrete or any("/more" in "".join(a) for a in active)
+    assert any("/estimates" in "".join(a) for a in active)
+    assert 'data-sidebar-group="estimates.list_estimates" open' in concrete
+    assert 'href="/calculators/concrete" aria-current="page"' in concrete
     from app.navigation import nav_area
 
     assert nav_area("estimates.view_version") == "estimates.list_estimates"
     assert nav_area("operations.material_request") == "main.purchasing"
     assert nav_area("accounting.invoices") == "main.time_and_money"
     assert nav_area("pricing_engine.index") == "admin"
-    assert nav_area("calculators.footing") == "more"
+    assert nav_area("calculators.footing") == "estimates.list_estimates"
 
 
 def test_the_bell_is_the_live_attention_count_and_the_gear_opens_admin(client, app):
@@ -587,3 +589,20 @@ def test_next_step_follows_the_job_through_every_stage(app):
     assert states["close"]["url"] == f"/projects/{pid}/close"
     assert states["ready"]["url"] is None  # only the owner or a System Administrator closes
     assert states["work"]["key"] == "work"
+
+
+def test_workflow_navigation_covers_legacy_links_without_more(client, app):
+    from flask import url_for
+    from app.navigation import MORE_SECTIONS, WORKFLOW_LINKS, nav_area
+
+    with app.app_context():
+        _make_owner()
+    sidebar = _html(client.get("/")).split('id="shell-sidebar"', 1)[1].split('</aside>', 1)[0]
+    assert 'href="/more"' not in sidebar
+    with app.test_request_context():
+        for section in MORE_SECTIONS:
+            for item in section["links"] + ((section,) if section.get("endpoint") else ()):
+                assert f'href="{url_for(item["endpoint"])}"' in sidebar
+    for parent, links in WORKFLOW_LINKS.items():
+        assert f'data-sidebar-group="{parent}"' in sidebar
+        assert all(nav_area(item["endpoint"]) == parent for item in links)

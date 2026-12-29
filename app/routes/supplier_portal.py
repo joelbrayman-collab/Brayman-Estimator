@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import date
 from app.services.local_time import local_today
 
+from app import db
 from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_user, logout_user
 
@@ -157,6 +158,7 @@ def return_quote(supplier_id, share_id):
         else:
             return_concrete_quote(share, user=current_user, values=request.form.to_dict())
     except SupplierHubError as exc:
+        db.session.rollback()
         flash(str(exc), "error")
         return redirect(url_for("supplier_portal.request_detail", supplier_id=supplier.id, share_id=share.id))
     flash("Quote returned to the contractor. They review it before any order is placed.", "success")
@@ -293,6 +295,7 @@ def request_change(supplier_id, order_id):
                                 new_window=request.form.get("new_window", ""), reason=request.form.get("reason", ""),
                                 note=request.form.get("note", ""), signature=signature_from_form(request.form, request))
     except SupplierHubError as exc:
+        db.session.rollback()
         flash(str(exc), "error")
     else:
         flash("Delivery change sent to the contractor. The current delivery stands until they accept.", "success")
@@ -312,6 +315,7 @@ def answer_change(supplier_id, change_id):
                                counter_reason=request.form.get("counter_reason", "Other"),
                                signature=signature_from_form(request.form, request))
     except SupplierHubError as exc:
+        db.session.rollback()
         flash(str(exc), "error")
     else:
         flash("Answer sent to the contractor.", "success")
@@ -327,6 +331,7 @@ def withdraw_change(supplier_id, change_id):
     try:
         withdraw_delivery_change(change, side="SUPPLIER", user=current_user)
     except SupplierHubError as exc:
+        db.session.rollback()
         flash(str(exc), "error")
     return redirect(url_for("supplier_portal.request_detail", supplier_id=supplier.id, share_id=change.order.share_id) + "#delivery")
 

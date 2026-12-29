@@ -26,6 +26,7 @@ button.secondary,.btn.secondary{background:#fff;color:#1f3a5f;border:2px solid #
 <div class="ok" data-answered>{% if q.status in ('ACCEPTED', 'CONVERTED') %}Accepted by {{ q.accepted_by_name }}. Thank you. {{ snap.company }} will be in touch to schedule the work.{% elif q.status == 'DECLINED' %}You declined this quotation. Thank you for letting us know.{% else %}This quotation is not open for an answer.{% endif %}</div>
 {% else %}
 <form method="post" action="{{ url_for('quick_quote_link.answer', credential=credential) }}" class="card" data-answer-form><h2>Your answer</h2>
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <label>Your full name<input type="text" name="customer_name" autocomplete="name" value="{{ typed_name or '' }}" required></label>
 <label><input type="checkbox" name="agree" value="yes"> I have read this quotation and accept it for ${{ snap.total }} including tax.</label>
 <button type="submit" name="answer" value="accept">Accept the quotation</button>

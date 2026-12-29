@@ -110,35 +110,39 @@ def answers_from_values(values: Mapping) -> Dict:
 
 
 def _money(raw: str):
-    text = raw.replace("$", "").replace(",", "").replace("CAD", "").strip()
+    """A supplier's unit cost, read one way only: a comma is a thousands separator in groups of three ("1,500.00"); a decimal comma
+    ("1,5"), an exponent, non-ASCII digits, an underscore or more than 4 decimals is refused, never read as 15 or rounded."""
+    from app.services.money_input import parse_decimal
+    from app.services.service_work_orders import ServiceError
+
+    text = raw.replace("CAD", "").strip()
     if not text:
         return None
     try:
-        value = Decimal(text)
-    except InvalidOperation:
-        raise SupplierResponseError(f"'{raw}' is not an amount.")
-    if not value.is_finite():
-        raise SupplierResponseError(f"'{raw}' is not an amount.")
-    if value < 0:
-        raise SupplierResponseError(f"'{raw}' is negative.")
+        value = parse_decimal(text, "Amount", places=4, allow_zero=True, currency=True)
+    except ServiceError:
+        raise SupplierResponseError(f"'{raw}' is not an amount (use a point for cents, for example 4.25, and at most 4 decimals).") from None
     if value >= MAX_AMOUNT:
         raise SupplierResponseError(f"'{raw}' is larger than a price can be stored.")
-    return value
+    return _short(value)
+
+
+def _short(value):
+    """Keep two decimals unless the supplier typed more (4.0000 is shown as 4.00, 4.1250 stays 4.125)."""
+    return value.quantize(Decimal("0.01")) if value == value.quantize(Decimal("0.01")) else value.normalize()
 
 
 def _percent(raw: str):
+    from app.services.money_input import parse_decimal
+    from app.services.service_work_orders import ServiceError
+
     text = raw.replace("%", "").strip()
     if not text:
         return None
     try:
-        value = Decimal(text)
-    except InvalidOperation:
-        raise SupplierResponseError(f"'{raw}' is not a percentage.")
-    if not value.is_finite():
-        raise SupplierResponseError(f"'{raw}' is not a percentage.")
-    if value < 0 or value > 100:
-        raise SupplierResponseError(f"Discount '{raw}' must be between 0 and 100.")
-    return value
+        return _short(parse_decimal(text, "Discount", places=2, allow_zero=True, maximum=Decimal("100")))
+    except ServiceError:
+        raise SupplierResponseError(f"Discount '{raw}' must be a number between 0 and 100 with at most 2 decimals.") from None
 
 
 _DATE_FORMATS = ("%Y-%m-%d", "%Y/%m/%d", "%d %B %Y", "%B %d, %Y", "%B %d %Y", "%d %b %Y", "%b %d, %Y", "%m/%d/%Y")

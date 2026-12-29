@@ -32,10 +32,12 @@
     {% if can_review and row.needs_approval %}
     <form method="post" action="{{ url_for('time_entry.approve', time_entry_id=row.entry.id) }}" class="form-actions">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="seen_revision" value="{{ row.revision }}">
         <button type="submit">{{ contractor_copy.TIME_APPROVE_BUTTON }}</button>
     </form>
     <form method="post" action="{{ url_for('time_entry.return_entry', time_entry_id=row.entry.id) }}" class="form-panel">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="seen_revision" value="{{ row.revision }}">
         <label>
             Return reason
             <input type="text" name="reason" required>
@@ -48,6 +50,7 @@
     {% if can_review and row.entry.status == 'APPROVED' %}
     <form method="post" action="{{ url_for('time_entry.correct', time_entry_id=row.entry.id) }}" class="form-panel">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="seen_revision" value="{{ row.revision }}">
         <p class="muted-copy">Correcting approved time keeps the original entry and records a replacement.</p>
         <div class="form-grid">
             <label>

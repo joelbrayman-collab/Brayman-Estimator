@@ -348,7 +348,7 @@ class EstimateLineItem(db.Model):
     notes = db.Column(db.Text)
     costing_source_kind = db.Column(db.String(40), nullable=True)
     # An allowance's pricing treatment (ruling 2): PASS_THROUGH (at cost, no markup) or PRICED (the material rule).
-    # None on an allowance is PASS_THROUGH (the conservative default). Ignored on other lines.
+    # None on an allowance means PASS_THROUGH. PROFIT_INCLUDED fixes a selected subcontract sale.
     pricing_treatment = db.Column(db.String(20), nullable=True)
     library_unit_cost_reference = db.Column(db.Numeric(14, 4), nullable=True)
     costing_override_reason = db.Column(db.Text, nullable=True)

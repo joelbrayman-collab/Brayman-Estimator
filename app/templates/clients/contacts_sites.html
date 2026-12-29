@@ -22,8 +22,12 @@
 
 <h2>Sites</h2>
 {% if sites %}<div class="register-card"><table class="register-table" data-sites><thead><tr><th>Site</th><th>Address</th><th>Used for</th><th></th></tr></thead><tbody>
-{% for s in sites %}<tr data-site="{{ s.id }}"><td>{{ s.label }}</td><td>{{ [s.street_address, s.unit, s.city, s.province_state, s.postal_code]|select|join(", ") }}</td><td>{{ "Billing" if s.is_billing }}{{ " " if s.is_billing and s.is_service }}{{ "Service" if s.is_service }}</td>
-<td><a href="{{ url_for('projects.create_project', client_id=client.id, site_id=s.id) }}" data-start-project-here>Start a project here</a>
+{% for s in sites %}<tr data-site="{{ s.id }}"><td>{{ s.label }}</td><td>{{ [s.street_address, s.unit, s.city, s.province_state, s.postal_code]|select|join(", ") }}</td><td data-site-use="{{ site_use(s) }}">{{ {"service": "Service", "billing": "Billing only", "both": "Billing and service"}[site_use(s)] }}
+<form method="post" action="{{ url_for('clients.site_use', client_id=client.id, site_id=s.id) }}" data-change-site-use><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<select name="use" aria-label="What {{ s.label }} is used for"><option value="service" {{ 'selected' if site_use(s) == 'service' }}>Service (work is done here)</option><option value="billing" {{ 'selected' if site_use(s) == 'billing' }}>Billing only</option><option value="both" {{ 'selected' if site_use(s) == 'both' }}>Billing and service</option></select>
+<button type="submit">Change</button></form></td>
+<td><a href="{{ url_for('clients.edit_site', client_id=client.id, site_id=s.id) }}" data-edit-site>Edit</a>
+{% if site_use(s) != 'billing' %}<a href="{{ url_for('projects.create_project', client_id=client.id, site_id=s.id) }}" data-start-project-here>Start a project here</a>{% endif %}
 <form method="post" action="{{ url_for('clients.remove_site', client_id=client.id, site_id=s.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Remove</button></form></td></tr>{% endfor %}
 </tbody></table></div>{% else %}<p class="page-purpose">No sites yet. Add each building or address we work at.</p>{% endif %}
 <form method="post" action="{{ url_for('clients.add_site', client_id=client.id) }}" class="form-panel" data-add-site><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -34,6 +38,9 @@
   <label>Province or state <input name="province_state" value="{{ form.get('province_state','') }}"></label>
   <label>Postal code <input name="postal_code" value="{{ form.get('postal_code','') }}"></label>
   <label>Access notes (gate code, who to ask) <textarea name="access_notes">{{ form.get('access_notes','') }}</textarea></label>
-  <label><input type="checkbox" name="is_billing" value="yes"> Billing address</label>
+  <fieldset data-site-use-choice><legend>What is this address used for?</legend>
+    <label><input type="radio" name="use" value="service" checked> Service: work is done here (offered on quotes and service calls)</label>
+    <label><input type="radio" name="use" value="billing"> Billing only: where invoices go, not a place we work</label>
+    <label><input type="radio" name="use" value="both"> Billing and service: both</label></fieldset>
   <div class="form-actions"><button type="submit">Add site</button></div></form>
 {% endblock %}

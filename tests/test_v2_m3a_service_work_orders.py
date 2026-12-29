@@ -83,19 +83,25 @@ def test_conflicts_warn_and_can_be_confirmed_and_reschedule_moves_the_same_slot(
 def test_state_rules_pricing_and_completion(app, world):
     o = _new(world, assign_to=world["tech"].id, start=datetime(2026, 12, 26, 9, 0))
     with pytest.raises(sw.ServiceError, match="cannot move"):
-        sw.advance(ORG, o.id, "COMPLETED", user=world["boss"])
+        sw.advance(ORG, o.id, "COMPLETED", user=world["boss"], via_control=True)
     sw.advance(ORG, o.id, "IN_PROGRESS", user=world["boss"])
     sw.advance(ORG, o.id, "AWAITING_APPROVAL", user=world["boss"])
     sw.advance(ORG, o.id, "IN_PROGRESS", user=world["boss"], note="customer changed scope")  # back to work
     sw.advance(ORG, o.id, "AWAITING_APPROVAL", user=world["boss"])
-    sw.advance(ORG, o.id, "CONFIRMED", user=world["boss"])
+    with pytest.raises(sw.ServiceError, match="by hand"):                       # a plain move can never confirm
+        sw.advance(ORG, o.id, "CONFIRMED", user=world["boss"])
+    sw.advance(ORG, o.id, "CONFIRMED", user=world["boss"], via_control=True)
     with pytest.raises(sw.ServiceError, match="flat rate or time"):
-        sw.advance(ORG, o.id, "COMPLETED", user=world["boss"])
+        sw.advance(ORG, o.id, "COMPLETED", user=world["boss"], via_control=True)
     with pytest.raises(sw.ServiceError, match="more than zero"):
         sw.set_pricing(ORG, o.id, user=world["boss"], mode="FLAT_RATE", flat_rate="0")
     sw.set_pricing(ORG, o.id, user=world["boss"], mode="FLAT_RATE", flat_rate="$185.00")
     assert sw.get(ORG, o.id).flat_rate_amount == Decimal("185.00")
-    sw.advance(ORG, o.id, "COMPLETED", user=world["boss"])
+    with pytest.raises(sw.ServiceError, match="pricing cannot be changed"):    # fixed once the customer has approved at this price
+        sw.set_pricing(ORG, o.id, user=world["boss"], mode="FLAT_RATE", flat_rate="660")
+    with pytest.raises(sw.ServiceError, match="by hand"):
+        sw.advance(ORG, o.id, "COMPLETED", user=world["boss"])
+    sw.advance(ORG, o.id, "COMPLETED", user=world["boss"], via_control=True)
     with pytest.raises(sw.ServiceError, match="can no longer be cancelled"):
         sw.cancel(ORG, o.id, user=world["boss"], reason="oops")
 
@@ -219,7 +225,9 @@ def test_field_today_lists_my_calls_and_reassignment_withdraws_them(app, world):
     from app.models.user import UserMembership as UM
     from tests.auth_fixtures import login_office_user
     tech = world["tech"]
-    tech.password_hash = __import__("werkzeug.security", fromlist=["x"]).generate_password_hash("tech-pass-123")
+    from app.services.auth import hash_password
+
+    tech.password_hash = hash_password("tech-pass-123")
     db.session.commit()
     o = _new(world, urgency="URGENT", assign_to=tech.id, start=datetime(2026, 12, 26, 14, 0), contact_id=world["con"].id)
     sw.create(ORG, user=world["boss"], client_id=world["c1"].id, location_id=world["loc"].id, summary="Next day",

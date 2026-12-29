@@ -19,7 +19,8 @@
     {% else %}
     <form method="post" action="{{ url_for('field.project_confirm', project_id=confirm_project.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" class="field-btn field-btn-primary" name="next" value="capture">Confirm and Capture</button>
+        {% if wanted == "extra_work" %}<button type="submit" class="field-btn field-btn-primary" name="next" value="extra_work">Confirm and Extra work</button>{% endif %}
+        <button type="submit" class="field-btn {{ 'field-btn-secondary' if wanted == 'extra_work' else 'field-btn-primary' }}" name="next" value="capture">Confirm and Capture</button>
         <button type="submit" class="field-btn field-btn-secondary" name="next" value="time">Confirm and Time</button>
         <button type="submit" class="field-btn field-btn-secondary">Confirm for Today</button>
     </form>

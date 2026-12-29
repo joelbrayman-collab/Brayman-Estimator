@@ -96,6 +96,7 @@
                 <td>
                     {% if row.needs_approval %}
                     <input type="checkbox" name="time_entry_id" value="{{ row.entry.id }}" aria-label="Select {{ row.entry.worker_display_name }} {{ row.entry.work_date }}">
+                    <input type="hidden" name="seen_{{ row.entry.id }}" value="{{ row.revision }}">
                     {% endif %}
                 </td>
                 <td><a href="{{ url_for('time_entry.detail', time_entry_id=row.entry.id) }}" data-time-entry="{{ row.entry.id }}">{{ row.entry.work_date.isoformat() }}</a></td>

@@ -75,14 +75,34 @@
         <td class="num" data-label="Cost">{{ "${:,.2f}".format(row.line.extended_cost|float) }}</td>
         <td data-label="Supplied and built by">{% if row.routing %}{{ row.routing.material_procurement|replace('_',' ')|lower }} / {{ row.routing.labour_delivery|replace('_',' ')|lower }}{% if row.routing_confirmed %} ✓{% endif %}{% else %}not set{% endif %}</td>
       </tr>
+      {% if row.line.pricing_treatment == 'RECONFIRM_QUOTE' %}
+      <tr><td colspan="6">The previous revision included profit. Select the quote again and confirm the amount payable before approval.</td></tr>
+      {% endif %}
       {% if row.labour_suggestion %}{% set sug = row.labour_suggestion %}
       <tr data-suggested-cost><td colspan="6">
+        {% if row.line.pricing_treatment == 'PROFIT_INCLUDED' %}
+        <strong>Profit included</strong> · Customer price {{ "${:,.2f}".format(sug.quote_amount) }}
+        · Payable {{ "${:,.2f}".format(row.line.extended_cost) }}
+        · Gross profit {{ "${:,.2f}".format(sug.quote_amount - row.line.extended_cost) }}
+        {% else %}
         <strong>Suggested cost</strong> from the selected quote: {{ "${:,.2f}".format(sug.suggested_unit_cost|float) }} per {{ row.line.unit }} (the line's cost now: {{ "${:,.2f}".format(sug.current_unit_cost|float) }}).
-        {% if sug.applied %}Applied by {{ sug.applied_by }}.{% endif %}
+        {% endif %}
+        {% if sug.applied %}Applied by {{ sug.applied_by }}.
+        {% if editable and row.line.pricing_treatment != 'PROFIT_INCLUDED' %}
+          If this quote includes our profit, undo the cost and confirm the amount payable.
+        {% endif %}{% endif %}
         {% if editable %}
         {% if not sug.applied %}
         <form method="post" style="display:inline;" action="{{ url_for('scope_delivery.apply_suggested_cost', project_id=project.id, line_id=row.line.id) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="version_id" value="{{ version.id }}"><input type="hidden" name="estimate_id" value="{{ version.estimate_id }}"><input type="hidden" name="kind" value="labour"><input type="hidden" name="return_to" value="{{ return_to }}">
+          <input type="hidden" name="quote_id" value="{{ sug.quote_id }}">
+          <details {% if row.line.pricing_treatment == 'RECONFIRM_QUOTE' %}open{% endif %}>
+            <summary>Does this quote already include our profit?</summary>
+            <label><input type="checkbox" name="includes_profit" value="yes" {% if row.line.pricing_treatment == 'RECONFIRM_QUOTE' %}checked{% endif %}> Keep the quoted amount as the customer price</label>
+            <label>Amount payable to subcontractor before HST (CAD)
+              <input type="text" inputmode="decimal" name="payable"></label>
+            <p>Our gross profit is the quote less the amount payable. No additional margin will be applied to this line.</p>
+          </details>
           <button type="submit" class="ge-primary" data-use-quote-cost>Use this cost on the line</button>
         </form>
         {% else %}

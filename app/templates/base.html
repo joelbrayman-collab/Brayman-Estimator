@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     {# CaliSIGN (28 Oct 2026): signing panels and the typed-signature preview. #}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/calisign.css', v='cs-2') }}">
-    <script src="{{ url_for('static', filename='js/calisign.js', v='cs-2') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/calisign.js', v='cs-3') }}" defer></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/working.css', v='wk-1') }}">
     {% if ds_on %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css', v='ds-4') }}">
@@ -152,11 +152,11 @@
     </div>
 
     <script src="{{ url_for('static', filename='js/shell.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='js/back_button.js', v='bk-4') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/back_button.js', v='bk-5') }}" defer></script>
     <script src="{{ url_for('static', filename='js/working.js', v='wk-1') }}" defer></script>
     <script src="{{ url_for('static', filename='js/task_screen.js', v='tf-1') }}" defer></script>
     <script src="{{ url_for('static', filename='js/contextual_help.js', v='d5-voice') }}" defer></script>
-    <script src="{{ url_for('static', filename='js/cal_assistant.js', v='find-it-1') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/cal_assistant.js', v='find-it-2') }}" defer></script>
     {% include "partials/session_timeout.html" %}
 </body>
 </html>

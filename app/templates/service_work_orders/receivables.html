@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Service receivables | CalibraytAI{% endblock %}
+{% block page_title %}Service receivables{% endblock %}
+{% block content %}
+<section class="page-header"><div><h2 class="page-title">Service receivables</h2>
+  <p class="page-purpose">What customers still owe on service calls, by how late it is. Invoices are due 30 days after they are issued.</p></div></section>
+<p data-receivables-total>Total owing: ${{ aging.total }}{% if auto_days %} · automatic reminders at {{ auto_days }} day(s) late{% else %} · automatic reminders are off{% endif %}</p>
+<ul data-buckets>{% for key, label in buckets %}<li data-bucket="{{ key }}">{{ label }}: ${{ aging.buckets[key] }}</li>{% endfor %}</ul>
+{% if not aging.rows %}<p>Nothing is owing.</p>{% endif %}
+<ul data-receivable-rows>{% for r in aging.rows %}<li data-invoice="{{ r.invoice.number }}">
+  <a href="{{ url_for('service_work_orders.detail', order_id=r.invoice.work_order_id) }}">{{ r.invoice.number }}</a> · {{ r.invoice.billed_to_name or 'Customer' }} · owing ${{ r.owing }} · {{ r.days_late }} day(s) late · {{ r.reminders|length }} reminder(s)
+  <form method="post" action="{{ url_for('service_work_orders.receivable_remind', invoice_id=r.invoice.id) }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="button">Send reminder</button></form></li>{% endfor %}</ul>
+{% endblock %}

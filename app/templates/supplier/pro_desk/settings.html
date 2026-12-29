@@ -6,6 +6,7 @@
 <div><a class="button button-secondary" href="{{ url_for('supplier_pro_desk.index', supplier_id=supplier.id) }}">Quotations</a></div></div>
 <form method="post" class="form-panel" data-quote-settings="true">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="seen_version" value="{{ settings_version }}">
     <div class="pd-grid">
         <label>Sales tax label <input type="text" name="tax_label" maxlength="20" value="{{ s.tax_label if s and s.tax_label else '' }}" placeholder="HST"></label>
         <label>Sales tax rate (%) <input type="text" inputmode="decimal" name="tax_rate_percent" value="{{ s.tax_rate_percent if s and s.tax_rate_percent is not none else '' }}"></label>

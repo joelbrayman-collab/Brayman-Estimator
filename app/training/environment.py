@@ -80,10 +80,31 @@ def administrator_from_env() -> tuple | None:
     return (os.environ.get("TRAINING_ADMIN_NAME") or "").strip() or "Training administrator", email
 
 
+class TrainingBuildInterrupted(TrainingEnvironmentError):
+    """The build stopped part way. `created` holds the people already made, with the passwords nobody has seen yet."""
+
+    def __init__(self, created):
+        super().__init__("Setup stopped before it finished. Please run the same command again and it adds only "
+                         "what is missing.")
+        self.created = created
+
+
 def build(app, passwords: Dict[str, str] | None = None, administrator: tuple | None = None) -> Dict[str, dict]:
     """Add whatever is missing of the training company. Returns who was created, with their new password
-    (people who already existed keep theirs and are listed without one)."""
+    (people who already existed keep theirs and are listed without one). If it stops part way, the error carries the people
+    already made with their passwords, so none is lost; running it again completes the rest and never doubles anything."""
     _require_training_site(app)
+    out: Dict[str, dict] = {}
+    try:
+        return _build_into(app, passwords, administrator, out)
+    except TrainingEnvironmentError:
+        raise
+    except Exception as exc:
+        db.session.rollback()
+        raise TrainingBuildInterrupted(out) from exc
+
+
+def _build_into(app, passwords, administrator, out) -> Dict[str, dict]:
     from app.models import Client, Organization, Project
     from app.models.supplier_catalogue import ContractorSupplierAccount, Supplier, SupplierLocation
     from app.models.supplier_portal import MEMBERSHIP_ACTIVE, SupplierUserMembership
@@ -102,7 +123,6 @@ def build(app, passwords: Dict[str, str] | None = None, administrator: tuple | N
     from app.services.work_structure import ensure_baseline_work_catalog
 
     passwords = dict(passwords or {})
-    out: Dict[str, dict] = {}
     org = ensure_default_organization()
     org.legal_name = org.display_name = COMPANY
     ensure_baseline_work_catalog()
@@ -197,6 +217,7 @@ def build(app, passwords: Dict[str, str] | None = None, administrator: tuple | N
         db.session.commit()
     _job_location_and_model(project)
     db.session.commit()
+    _field_training_crew(ORG, project, [users[k] for k, *_rest, role in OFFICE_PEOPLE if role == "FIELD"])
     _guided_estimating_practice(ORG)
     # Supplier practice logins for the training administrators (Joel, 24 Oct 2026; app/training/practice.py): the
     # supplier lessons' Supplier Hub practice, on the synthetic training supplier only, with no usable password.
@@ -206,6 +227,48 @@ def build(app, passwords: Dict[str, str] | None = None, administrator: tuple | N
     out["_facts"] = {"organization_id": ORG, "supplier_id": supplier.id, "company": COMPANY, "customer": CUSTOMER,
                      "job": JOB, "supplier": SUPPLIER}
     return out
+
+
+FIELD_CREW_NAME = "Training crew (synthetic)"
+FIELD_WORK_ELEMENT = "Pool deck framing (training)"
+FIELD_WINDOW_DAYS = 180
+
+
+def _field_training_crew(org_id, project, field_users) -> None:
+    """Put the synthetic Field trainees on the Harbour Lane job so the Field lessons' buttons open real pages.
+
+    A Field-only worker sees only the jobs they are scheduled on, directly or through a crew. The training job is scheduled
+    for a long stretch from today to a synthetic crew that holds both trainees, so Capture, Extra work and Time open for them.
+    Records only: no access domain, role or permission is touched. Safe to run again: the crew, membership and dates are
+    reused, and the window is moved forward when it has run out."""
+    from datetime import timedelta
+
+    from app.models.organization_crew import OrganizationCrew, OrganizationCrewMember
+    from app.models.schedule import SCHEDULE_STATUS_ACTIVE, WorkScheduleAssignment, WorkScheduleItem
+    from app.models.work_structure import ProjectWorkElement
+    from app.services.local_time import local_today
+    from app.services.organization_crew import add_crew_member, create_crew
+    from app.services.schedule import assign_crew, create_schedule_item
+    from app.services.work_structure import add_project_element
+
+    today = local_today()
+    crew = OrganizationCrew.query.filter_by(organization_id=org_id, name=FIELD_CREW_NAME).first() or create_crew(
+        name=FIELD_CREW_NAME, organization_id=org_id)
+    for user in field_users:
+        if OrganizationCrewMember.query.filter_by(organization_id=org_id, crew_id=crew.id, user_id=user.id).first() is None:
+            add_crew_member(crew.id, user_id=user.id, effective_from=today - timedelta(days=1), organization_id=org_id)
+    element = ProjectWorkElement.query.filter_by(organization_id=org_id, project_id=project.id,
+                                                 display_name=FIELD_WORK_ELEMENT).first()
+    if element is None:
+        element = add_project_element(project_id=project.id, display_name=FIELD_WORK_ELEMENT, organization_id=org_id)
+    item = (WorkScheduleItem.query.filter_by(organization_id=org_id, project_id=project.id, project_work_element_id=element.id,
+                                             status=SCHEDULE_STATUS_ACTIVE).order_by(WorkScheduleItem.id.desc()).first())
+    if item is None or item.scheduled_end < today + timedelta(days=30):
+        item = create_schedule_item(project_id=project.id, project_work_element_id=element.id, scheduled_start=today,
+                                    scheduled_end=today + timedelta(days=FIELD_WINDOW_DAYS), organization_id=org_id)
+    if WorkScheduleAssignment.query.filter_by(work_schedule_item_id=item.id, crew_id=crew.id).first() is None:
+        assign_crew(item.id, crew_id=crew.id, organization_id=org_id)
+    db.session.commit()
 
 
 def _company_labour_rate(org_id) -> None:
@@ -280,6 +343,11 @@ def register_cli(app) -> None:
                      if os.environ.get(f"TRAINING_PASSWORD_{k.upper()}")}
         try:
             people = build(app, given, administrator=administrator_from_env())
+        except TrainingBuildInterrupted as exc:
+            for key, row in exc.created.items():
+                if row["password"] is not None and not passwords_from_env:
+                    click.echo(f"{row['role']:<9} {row['name']:<48} {row['email']:<42} {row['password']}")
+            raise click.ClickException(str(exc))
         except TrainingEnvironmentError as exc:
             raise click.ClickException(str(exc))
         for key, row in people.items():

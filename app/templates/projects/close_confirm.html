@@ -14,6 +14,12 @@
         Open Punch List items: {{ open_punch_count }}.
     </p>
     {% endif %}
+    {% if over_billed %}
+    <p class="warning-copy" data-over-billed="{{ '%.2f'|format(over_billed) }}">
+        This job has been invoiced ${{ '{:,.2f}'.format(over_billed) }} (before HST) more than its contract after the approved credits.
+        Void and remake the invoice (reverse any payment on it first), or confirm below to close the job as it stands.
+    </p>
+    {% endif %}
     {% if open_orders %}
     <div class="warning-copy" data-open-orders="{{ open_orders|length }}">
         <p>This job still has supplier orders open. Closing does not cancel them: tell the supplier if a delivery is no longer needed.</p>
@@ -22,10 +28,18 @@
     {% endif %}
     <form method="post" action="{{ url_for('projects.close_project', id=project.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="seen_cycle" value="{{ seen_cycle }}">
+        <input type="hidden" name="close_basis" value="{{ close_basis }}">
         {% if open_punch_count %}
         <label class="lifecycle-confirm-check">
             <input type="checkbox" name="confirm_open_punch" value="1" required>
             {{ contractor_copy.PROJECT_CLOSE_OPEN_PUNCH_CONFIRM }}
+        </label>
+        {% endif %}
+        {% if over_billed %}
+        <label class="lifecycle-confirm-check">
+            <input type="checkbox" name="confirm_over_billed" value="1" required>
+            I know the job is invoiced more than its contract after the credits, and I want to close it anyway.
         </label>
         {% endif %}
         <div class="form-actions">

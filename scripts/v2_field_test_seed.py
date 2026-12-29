@@ -35,7 +35,7 @@ def _build(path: str):
     if os.path.exists(path):
         raise SystemExit(f"{path} already exists. Pick a new file name; this never touches an existing database.")
     app = create_app({"TESTING": True, "CALIBRAYTAI_HOSTED": "0", "SQLALCHEMY_DATABASE_URI": f"sqlite:///{path}",
-                      "SECRET_KEY": "synthetic-field-test", "TRAINING_ENVIRONMENT": True})
+                      "SECRET_KEY": "synthetic-field-test", "TRAINING_ENVIRONMENT": True, "PILOT_UI_ENABLED": True})
     with app.app_context():
         db.create_all()
         from app.models import Client, Project
@@ -54,8 +54,11 @@ def _build(path: str):
         db.session.commit()
         set_instance_owner(ORG, UserMembership.query.filter_by(user_id=office.id, organization_id=ORG).one().id, office)
         tech = create_user(email=TECH[0], password=TECH[1], display_name="Synthetic Tech", is_active=True)
-        create_membership(tech, ORG, is_active=True)
+        tech_membership = create_membership(tech, ORG, is_active=True)
         db.session.commit()
+        # The technician is a FIELD_ONLY member, as a real crew login is: Field pages and their own password page only.
+        from app.services.access_domains import set_field_only
+        assert set_field_only(tech_membership, True, office) is True
         person = _person(office, name="Synthetic Tech")
         _profile(person, office, 26, effective_from=date(2026, 1, 1))
         link_person_to_user(ORG, person.id, tech.id, actor=office)
@@ -90,7 +93,73 @@ def _build(path: str):
                        term_months=12, starts_on=date.today().replace(year=date.today().year - 1) + timedelta(days=30),
                        submission_token="seed-warranty-expiring")
         db.session.commit()
-        return {"app": app, "quote": quote.number, "link": sent["link"], "call_id": call.id, "call": call.number, "job_id": job.id}
+        week = _week(ORG, office)
+        return {"app": app, "quote": quote.number, "link": sent["link"], "call_id": call.id, "call": call.number, "job_id": job.id,
+                **week}
+
+
+# Expected money for the working week (all synthetic; every figure is also asserted by tests/test_v2_field_week_from_seed.py):
+#   Electrical  QQ-0001   2 outlets x 75 + service call 300 = 450.00, HST 13% = 58.50, invoice 508.50
+#   Plumbing    walk-in   flat 400.00, HST 13% = 52.00, invoice 452.00 (a first payment of 452 keyed wrong is reversed, 425 entered)
+#   GC          kitchen   accepted proposal; 30% deposit invoice = 3,988.23 (a second identical entry is stopped as a twin)
+#   Steel       mezzanine a construction job on its own customer; it must show no invoice and no service money
+WEEK_TRADES = ("general_contractor", "electrical", "plumbing", "steel")
+
+
+def _week(ORG, office):
+    """The rest of the four-trade week, in the SAME company (reset guards need exactly one company, the two seeded sign-ins and only
+    synthetic addresses). Plumbing: a walk-in call nobody is assigned to yet. GC: an accepted proposal ready for a deposit invoice.
+    Steel: a job on its own customer. Electrical is the seeded quick quote. Nothing is sent."""
+    from datetime import date as _date
+
+    from app import db
+    from app.models import Client, Project
+    from app.models.company_admin import ClientContact, ClientLocation
+    from app.services import create_estimate, service_work_orders as sw, trade_profiles
+    from app.services.estimate_builder import add_manual_line, create_section, update_version_pricing
+    from app.services.proposals import create_proposal, create_proposal_template, update_proposal_status
+    from tests.proposal_issue_support import make_issuable
+
+    trade_profiles.seed_starter_profiles()
+    for key in WEEK_TRADES:
+        trade_profiles.enable_trade(ORG, key, user_id=office.id)
+
+    def party(name, email, site):
+        c = Client(organization_id=ORG, name=name, email=email)
+        db.session.add(c)
+        db.session.flush()
+        loc = ClientLocation(organization_id=ORG, client_id=c.id, label=site, is_service=True)
+        con = ClientContact(organization_id=ORG, client_id=c.id, name=f"{name} contact", email=email)
+        db.session.add_all([loc, con])
+        db.session.flush()
+        return c, loc, con
+
+    bakery, bloc, bcon = party("Synthetic Bakery", "bakery@synthetic.test", "Bakery shop")
+    walk_in = sw.create(ORG, user=office, client_id=bakery.id, location_id=bloc.id, contact_id=bcon.id, summary="Burst pipe",
+                        submission_token="seed-walk-in")
+    marsh, _l, _c = party("Synthetic Marsh Family", "marsh@synthetic.test", "Marsh house")
+    gc = Project(organization_id=ORG, client_id=marsh.id, name="Synthetic kitchen renovation", status="Active",
+                 address="1 Synthetic Lane, Ottawa ON")
+    db.session.add(gc)
+    db.session.commit()
+    estimate = create_estimate(project_id=gc.id, estimate_number="EST-SYN-0001", title="Kitchen", organization_id=ORG)
+    version = estimate.current_version
+    add_manual_line(create_section(version, name="Kitchen"), line_type="Custom", description="Cabinets and install", quantity=1,
+                    unit="ls", unit_cost=10000, markup_percent=0)
+    update_version_pricing(version, overhead_percent=10, profit_percent=10, tax_percent=13)
+    make_issuable(version)
+    template = create_proposal_template(organization_id=ORG, name="Synthetic template", company_name="Synthetic Contracting",
+                                        is_default=True, is_active=True)
+    proposal = create_proposal(estimate=estimate, version=version, template=template, title="Kitchen proposal", status="Draft",
+                               valid_until=_date(2099, 12, 31), organization_id=ORG)
+    update_proposal_status(proposal, "Accepted")
+    steel_client, _l2, _c2 = party("Synthetic Ridge Steel", "steel@synthetic.test", "Steel yard")
+    steel = Project(organization_id=ORG, client_id=steel_client.id, name="Synthetic mezzanine frame", status="Active",
+                    address="9 Synthetic Road, Ottawa ON")
+    db.session.add(steel)
+    db.session.commit()
+    return {"walk_in_id": walk_in.id, "walk_in": walk_in.number, "gc_project_id": gc.id, "gc_proposal_id": proposal.id,
+            "steel_project_id": steel.id, "bakery_id": bakery.id}
 
 
 MARKER_MAGIC = "CALIBRAYTAI-V2-SYNTHETIC-FIELD-TEST"
@@ -197,14 +266,19 @@ def main(argv):
     base = "http://localhost:5000"
     print(f"""SYNTHETIC DATABASE {args[0]}
 Office sign-in : {OFFICE[0]} / {OFFICE[1]}
-Technician     : {TECH[0]} / {TECH[1]}   (use a phone-sized window on /field/today)
-Entry points
+Technician     : {TECH[0]} / {TECH[1]}   (Field-only login, as a real crew login is: use a phone-sized window; first sign-in opens Training. Select Start my Field Crew training, then Open Field for /field/today)
+Entry points (every address below except 'Technician today' is for the OFFICE sign-in; the technician is sent to /field/today from any of them)
   Service calls            {base}/service            (call {out['call']} is in progress for the technician)
   Technician today         {base}/field/today        (add time, part, photo, then 'Work done')
   Quick quotes             {base}/service/quotes     ({out['quote']} is sent; email was CAPTURED, not sent)
   Customer review page     {out['link']}
   Warranty and handover    {base}/projects/{out['job_id']}/warranty   (job is closed; 'Email the handover' is captured)
   Warranties ending soon   {base}/projects/warranties/expiring       (Boiler ends soon; reminders are captured)
+  The four-trade week (docs/testing/v2-field-test-walkthrough.md has the expected money)
+    Electrical   {base}/service/quotes            ({out['quote']}: 450.00 + 13% HST = 508.50 once invoiced)
+    Plumbing     {base}/service/{out['walk_in_id']}               (walk-in {out['walk_in']}, no one assigned: dispatch it, flat 400.00 + HST = 452.00)
+    GC           {base}/accounting/projects/{out['gc_project_id']}/invoices/new   (accepted proposal; 30% deposit = 3,988.23)
+    Steel        {base}/projects/{out['steel_project_id']}               (its own customer; no invoice, no service money)
 Start again: python scripts/v2_field_test_seed.py --reset {args[0]}   (removes only an untouched synthetic seed file; see docs/testing/v2-field-test-walkthrough.md)
 Nothing was sent anywhere; no live service was contacted.""")
     if serve:

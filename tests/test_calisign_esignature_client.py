@@ -363,7 +363,11 @@ def test_29_resend_keeps_the_same_link_and_it_still_opens(app, client):
     change_order, request, old_path = _sent_co(app, client)
     page = _html(client.get(f"/project-controls/change-orders/{change_order.id}"))
     assert "Resend Invitation" in page
-    client.post(f"/signing-requests/{request.id}/resend", follow_redirects=True)
+    response = client.post(f"/signing-requests/{request.id}/resend", follow_redirects=True)
+    html = response.get_data(as_text=True)
+    assert "Previously shared links may still work. To stop access, void the request." in html
+    assert "previous link no longer works" not in html
+    assert "stops the old link" not in html
     resends = _mail(app, "SIGNING_RESEND", SIGNER[1])
     assert len(resends) == 1
     new_path = _link(resends[-1]["text"])

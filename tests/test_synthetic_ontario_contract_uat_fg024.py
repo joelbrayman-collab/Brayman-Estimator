@@ -435,6 +435,11 @@ def test_tech_d_end_to_end_synthetic_ontario_contract_chain(app):
     assert warn_result.generated is True
     assert warn_result.warn_code == WARN_PENDING_CANDIDATE
     warn_snapshot = db.session.get(ProjectContractSnapshot, warn_result.snapshot_id)
+    assert warn_snapshot.id != snapshot.id
+    assert snapshot.warn_code is None and snapshot.pending_candidate_id is None
+    retry = _generate(project, version, proposal)
+    assert retry.already_made and retry.snapshot_id == warn_snapshot.id
+    assert retry.warn_code == warn_snapshot.warn_code
     assert warn_snapshot.warn_code == WARN_PENDING_CANDIDATE
     assert warn_snapshot.pending_candidate_id == candidate.id
     assert warn_snapshot.pending_candidate_used_as_authority is False

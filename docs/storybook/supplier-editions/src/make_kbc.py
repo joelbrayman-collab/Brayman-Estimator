@@ -104,6 +104,10 @@ d.add("week", "A Kemptville week (illustrative)", f\'\'\'<div class="pad"><span 
 <table class="t">{"".join(f'<tr><td class="g" style="font-size:calc(var(--u)*1.5);width:24%">{E(a)}</td><td>{E(b)}</td></tr>' for a, b in week)}</table>
 <p class="small" style="margin-top:calc(var(--u)*1)">An illustration of how the chapters that follow could look at KBC. Times, products and the contractor are examples; every screen in this book is an actual CalibraytAI screen from a synthetic company.</p>
 {folio("Illustrative example", nxt())}</div>\'\'\', menu="A Kemptville week (illustrative)")''')
+# the desk page: KBC's own words (desk_pages.py is supplier-neutral by default)
+R('d.add("desk", "At the desk, day to day", desk_pages.supplier_desk_page(folio("At the desk, day to day", nxt())), menu="At the desk, day to day")',
+  'd.add("desk", "At the KBC Pro Desk, day to day", desk_pages.supplier_desk_page(folio("At the KBC Pro Desk, day to day", nxt()), store="KBC", desk="the KBC Pro Desk"), menu="At the KBC Pro Desk, day to day")')
+R('("·", "At the desk, day to day", "desk")', '("·", "At the KBC Pro Desk, day to day", "desk")')
 # recap and closing pages
 R("CalibraytAI gives a participating supplier the opportunity to sell more, spend less and miss less, by connecting professional contractors directly to its business while preserving contractor independence.",
   "CalibraytAI gives KBC the opportunity to sell more, spend less and miss less, by connecting its Pro Account contractors directly to the KBC Pro Desk while preserving contractor independence.")

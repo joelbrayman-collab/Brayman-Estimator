@@ -120,6 +120,12 @@ def record_contractor_cost_approval(
         raise ContractorCostApprovalError(
             "Resolved evidence does not match the supplier."
         )
+    latest = (ContractorCostApproval.query.filter_by(organization_id=organization_id, canonical_material_id=canonical_material_id,
+                                                     supplier_id=product.supplier_id)
+              .order_by(ContractorCostApproval.id.desc()).first())
+    if (latest is not None and latest.status == decision and latest.supplier_product_price_evidence_id == evidence.id
+            and latest.resolved_amount == evidence.amount):
+        return latest                                      # a second press of the same decision on the same price adds no row
     now = datetime.utcnow()
     row = ContractorCostApproval(
         organization_id=organization_id,

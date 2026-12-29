@@ -140,8 +140,13 @@ def confirm_enrollment(user_id: int, code: str, *, now: Optional[float] = None) 
     cred.failed_count = 0
     UserRecoveryCode.query.filter_by(user_id=user_id).delete()
     codes = [f"{secrets.token_hex(2)}-{secrets.token_hex(2)}-{secrets.token_hex(2)}" for _ in range(RECOVERY_CODE_COUNT)]
+    # Some supported Python builds omit scrypt. Keep Werkzeug defaults where
+    # available and otherwise use the application password hashing policy.
+    from app.services.auth import hash_password
+
+    hash_code = generate_password_hash if hasattr(hashlib, "scrypt") else hash_password
     for c in codes:
-        db.session.add(UserRecoveryCode(user_id=user_id, code_hash=generate_password_hash(c)))
+        db.session.add(UserRecoveryCode(user_id=user_id, code_hash=hash_code(c)))
     db.session.flush()
     return codes
 

@@ -74,8 +74,18 @@
             <button type="submit" class="button is-primary">Sign off estimate</button>
         </form>
         {% endif %}
+        {% if approval_email and approval_email.changed and not approval_email.pending and not version.signed_off_at %}<span class="status status-pending" data-estimate-changed-after-sent>The estimate changed after it was sent, so that approval was not used. Send it again once the pricing is finished.</span>{% endif %}
+        {% if approval_email and approval_email.ended and not approval_email.pending and not version.signed_off_at %}<span class="status status-pending" data-estimate-approval-ended="{{ approval_email.ended.state }}">{% if approval_email.ended.state == 'declined' %}{{ approval_email.ended.name }} declined this estimate{% if approval_email.ended.when %} on {{ approval_email.ended.when.strftime('%b %d, %Y') }}{% endif %}. Nothing was approved or locked. Email it again when you want a fresh review; the old link stays closed.{% elif approval_email.ended.state == 'voided' %}The approval link sent to {{ approval_email.ended.name }} was voided. Nothing was approved. Email it again for a fresh review; the old link stays closed.{% else %}The approval link sent to {{ approval_email.ended.name }} ran out before it was used. Nothing was approved. Email it again for a fresh review; the old link stays closed.{% endif %}</span>{% endif %}
         {% if approval_email and approval_email.pending and not version.signed_off_at %}
         <span class="status status-pending" data-estimate-awaiting-approval>Waiting on {{ approval_email.pending.reviewer_name }} to approve</span>
+        {% if approval_email.withdraw %}
+        <form method="post" action="{{ url_for('signing_office.void', request_id=approval_email.withdraw) }}" class="estimate-email-approval" data-withdraw-review-request>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="return_to" value="{{ url_for('estimates.view_version', id=estimate.id, version_id=version.id) }}">
+            <input type="text" name="void_reason" required maxlength="500" placeholder="Why are you withdrawing it?" aria-label="Why are you withdrawing this review request">
+            <button type="submit" class="button button-secondary">Withdraw review request</button>
+        </form>
+        {% endif %}
         {% elif approval_email and approval_email.can and not version.signed_off_at %}
         <form method="post" action="{{ url_for('proposals.email_estimate_for_approval_route', estimate_id=estimate.id, version_id=version.id) }}" data-email-estimate-for-approval="true" class="estimate-email-approval">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -189,6 +199,22 @@
             <p class="estimate-total-value">${{ "%.2f"|format(version.total) }}</p>
         </div>
     </div>
+    {% endif %}
+
+    {% if pricing_gap %}
+    <p class="pricing-gap" data-pricing-gap="{{ pricing_gap.cause }}">
+        {% if pricing_gap.cause == "margin" %}
+        <strong>Saved ${{ "{:,.2f}".format(pricing_gap.saved|float) }} before HST; preview ${{ "{:,.2f}".format(pricing_gap.preview|float) }}.</strong>
+        Only the cost (${{ "{:,.2f}".format(pricing_gap.direct|float) }}) is saved so far, with no profit added. The Project pricing preview uses a
+        {{ "%g"|format(pricing_gap.margin|float) }}% target gross margin, which is a share of the selling price, not a markup on cost:
+        cost &divide; (1 &minus; {{ "%g"|format(pricing_gap.margin|float) }}%) = ${{ "{:,.2f}".format(pricing_gap.preview|float) }}. The saved
+        figures change when you approve the costing and apply pricing.
+        {% else %}
+        <strong>Saved ${{ "{:,.2f}".format(pricing_gap.saved|float) }} before HST; preview ${{ "{:,.2f}".format(pricing_gap.preview|float) }}.</strong>
+        These two figures are different. The saved figures change when you approve the costing and apply pricing. If they still differ
+        after that, check the lines and the pricing method before you send the estimate.
+        {% endif %}
+    </p>
     {% endif %}
 
     {% if editable and (not pricing_snapshot or pricing_snapshot.method == "COST_PLUS_MARKUP_STACK") %}

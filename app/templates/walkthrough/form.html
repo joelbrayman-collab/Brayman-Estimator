@@ -42,14 +42,16 @@
             <form method="post" action="{{ url_for('walkthrough.submit', credential=credential) }}" id="walkthrough-form">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div id="walkthrough-items">
+                    {% for typed in typed_items %}
                     <div class="walk-item">
-                        <label class="walk-label" for="item-0">{{ what_needs_attention }}</label>
-                        <textarea class="walk-textarea" id="item-0" name="item" rows="5"></textarea>
+                        <label class="walk-label" for="item-{{ loop.index0 }}">{{ what_needs_attention }}</label>
+                        <textarea class="walk-textarea" id="item-{{ loop.index0 }}" name="item" rows="5"{% if nothing_checked %} disabled{% endif %}>{{ typed }}</textarea>
                     </div>
+                    {% endfor %}
                 </div>
                 <button type="button" class="walk-btn walk-btn-secondary" id="add-item">{{ add_another }}</button>
                 <label class="walk-check">
-                    <input type="checkbox" name="nothing_to_add" value="1" id="nothing-to-add">
+                    <input type="checkbox" name="nothing_to_add" value="1" id="nothing-to-add"{% if nothing_checked %} checked{% endif %}>
                     <span>{{ nothing_to_add_label }}</span>
                 </label>
                 <button type="submit" class="walk-btn">{{ submit_label }}</button>
@@ -80,6 +82,12 @@
                 wrap.appendChild(label);
                 wrap.appendChild(area);
                 items.appendChild(wrap);
+                // adding an item means there is something to add: the two choices are never both on
+                if (nothing && nothing.checked) {
+                    nothing.checked = false;
+                    var all = items.querySelectorAll("textarea");
+                    for (var j = 0; j < all.length; j++) { all[j].disabled = false; }
+                }
                 area.focus();
             });
         }

@@ -261,3 +261,28 @@ body[data-ds="1"] .hc-top { padding: 8px var(--inset); gap: 0; }
     body[data-ds="1"] :where(.cost-category-view, .cal-scope) > a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px !important; min-width: 44px; }
     body[data-ds="1"] .cal-month-edge { min-height: 44px; display: flex; align-items: center; justify-content: center; }
 }
+/* Project plans and PILOT can both appear. Reserve space for navigation and search. */
+@media (max-width: 540px) {
+    body[data-ds="1"] .shell-header[data-ds-header="1"] {
+        padding-inline: 8px;
+        column-gap: 8px;
+    }
+    body[data-ds="1"] .shell-header[data-ds-header="1"] .header-ds-left {
+        grid-column: 1;
+        grid-row: 1;
+    }
+    body[data-ds="1"] .shell-header[data-ds-header="1"] .header-ds-search {
+        grid-column: 2;
+        grid-row: 1;
+        position: relative;
+        z-index: 2;
+    }
+    body[data-ds="1"] .shell-header[data-ds-header="1"] .header-ds-actions {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        width: 100%;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 4px;
+    }
+}

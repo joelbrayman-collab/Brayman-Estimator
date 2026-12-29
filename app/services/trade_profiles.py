@@ -98,6 +98,13 @@ def enable_trade(organization_id: str, key: str, *, user_id: Optional[int] = Non
     live = _active(rows, on)
     existing = next((r for r in live if r.trade_profile_id == profile.id), None)
     if existing is None:
+        # The trade was turned off on the day it started (an empty period): turning it back on the same day reopens that row.
+        # A second row for the same trade and start day would break the unique key; earlier history is never rewritten.
+        existing = next((r for r in rows if r.trade_profile_id == profile.id and r.active_from == on), None)
+        if existing is not None:
+            existing.active_to = None
+            live = live + [existing]
+    if existing is None:
         existing = OrganizationTradeProfile(organization_id=organization_id, trade_profile_id=profile.id,
                                             active_from=on, is_primary=False, created_by_user_id=user_id)
         db.session.add(existing)

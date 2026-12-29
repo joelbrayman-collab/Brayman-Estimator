@@ -11,6 +11,7 @@
 <p class="muted-copy">Billing in steps? {% for p in proposals %}<a href="{{ url_for('accounting.payment_schedule', project_id=project.id, proposal_id=p.id) }}">Plan the payment schedule for {{ p.proposal_number }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
 <form class="form-panel" method="post" data-invoice-from-proposal>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="invoice_basis" value="{{ invoice_basis }}">
   <h3>From the accepted proposal</h3>
   <label>Proposal
     <select name="proposal_id">{% for p in proposals %}<option value="{{ p.id }}">{{ p.proposal_number }} · ${{ '{:,.2f}'.format(p.total - p.tax_amount) }} before HST ({{ p.tax_percent }} %)</option>{% endfor %}</select></label>
@@ -29,11 +30,24 @@
 {% if change_orders %}
 <form class="form-panel" method="post" data-invoice-from-change-order>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="invoice_basis" value="{{ invoice_basis }}">
   <h3>From an approved change order</h3>
+  {% for c in change_orders %}<input type="hidden" name="seen_co_{{ c.id }}" value="{{ co_basis[c.id] }}">{% endfor %}
   <label>Change order
     <select name="change_order_id">{% for c in change_orders %}<option value="{{ c.id }}">{{ c.number }} {{ c.title }} · ${{ '{:,.2f}'.format(c.total - c.tax) }} before HST</option>{% endfor %}</select></label>
   <div class="acct-actions"><button class="button-primary" type="submit">Invoice the change order</button></div>
 </form>
+{% endif %}
+
+{% if over_billed %}
+<div class="form-panel warning-copy" data-over-billed="{{ '%.2f'|format(over_billed) }}"><h3>Invoiced more than the contract</h3>
+  <p>After the approved credits this job has been invoiced ${{ '{:,.2f}'.format(over_billed) }} (before HST) more than its contract. Void the invoice that is too high (reverse the payment on it first if it is paid) and make it again; it is then worked out after the credits.</p></div>
+{% endif %}
+
+{% if credit_orders %}
+<div class="form-panel" data-credit-change-orders><h3>Approved change orders with nothing to invoice</h3>
+  <p class="muted-copy">These lower the price or are worth nothing before HST, so they are not offered for an invoice. A credit takes its amount off what is left to invoice on the accepted proposal, so the final invoice and any percent of the contract are worked out after it.</p>
+  <ul class="acct-list">{% for c in credit_orders %}<li><a href="/project-controls/change-orders/{{ c.id }}">{{ c.number }} {{ c.title }}</a> · {% if c.total - c.tax < 0 %}credit of ${{ '{:,.2f}'.format(c.tax - c.total) }}{% else %}$0.00{% endif %} before HST</li>{% endfor %}</ul></div>
 {% endif %}
 
 {% if existing %}

@@ -64,6 +64,11 @@ function formState(form) {
     return pairs;
   }
   const state = [];
+  // Stair units are selected with buttons, not form fields.
+  if (form.matches("[data-stair-calculator]")) {
+    const selected = form.querySelector(".tool-calculator-unit button.active");
+    if (selected) state.push(["stairs:unit", selected.textContent.trim()]);
+  }
   form.querySelectorAll("input, select, textarea").forEach((control, index) => {
     if (control.type === "submit" || control.type === "button" || control.type === "file") return;
     if (control.name === "csrf_token") return;
@@ -137,8 +142,29 @@ panels.forEach((panel) => {
   if (saved && formNode()) {
     const state = JSON.parse(saved.textContent || "[]");
     const form = formNode();
+    // React may mount after window.load. Restore the unit before the values:
+    // switching units converts the measurements already on screen.
+    const restoreStairs = () => {
+      const unit = state.find(([key]) => key === "stairs:unit")?.[1] || "Imperial";
+      const observer = new MutationObserver(whenReady);
+      function whenReady() {
+        if (!form.querySelector("#total-rise")) return;
+        const choices = form.querySelectorAll(".tool-calculator-unit button");
+        const target = Array.from(choices).find(b => b.textContent.trim() === unit);
+        if (!target) return;
+        if (!target.classList.contains("active")) {
+          target.click();
+          return;
+        }
+        observer.disconnect();
+        restore(form, state);
+      }
+      observer.observe(form, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+      whenReady();
+    };
     // After every script on the page is running (the calculator's own engine listens for its form's submit).
     const run = () => {
+      if (form.matches("[data-stair-calculator]")) return restoreStairs();
       restore(form, state);
       const button = form.querySelector('button[type="submit"], [data-calculate], button:not([type])');
       if (button) button.click(); else form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
@@ -194,7 +220,8 @@ panels.forEach((panel) => {
   select?.addEventListener("change", () => { refresh(); loadStages(); });
   document.addEventListener("calculator:result", () => { if (status) status.hidden = true; refresh(); });
   document.addEventListener("calculator:cleared", refresh);
-  const observed = resultNode();
+  // The React root exists before the first stair result and survives its replacement.
+  const observed = formNode()?.matches("[data-stair-calculator]") ? formNode() : resultNode();
   if (observed) new MutationObserver(refresh).observe(observed, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
   refresh();
   if (select && select.value) loadStages();

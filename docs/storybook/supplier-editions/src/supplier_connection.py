@@ -1,6 +1,7 @@
 """CalibraytAI — Supplier Connection, screen edition (supplier-neutral). Content from nbuild/build_neutral.py."""
 import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import desk_pages  # noqa: E402  page added 28 Dec 2026: the desk, day to day
 from deck import hook_page, calc_pages, Deck, E, P, S, img, folio, points, shot, ci, co  # noqa: E402
 
 A = f"{S}/nbuild/assets"
@@ -51,7 +52,7 @@ d.add("intro", "Introduction", f'''<div class="pad"><div class="kicker">Introduc
 TOC = [("The opportunity", [("·", "The economics: time", "calc1"), ("·", "The economics: sales and net", "calc2"), ("·", "Sell more. Spend less. Miss less.", "goals")]),
        ("The connection", [("·", "One journey, three roles", "roles"), ("·", "Trust by design", "trust")]),
        ("The journey", [(f'{c["n"]:02d}', c["title"], f'ch{c["n"]}') for c in CH]),
-       ("Next", [("·", "What you just read", "recap"), ("·", "Supplier-sponsored access", "spons"), ("·", "The intelligence ahead", "ai"),
+       ("Next", [("·", "At the desk, day to day", "desk"), ("·", "What you just read", "recap"), ("·", "Supplier-sponsored access", "spons"), ("·", "The intelligence ahead", "ai"),
                  ("·", "Supplier choice and loyalty", "choose"), ("·", "A supplier network demonstration", "demo"),
                  ])]
 col1 = "".join(f'<div class="tocgrp"><div class="stg">{E(st)}</div>' + "".join(f'<button data-go="{pid}"><i>{E(k)}</i><b>{E(t)}</b><span>›</span></button>' for k, t, pid in items) + "</div>" for st, items in (TOC[0], TOC[1], TOC[3]))
@@ -136,6 +137,7 @@ recap = [("Sell more", "Authorized requests arrive complete; orders come back ag
          ("Spend less", "Totals calculated, SKUs remembered, orders signed, deliveries agreed in writing.", "Minutes per quote, lines per request, delivery changes"),
          ("Miss less", "Every request adds to material demand; items asked for but not priced are listed.", "Recurring products, possible range gaps, ordered from you")]
 rows3 = "".join(f'<tr><td class="g">{E(a)}</td><td>{E(b)}</td><td class="m">{E(c)}</td></tr>' for a, b, c in recap)
+d.add("desk", "At the desk, day to day", desk_pages.supplier_desk_page(folio("At the desk, day to day", nxt())), menu="At the desk, day to day")
 d.add("recap", "What you just read", f'''<div class="pad"><div class="kicker">What you just read</div>
 <h2>Sell more. Spend less. Miss less.</h2>
 <p class="lede" style="margin-bottom:calc(var(--u)*1.4)">CalibraytAI gives a participating supplier the opportunity to sell more, spend less and miss less, by connecting professional contractors directly to its business while preserving contractor independence.</p>

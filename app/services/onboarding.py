@@ -100,9 +100,40 @@ def _suppliers(org, _user):
 
 
 def _customers(org, _user):
+    """A customer to work for: a construction project, or (service trades) a quote or call for them. Either path counts."""
     from app.models import Client, Project
+    from app.models.quick_quote import QuickQuote
+    from app.models.service_work_order import ServiceWorkOrder
 
-    return _count(Client, organization_id=org) > 0 and _count(Project, organization_id=org) > 0
+    if _count(Client, organization_id=org) == 0:
+        return False
+    return any(_count(m, organization_id=org) > 0 for m in (Project, QuickQuote, ServiceWorkOrder))
+
+
+def _service_trades(org, _user):
+    """Starter prices for the company's trades are in the pricebook (or the company has its own service price list)."""
+    from app.models.cost_item import CostItem
+    from app.services.trade_pricebooks import NOTE
+
+    try:
+        return CostItem.query.filter(CostItem.organization_id == org, CostItem.category == "Service",
+                                     CostItem.description == NOTE).count() > 0 or \
+            CostItem.query.filter(CostItem.organization_id == org, CostItem.category == "Service").count() > 0
+    except Exception:
+        db.session.rollback()
+        return False
+
+
+def _first_service_call(org, _user):
+    """A service call has been assigned to a technician."""
+    from app.models.service_work_order import ServiceWorkOrder
+
+    try:
+        return ServiceWorkOrder.query.filter(ServiceWorkOrder.organization_id == org,
+                                             ServiceWorkOrder.assigned_user_id.isnot(None)).count() > 0
+    except Exception:
+        db.session.rollback()
+        return False
 
 
 def _estimate(org, _user):
@@ -152,19 +183,30 @@ STEPS: List[Step] = [
          "settings.brand_profile", _brand, day=1, day_title=DAY_1),
     Step("customers", "Existing customers, active projects and contracts",
          "Bring in active jobs so contracts, Change Orders, schedule and Field work on real records.",
-         "Customers → New client, then Projects → + Start New Project for each active job. Preserve original agreed "
+         "Customers → New client (or Customers → Import or export from a spreadsheet), then Projects → + Start New Project for each active "
+         "construction job; a service company can instead start a quote or log a call for the customer. Preserve original agreed "
          "contract values, existing signed contracts, approved Change Orders and payments; do not backdate signatures.",
          "clients.list_clients", _customers, day=1, day_title=DAY_1),
+    Step("service_trades", "Trades and starter prices (service companies)",
+         "A plumbing, electrical, HVAC or carpentry (set up as Framing) company can quote its first call on day one.",
+         "Service → Quick quotes → New quote → Add starter prices for my trades. It adds a starter price list for each "
+         "trade your company was set up with (the platform administrator chooses the trades; the office cannot switch them on) and never "
+         "changes a price you already have. Edit the prices to your own "
+         "costs under Costs → Cost library. A construction-only company can tick Mark done.",
+         "service_work_orders.quote_new", _service_trades, day=1, day_title=DAY_1),
     Step("estimate", "Review or build an estimate", "Price new work with your costs and the calculators.",
-         "Estimator → Start New Estimate (or open a Project → New Estimate): use calculators from More → Calculators "
-         "or straight from a work item, approve costing, then apply company pricing and 13 % Ontario HST.",
+         "Estimator → Start New Estimate (or open a Project → New Estimate): use calculators from Estimator tools "
+         "or straight from a work item, approve costing, then apply company pricing and 13 % Ontario HST. Before you approve, "
+         "press View Estimate (the detailed version under review, in a new tab) and select View Project P&L. Check embedded profit before adding margin. The Live P&L updates as you edit. Together these views show revenue, margin and profit.",
          "guided.start", _estimate, day=1, day_title=DAY_1),
     Step("proposal", "Proposals, contracts and Change Orders",
          "Issue clean proposals, execute contracts via CaliSIGN, and review Change Orders from office or iPhone.",
-         "Once: Admin (gear icon) → Document templates to verify standard Payment Terms, Warranty and Acceptance. "
-         "Then on a signed-off estimate → Prepare Proposal → Send; on Project → Contract → Send for signature "
-         "(CaliSIGN); and use the iPhone CO review link to edit and send Change Orders.",
-         "clients.list_clients", _proposal, day=1, day_title=DAY_1),
+         "First, check your proposal template under Admin (gear icon) → Pricing and documents → Document templates. Review the payment terms, warranty and acceptance. "
+         "Open the proposal from the signed-off estimate. Choose Approvals, check the client’s email and select Send proposal to client. "
+         "For a personal follow-up, use Send Reminder on the issued proposal. "
+         "For a contract, choose Project → Contract → Send for signature (CaliSIGN). "
+         "Use the iPhone review link to edit and send change orders.",
+         "proposal_templates.list_templates", _proposal, day=1, day_title=DAY_1),
     # -------------------------------------------------------------------------- Day 2: Scheduling & calendar
     Step("calendars", "Company and personal calendars", "Appointments and the job schedule in one place.",
          "Calendar → New appointment. Choose Company (everyone in the office sees it) or Personal (only you).",
@@ -182,6 +224,12 @@ STEPS: List[Step] = [
          "Admin (gear icon) → People & Access → Add a person. Tick Field only for crew. Send or text their one-time "
          "set-password link.",
          "people_access.index", _people, day=3, day_title=DAY_3),
+    Step("first_service_call", "Send a first service call to a technician",
+         "A technician sees the call on Field Today and can note what is left; you close it out when nothing is open.",
+         "Open an accepted quote under Service → Quick quotes. Under Send someone now choose a technician with Field access, "
+         "set When and press Make the call. If you chose Not yet, open the call and select Who and When under Send someone, "
+         "then press Save. Follow Training → Contractor module 18 through payment.",
+         "service_work_orders.index", _first_service_call, day=3, day_title=DAY_3),
     Step("phones", "Set up their iPhones", "Field works on the iPhone like an app and caches Today, Capture and Receipts offline.",
          "On each iPhone: open the sign-in link in Safari, choose a password, then Share → Add to Home Screen "
          "(CalibraytAI icon opens Field). Then open the CalibraytAI address ending in /useful-calculators/ in Safari, "
@@ -196,7 +244,9 @@ STEPS: List[Step] = [
     Step("working_day", "Run a complete working day", "Schedule, field time, photos, deliveries and changes end to end.",
          "Start the morning on Home (Today & What Needs Attention). Crew use Field Today (My Hours, Add Receipt, "
          "Need Materials, Extra Work, Confirm Delivery, Job Update, My Schedule). Approve crew hours under "
-         "Time & Money → Approve time and review receipts under Time & Money → Receipts Inbox. Mark done after a full day.",
+         "Time & Money → Approve time and review receipts under Time & Money → Receipts Inbox. Crew enter time on the iPhone "
+         "(Field Today → Enter time); you enter your own with Record time on a project. Return a wrong entry with a reason, or correct an "
+         "approved one: the original is kept. Your own end-of-day reminder time (the End-of-day reminders page, /operations/reminders) runs beside the automatic reminders. Mark done after a full day.",
          "main.dashboard", day=3, day_title=DAY_3),
     # -------------------------------------------------------------------------- Day 4: Purchasing, materials & receipts
     Step("suppliers", "Suppliers and pricing", "Request quotes and send orders to your suppliers.",

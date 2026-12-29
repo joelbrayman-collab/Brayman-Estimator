@@ -38,7 +38,7 @@ from app.models.documents import (
     DocumentVersion,
 )
 from app.services import document_storage
-from app.services.documents import ingest
+from app.services.documents import archive_folder, ingest
 from app.services.documents.access import field_scope, may_see_context_kind, office_scope, require_document
 from app.services.documents.contexts import CONTEXT_LABELS, DocumentNotFound, labels_for_documents, resolve_context
 from app.services.documents.dates import find_dates
@@ -346,7 +346,9 @@ def project_folder_zip(project_id):
     scope = _scope()
     _context_or_404(CONTEXT_PROJECT, project_id, scope)
     project = Project.query.filter_by(id=project_id, organization_id=_org()).first_or_404()
-    page = search(scope, Filters(context_kind=CONTEXT_PROJECT, context_id=project.id), page=1, page_size=500)
+    page = search(scope, Filters(context_kind=CONTEXT_PROJECT, context_id=project.id, status="ALL"), page=1,
+                  page_size=500)
+    old = archive_folder.archived_document_ids(page.rows)
     buffer = BytesIO()
     used = set()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -354,24 +356,33 @@ def project_folder_zip(project_id):
             archive.writestr(f"{filing.project_folder(project)}/{sub}/", "")
         for row in page.rows:
             document = row.document
-            version = DocumentVersion.query.filter_by(document_id=document.id, is_current=True,
+            current = DocumentVersion.query.filter_by(document_id=document.id, is_current=True,
                                                       organization_id=document.organization_id).first()
-            if version is None:
-                continue
-            try:
-                data = read_version_bytes(version)
-            except DocumentUnavailable:
-                continue
-            name = filing.document_path(project, document.document_type, document.sensitivity, document.title,
-                                        version.original_filename or document.title)
-            name = name.split("/", 3)[3]  # relative to A. PROJECTS/year/stage
-            base, n = name, 1
-            while name in used:
-                n += 1
-                stem, dot, ext = base.rpartition(".")
-                name = f"{stem} ({n}).{ext}" if dot else f"{base} ({n})"
-            used.add(name)
-            archive.writestr(name, data)
+            entries = [(current, document.id in old)] if current is not None else []
+            entries += [(v, True) for v in archive_folder.earlier_versions(row)]
+            for version, archived in entries:
+                try:
+                    data = read_version_bytes(version)
+                except DocumentUnavailable:
+                    continue
+                filename = version.original_filename or document.title
+                if not version.is_current:
+                    filename = f"v{version.version_number} - {filename}"
+                name = filing.document_path(project, document.document_type, document.sensitivity, document.title,
+                                            filename)
+                name = name.split("/", 3)[3]  # relative to A. PROJECTS/year/stage
+                if archived:
+                    head, _, tail = name.partition("/")
+                    name = f"{head}/{filing.ARCHIVE}/{tail}"
+                    if f"/{filing.INTERNAL}/" not in f"/{name}":
+                        name = f"{head}/{filing.ARCHIVE}/{tail.rsplit('/', 1)[-1]}"
+                base, n = name, 1
+                while name in used:
+                    n += 1
+                    stem, dot, ext = base.rpartition(".")
+                    name = f"{stem} ({n}).{ext}" if dot else f"{base} ({n})"
+                used.add(name)
+                archive.writestr(name, data)
     buffer.seek(0)
     response = send_file(buffer, mimetype="application/zip", as_attachment=True,
                          download_name=f"{filing.project_folder(project)}.zip")

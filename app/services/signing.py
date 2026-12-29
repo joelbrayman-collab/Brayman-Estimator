@@ -1011,7 +1011,9 @@ def _find_superseding_access(
 ) -> Optional[ResolvedSigningAccess]:
     """If an expired or voided signing request has been superseded by a newer open (or completed,
     unexpired) request for the same document and customer email, seamlessly resolve to that newer request."""
-    if request.status == STATUS_DECLINED:
+    # Internal review invitations authorize only the original request. Reissuing
+    # a review must never make a closed invitation usable again.
+    if request.document_family == DOCUMENT_FAMILY_INTERNAL_APPROVAL or request.status == STATUS_DECLINED:
         return None
     target_email = (participant.invited_email or "").strip().lower()
     if not target_email:
@@ -1138,6 +1140,14 @@ def resolve_customer_access(
         db.session.commit()
         raise SigningServiceError(BLOCK_TOKEN_INVALID)
     request = participant.request
+    if request.document_family == DOCUMENT_FAMILY_INTERNAL_APPROVAL and request.status not in _TERMINAL_STATUSES:
+        # An estimate approval whose figures changed after it was sent is closed before it can be opened or signed.
+        try:
+            from app.services import estimate_review_flow as _erf
+
+            _erf.close_if_changed(request)
+        except Exception:  # noqa: BLE001 - the link then behaves as before
+            db.session.rollback()
     if request.status in _TERMINAL_STATUSES:
         superseded = (
             _find_superseding_access(
@@ -1372,6 +1382,20 @@ def _after_executed(request: SigningRequest) -> None:
         current_app.logger.exception("Internal approval %s: estimate sign-off after approval failed", request.id)
 
 
+def _after_closed(request: SigningRequest) -> None:
+    """A declined or voided internal approval closes the estimate's approval request at once (27 Dec 2026), so the
+    office is not left on "Waiting". Reconciled again whenever the estimate page is read; never undoes the decision."""
+    if request.document_family != DOCUMENT_FAMILY_INTERNAL_APPROVAL:
+        return
+    try:
+        from app.services.estimate_review_flow import on_internal_approval_closed
+
+        on_internal_approval_closed(request)
+    except Exception:  # noqa: BLE001
+        db.session.rollback()
+        current_app.logger.exception("Internal approval %s: estimate request not closed", request.id)
+
+
 def _expire_request_once(
     request: SigningRequest,
     *,
@@ -1564,6 +1588,18 @@ def execute_signed_request(
     return executed
 
 
+RESEND_TWIN_SECONDS = 30
+
+
+def recently_resent(request_id: int, *, organization_id: str, seconds: int = RESEND_TWIN_SECONDS) -> bool:
+    """True when this request's invitation email went out again within the last few seconds (a double press, or the
+    automatic reminder having just gone). The second press must not email the customer twice."""
+    request = get_signing_request(request_id, organization_id)
+    cutoff = datetime.utcnow() - timedelta(seconds=seconds)
+    return any(e.event_type == EVENT_RESENT and e.created_at and e.created_at >= cutoff
+               and "no email" not in (e.actor_identifier or "") for e in request.events)
+
+
 def resend_customer_invitation(
     request_id: int,
     *,
@@ -1573,7 +1609,7 @@ def resend_customer_invitation(
     actor_identifier: str,
     send_email: bool = True,
 ) -> InvitationIssue:
-    """A new customer link; the old one stops. With send_email=False nothing is emailed: the office gets the link
+    """Reuse the active signing link when available. Older random links are replaced. With send_email=False nothing is emailed: the office gets the link
     to hand over itself (copy it, or text it) when the mail service cannot deliver."""
     _require_human(actor_kind, creating=False)
     user = _require_active_membership(actor_user_id, organization_id)
@@ -1622,6 +1658,25 @@ def resend_customer_invitation(
     )
 
 
+def void_for_system(request: SigningRequest, *, reason: str, identifier: str) -> bool:
+    """Close an open request on the system's own authority (no person pressed anything), for example an estimate approval
+    whose figures changed after it was sent. History is kept and the link stops working. False when it was not open."""
+    if request.status not in _VOID_ELIGIBLE_STATUSES or request.status == STATUS_EXECUTED:
+        return False
+    now = datetime.utcnow()
+    _invalidate_customer_token(_customer_participant(request), now=now)
+    request.status = STATUS_VOIDED
+    request.voided_at = now
+    request.voided_by_user_id = None
+    request.voided_by_identifier = identifier
+    request.void_reason = (reason or "").strip()[:255]
+    _append_event(request, event_type=EVENT_VOIDED, actor_kind=ACTOR_SYSTEM, actor_identifier=identifier,
+                  artifact_sha256=request.frozen_artifact.sha256)
+    db.session.commit()
+    _after_closed(request)
+    return True
+
+
 def void_signing_request(
     request_id: int,
     *,
@@ -1662,6 +1717,7 @@ def void_signing_request(
         artifact_sha256=request.frozen_artifact.sha256,
     )
     db.session.commit()
+    _after_closed(request)
     return request
 
 
@@ -1694,6 +1750,7 @@ def expire_signing_request(
         actor_identifier=identifier,
     )
     db.session.commit()
+    _after_closed(request)
     return request
 
 
@@ -1725,6 +1782,7 @@ def decline_signing_request(
         artifact_sha256=request.frozen_artifact.sha256,
     )
     db.session.commit()
+    _after_closed(request)
     send_signing_alert(request, "declined")
     return request
 
@@ -1985,7 +2043,17 @@ def change_order_authority_class() -> str:
     return AUTHORITY_SYNTHETIC_UAT if training_site() else AUTHORITY_PRODUCTION
 
 
-def _consent_for_authority(authority: str) -> SigningConsentVersion:
+def _consent_for_authority(authority: str, organization_id: Optional[str] = None) -> SigningConsentVersion:
+    """A company that owns its own signing wording of this authority uses it (newest first). Otherwise the existing default:
+    Brayman's production text stays Brayman's, and another company without its own wording is refused later by the
+    ownership check. Nothing is copied from Brayman's wording."""
+    from app.services.organizations import DEFAULT_ORGANIZATION_ID
+
+    if organization_id is not None and organization_id != DEFAULT_ORGANIZATION_ID:
+        own = (SigningConsentVersion.query.filter_by(organization_id=organization_id, authority_class=authority)
+               .order_by(SigningConsentVersion.id.desc()).first())
+        if own is not None:
+            return own
     if authority == AUTHORITY_PRODUCTION:
         return ensure_brayman_v1_consent_version()
     return ensure_synthetic_consent_version()
@@ -2082,7 +2150,7 @@ def office_send_contract_for_signature(
     if contract.snapshot is None:
         raise SigningServiceError(BLOCK_SNAPSHOT_MISSING)
     authority = _source_authority_class(contract)
-    consent = _consent_for_authority(authority)
+    consent = _consent_for_authority(authority, organization_id)
     created = create_contract_signing_request(
         contract_id,
         organization_id=organization_id,

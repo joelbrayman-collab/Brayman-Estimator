@@ -38,7 +38,7 @@ from app.models.signing import (
     SigningTokenAccessAttempt,
 )
 from app.project_controls.pdf import generate_change_order_pdf
-from app.project_controls.services import add_change_order_item
+from app.project_controls.services import ChangeOrderServiceError, add_change_order_item
 from app.services.estimates import create_estimate
 from app.services.organizations import DEFAULT_ORGANIZATION_ID
 from app.services.signing import (
@@ -387,13 +387,24 @@ def test_frozen_pdf_review_sha_and_live_mutation_isolation(app):
     assert download.mimetype == "application/pdf"
     assert sha256_hex(download.data) == issued.request.frozen_artifact.sha256
     frozen = issued.request.frozen_artifact.sha256
-    add_change_order_item(
-        change_order,
-        description="Later live mutation must not change frozen bytes",
-        quantity=1,
-        unit="ls",
-        unit_price=99,
-    )
+    # the service refuses to change a sent change order's terms (nothing is recorded) ...
+    with pytest.raises(ChangeOrderServiceError, match="cannot change"):
+        add_change_order_item(
+            change_order,
+            description="Later live mutation must not change frozen bytes",
+            quantity=1,
+            unit="ls",
+            unit_price=99,
+        )
+    # ... so the live record is changed underneath it, which is what the frozen bytes must be immune to
+    from app.project_controls.models import ChangeOrderItem
+    from app.project_controls.services import apply_item_calculations, recalculate_change_order
+    raw = ChangeOrderItem(change_order_id=change_order.id, description="Later live mutation must not change frozen bytes",
+                          quantity=1, unit="ls", unit_price=99, sort_order=99)
+    apply_item_calculations(raw)
+    change_order.items.append(raw)
+    recalculate_change_order(change_order)
+    db.session.commit()
     live_pdf = generate_change_order_pdf(change_order).getvalue()
     assert sha256_hex(live_pdf) != frozen
     download_again = client.get(f"{issued.path}/document")

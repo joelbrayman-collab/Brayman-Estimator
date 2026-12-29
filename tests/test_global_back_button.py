@@ -37,3 +37,9 @@ def test_design_system_is_scoped_and_can_be_switched_off():
     for f in ("tokens", "shell", "components", "icons"):
         css = (ROOT / f"app/static/css/design-system/{f}.css").read_text()
         assert 'body[data-ds="1"]' in css
+
+
+def test_unsaved_changes_guard_reads_http_method_even_with_payment_method_field():
+    js = (ROOT / "app/static/js/back_button.js").read_text()
+    assert 'f.getAttribute("method")' in js
+    assert 'f.method' not in js

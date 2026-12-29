@@ -15,13 +15,15 @@
   <td data-label="#">{{ m.position }}</td><td data-label="Step">{{ m.label }}</td>
   <td data-label="Amount" class="num">{% if m.basis == 'PERCENT' %}{{ m.value|round(3)|string|replace('.000','') }} % = ${{ '{:,.2f}'.format(contract * m.value / 100) }}{% else %}${{ '{:,.2f}'.format(m.value) }}{% endif %}</td>
   <td data-label="Holdback" class="num">{{ m.holdback_percent|round(3)|string|replace('.000','') }} %</td>
-  <td data-label="Status">{{ {'PLANNED': 'Not billed yet', 'INVOICED': 'Invoiced', 'CANCELLED': 'Cancelled'}[m.state] }}</td>
+  <td data-label="Status">{% if m.id in cancelled %}Cancelled · excluded from planned total{% else %}{{ {'PLANNED': 'Not billed yet', 'INVOICED': 'Invoiced', 'CANCELLED': 'Cancelled'}[m.state] }}{% endif %}</td>
   <td>{% if m.state == 'PLANNED' %}<form method="post" class="acct-actions"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="schedule_version" value="{{ schedule_version }}">
     <input type="hidden" name="action" value="invoice"><input type="hidden" name="milestone_id" value="{{ m.id }}"><button class="button" type="submit">Make invoice</button></form>
     {% elif m.invoice_id %}<a href="{{ url_for('accounting.invoice', invoice_id=m.invoice_id) }}">Open invoice</a>{% endif %}</td></tr>{% endfor %}
 </table></div>{% endif %}
 <form class="form-panel" method="post" data-schedule-form>
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="plan">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="schedule_version" value="{{ schedule_version }}">
+    <input type="hidden" name="action" value="plan">
   <h3>{% if rows %}Change the steps not yet billed{% else %}Plan the steps{% endif %}</h3>
   <p class="muted-copy">Steps already invoiced stay as they are. Saving replaces only the steps not yet billed. Percent steps are a share of the contract before HST. Holdback is the share the customer keeps back until release.</p>
   {% for i in range(6) %}<div class="acct-actions" data-step-row>

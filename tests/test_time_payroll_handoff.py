@@ -40,6 +40,7 @@ from app.services.time_entry import (
     get_company_time_project,
     submit_time,
 )
+from tests.service_forms import ledger_rev, time_rev
 from tests.auth_fixtures import create_membership, create_user
 from tests.test_field_time_labour_2026_10_22 import BEN, KEVIN, MONEY, _client, _post_time, _setup
 from tests.test_work_time_fg035 import app  # noqa: F401
@@ -87,7 +88,7 @@ def test_kevin_enters_once_ben_approves_and_costs_ledger_and_quickbooks_time_fol
     assert fake.timesheets == {}
 
     b = _client(app, BEN)
-    r = b.post(f"/time/{entry.id}/approve", follow_redirects=True)
+    r = b.post(f"/time/{entry.id}/approve", data=time_rev(entry.id), follow_redirects=True)
     page = r.get_data(as_text=True)
     assert "Time approved." in page and "Sent to QuickBooks Time: 1." in page
 
@@ -103,7 +104,8 @@ def test_kevin_enters_once_ben_approves_and_costs_ledger_and_quickbooks_time_fol
 
     # the job's actual labour hours and cost (approved hours x the company costing rate)
     cost = assemble_project_labour_cost(ORG, project.id)
-    assert cost["total"]["actual_hours"] == Decimal("10.00") and cost["total"]["actual_cost"] == Decimal("650.00")
+    assert cost["total"]["actual_hours"] == Decimal("10.00") and cost["total"]["actual_cost"] == Decimal("0.00")
+    assert cost["total"]["provisional_cost"] == Decimal("650.00") and cost["total"]["cost_state"] == "INCOMPLETE"
     # the banked ledger under Ben's policy: 10 worked, 8 regular, 2 extra x 1.5 = 3 banked
     (row,) = BankedHoursLedgerEntry.query.all()
     assert (row.kind, row.hours, row.worked_hours, row.regular_hours, row.extra_hours) == (
@@ -169,7 +171,7 @@ def test_a_correction_updates_the_same_quickbooks_time_timesheet_and_the_ledger(
     assert banked.balance(ORG, kevin.id) == Decimal("3.00")
 
     b = _client(app, BEN)
-    r = b.post(f"/time/{e.id}/correct", data={"hours": "9", "reason": "Left an hour early"}, follow_redirects=True)
+    r = b.post(f"/time/{e.id}/correct", data={"hours": "9", "reason": "Left an hour early", **time_rev(e.id)}, follow_redirects=True)
     assert "Approved time corrected." in r.get_data(as_text=True)
     correction = LabourTimeEntry.query.filter_by(supersedes_id=e.id).one()
     assert list(fake.timesheets) == [ts_id] and fake.timesheets[ts_id]["duration"] == 9 * 3600  # same one, updated
@@ -204,7 +206,7 @@ def test_failures_are_shown_with_a_reason_and_retry_sends_once(app, fake):
     e = submit_time(project_id=project.id, project_work_activity_id=activity.id, hours="6", work_date=TODAY,
                     worker_user_id=kevin.id)
     b = _client(app, BEN)
-    page = b.post(f"/time/{e.id}/approve", follow_redirects=True).get_data(as_text=True)
+    page = b.post(f"/time/{e.id}/approve", data=time_rev(e.id), follow_redirects=True).get_data(as_text=True)
     assert "Not everything reached QuickBooks Time" in page  # no links yet
     t = qbt.transfer_for_entry(e.id)
     assert t.status == "NEEDS_SETUP" and "link Kevin Fieldhand (synthetic) to a QuickBooks Time person" in t.last_error
@@ -251,7 +253,7 @@ def test_switched_off_by_default_nothing_is_sent_and_time_waits(app, monkeypatch
     e = submit_time(project_id=project.id, project_work_activity_id=activity.id, hours="5", work_date=TODAY,
                     worker_user_id=kevin.id)
     b = _client(app, BEN)
-    page = b.post(f"/time/{e.id}/approve", follow_redirects=True).get_data(as_text=True)
+    page = b.post(f"/time/{e.id}/approve", data=time_rev(e.id), follow_redirects=True).get_data(as_text=True)
     assert "Time approved." in page and "QuickBooks Time" not in page.split("Time approved.")[1][:200]
     assert qbt.get_transport() is None
     assert qbt.transfer_for_entry(e.id).status == "WAITING"
@@ -391,11 +393,11 @@ def test_nothing_is_banked_until_the_owner_enters_the_policy_and_the_form_has_no
     assert "checked" not in form.split("data-hours-policy-form")[1].split("</form>")[0]
     assert "No hours policy has been entered yet" in form
     # every value must be entered
-    r = b.post("/settings/hours-policy", data=dict(POLICY, extra_hours_treatment=""), follow_redirects=True)
+    r = b.post("/settings/hours-policy", data=dict(POLICY, seen_version="0", extra_hours_treatment=""), follow_redirects=True)
     assert "Choose whether extra hours are banked" in r.get_data(as_text=True) and BankedHoursPolicy.query.count() == 0
-    r = b.post("/settings/hours-policy", data=dict(POLICY, normal_week_hours=""), follow_redirects=True)
+    r = b.post("/settings/hours-policy", data=dict(POLICY, seen_version="0", normal_week_hours=""), follow_redirects=True)
     assert "Enter the normal work week" in r.get_data(as_text=True)
-    r = b.post("/settings/hours-policy", data=POLICY, follow_redirects=True)
+    r = b.post("/settings/hours-policy", data=dict(POLICY, seen_version="0"), follow_redirects=True)
     assert "Hours policy saved (version 1" in r.get_data(as_text=True)
     # the current week's approved time is worked out under it: 12 - 8 = 4 extra x 1.5 = 6
     assert banked.balance(ORG, kevin.id) == Decimal("6.00")
@@ -476,16 +478,16 @@ def test_management_records_time_off_and_adjustments_never_their_own(app):
     approve_time(time_entry_id=e.id, reviewer_user_id=ben.id)
     b = _client(app, BEN)
     r = b.post(f"/time/banked-hours/{kevin.id}/time-off", data={"hours": "8", "on_date": TODAY.isoformat(),
-                                                               "reason": "Friday off"}, follow_redirects=True)
+                                                               "reason": "Friday off", **ledger_rev(kevin.id)}, follow_redirects=True)
     assert "only 6.00 banked hours" in r.get_data(as_text=True)
-    b.post(f"/time/banked-hours/{kevin.id}/time-off", data={"hours": "4", "on_date": TODAY.isoformat(), "reason": "Friday afternoon"})
-    b.post(f"/time/banked-hours/{kevin.id}/adjust", data={"hours": "-0.5", "reason": "Rounding agreed with Kevin"})
-    r = b.post(f"/time/banked-hours/{kevin.id}/adjust", data={"hours": "1", "reason": ""}, follow_redirects=True)
+    b.post(f"/time/banked-hours/{kevin.id}/time-off", data={"hours": "4", "on_date": TODAY.isoformat(), "reason": "Friday afternoon", **ledger_rev(kevin.id)})
+    b.post(f"/time/banked-hours/{kevin.id}/adjust", data={"hours": "-0.5", "reason": "Rounding agreed with Kevin", **ledger_rev(kevin.id)})
+    r = b.post(f"/time/banked-hours/{kevin.id}/adjust", data={"hours": "1", "reason": "", **ledger_rev(kevin.id)}, follow_redirects=True)
     assert "Say why" in r.get_data(as_text=True)
     assert banked.balance(ORG, kevin.id) == Decimal("1.50")
     page = b.get(f"/time/banked-hours/{kevin.id}").get_data(as_text=True)
     assert "Time off taken" in page and "Friday afternoon" in page and "Rounding agreed with Kevin" in page
-    r = b.post(f"/time/banked-hours/{ben.id}/adjust", data={"hours": "40", "reason": "Myself"}, follow_redirects=True)
+    r = b.post(f"/time/banked-hours/{ben.id}/adjust", data={"hours": "40", "reason": "Myself", **ledger_rev(ben.id)}, follow_redirects=True)
     assert "cannot change your own banked hours" in r.get_data(as_text=True)
     assert banked.balance(ORG, ben.id) == Decimal("0.00")
     kinds = [r.kind for r in BankedHoursLedgerEntry.query.order_by(BankedHoursLedgerEntry.id)]
@@ -539,7 +541,7 @@ def test_shop_and_company_work_never_appears_or_counts_as_a_customer_job(app, fa
     assert _post_time(k, company.id, shop.id, "1.5").status_code == 302
     entry = LabourTimeEntry.query.filter_by(project_id=company.id).one()
     b = _client(app, BEN)
-    b.post("/time/approve-selected", data={"time_entry_id": [str(entry.id)]})
+    b.post("/time/approve-selected", data={"time_entry_id": [str(entry.id)], f"seen_{entry.id}": time_rev(entry.id)["seen_revision"]})
 
     # never listed, picked, searched or counted as a customer job or customer
     for url in ("/projects/", "/projects/?view=closed", "/clients/", "/estimates/new", "/project-controls/change-orders",

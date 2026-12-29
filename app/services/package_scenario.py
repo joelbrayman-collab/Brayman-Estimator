@@ -108,6 +108,10 @@ def set_budget(version, key: str, amount, *, actor: str, label: str = "", reason
     if value is not None and getattr(version, "pricing_method", None) != LABOUR_AT_RATE_MATERIAL_MARGIN:
         raise PackageScenarioError("A client budget per package needs the “labour at rate, margin on materials” "
                                    "pricing method on this estimate.")
+    from app.services.embedded_quote import embedded
+    if value is not None and any(embedded(line) for section in version.sections
+                                 if package_key_of_section(section) == key for line in section.line_items):
+        raise PackageScenarioError("Undo the fixed subcontract price before setting a package budget.")
     data = records(version)
     before = data.get(key, {}).get("budget")
     if value is None:
@@ -185,10 +189,17 @@ def scenario_rows(version, crew_rates=None) -> dict:
         if lines:
             groups.append((None, package_key_of_section(section), section.name or "Estimate lines", lines,
                            WP.section_participates(section)))
+    projected = None
+    # Use the same line allocation as the approval summary for whole-job margin.
+    whole_job = e.get("pricing_method") == "TRUE_GROSS_MARGIN"
+    if e.get("included_profit") or (whole_job and e.get("selling_price") is not None):
+        from app.services.internal_financial_summary import _line_sell_prices
+        projected = _line_sell_prices(version, e)
     rows = []
     for package, key, name, lines, included in groups:
         mat = labour_value = hours = at_cost = sub = through = Decimal("0")
         labour_cost = Decimal("0")
+        labour_units = []
         for line in lines:
             cost = Decimal(str(line.extended_cost or 0))
             bucket = pricing_bucket(line)
@@ -196,6 +207,7 @@ def scenario_rows(version, crew_rates=None) -> dict:
                 through += cost
             if bucket == BUCKET_LABOUR:
                 hours += Decimal(str(line.quantity or 0))
+                labour_units.append(int(Decimal(str(line.quantity or 0)) * 10000))
                 labour_value += cost
                 if blend is not None:
                     labour_cost += as_money(Decimal(str(line.quantity or 0)) * blend)
@@ -206,28 +218,35 @@ def scenario_rows(version, crew_rates=None) -> dict:
             elif bucket in AT_COST_BUCKETS:
                 at_cost += cost
         # The internal price is the pricing method on the package's own lines (the same engine and company rules).
-        internal = labour_material_margin_price(lines, margin, None, e.get("pricing_rules"))["pre_tax"]
+        from app.services.embedded_quote import split
+        quoted, ordinary = split(lines)
+        internal = labour_material_margin_price(ordinary, margin, None, e.get("pricing_rules"))["pre_tax"]
+        internal += sum(quoted.values(), Decimal(0))
+        if projected is not None and included and key not in fixed:
+            internal = sum((projected.get(line.id, Decimal(0)) for line in lines), Decimal(0))
+        known = blend is not None or not hours
         budget = fixed.get(key)
         revenue = (budget + through if budget is not None else internal) if included else Decimal("0")
         cost = (mat + (labour_cost if blend is not None else Decimal("0")) + at_cost + sub) if included else Decimal("0")
         rows.append({
             "key": key, "stage_id": package.id if package is not None else None, "name": name, "included": included,
             "responsible": WP.responsible_label(package, version) if package is not None and not included else "",
+            "labour_units": labour_units,
             "materials": as_money(mat), "hours": hours, "labour_value": as_money(labour_value),
-            "labour_cost": as_money(labour_cost) if blend is not None else None, "at_cost": as_money(at_cost),
+            "fixed_quote": bool(quoted), "labour_cost": as_money(labour_cost) if known else None, "at_cost": as_money(at_cost),
             "subcontracts": as_money(sub), "passthrough": as_money(through), "internal_price": as_money(internal),
             "budget": budget, "budget_label": budget_label(version, key),
             "revenue": as_money(revenue),
-            "cost": as_money(cost) if blend is not None or not included else None,
-            "profit": as_money(revenue - cost) if (blend is not None and included) else None,
+            "cost": as_money(cost) if known or not included else None,
+            "profit": as_money(revenue - cost) if (known and included) else None,
         })
     inc = [r for r in rows if r["included"]]
     revenue = sum((r["revenue"] for r in inc), Decimal("0"))
-    cost = sum((r["cost"] for r in inc), Decimal("0")) if blend is not None else None
+    cost = sum((r["cost"] for r in inc), Decimal("0")) if all(r["cost"] is not None for r in inc) else None
     from app.services.pricing_engine import allowance_treatment
 
     allowances = [{"line": l, "treatment": allowance_treatment(l)} for l in allowance_lines(version)]
-    return {"rows": rows, "blend": blend, "labour_rate": rate, "margin": margin, "markup": markup,
+    return {"rows": rows, "whole_job": whole_job, "blend": blend, "labour_rate": rate, "margin": margin, "markup": markup,
             "allowances": allowances,
             "revenue": as_money(revenue), "cost": as_money(cost) if cost is not None else None,
             "profit": as_money(revenue - cost) if cost is not None else None,

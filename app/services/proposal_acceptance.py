@@ -350,7 +350,28 @@ def _customer_issue_status(proposal, fresh=False):
         return None
 
 
-def _send_mail(proposal, link, path):
+def reminder_context(proposal):
+    """Only follow up on a delivered, still actionable invitation."""
+    from app.models.transactional_message import TransactionalMessage
+    from app.services.local_time import local_today
+    from app.services.signing_mail import message_was_delivered
+
+    if proposal.status != "Issued" or acceptance_for(proposal) or decline_for(proposal):
+        return None
+    link = current_link(proposal)
+    if (not link or link.organization_id != proposal.organization_id
+            or not link.expires_at or link.expires_at <= datetime.utcnow()
+            or client_valid_until(proposal, link) < local_today()
+            or not message_was_delivered(proposal_mail_message(link))):
+        return None
+    last = TransactionalMessage.query.filter_by(
+        related_type="proposal_reminder", related_id=str(link.id)
+    ).order_by(TransactionalMessage.id.desc()).first()
+    return dict(link=link, include_link=bool(active_proposal_redirect_path(link)),
+                last=last, version=f"{link.id}-{last.id if last else 0}")
+
+
+def _send_mail(proposal, link, path, *, reminder=None):
     from app.models.organization import Organization
     from app.models.transactional_message import TEMPLATE_PROPOSAL_INVITATION
     from app.services.signing_mail import public_signing_url
@@ -370,9 +391,10 @@ def _send_mail(proposal, link, path):
                 "total_display": f"${float(proposal.total):,.2f}" if proposal.total is not None else "",
                 "document_label": f"{proposal.proposal_number} — {proposal.title}",
                 "expires_display": link.expires_at.strftime("%B %d, %Y").replace(" 0", " "),
-                "invitation_url": public_signing_url(path),
+                "invitation_url": public_signing_url(path) if path else "",
+                **(reminder or {}),
             },
-            related_type="proposal_client_link",
+            related_type="proposal_reminder" if reminder else "proposal_client_link",
             related_id=link.id,
         )
     except Exception:
@@ -649,7 +671,15 @@ def _generate_contract(acceptance: ProposalAcceptance, *, actor: str) -> None:
             actor_identifier=actor or "Brayman Construction",
             actor_kind="HUMAN",
             proposal_id=proposal.id,
+            commit=False,
         )
+        acceptance = db.session.get(ProposalAcceptance, acceptance.id)
+        if result.generated:  # the contract and the acceptance's pointer are saved together
+            acceptance.contract_id = result.contract_id
+            acceptance.contract_block_code = None
+            db.session.commit()
+            return
+        db.session.rollback()
     except Exception:  # never undo the client's acceptance because a contract step failed
         db.session.rollback()
         acceptance = db.session.get(ProposalAcceptance, acceptance.id)
@@ -666,6 +696,14 @@ def _generate_contract(acceptance: ProposalAcceptance, *, actor: str) -> None:
 
 
 def acceptance_for_contract(contract_id: int, organization_id: str) -> Optional[ProposalAcceptance]:
+    """The acceptance a contract came from: the proposal's acceptance, so an older revision keeps its acceptance too."""
+    from app.models.project_contract import GeneratedProjectContract
+
+    contract = db.session.get(GeneratedProjectContract, contract_id)
+    if contract is not None and contract.organization_id == organization_id and contract.proposal_id:
+        found = ProposalAcceptance.query.filter_by(proposal_id=contract.proposal_id, organization_id=organization_id).first()
+        if found is not None:
+            return found
     return ProposalAcceptance.query.filter_by(contract_id=contract_id, organization_id=organization_id).first()
 
 

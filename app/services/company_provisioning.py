@@ -82,6 +82,21 @@ def provision_company(actor, *, legal_name, display_name, admin_email, admin_nam
     return {"organization": org, "admin": admin, "set_password_path": path, "expires_at": expires}
 
 
+def update_company_details(actor, organization_id: str, *, address: Optional[str], region: Optional[str]) -> Organization:
+    """Add or correct a company's address and region after it was created (the setup step "Confirm your company details")."""
+    if not can_provision(actor):
+        raise ProvisioningError("Only the platform owner can change a company's details.")
+    org = db.session.get(Organization, organization_id)
+    if org is None:
+        raise ProvisioningError("Company not found.")
+    address, region = (" ".join((v or "").split()) for v in (address, region))
+    if not address or not region:
+        raise ProvisioningError("Enter both the address and the region.")
+    org.primary_address, org.default_region = address[:255], region[:100]
+    db.session.commit()
+    return org
+
+
 def companies():
     return Organization.query.order_by(Organization.id).all()
 
@@ -99,7 +114,7 @@ def setup_progress(organization_id: str) -> list:
     from app.models.brand_profile import OrganizationBrandProfile
     branded = OrganizationBrandProfile.query.filter_by(organization_id=organization_id).count() > 1  # saved by the owner after the starting version
     customers = Client.query.filter_by(organization_id=organization_id).count()
-    places = ClientLocation.query.filter_by(organization_id=organization_id, is_active=True).count()
+    places = ClientLocation.query.filter_by(organization_id=organization_id, is_active=True, is_service=True).count()  # a billing-only address is not where work happens
     steps = [
         ("company", "Confirm your company details", bool(org.primary_address and org.default_region),
          "Add the company address and region.", "/getting-started"),
@@ -107,6 +122,6 @@ def setup_progress(organization_id: str) -> list:
         ("trade", "Your trade", trade is not None, "Choose the trade this company works in.", "/getting-started"),
         ("team", "Add your team", people > 1, "Invite the people who will use the platform.", "/settings/people"),
         ("customer", "Add your first customer", customers > 0, "Add a customer to quote or send someone to.", "/clients"),
-        ("address", "Add the customer's service address", places > 0, "Where the work happens.", "/clients"),
+        ("address", "Add the customer's service address", places > 0, "A place where the work happens (a billing-only address does not count).", "/clients"),
     ]
     return [{"key": k, "title": t, "done": bool(d), "hint": h, "href": href} for k, t, d, h, href in steps]

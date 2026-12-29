@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}PILOT · Office{% endblock %}
+{% block page_title %}PILOT{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pilot.css') }}">
+{% endblock %}
+{% block content %}
+<section id="pilot" data-base="{{ url_for('pilot_ui.home') }}" aria-label="PILOT">
+  <header>
+    <strong>PILOT</strong>
+    <button disabled type="button" id="past" aria-controls="conversations" aria-expanded="false">History</button>
+    <button disabled type="button" id="fresh">New chat</button>
+  </header>
+  <nav id="conversations" aria-label="Recent chats" hidden></nav>
+  <div id="thread" role="log" aria-label="Conversation"></div>
+  <template id="welcome">
+    <h1>What do you need to find?</h1>
+    <p>Ask about your company’s work or get help with a task. Each question is looked up separately.</p>
+    <div id="examples">
+      <button type="button">Show service calls</button>
+      <button type="button">List quick quotes</button>
+      <button type="button">How do I invite my people?</button>
+    </div>
+  </template>
+  <form>
+    <textarea disabled aria-label="Question" rows="2" placeholder="Ask PILOT…" maxlength="300" required></textarea>
+    <button disabled type="submit">Ask</button>
+  </form>
+  <div role="status">Loading PILOT…</div>
+  <small>Local training · Read-only lookups · No paid calls</small>
+</section>
+<script defer src="{{ url_for('static', filename='js/pilot.js') }}"></script>
+{% endblock %}

@@ -30,6 +30,7 @@ from app.services.appointments import (
 )
 from app.services.auth import hash_password
 from app.services.organizations import DEFAULT_ORGANIZATION_ID
+from tests.service_forms import appt_rev
 from tests.auth_fixtures import ensure_office_user, logout_office_user
 from tests.test_home_planning import TODAY, _element, _project, _schedule, app, client  # noqa: F401
 
@@ -175,9 +176,9 @@ def test_edit_reschedule_and_cancel_keep_history(client, app):
         appt_id = CompanyAppointment.query.one().id
     page = client.get(f"/schedule/appointments/{appt_id}").get_data(as_text=True)
     assert 'value="Kitchen walkthrough"' in page and "Cancel this appointment" in page
-    client.post(f"/schedule/appointments/{appt_id}", data=_form(location="Office boardroom"))
+    client.post(f"/schedule/appointments/{appt_id}", data=_form(location="Office boardroom", **appt_rev(appt_id)))
     moved = (TODAY + timedelta(days=2)).isoformat()
-    client.post(f"/schedule/appointments/{appt_id}", data=_form(location="Office boardroom", appointment_date=moved, start_time="13:00", end_time="14:30"))
+    client.post(f"/schedule/appointments/{appt_id}", data=_form(location="Office boardroom", **appt_rev(appt_id), appointment_date=moved, start_time="13:00", end_time="14:30"))
     with app.app_context():
         appt = db.session.get(CompanyAppointment, appt_id)
         assert appt.location == "Office boardroom" and appt.appointment_date.isoformat() == moved
@@ -187,7 +188,7 @@ def test_edit_reschedule_and_cancel_keep_history(client, app):
         assert rescheduled.prior_date == TODAY and rescheduled.prior_start_time == time(9, 0)
         assert rescheduled.new_start_time == time(13, 0)
         assert set(json.loads(rescheduled.changed_fields)) == {"appointment_date", "start_time", "end_time"}
-    response = client.post(f"/schedule/appointments/{appt_id}/cancel", data={"back": "week"})
+    response = client.post(f"/schedule/appointments/{appt_id}/cancel", data={"back": "week", **appt_rev(appt_id)})
     assert response.status_code == 302 and "view=week" in response.headers["Location"]
     with app.app_context():
         appt = db.session.get(CompanyAppointment, appt_id)
@@ -308,8 +309,8 @@ def test_appointments_never_change_the_project_schedule(client, app):
     client.post("/schedule/appointments/new", data=_form(project_id=project_id, appointment_type="SITE_VISIT"))
     with app.app_context():
         appt_id = CompanyAppointment.query.one().id
-    client.post(f"/schedule/appointments/{appt_id}", data=_form(project_id=project_id, appointment_date=(TODAY + timedelta(days=5)).isoformat()))
-    client.post(f"/schedule/appointments/{appt_id}/cancel")
+    client.post(f"/schedule/appointments/{appt_id}", data=_form(project_id=project_id, **appt_rev(appt_id), appointment_date=(TODAY + timedelta(days=5)).isoformat()))
+    client.post(f"/schedule/appointments/{appt_id}/cancel", data=appt_rev(appt_id))
     with app.app_context():
         assert _snapshot_schedule() == before
     day = client.get(_url(view="day")).get_data(as_text=True)
@@ -388,8 +389,8 @@ def test_no_message_is_sent_for_an_appointment(client, app):
     client.post("/schedule/appointments/new", data=_form())
     with app.app_context():
         appt_id = CompanyAppointment.query.one().id
-    client.post(f"/schedule/appointments/{appt_id}", data=_form(start_time="11:00", end_time="12:00"))
-    client.post(f"/schedule/appointments/{appt_id}/cancel")
+    client.post(f"/schedule/appointments/{appt_id}", data=_form(start_time="11:00", end_time="12:00", **appt_rev(appt_id)))
+    client.post(f"/schedule/appointments/{appt_id}/cancel", data=appt_rev(appt_id))
     with app.app_context():
         assert TextMessage.query.count() == 0 and TransactionalMessage.query.count() == 0
 

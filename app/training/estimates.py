@@ -88,6 +88,13 @@ def _best_cuts(loads: Sequence[int], tail: int, parts: int) -> Tuple[int, ...]:
     return best_cuts
 
 
+def _worst(loads: Sequence[int], tail: int, cuts: Tuple[int, ...]) -> int:
+    bounds = (0,) + tuple(cuts) + (len(loads),)
+    groups = [sum(loads[a:b]) for a, b in zip(bounds, bounds[1:])]
+    groups[-1] += tail
+    return max(groups)
+
+
 def estimate(module, uat_count: int) -> ModuleEstimate:
     """The module as the trainee sees it (lessons already filtered for their role) and its acceptance tests."""
     lessons = list(module.lessons)
@@ -98,6 +105,9 @@ def estimate(module, uat_count: int) -> ModuleEstimate:
     if lessons and int(5 * round(raw / 5)) > SITTING_MAX:  # more than about 45 minutes: split
         parts = max(2, min(len(lessons), ceil(raw / SITTING_MAX)))
     cuts = _best_cuts(loads, tail, parts) if parts > 1 else ()
+    while parts > 1 and parts < len(lessons) and _worst(loads, tail, cuts) > SITTING_MAX + 2:  # uneven lessons: cut once more
+        parts += 1
+        cuts = _best_cuts(loads, tail, parts)
     bounds = (0,) + tuple(cuts) + (len(lessons),)
     sessions: List[Session] = []
     for number, (a, b) in enumerate(zip(bounds, bounds[1:]), start=1):

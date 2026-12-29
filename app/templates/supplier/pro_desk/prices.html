@@ -6,6 +6,7 @@
 <div><a class="button button-secondary" href="{{ url_for('supplier_pro_desk.index', supplier_id=supplier.id) }}">Quotations</a></div></div>
 <form method="post" enctype="multipart/form-data" class="form-panel" data-price-file-form="true" data-working="Reading your price file…" data-working-tool="hammer">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="form_token" value="{{ form_token }}">
     <h2>Load a price file</h2>
     <p>A CSV file with a header row. Required columns: <code>{{ required|join(", ") }}</code>. Optional: <code>{{ (columns|reject("in", required)|list)|join(", ") }}</code>. Dates as 2026-10-20. <code>store</code> is a store code for a store-only price; blank means every store.</p>
     <div class="pd-grid">
@@ -23,7 +24,7 @@
         <tbody>{% for i in imports %}
         <tr data-price-import="{{ i.id }}"><td>{{ i.imported_at|local_time("%b %d, %Y %H:%M") }}</td><td>{{ i.filename }}{% if i.source == "DEMO_SYNTHETIC" %} <span class="demand-flag">synthetic</span>{% endif %}<br><span class="muted-copy">{{ i.file_sha256[:12] }}</span></td>
         <td>{{ i.authorized_by_name }}</td><td>{{ i.imported_by_name }}</td><td class="num">{{ i.rows_loaded }}</td><td class="num">{{ i.rows_rejected }}</td></tr>
-        {% if i.rejections_json %}<tr><td colspan="6"><ul class="supplier-history">{% for r in i.rejections_json[:50] %}<li>Row {{ r.row }}{% if r.sku %} ({{ r.sku }}){% endif %}: {{ r.reason }}</li>{% endfor %}</ul></td></tr>{% endif %}
+        {% set rej = visible_rejections(i) %}{% if rej %}<tr><td colspan="6"><ul class="supplier-history">{% for r in rej[:50] %}<li>Row {{ r.row }}{% if r.sku %} ({{ r.sku }}){% endif %}: {{ r.reason }}</li>{% endfor %}</ul></td></tr>{% endif %}
         {% endfor %}</tbody>
     </table></div>
     {% else %}<p class="muted-copy">No price file loaded yet.</p>{% endif %}

@@ -67,8 +67,17 @@ class MaterialRequestError(FieldOperationError):
     pass
 
 
+def whole_id(raw) -> Optional[int]:
+    """A database id read from a form or a link: ASCII digits, 1 to 12 of them, else None (never an int() crash or an overflow)."""
+    text = str(raw if raw is not None else "").strip()
+    return int(text) if text.isascii() and text.isdigit() and len(text) <= 12 and int(text) > 0 else None
+
+
 def get(organization_id: str, request_id: int) -> Optional[FieldMaterialRequest]:
-    row = db.session.get(FieldMaterialRequest, int(request_id))
+    key = whole_id(request_id)
+    if key is None:
+        return None
+    row = db.session.get(FieldMaterialRequest, key)
     return row if row is not None and row.organization_id == organization_id else None
 
 
@@ -82,10 +91,11 @@ def submit(project: Project, user, form, files=()) -> tuple[FieldMaterialRequest
 
     org = project.organization_id
     uuid = None
-    try:
-        uuid = normalize_client_uuid(form.get("client_request_uuid"), field_name="client_request_uuid")
-    except Exception:
-        uuid = None
+    if (form.get("client_request_uuid") or "").strip():
+        try:
+            uuid = normalize_client_uuid(form.get("client_request_uuid"), field_name="client_request_uuid")
+        except Exception:
+            raise MaterialRequestError("This request's id is not valid. Reload the page and try again. Nothing was recorded.") from None
     if uuid:
         existing = FieldMaterialRequest.query.filter_by(organization_id=org, client_request_uuid=uuid).first()
         if existing is not None:
@@ -93,7 +103,8 @@ def submit(project: Project, user, form, files=()) -> tuple[FieldMaterialRequest
     material = None
     material_id = (form.get("canonical_material_id") or "").strip()
     if material_id:
-        material = db.session.get(CanonicalMaterial, int(material_id))
+        material = (db.session.get(CanonicalMaterial, int(material_id))
+                    if material_id.isascii() and material_id.isdigit() and len(material_id) <= 12 else None)
         if material is None or material.status != "ACTIVE":
             raise MaterialRequestError("Choose a material from the list, or describe it.")
     description = " ".join((form.get("description") or "").split())[:300]
@@ -177,9 +188,34 @@ def _require_office_open(row: FieldMaterialRequest):
 
 
 def correct(row: FieldMaterialRequest, actor, form) -> FieldMaterialRequest:
+    """Office checks or corrects the quantity. Everything is read and checked BEFORE anything is changed. A form that carries what
+    its person last saw (seen_quantity, seen_unit) is refused when the request has since changed, so a stale tab cannot overwrite
+    a newer correction."""
     _require_office_open(row)
+    for name in ("approved_quantity", "approved_unit", "canonical_material_id", "office_note", "seen_quantity", "seen_unit"):
+        if len(form.getlist(name)) > 1:
+            raise MaterialRequestError("A field was sent more than once. Nothing was changed.")
     quantity = parse_quantity(form.get("approved_quantity"), "Quantity")
     unit = " ".join((form.get("approved_unit") or row.unit).split())[:20]
+    if unit not in {value for value, _ in UNITS} and unit != row.order_unit and unit != row.unit:
+        raise MaterialRequestError("Choose a unit from the list. Nothing was changed.")
+    if form.get("seen_quantity") not in (None, ""):
+        seen_unit = " ".join((form.get("seen_unit") or "").split())
+        unchanged_by_this_press = quantity == row.order_quantity and unit == row.order_unit        # a double press of the same save
+        if not unchanged_by_this_press and (parse_quantity(form.get("seen_quantity"), "Quantity seen") != row.order_quantity
+                                            or seen_unit != row.order_unit):
+            raise MaterialRequestError("This request was changed by someone else since you opened it. Reload it and check "
+                                       "the quantity again. Nothing was changed.")
+    material = None
+    material_id = (form.get("canonical_material_id") or "").strip()
+    if material_id:
+        key = whole_id(material_id)
+        if key is None:
+            raise MaterialRequestError("Choose a catalogue item from the list.")
+        if row.canonical_material_id is None or key != row.canonical_material_id:
+            material = db.session.get(CanonicalMaterial, key)
+            if material is None or material.status != "ACTIVE":
+                raise MaterialRequestError("Choose a catalogue item from the list.")
     changes = []
     if quantity != row.order_quantity:
         changes.append(f"quantity {plain_quantity(row.order_quantity)} → {plain_quantity(quantity)}")
@@ -187,11 +223,7 @@ def correct(row: FieldMaterialRequest, actor, form) -> FieldMaterialRequest:
         changes.append(f"unit {row.order_unit} → {unit}")
     row.approved_quantity = quantity
     row.approved_unit = unit
-    material_id = (form.get("canonical_material_id") or "").strip()
-    if material_id and (row.canonical_material_id is None or int(material_id) != row.canonical_material_id):
-        material = db.session.get(CanonicalMaterial, int(material_id))
-        if material is None or material.status != "ACTIVE":
-            raise MaterialRequestError("Choose a catalogue item from the list.")
+    if material is not None:
         changes.append(f"catalogue item: {material.display_name}")
         row.canonical_material_id = material.id
     note = (form.get("office_note") or "").strip()[:2000]
@@ -265,7 +297,7 @@ def _rows_for_manifest(rows):
     return out
 
 
-def send_to_supplier(rows: list, actor, *, account_id: int) -> dict:
+def send_to_supplier(rows: list, actor, *, account_id) -> dict:
     """Issue ONE supplier request (PDF, manifest, Supplier Hub share) for approved requests of one job."""
     from app.services.brayman_supplier_estimate import render_supplier_response_request
     from app.services.deck_takeoff import storage
@@ -275,7 +307,13 @@ def send_to_supplier(rows: list, actor, *, account_id: int) -> dict:
 
     if not rows:
         raise MaterialRequestError("Choose at least one approved request.")
+    from app.services.company_claim import claim_company
+
     org = rows[0].organization_id
+    claim_company(org)                                 # two presses at once: the second waits, then sees the first one's result
+    rows = list({r.id: r for r in rows}.values())
+    for r in rows:
+        db.session.refresh(r)
     project_ids = {r.project_id for r in rows}
     if len(project_ids) != 1:
         raise MaterialRequestError("Send one job's requests at a time.")
@@ -284,8 +322,9 @@ def send_to_supplier(rows: list, actor, *, account_id: int) -> dict:
             raise MaterialRequestError("Not found.")
         if row.status != MR_APPROVED:
             raise MaterialRequestError(f"{row.number} is not approved yet (or was already sent).")
-    account = ContractorSupplierAccount.query.filter_by(id=int(account_id), organization_id=org,
-                                                        status="ACTIVE").first()
+    account_key = whole_id(account_id)
+    account = (ContractorSupplierAccount.query.filter_by(id=account_key, organization_id=org, status="ACTIVE").first()
+               if account_key else None)
     if account is None:
         raise MaterialRequestError("Choose one of your supplier accounts.")
     if not supplier_has_sign_in(account.supplier_id):

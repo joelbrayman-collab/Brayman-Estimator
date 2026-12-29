@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Import finished | {{ platform_name() }}{% endblock %}
+{% block page_title %}Import finished{% endblock %}
+{% block content %}
+<section class="page-header"><div><h2 class="page-title">Import finished</h2>
+<p class="page-purpose" data-import-done>Added {{ outcome.created }}. Already there and left alone: {{ outcome.already_there }}. Skipped with a problem: {{ outcome.problems|length }}.</p></div></section>
+<p>{% if kind == 'customers' %}<a href="{{ url_for('clients.list_clients') }}">See customers</a>{% else %}<a href="{{ url_for('cost_library.list_cost_items') }}">See the pricebook</a>{% endif %}
+ · <a href="{{ url_for('data_import.index') }}">Back</a></p>
+{% endblock %}

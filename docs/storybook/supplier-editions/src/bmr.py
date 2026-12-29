@@ -2,6 +2,7 @@
 Content read (not modified) from sbuild/build_store.py; assets from sbuild/assets."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import desk_pages  # noqa: E402  page added 28 Dec 2026: the Pro Desk, day to day
 from deck import hook_page, sponsor_concept, calc_pages, Deck, E, P, S, img, folio, points, shots, ci, co  # noqa: E402
 
 A = f"{S}/sbuild/assets"
@@ -50,7 +51,7 @@ d.add("intro", "Introduction", f'''<div class="pad"><div class="kicker">Introduc
 <figure><img class="photo" src="{img(f"{A}/photo-intro2.jpg", 1400, 80)}" alt="" style="height:calc(var(--u)*30)"><figcaption class="small" style="margin-top:6px">{E(credit("Introduction"))}</figcaption></figure></div>
 {folio("Introduction", nxt())}</div>''', menu="Introduction")
 
-later = [("·", "What you just read", "recap"), ("·", "A BMR PRO-sponsored experience", "spons"), ("·", "Sponsorship in the app (concept)", "sponsview"), ("·", "The intelligence ahead", "ai"),
+later = [("·", "At the Pro Desk, day to day", "desk"), ("·", "What you just read", "recap"), ("·", "A BMR PRO-sponsored experience", "spons"), ("·", "Sponsorship in the app (concept)", "sponsview"), ("·", "The intelligence ahead", "ai"),
          ("·", "Supplier choice and rewards", "choose"), ("·", "Trust, both ways", "trust"), ("·", "Let’s run a pilot", "pilot"), ("·", "Notes and credits", "notes")]
 
 
@@ -137,6 +138,7 @@ for k in (1, 2, 3):
 {folio(title, nxt())}</div>''')
 
 rows = "".join(f'<tr><td class="g">{E(PILLARS[k]["name"])}</td><td>{E(PILLARS[k]["proof"][0])} {E(PILLARS[k]["proof"][1])}</td><td class="m">{E(", ".join([PILLARS[k]["measures"][0]] + [x[0].lower() + x[1:] for x in PILLARS[k]["measures"][1:3]]))}</td></tr>' for k in (1, 2, 3))
+d.add("desk", "At the Pro Desk, day to day", desk_pages.supplier_desk_page(folio("At the Pro Desk, day to day", nxt()), store="BMR Winchester", desk="the BMR Winchester Pro Desk"), menu="At the Pro Desk, day to day")
 d.add("recap", "What you just read", f'''<div class="pad"><div class="kicker">What you just read</div>
 <h2>Sell more. Spend less. Miss less.</h2>
 <p style="margin-bottom:calc(var(--u)*1)">CalibraytAI gives BMR Winchester the opportunity to sell more, spend less and miss less by connecting its PRO contractors directly to its building-supply business, while preserving contractor independence.</p>

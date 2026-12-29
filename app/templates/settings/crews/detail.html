@@ -42,6 +42,7 @@
                     {% if member.effective_to is none %}
                     <form method="post" action="{{ url_for('organization_crew.close_member', crew_id=crew.id, member_id=member.id) }}" class="form-grid">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="seen_end" value="">
                         <label>
                             Last day
                             <input type="date" name="effective_to" required>
@@ -58,7 +59,10 @@
     <p class="muted-copy">No dates on this crew yet.</p>
     {% endif %}
 
-    <form method="post" action="{{ url_for('organization_crew.add_member', crew_id=crew.id) }}" class="form-grid" style="margin-top: 16px;">
+    {% if crew.status != 'ACTIVE' %}
+    <p class="muted-copy" data-crew-retired-note="true">This crew has been retired, so nobody can be added to it from today on. You can still record days that have already passed: choose the person, the first day and a last day before today, then press Record past days.</p>
+    {% endif %}
+    <form method="post" action="{{ url_for('organization_crew.add_member', crew_id=crew.id) }}" class="form-grid" style="margin-top: 16px;" data-crew-add-form="{{ 'retired' if crew.status != 'ACTIVE' else 'active' }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label>
             Person
@@ -71,14 +75,14 @@
         </label>
         <label>
             From
-            <input type="date" name="effective_from" required>
+            <input type="date" name="effective_from" required{% if crew.status != 'ACTIVE' %} max="{{ yesterday }}"{% endif %}>
         </label>
         <label>
-            Last day (optional)
-            <input type="date" name="effective_to">
+            {% if crew.status != 'ACTIVE' %}Last day (required, before today){% else %}Last day (optional){% endif %}
+            <input type="date" name="effective_to"{% if crew.status != 'ACTIVE' %} required max="{{ yesterday }}"{% endif %}>
         </label>
         <div class="form-actions">
-            <button type="submit" class="button">{{ contractor_copy.SCHEDULE_ADD_CREW_MEMBER }}</button>
+            <button type="submit" class="button">{% if crew.status != 'ACTIVE' %}Record past days{% else %}{{ contractor_copy.SCHEDULE_ADD_CREW_MEMBER }}{% endif %}</button>
         </div>
     </form>
 </section>

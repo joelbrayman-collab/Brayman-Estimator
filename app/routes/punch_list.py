@@ -51,6 +51,7 @@ def create_item(project_id):
             source_project_work_id=request.form.get("source_project_work_id"),
             source_change_order_id=request.form.get("source_change_order_id"),
             organization_id=project.organization_id,
+            after_item_id=request.form.get("after_item_id"),
         )
     except PunchListError as exc:
         return _handle_error(exc, project)
@@ -73,6 +74,7 @@ def update_item(project_id, item_id):
             source_project_work_id=request.form.get("source_project_work_id"),
             source_change_order_id=request.form.get("source_change_order_id"),
             organization_id=project.organization_id,
+            seen_revision=request.form.get("seen_revision", ""),
         )
     except PunchListError as exc:
         return _handle_error(exc, project)
@@ -91,6 +93,7 @@ def complete_item(project_id, item_id):
             item_id,
             current_user,
             organization_id=project.organization_id,
+            seen_revision=request.form.get("seen_revision", ""),
         )
     except PunchListError as exc:
         return _handle_error(exc, project)
@@ -109,6 +112,7 @@ def reopen_item(project_id, item_id):
             item_id,
             current_user,
             organization_id=project.organization_id,
+            seen_revision=request.form.get("seen_revision", ""),
         )
     except PunchListError as exc:
         return _handle_error(exc, project)

@@ -100,6 +100,8 @@ def test_the_paulusse_rev9_decision_reproduces_joels_figures(env):
     sc = PS.scenario_rows(G.current_version(guided), [{"loaded_rate": "55.77", "share": 1},
                                                       {"loaded_rate": "31.25", "share": 1}])
     alu = next(r for r in sc["rows"] if r["stage_id"] == aluminum.id)
+    assert alu["labour_units"] == [int(D(h) * 10000) for h in ALUMINUM_HOURS]
+    assert alu["labour_cost"] == sum((D(h) * D("43.51")).quantize(D("0.01")) for h in ALUMINUM_HOURS)
     assert alu["internal_price"] == D("10203.06")  # 3,609.32 / 0.85 + 74.46 h x $80 (no lift yet)
     # Ben's decision.
     d.post(f"/projects/{project.id}/guided/passthrough",
@@ -215,3 +217,16 @@ def test_budgets_need_the_labour_at_rate_method_and_refuse_bad_amounts(env):
         PS.set_budget(version, f"stage:{aluminum.id}", "8800", actor="Owner Synthetic")
     db.session.rollback()
     c["staff"].post(f"/projects/{project.id}/guided/scenario", data={f"present_{aluminum.id}": "1"}, status=403)
+
+
+@pytest.mark.parametrize("raw", ["0.00001", "0.00005", "1.00009", "10000", "1e999", "NaN"])
+def test_unsavable_crew_share_rejected_before_replacing_crew(raw):
+    from app.services.estimate_crew import EstimateCrewError, _share
+    with pytest.raises(EstimateCrewError):
+        _share(raw)
+
+
+@pytest.mark.parametrize("raw", ["0.0001", "0.12500", "9999.9999"])
+def test_crew_share_keeps_full_storage_precision(raw):
+    from app.services.estimate_crew import _share
+    assert _share(raw) == D(raw)

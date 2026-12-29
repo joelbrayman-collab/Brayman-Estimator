@@ -103,7 +103,11 @@ def person_for_user(organization_id: str, user_id: int):
 def _profile_date(profile) -> date:
     if profile.effective_from is not None:
         return profile.effective_from
-    return profile.created_at.date()
+    # created_at is naive UTC; work dates are the company's calendar days. Saved at 10 pm in Toronto the UTC date is already
+    # tomorrow, which made the same evening's work "predate" the profile.
+    from app.services.local_time import local_date
+
+    return local_date(profile.created_at)
 
 
 def loaded_rate_on(person_id: int, day: date) -> Optional[DatedRate]:

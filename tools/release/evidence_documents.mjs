@@ -76,11 +76,9 @@ test("office: upload a WSIB clearance, confirm its expiry, see it in attention, 
   const { ctx, pg } = await session();
   await signIn(pg, facts.staff);
   await go(pg, "/");
-  // Task-First navigation (31 Oct 2026, merged with Documents): the sidebar has six primary items and More; the
-  // company library's Documents link is on the More page. Same check: one step from the menu.
-  await submit(pg, pg.locator('a[href="/more"]').first());
-  const menu = pg.locator('main a[href="/documents"]').first();
-  assert.equal(await menu.count(), 1, "Documents is in the menu (More)");
+  const menu = pg.locator('.sidebar-link[href="/documents"]');
+  assert.equal(await menu.count(), 1, "Documents appears once in the sidebar");
+  assert.ok(await menu.isVisible());
   await submit(pg, menu);
   assert.equal(pathOf(pg), "/documents");
   // 9 Dec 2026: /documents opens the Finder-style folder view; List & search is the same library as a table.

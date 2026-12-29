@@ -11,6 +11,7 @@
     <a class="tc-btn tc-btn-primary" href="{{ url_for('training.review_map', map_key='supplier') }}" data-review-map-link="supplier">Supplier Workflow Map</a>
     <a class="tc-btn" href="{{ url_for('training.review_field_crew') }}" data-review-field-crew>Field Crew training</a>
     <a class="tc-btn" href="{{ url_for('training.admin') }}">Administrator dashboard</a>
+    <a class="tc-btn" href="{{ url_for('main.dashboard') }}" data-open-office>Open the Office</a>
   </p>
 </section>
 {% endif %}
@@ -26,6 +27,7 @@
     <input type="hidden" name="role" value="FIELD">
     <button class="tc-btn tc-btn-primary" type="submit" data-register>Start my Field Crew training</button>
   </form>
+  <p><a class="tc-btn" href="{{ url_for('field.today') }}" data-open-field>Open Field (today's work)</a></p>
 </section>
 {% else %}
 <section class="tc-card">

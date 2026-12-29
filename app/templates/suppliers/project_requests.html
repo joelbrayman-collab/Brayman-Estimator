@@ -40,6 +40,7 @@
         {% if order %}
         <p data-po="{{ order.status }}"><strong>Purchase order {{ order.number }}</strong>{% if order.schedule_item_id %} <span class="muted-copy">(follows the project schedule: moving that work proposes a new delivery to the supplier)</span>{% endif %} — {{ "${:,.2f}".format(order.total) }} placed {{ order.placed_at.strftime("%B %d, %Y") }} by {{ order.placed_by_name }}.
         {% if order.status == "PLACED" %}Waiting for the supplier to confirm.{% elif order.status == "CONFIRMED" %}Confirmed by {{ order.supplier_responded_by_name }}{% if row.schedule and row.schedule.date %}; agreed delivery {{ row.schedule.date.isoformat() }}{% if row.schedule.window %} {{ row.schedule.window }}{% endif %}{% endif %}. The order is agreed.{% elif order.status == "PROBLEM" %}The supplier reported a problem: {{ order.supplier_note }}{% elif order.status == "CANCELLED" %}<strong data-po-cancelled="true">Cancelled</strong>{% if row.closure and row.closure.by %} by {{ row.closure.by }} on {{ row.closure.at.strftime("%B %d, %Y") }}{% endif %}{% if row.closure and row.closure.reason %}. Reason: {{ row.closure.reason }}{% endif %}.{% elif order.status == "DELIVERED" %}<strong data-po-delivered="{{ row.closure.day.isoformat() if row.closure and row.closure.day else '' }}">Delivered</strong>{% if row.closure and row.closure.day %} on {{ when(row.closure.day, None) }}{% endif %}{% if row.closure and row.closure.by %} (recorded by {{ row.closure.by }}){% endif %}{% if row.closure and row.closure.note %}. Note: {{ row.closure.note }}{% endif %}.{% endif %}</p>
+        {% if row.address_drift %}<p class="form-error" data-address-changed="{{ order.id }}" role="status">The job address has changed since {{ order.number }} was placed. The order still says <strong>{{ row.address_drift.placed }}</strong> and is not changed; the job now reads <strong>{{ row.address_drift.now }}</strong>. Tell {{ share.supplier.legal_name }} the new address, or cancel this order and place it again.</p>{% endif %}
         {% set osign = order_signing(order) %}
         {% if osign %}{{ signing_line(osign, url_for('supplier_office.signed_document', project_id=project.id, request_id=osign.id), side='CONTRACTOR') }}{% endif %}
         {% if order.status in ("PLACED", "CONFIRMED", "PROBLEM") %}
@@ -68,7 +69,9 @@
         <details><summary>Delivery changes ({{ row.changes|length }})</summary><ul class="delivery-history">{% for c in row.changes %}<li data-change-status="{{ c.status }}">{{ c.requested_at|local_time("%Y-%m-%d %H:%M") }} — {{ c.requested_by_name }} asked for {{ when(c.new_date, c.new_window) }} — {{ c.status|lower }}</li>{% endfor %}</ul></details>
         {% endif %}
         {% elif share.status == "RETURNED" %}
-        {% if row.blockers %}
+        {% if project_closed %}
+        <p class="muted-copy" data-project-closed-order="{{ share.id }}" role="status">This Project is closed, so no new order can be placed. Reopen the Project first. Orders already placed stay open and can still be cancelled.</p>
+        {% elif row.blockers %}
         <p class="muted-copy" data-order-blocked="true">To place the order: {{ row.blockers|join(" ") }}</p>
         {% elif not gate_2 and not row.early_exception %}
         <div data-gate-2-blocked="{{ share.id }}">

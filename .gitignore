@@ -13,3 +13,4 @@ docs/branding/calibraytai-opening-v1/**/frames/
 # Local environment symlinks (never tracked)
 /venv
 calculation-engines/concrete-slab-1.0.0/node_modules
+calculation-engines/stair-ontario-residential-v1/node_modules

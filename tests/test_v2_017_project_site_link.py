@@ -131,3 +131,52 @@ def test_the_recipient_and_job_site_lesson_is_in_contractor_module_17(app):
     for needle in ("Send to", "Bill to", "Saved site", "locked"):
         assert needle in text
     assert any(c.key == "uat-c17-recipients-site" and c.module_key == "c17" for c in uat_cases())
+
+
+def test_billing_only_site_cannot_start_or_receive_a_project_from_a_stale_form(world):
+    ca, a = world["ca"], world["a"]
+    site = _site(a, "Billing desk", "42 Test St")
+    project = _project(a)
+    sid, pid = site.id, project.id
+    site.is_billing, site.is_service = True, False
+    db.session.commit()
+    _fresh()
+    assert b'data-project-site-id' not in ca.get(f"/projects/new?client_id={a}&site_id={sid}").data
+    _fresh()
+    assert b"Billing desk" not in ca.get(f"/projects/{pid}/site").data
+    _fresh()
+    data = {"site_id": str(sid), "client_id": str(a), "name": "Stale site", "status": "Lead", "address": "42 Test St"}
+    assert b"billing only" in ca.post("/projects/new", data=data).data
+    _fresh()
+    ca.post(f"/projects/{pid}/site", data={"site_id": str(sid)})
+    db.session.expire_all()
+    assert db.session.get(Project, pid).client_location_id is None
+    assert Project.query.filter_by(name="Stale site", organization_id=ORG).count() == 0
+    db.session.get(ClientLocation, sid).is_service = True
+    db.session.commit()
+    _fresh()
+    assert ca.post("/projects/new", data=data).status_code in (302, 303)
+    assert Project.query.filter_by(name="Stale site", organization_id=ORG).one().client_location_id == sid
+
+
+@pytest.mark.parametrize("removed", [False, True])
+def test_unavailable_current_site_stays_linked_until_explicitly_cleared(world, removed):
+    ca, a = world["ca"], world["a"]
+    site = _site(a, "Former site", "1 Test St")
+    project = _project(a)
+    sid, pid = site.id, project.id
+    project.client_location_id = sid
+    site.is_active, site.is_billing, site.is_service = not removed, True, False
+    db.session.commit()
+    url = f"/projects/{pid}/site"
+    _fresh()
+    assert b'<option value="keep" selected>' in ca.get(url).data
+    for data in ({"site_id": "keep"}, {}, {"site_id": str(sid)}):
+        _fresh()
+        ca.post(url, data=data)
+        db.session.expire_all()
+        assert db.session.get(Project, pid).client_location_id == sid
+    _fresh()
+    ca.post(url, data={"site_id": ""})
+    db.session.expire_all()
+    assert db.session.get(Project, pid).client_location_id is None

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Detailed estimate · {{ estimate.estimate_number }} · {{ version.display_label }}{% endblock %}
+{% block page_title %}Detailed estimate{% endblock %}
+{% macro money(n) %}{{ '${:,.2f}'.format(n) if n is not none else '—' }}{% endmacro %}
+{% block content %}
+<header class="page-heading">
+  <div>
+    <p class="eyebrow">Internal review · {{ estimate.estimate_number }} · {{ version.display_label }}</p>
+    <h1>{{ estimate.project.name }}</h1>
+    <p>{{ estimate.project.project_number }} · {{ estimate.project.client.name }}</p>
+  </div>
+  <a class="button" href="{{ url_for('estimates.view_version', id=estimate.id, version_id=version.id) }}">Open estimate worksheet</a>
+</header>
+{% if saved_total != figures.selling_price and not (pricing_gap and pricing_gap.cause == "margin" and not version.is_locked) %}
+<section class="form-panel" role="alert" data-price-mismatch style="border-left:5px solid #aa5200">
+  <h2>Check prices before approval</h2>
+  <p>Saved line prices total <strong>{{ money(saved_total) }}</strong>. The approval calculation shows
+  <strong>{{ money(figures.selling_price) }}</strong> before tax.
+  {% if figures.selling_price is not none %}Difference of {{ money((saved_total - figures.selling_price)|abs) }}.{% endif %}</p>
+</section>
+{% endif %}
+{% for section in version.sections %}
+<section class="form-panel" style="margin-bottom:1rem">
+  <h2>{{ section.name }}</h2>
+  {% if section.description %}<p>{{ section.description }}</p>{% endif %}
+  <div style="overflow-x:auto">
+    <table class="data-table" style="width:100%">
+      <thead><tr><th>Line item</th><th>Quantity</th><th>Unit input</th><th>Waste</th><th>Pricing basis</th><th>Selected quote</th><th>Saved price</th></tr></thead>
+      <tbody>
+      {% for line in section.line_items %}
+        {% set q = quotes.get(line.id) %}
+        <tr>
+          <td>{{ line.description }}{% if line.notes %}<br><small>{{ line.notes }}</small>{% endif %}</td>
+          <td>{{ line.quantity }} {{ line.unit }}</td><td>{{ money(line.unit_cost) }}</td><td>{{ line.waste_percent or 0 }}%</td>
+          <td>{{ money(line.extended_cost) }}</td>
+          <td>{% if q %}{{ money(q.amount) }} {{ q.currency }} · {{ q.quote_reference }}
+            {% if line.pricing_treatment == 'PROFIT_INCLUDED' and q.amount > line.extended_cost %}
+              <br>Included profit {{ money(q.amount - line.extended_cost) }}
+            {% elif q.amount != line.extended_cost %}<br><strong>Check quote against pricing basis</strong>{% endif %}
+            {% else %}—{% endif %}</td>
+          <td>{{ money(line.sell_price) if line.id in included else 'Excluded' }}</td>
+        </tr>
+      {% else %}<tr><td colspan="7">No items in this section.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endfor %}
+<section class="form-panel"><h2>Approval calculation</h2>
+  <p>Before tax {{ money(figures.selling_price) }} · Tax {{ money(figures.tax) }} · <strong>Customer total {{ money(figures.customer_total) }}</strong></p>
+</section>
+{% endblock %}

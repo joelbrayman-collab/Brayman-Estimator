@@ -34,8 +34,11 @@
 <section class="form-panel">
     <form method="post" class="form-grid appt-form" data-appointment-form="true">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if appointment %}<input type="hidden" name="seen_revision" value="{{ posted_revision or revision_for(appointment) }}">
+        {% else %}<input type="hidden" name="submission_token" value="{{ submission_token }}">{% endif %}
         <input type="hidden" name="back" value="{{ back }}">
-        {% if request.values.get("scope") == "company" %}<input type="hidden" name="scope" value="company">{% endif %}
+        {% if request.values.get("scope") in ("company", "mine") %}<input type="hidden" name="scope" value="{{ request.values.get('scope') }}">{% endif %}
+        {% if request.values.get("cal_project") %}<input type="hidden" name="cal_project" value="{{ request.values.get('cal_project') }}">{% endif %}
         <fieldset class="appt-wide appt-visibility" data-appointment-visibility="true">
             <legend>Who can see it</legend>
             <label class="appt-choice"><input type="radio" name="visibility" value="COMPANY"{% if values.visibility != "PERSONAL" %} checked{% endif %}> <span><strong>Company</strong> — everyone in the company</span></label>
@@ -60,8 +63,8 @@
             All day
         </label>
         <div class="appt-times" data-appointment-times="true">
-            <label>Start <input type="time" name="start_time" value="{{ values.start_time }}" step="300"></label>
-            <label>End <input type="time" name="end_time" value="{{ values.end_time }}" step="300"></label>
+            <label>Start <input type="time" name="start_time" value="{{ values.start_time }}" step="60"></label>
+            <label>End <input type="time" name="end_time" value="{{ values.end_time }}" step="60"></label>
         </div>
         <label class="appt-wide">
             Location
@@ -110,8 +113,10 @@
        <span class="muted-copy">Opens in Outlook, Google Calendar or Apple Calendar. To get every appointment automatically, <a href="{{ url_for('schedule.calendar_feed_settings') }}">connect your calendar</a>.</span></p>
     <form method="post" action="{{ url_for('schedule.cancel_appointment_route', appointment_id=appointment.id) }}" class="appt-cancel-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="seen_revision" value="{{ revision_for(appointment) }}">
+        {% if request.values.get("cal_project") %}<input type="hidden" name="cal_project" value="{{ request.values.get('cal_project') }}">{% endif %}
         <input type="hidden" name="back" value="{{ back }}">
-        {% if request.values.get("scope") == "company" %}<input type="hidden" name="scope" value="company">{% endif %}
+        {% if request.values.get("scope") in ("company", "mine") %}<input type="hidden" name="scope" value="{{ request.values.get('scope') }}">{% endif %}
         <button type="submit" class="button secondary">Cancel this appointment</button>
     </form>
     {% endif %}

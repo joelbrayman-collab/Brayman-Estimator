@@ -53,9 +53,165 @@ def as_decimal(value, default="0"):
     if value is None or value == "":
         value = default
     try:
-        return Decimal(str(value))
+        out = Decimal(str(value))
     except (InvalidOperation, TypeError, ValueError) as exc:
         raise ChangeOrderServiceError("Enter a valid number.") from exc
+    return _finite(out)
+
+
+def _finite(value: Decimal) -> Decimal:
+    if not value.is_finite():
+        raise ChangeOrderServiceError("Enter a valid number.")
+    return value
+
+
+def typed_number(raw, label, *, places=2, minimum=Decimal("0"), maximum=None, allow_zero=True, allow_negative=False):
+    """A number a person typed on a change-order screen: read one way only, never guessed. NaN, exponents ("1e3"), more decimal
+    places than the field keeps ("1.005"), a decimal comma and anything beyond the stored size are refused and nothing is saved."""
+    from app.services.money_input import parse_decimal
+    from app.services.service_work_orders import ServiceError
+
+    try:
+        return parse_decimal(raw, label, places=places, minimum=minimum, maximum=maximum, allow_zero=allow_zero,
+                             allow_negative=allow_negative, currency=True)
+    except ServiceError as exc:
+        raise ChangeOrderServiceError(str(exc)) from exc
+
+
+def line_quantity(raw):
+    return typed_number(raw, "Quantity", places=3)
+
+
+def line_price(raw):
+    """A line's unit price (a credit is a negative price: the screens sign it from the Charge/Credit choice)."""
+    return typed_number(raw, "Unit price", places=2, minimum=None, allow_negative=True)
+
+
+def signed_line_price(raw, entry_type):
+    amount = line_price(raw if raw not in (None, "") else "0")
+    return -abs(amount) if (entry_type or "").strip().lower() == "credit" else amount
+
+
+def percent_input(raw, label, *, maximum):
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        return Decimal("0")
+    if not isinstance(raw, str):
+        raw = str(raw)
+    return typed_number(raw, label, places=3, maximum=maximum)
+
+
+def _fit_total(value, what):
+    from app.services.money_input import fit
+    from app.services.service_work_orders import ServiceError
+
+    try:
+        return fit(value, what)
+    except ServiceError as exc:
+        raise ChangeOrderServiceError(str(exc)) from exc
+
+
+def is_billed(change_order) -> bool:
+    """True once the change order is invoiced (status, or a live customer invoice raised from it)."""
+    if change_order.status == "Invoiced":
+        return True
+    from app.models.accounting import INVOICE_VOID, CustomerInvoice
+
+    return db.session.query(CustomerInvoice.id).filter(
+        CustomerInvoice.change_order_id == change_order.id, CustomerInvoice.status != INVOICE_VOID).first() is not None
+
+
+def terms_lock(change_order):
+    """Why this change order's terms (lines, markup, HST, title, description, reason) cannot change, or None when they can. Billed,
+    approved and sent terms are protected here, on the server, whatever form or stale page asked. The way to correct them is the
+    existing one: while it is not billed or sent, set the status back to Draft or Pending Approval, correct it and approve again."""
+    from app.services.change_order_review import is_change_order_sent
+
+    if is_billed(change_order):
+        return "This change order has been invoiced, so its terms cannot change. Void the invoice first if it was raised in error. Nothing was recorded."
+    if is_change_order_sent(change_order.id, change_order.organization_id):
+        return "This change order has been sent to the customer, so its terms cannot change. Nothing was recorded."
+    if change_order.status == "Approved":
+        return ("This change order is approved, so its terms cannot change. To correct them, set the status back to Draft, make the "
+                "change and approve it again. Nothing was recorded.")
+    return None
+
+
+STALE_CHANGE_ORDER = ("This change order was changed (its terms, lines or status) after you opened this page, so nothing was saved. "
+                      "Reload the change order, check what it says now, and make your change again on purpose.")
+
+
+def change_order_revision(change_order) -> str:
+    """What a change-order page showed: its status, terms and every line. A form carries this and every write checks it, under the
+    company claim, so a page served before another tab changed the terms, the lines or the status cannot write over them."""
+    import hashlib
+
+    items = sorted(change_order.items or [], key=lambda i: i.id)
+    lines = "|".join(f"{i.id}:{i.description}:{i.quantity}:{i.unit}:{i.unit_price}:{getattr(i, 'cost_kind', '')}" for i in items)
+    head = "|".join(str(getattr(change_order, name, "")) for name in (
+        "status", "updated_at", "approved_date", "title", "description", "reason", "notes", "markup_percent", "tax_percent", "estimate_version_id",
+        "approved_internal_direct_cost"))
+    return hashlib.sha256(f"co|{change_order.id}|{head}|{lines}".encode()).hexdigest()[:32]
+
+
+def check_revision(change_order, seen) -> None:
+    """Refuse a write made from a page that is not the change order as it is now. A caller that has no page (a test or an import)
+    passes nothing and is not judged; the Office screens always pass it."""
+    if seen is None:
+        return
+    db.session.refresh(change_order)
+    if str(seen) != change_order_revision(change_order):
+        raise ChangeOrderServiceError(STALE_CHANGE_ORDER)
+
+
+def _sent(change_order) -> bool:
+    from app.services.change_order_review import is_change_order_sent
+
+    return is_change_order_sent(change_order.id, change_order.organization_id)
+
+
+def _require_open_terms(change_order):
+    reason = terms_lock(change_order)
+    if reason is not None:
+        raise ChangeOrderServiceError(reason)
+
+
+def _claim_once(org):
+    """Take the company claim (shared with every money action) unless this transaction already holds it. Returns True when taken here."""
+    from app.services.company_claim import claim_company
+
+    tx = db.session().get_transaction()
+    if tx is not None and db.session.info.get("co_claim") is tx:
+        return False
+    claim_company(org)
+    db.session.info["co_claim"] = db.session().get_transaction()
+    return True
+
+
+def claimed(owner_of):
+    """Run a change-order action under the company claim, so approve, edit and invoice cannot interleave; any refusal rolls back."""
+    import functools
+
+    def wrap(fn):
+        @functools.wraps(fn)
+        def run(first, *args, **kwargs):
+            org = owner_of(first, kwargs)
+            taken = _claim_once(org)
+            try:
+                return fn(first, *args, **kwargs)
+            except BaseException:
+                if taken:
+                    db.session.rollback()
+                raise
+        return run
+    return wrap
+
+
+def _org_of_order(change_order, kwargs):
+    return change_order.organization_id
+
+
+def _org_of_item(item, kwargs):
+    return item.change_order.organization_id
 
 
 def as_money(value):
@@ -111,7 +267,7 @@ def apply_item_calculations(item):
     unit_price = as_decimal(item.unit_price)
     item.quantity = quantity
     item.unit_price = unit_price
-    item.total = as_money(quantity * unit_price)
+    item.total = _fit_total(as_money(quantity * unit_price), "That line")
     return item
 
 
@@ -119,9 +275,9 @@ def recalculate_change_order(change_order):
     subtotal = Decimal("0")
     for item in change_order.items:
         apply_item_calculations(item)
-        subtotal += as_money(item.total)
+        subtotal += _fit_total(as_money(item.total), "That line")
 
-    change_order.subtotal = as_money(subtotal)
+    change_order.subtotal = _fit_total(as_money(subtotal), "That subtotal")
     if change_order.pricing_snapshot_id:
         from app.services.pricing_engine import (
             PricingEngineError,
@@ -145,7 +301,9 @@ def recalculate_change_order(change_order):
     change_order.markup = as_money(change_order.subtotal * markup_percent / HUNDRED)
     taxable = change_order.subtotal + change_order.markup
     change_order.tax = as_money(taxable * tax_percent / HUNDRED)
-    change_order.total = as_money(taxable + change_order.tax)
+    change_order.markup = _fit_total(change_order.markup, "That markup")
+    change_order.tax = _fit_total(change_order.tax, "That tax")
+    change_order.total = _fit_total(as_money(taxable + change_order.tax), "That total")
     change_order.updated_at = datetime.utcnow()
     return change_order
 
@@ -267,11 +425,11 @@ def create_change_order(
         requested_by=(requested_by or "").strip() or None,
         requested_date=requested_date or local_today(),
         approved_date=local_today() if status == "Approved" else None,
-        markup_percent=as_decimal(markup_percent),
+        markup_percent=percent_input(markup_percent, "Markup %", maximum=Decimal("1000")) if isinstance(markup_percent, str) else as_decimal(markup_percent),
         tax_percent=(
             project_default_tax_percent(project)
             if tax_percent is None or (isinstance(tax_percent, str) and not tax_percent.strip())
-            else as_decimal(tax_percent)
+            else (percent_input(tax_percent, "Tax %", maximum=Decimal("100")) if isinstance(tax_percent, str) else as_decimal(tax_percent))
         ),
         notes=(notes or "").strip() or None,
     )
@@ -331,7 +489,9 @@ def create_change_order(
     return change_order
 
 
+@claimed(_org_of_order)
 def update_change_order(change_order, **fields):
+    seen_revision = fields.pop("seen_revision", None)
     organization_id = fields.pop("organization_id", None)
     org_id = acting_organization_id(organization_id)
     change_order = require_organization_change_order(
@@ -340,6 +500,8 @@ def update_change_order(change_order, **fields):
         error_class=ChangeOrderServiceError,
         message="Not found.",
     )
+    check_revision(change_order, seen_revision)
+    _refuse_changed_terms(change_order, fields)
     if project_is_closed(change_order.project):
         extra = set(fields) - ADMINISTRATIVE_CO_FIELDS
         if extra:
@@ -380,9 +542,9 @@ def update_change_order(change_order, **fields):
             change_order.estimate_version_id = None
 
     if "markup_percent" in fields:
-        change_order.markup_percent = as_decimal(fields["markup_percent"])
+        change_order.markup_percent = _percent_field(fields["markup_percent"], "Markup %", Decimal("1000"))
     if "tax_percent" in fields:
-        change_order.tax_percent = as_decimal(fields["tax_percent"])
+        change_order.tax_percent = _percent_field(fields["tax_percent"], "Tax %", Decimal("100"))
 
     if (
         "approved_internal_direct_cost" in fields
@@ -393,7 +555,7 @@ def update_change_order(change_order, **fields):
         raise ChangeOrderServiceError(APPROVED_INTERNAL_COST_FROZEN)
 
     if "status" in fields:
-        update_change_order_status(
+        _change_status(
             change_order,
             fields["status"],
             commit=False,
@@ -409,7 +571,38 @@ def update_change_order(change_order, **fields):
     return change_order
 
 
-def update_change_order_status(
+def _percent_field(raw, label, maximum):
+    return percent_input(raw, label, maximum=maximum) if isinstance(raw, str) else _finite(as_decimal(raw))
+
+
+def _refuse_changed_terms(change_order, fields):
+    """On a locked change order a header post may only repeat the terms it already has (the edit form always posts them all);
+    changing any of them is refused before anything is touched."""
+    reason = terms_lock(change_order)
+    if reason is None:
+        return
+    changed = []
+    for name in ("title", "description", "reason"):
+        if name in fields and (fields[name] or "").strip() != (getattr(change_order, name) or ""):
+            changed.append(name)
+    for name, label, top in (("markup_percent", "Markup %", Decimal("1000")), ("tax_percent", "Tax %", Decimal("100"))):
+        if name in fields and _percent_field(fields[name], label, top) != as_decimal(getattr(change_order, name) or 0):
+            changed.append(name)
+    if "estimate_version_id" in fields and (int(fields["estimate_version_id"] or 0) or None) != change_order.estimate_version_id:
+        changed.append("estimate_version_id")
+    if changed:
+        raise ChangeOrderServiceError(reason)
+
+
+@claimed(_org_of_order)
+def update_change_order_status(change_order, status, *, commit=True, organization_id=None,
+                               approved_internal_direct_cost=APPROVED_INTERNAL_DIRECT_COST_UNSET, seen_revision=None):
+    check_revision(change_order, seen_revision)
+    return _change_status(change_order, status, commit=commit, organization_id=organization_id,
+                          approved_internal_direct_cost=approved_internal_direct_cost)
+
+
+def _change_status(
     change_order,
     status,
     *,
@@ -426,6 +619,11 @@ def update_change_order_status(
     if status not in CHANGE_ORDER_STATUSES:
         raise ChangeOrderServiceError("Select a valid status.")
     previous = change_order.status
+    if (status != previous and previous in ("Approved", "Invoiced") and status not in ("Approved", "Invoiced")
+            and (is_billed(change_order) or _sent(change_order))):
+        # the existing reopen-and-reapprove flow is for terms nobody has been billed or sent: a billed or sent change order
+        # is not reset to Draft (or rejected or cancelled) by a status post
+        raise ChangeOrderServiceError(terms_lock(change_order) or "This change order cannot be reopened. Nothing was recorded.")
     entering_approved = status == "Approved" and previous != "Approved"
     is_extra = change_order_is_extra_work(
         change_order, organization_id=change_order.organization_id
@@ -492,6 +690,7 @@ def capture_approved_internal_direct_cost_on_late_extra_link(
     return change_order
 
 
+@claimed(_org_of_order)
 def add_change_order_item(
     change_order,
     *,
@@ -502,6 +701,7 @@ def add_change_order_item(
     organization_id=None,
     guided_stage_id=None,
     cost_kind=None,
+    seen_revision=None,
 ):
     change_order = require_organization_change_order(
         change_order,
@@ -509,7 +709,9 @@ def add_change_order_item(
         error_class=ChangeOrderServiceError,
         message="Not found.",
     )
+    check_revision(change_order, seen_revision)
     raise_if_project_closed(change_order.project, ChangeOrderServiceError)
+    _require_open_terms(change_order)
     package_id = None
     if guided_stage_id:
         from app.models.guided_estimating import GuidedEstimateStage
@@ -533,9 +735,9 @@ def add_change_order_item(
     item = ChangeOrderItem(
         change_order_id=change_order.id,
         description=description,
-        quantity=as_decimal(quantity),
+        quantity=line_quantity(quantity),
         unit=unit,
-        unit_price=as_decimal(unit_price),
+        unit_price=line_price(unit_price),
         sort_order=sort_order,
         guided_stage_id=package_id,
         cost_kind=_cost_kind(cost_kind),
@@ -547,6 +749,7 @@ def add_change_order_item(
     return item
 
 
+@claimed(_org_of_item)
 def update_change_order_item(
     item,
     *,
@@ -556,6 +759,7 @@ def update_change_order_item(
     unit_price=None,
     organization_id=None,
     cost_kind=Ellipsis,
+    seen_revision=None,
 ):
     org_id = acting_organization_id(organization_id)
     item = require_organization_change_order_item(
@@ -564,7 +768,9 @@ def update_change_order_item(
         error_class=ChangeOrderServiceError,
         message="Not found.",
     )
+    check_revision(item.change_order, seen_revision)
     raise_if_project_closed(item.change_order.project, ChangeOrderServiceError)
+    _require_open_terms(item.change_order)
     if description is not None:
         description = description.strip()
         if not description:
@@ -576,12 +782,9 @@ def update_change_order_item(
             raise ChangeOrderServiceError("Unit is required.")
         item.unit = unit
     if quantity is not None:
-        qty = as_decimal(quantity)
-        if qty < 0:
-            raise ChangeOrderServiceError("Quantity cannot be negative.")
-        item.quantity = qty
+        item.quantity = line_quantity(quantity)
     if unit_price is not None:
-        item.unit_price = as_decimal(unit_price)
+        item.unit_price = line_price(unit_price)
     if cost_kind is not Ellipsis:
         item.cost_kind = _cost_kind(cost_kind)
 
@@ -591,7 +794,8 @@ def update_change_order_item(
     return item
 
 
-def delete_change_order_item(item, *, organization_id=None):
+@claimed(_org_of_item)
+def delete_change_order_item(item, *, organization_id=None, seen_revision=None):
     org_id = acting_organization_id(organization_id)
     item = require_organization_change_order_item(
         item,
@@ -600,7 +804,9 @@ def delete_change_order_item(item, *, organization_id=None):
         message="Not found.",
     )
     change_order = item.change_order
+    check_revision(change_order, seen_revision)
     raise_if_project_closed(change_order.project, ChangeOrderServiceError)
+    _require_open_terms(change_order)
     change_order_id = change_order.id
     repo.delete_change_order_item(item)
     db.session.flush()

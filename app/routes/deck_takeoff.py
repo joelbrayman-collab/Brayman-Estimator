@@ -363,8 +363,12 @@ def approve_cost(project_id, response_id):
     record = storage.load_response(org_id, project.id, response_id)
     if record is None:
         abort(404)
-    material_id = request.form.get("canonical_material_id", type=int)
+    raw_id = (request.form.get("canonical_material_id") or "").strip()
+    material_id = int(raw_id) if raw_id.isascii() and raw_id.isdigit() and 0 < len(raw_id) <= 12 else None
     decision = (request.form.get("status") or "").strip().upper()
+    if material_id is None or len(request.form.getlist("canonical_material_id")) != 1 or len(request.form.getlist("status")) > 1:
+        flash("Choose the material to approve. Nothing was approved.", "error")
+        return redirect(url_for("deck_takeoff.view_response", project_id=project.id, response_id=response_id))
     try:
         approval = record_contractor_cost_approval(
             organization_id=org_id,

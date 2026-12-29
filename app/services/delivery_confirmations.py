@@ -104,16 +104,16 @@ def outstanding(order: SupplierPurchaseOrder) -> list:
 
 
 def _qty(raw, label) -> Decimal:
-    text = str(raw if raw is not None else "").strip().replace(",", "")
-    if text == "":
+    """A count of items: blank is none, otherwise a plain non-negative number with at most 3 decimals and a finite limit."""
+    from app.services.money_input import parse_decimal
+    from app.services.service_work_orders import ServiceError
+
+    if str(raw if raw is not None else "").strip() == "":
         return Decimal("0")
     try:
-        value = Decimal(text)
-    except Exception:
-        raise DeliveryError(f"{label}: enter a number.") from None
-    if not value.is_finite() or value < 0:
-        raise DeliveryError(f"{label} cannot be negative.")
-    return value
+        return parse_decimal(raw, label, places=3, allow_zero=True, maximum=Decimal("1000000"))
+    except ServiceError as exc:
+        raise DeliveryError(str(exc)) from None
 
 
 def confirm(order: SupplierPurchaseOrder, user, form, files=()) -> tuple[DeliveryConfirmation, bool]:
@@ -121,20 +121,25 @@ def confirm(order: SupplierPurchaseOrder, user, form, files=()) -> tuple[Deliver
     from app.services.supplier_hub import SupplierHubError, mark_order_delivered
 
     org = order.organization_id
-    try:
-        uuid = normalize_client_uuid(form.get("client_uuid"), field_name="client_uuid")
-    except Exception:
-        uuid = None
-    if uuid:
-        existing = DeliveryConfirmation.query.filter_by(organization_id=org, client_uuid=uuid).first()
-        if existing is not None:
-            return existing, False
-    if order.status not in OPEN_ORDER_STATUSES:
-        raise DeliveryError("This order is already closed (delivered or cancelled).")
+    for name in ("client_uuid", "outcome", "note"):
+        if len(form.getlist(name)) > 1:
+            raise DeliveryError(f"The {name.replace('_', ' ')} was sent more than once. Nothing was recorded.")
+    uuid = None
+    if (form.get("client_uuid") or "").strip():
+        try:
+            uuid = normalize_client_uuid(form.get("client_uuid"), field_name="client_uuid")
+        except Exception:
+            raise DeliveryError("This confirmation's id is not valid. Reload the page and try again. Nothing was recorded.") from None
+    known = {f"{kind}_{l['number']}" for l in field_lines(order) for kind in ("received", "damaged")}
+    for key in form.keys():
+        if key.startswith(("received_", "damaged_")) and (key not in known or len(form.getlist(key)) > 1):
+            raise DeliveryError("A quantity was sent that does not belong to this order, or was sent twice. Nothing was recorded.")
     outcome = (form.get("outcome") or "").strip().upper()
     if outcome not in DELIVERY_OUTCOMES:
-        raise DeliveryError("Choose Received, Short or Damaged.")
+        if uuid is None or DeliveryConfirmation.query.filter_by(organization_id=org, client_uuid=uuid).first() is None:
+            raise DeliveryError("Choose Received, Short or Damaged.")
     lines = []
+    over = None
     any_short = any_damaged = False
     for line in field_lines(order):
         n = line["number"]
@@ -145,6 +150,9 @@ def confirm(order: SupplierPurchaseOrder, user, form, files=()) -> tuple[Deliver
         damaged = _qty(form.get(f"damaged_{n}"), f"Line {n} damaged")
         if damaged > got:
             raise DeliveryError(f"Line {n}: more damaged than received.")
+        if got > line["outstanding"] and over is None:
+            over = (f"Line {n}: {plain_quantity(got)} is more than the {plain_quantity(line['outstanding'])} still to "
+                    "come on this order. Nothing was recorded; check the count or tell the office.")
         if got - damaged < line["outstanding"]:
             any_short = True
         if damaged > 0:
@@ -152,6 +160,25 @@ def confirm(order: SupplierPurchaseOrder, user, form, files=()) -> tuple[Deliver
         lines.append({"number": n, "description": line["description"], "unit": line["unit"],
                       "ordered": str(line["ordered"]), "outstanding_before": str(line["outstanding"]),
                       "received": str(got), "damaged": str(damaged)})
+    if uuid:
+        existing = DeliveryConfirmation.query.filter_by(organization_id=org, client_uuid=uuid).first()
+        if existing is not None:
+            blank = outcome == DELIVERY_RECEIVED and not any((form.get(k) or "").strip() for k in known)     # "all of it", pressed twice
+            same = (existing.order_id == order.id and existing.outcome == outcome and blank) or (
+                    existing.order_id == order.id and existing.outcome == outcome and
+                    [(l["number"], Decimal(str(l["received"])), Decimal(str(l["damaged"]))) for l in existing.lines_json] ==
+                    [(l["number"], Decimal(l["received"]), Decimal(l["damaged"])) for l in lines])
+            if not same:
+                raise DeliveryError("That confirmation id was already used for a different delivery. Reload the page. Nothing was recorded.")
+            return existing, False
+    if order.status not in OPEN_ORDER_STATUSES:
+        raise DeliveryError("This order is already closed (delivered or cancelled).")
+    if over:
+        raise DeliveryError(over)
+    if not outstanding(order):
+        # A second tab, or a press after the rest was counted: nothing is still to come, so a zero-count receipt would only clutter the record.
+        raise DeliveryError("Everything on this order has already been counted on site. Nothing was recorded. "
+                            "If something is wrong with what arrived, tell the office.")
     note = (form.get("note") or "").strip()[:2000] or None
     if outcome == DELIVERY_RECEIVED and (any_short or any_damaged):
         raise DeliveryError("Some quantities are not all there or are damaged. Choose Short or Damaged.")

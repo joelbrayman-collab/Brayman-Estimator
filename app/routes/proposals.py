@@ -226,14 +226,38 @@ def send_status_for(proposal):
 
 def _flow_context(proposal):
     """Send-to-client and acceptance state for the proposal page."""
+    from app.services.proposal_acceptance import reminder_context
+
     link_url = None
     if session.get("proposal_link_for") == proposal.id:
         link_url = session.get("proposal_link_url")
+    gaps = []
+    acc = acceptance_for(proposal)
+    if acc is not None and not acc.contract_id and proposal.estimate_version is not None and proposal.estimate is not None:
+        from flask_login import current_user as _user
+
+        from app.services.contract_readiness import contract_gaps
+
+        try:
+            gaps = contract_gaps(proposal.estimate.project, proposal.estimate_version, proposal,
+                                 organization_id=proposal.organization_id, user=_user,
+                                 block_code=acc.contract_block_code if acc.contract_block_code not in
+                                 (None, "MISSING_COMMERCIAL_FACTS", "NOT_GENERATED", "CONTRACT_GENERATION_ERROR") else None)
+        except Exception:  # noqa: BLE001 - guidance never breaks the proposal page
+            gaps = []
+    from app.services.contract_revision import info as _rev_info, revisions as _revisions
+
+    _rows = _revisions(proposal.id, proposal.organization_id)
+    _current = _rev_info(_rows[-1], proposal.organization_id)["current"] if _rows else None
+    _meta = _rev_info(_current, proposal.organization_id) if _current is not None else None
     return {
+        "contract_revision": _meta,
+        "contract_gaps": gaps,
         "send_blockers": proposal_send_blockers(proposal),
         "client_link": current_link(proposal),
         "client_link_url": link_url,
         "send_status": _safe_send_status(proposal),
+        "reminder": reminder_context(proposal),
         "acceptance": acceptance_for(proposal),
         "decline": decline_for(proposal),
         "acceptance_channels": OFFICE_ACCEPTANCE_CHANNELS,
@@ -696,6 +720,49 @@ def email_estimate_for_approval_route(estimate_id, version_id):
     return redirect(back)
 
 
+@proposals_bp.route("/proposals/<int:id>/reminder", methods=["POST"])
+def send_reminder(id):
+    from app.models.transactional_message import STATUS_ACCEPTED, STATUS_LOCAL_CAPTURED
+    from app.services.proposal_acceptance import (
+        _send_mail, active_proposal_redirect_path, reminder_context,
+    )
+
+    proposal = _get_scoped_proposal_or_404(id)
+    _require_customer_estimate_access()
+    if proposal.organization_id != get_current_organization_id():
+        abort(404)
+    back = url_for("proposals.view_proposal", id=id)
+    subject = request.form.get("subject", "")
+    body = request.form.get("message", "").strip()
+    if (not subject.strip() or len(subject) > 180 or not subject.isprintable()
+            or not body or len(body) > 5000 or chr(0) in body):
+        flash("Enter a single-line subject and a message of up to 5,000 characters.", "error")
+        return redirect(back)
+    # Serialize the version check with the delivery record committed by _send_mail.
+    # A concurrent press must see the first attempt, even from a different session.
+    from app.services.company_claim import claim_company
+
+    claim_company(get_current_organization_id())
+    state = reminder_context(proposal)
+    if not state or state["version"] != request.form.get("reminder_version"):
+        db.session.rollback()
+        flash("The invitation or reminder history changed. Review the proposal before following up.", "error")
+        return redirect(back)
+    link = state["link"]
+    row = _send_mail(proposal, link, active_proposal_redirect_path(link), reminder={
+        "reminder_subject": subject.strip(), "reminder_body": body,
+    })
+    if row is None:
+        db.session.rollback()
+    if row and row.status == STATUS_ACCEPTED:
+        flash("Reminder sent to " + link.sent_to_email + ".", "success")
+    elif row and row.status == STATUS_LOCAL_CAPTURED:
+        flash("Reminder captured for testing. No email was sent.", "info")
+    else:
+        flash("Reminder delivery was not confirmed. Check delivery history before retrying.", "error")
+    return redirect(back)
+
+
 @proposals_bp.route("/proposals/<int:id>/send-to-client", methods=["POST"])
 def send_to_client(id):
     from flask_login import current_user
@@ -772,7 +839,8 @@ def send_for_signature(id):
     except (quotation_signing.QuotationError, ProposalServiceError) as exc:
         flash(str(exc), "error")
         return redirect(url_for("proposals.view_proposal", id=proposal.id))
-    flash(f"Sent to {request.form.get('client_name', '').strip() or 'the client'} to sign on CaliSIGN "
+    recipient_name = chosen[0] if chosen else request.form.get('client_name', '').strip()
+    flash(f"Sent to {recipient_name or 'the client'} to sign on CaliSIGN "
           f"({req.request_number}). When they sign, the proposal is accepted, the contract is prepared, "
           "and they are emailed their signed copy.", "success")
     return redirect(url_for("proposals.view_proposal", id=proposal.id) + "#client-acceptance")
@@ -896,7 +964,7 @@ def record_acceptance(id):
 
     proposal = _get_scoped_proposal_or_404(id)
     try:
-        record_office_acceptance(
+        acceptance = record_office_acceptance(
             proposal,
             user=current_user,
             channel=request.form.get("channel", ""),
@@ -906,7 +974,10 @@ def record_acceptance(id):
     except ProposalServiceError as exc:
         flash(str(exc), "error")
     else:
-        flash("Acceptance recorded. The contract was generated and is ready to send.", "success")
+        if getattr(acceptance, "contract_id", None):
+            flash("Acceptance recorded. The contract was generated and is ready to send.", "success")
+        else:
+            flash("Acceptance recorded. The contract could not be made yet: open the Contract page to see what is missing.", "success")
     return redirect(url_for("proposals.view_proposal", id=proposal.id) + "#client-acceptance")
 
 

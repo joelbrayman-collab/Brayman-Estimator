@@ -368,8 +368,13 @@ def scenario_price(version, lines, material_margin, subcontract_markup=None, rul
     from app.services.package_scenario import budgets, is_passthrough, package_key_of_section
 
     fixed = budgets(version) if version is not None else {}
-    groups, normal = {}, []
+    from app.services.embedded_quote import price
+    groups, normal, included = {}, [], {}
     for line in lines:
+        amount = price(line)
+        if amount is not None:
+            included[line.id] = (line, amount)
+            continue
         section = getattr(line, "section", None)
         key = package_key_of_section(section) if (fixed and section is not None) else None
         if key in fixed and not is_passthrough(line):
@@ -378,6 +383,11 @@ def scenario_price(version, lines, material_margin, subcontract_markup=None, rul
             normal.append(line)
     breakdown = labour_material_margin_price(normal, material_margin, subcontract_markup, rules)
     breakdown["fixed"] = {}
+    for line, amount in included.values():
+        cost = as_money(line.extended_cost)
+        breakdown["fixed"][f"quote:{line.id}"] = {"budget": amount, "cost": cost, "lines": [line]}
+        breakdown["direct"] += cost
+        breakdown["pre_tax"] += amount
     for key, items in groups.items():
         cost = as_money(sum((as_decimal(item.extended_cost) for item in items), Decimal("0")))
         breakdown["fixed"][key] = {"budget": fixed[key], "cost": cost, "lines": items}
@@ -887,11 +897,18 @@ def _allocate_line_sell_prices(version, pre_tax_total, direct_total):
     from app.services.work_packages import participating_lines
 
     _zero_excluded_sell_prices(version)
-    remaining = as_money(pre_tax_total)
-    items = list(participating_lines(version))
+    from app.services.embedded_quote import split
+    lines = participating_lines(version)
+    fixed, items = split(lines)
+    remaining = as_money(pre_tax_total) - sum(fixed.values(), Decimal(0))
+    for item in lines:
+        if fixed and item.id in fixed:
+            item.sell_price = fixed[item.id]
+            direct_total -= item.extended_cost
+    pre_tax_total = remaining
     if not items:
         for section in version.sections:
-            section.subtotal = Decimal("0.00")
+            section.subtotal = sum((line.sell_price for line in section.line_items), Decimal("0.00"))
         return
     if as_decimal(direct_total) == 0:
         share = as_money(as_decimal(pre_tax_total) / Decimal(len(items)))
@@ -1102,6 +1119,11 @@ def apply_resolved_pricing_to_version(
         if policy is None and method in ("COST_PLUS_MARKUP", "COST_PLUS_MARKUP_STACK"):
             raise PricingEngineError(f"This estimate is priced {method.replace('_', ' ').lower()}, and no such company "
                                      "policy is on record. Ask an administrator to restore it.")
+    from app.services.embedded_quote import embedded, price
+    from app.services.work_packages import participating_lines
+    for line in participating_lines(version):
+        if embedded(line) and (price(line) is None or method == "COST_PLUS_MARKUP_STACK"):
+            raise PricingEngineError("Confirm the profit-included quote and use a supported pricing method.")
     resolved = dict(resolved, method=method, policy=policy)
 
     if method == LABOUR_AT_RATE_MATERIAL_MARGIN:
@@ -1176,15 +1198,18 @@ def apply_resolved_pricing_to_version(
             gm = as_decimal(version.target_gross_margin)
         resolved = dict(resolved, target_gross_margin=gm)
         markup = policy.markup_rate if policy else None
+        from app.services.embedded_quote import ordinary_basis
+        ordinary, fixed_sales = ordinary_basis(version, direct)
         amount, _basis, pre_tax = compute_named_method_pre_tax(
             method=method,
-            direct_cost=direct,
+            direct_cost=ordinary,
             target_gross_margin=gm,
             markup_rate=markup,
             contingency_visibility=vis,
             contingency_pricing_treatment=treatment,
             contingency_rate=rate,
         )
+        pre_tax += fixed_sales
         tax_percent = policy.tax_percent if policy and policy.tax_percent is not None else Decimal("0")
         version.tax_percent = tax_percent
         version.overhead_percent = Decimal("0")
@@ -1265,15 +1290,18 @@ def refresh_version_from_snapshot(version):
             snapshot.customer_total = customer_total
         return version
 
+    from app.services.embedded_quote import ordinary_basis
+    ordinary, fixed_sales = ordinary_basis(version, direct)
     amount, _basis, pre_tax = compute_named_method_pre_tax(
         method=method,
-        direct_cost=direct,
+        direct_cost=ordinary,
         target_gross_margin=snapshot.target_gross_margin,
         markup_rate=snapshot.markup_rate,
         contingency_visibility=snapshot.contingency_visibility,
         contingency_pricing_treatment=snapshot.contingency_pricing_treatment,
         contingency_rate=snapshot.contingency_rate,
     )
+    pre_tax += fixed_sales
     tax_amount, customer_total = apply_tax_after_pre_tax(pre_tax, snapshot.tax_percent)
     _allocate_line_sell_prices(version, pre_tax, direct)
     version.overhead_percent = Decimal("0")

@@ -30,7 +30,7 @@
 {% for name in _setting_names %}{% if v.get(name) and v.get(name) != setting_defaults[name] %}{% set _settings_changed = True %}{% endif %}{% endfor %}
 {% set _settings_open = (settings_problem is defined and settings_problem) or _settings_changed %}
 <div class="task-screen set-up-project" data-set-up-project>
-{{ ts.purpose("Set Up This Project", "The customer, the job site and what is being built. Calibrayt fills in the rest: the Brayman Project #, the project settings and the estimate.", title_in_header=True) }}
+{{ ts.purpose("Set Up This Project", "The customer, the job site and what is being built. Calibrayt fills in the rest: the " ~ project_number_label ~ ", the project settings and the estimate.", title_in_header=True) }}
 {% if carry %}
 <div class="cc-carry-banner" data-carry-banner>
     <strong>Bringing your {{ carry_label }} result:</strong> {{ carry.summary }}.
@@ -208,7 +208,7 @@
     <div class="form-actions su-actions ts-actions">
         <button type="submit" class="ts-primary" data-create-project>Create the project</button>
         <a href="{{ carry_cancel_url if carry else url_for('projects.list_projects') }}">Cancel</a>
-        <p class="muted-copy" data-brayman-number>Brayman Project #: assigned automatically when the project is created.</p>
+        <p class="muted-copy" data-brayman-number>{{ project_number_label }}: assigned automatically when the project is created.</p>
     </div>
 </form>
 </div>

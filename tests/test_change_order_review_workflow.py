@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from tests.service_forms import co_rev as _co_rev
 from io import BytesIO
 from pathlib import Path
 
@@ -120,7 +121,7 @@ def test_draft_creation_does_not_email_ben_until_pending_approval_and_mobile_sen
     # 2. Moving status to Pending Approval emails Ben with the real total ($1,412.50)
     status_resp = client.post(
         f"/project-controls/change-orders/{co.id}/status",
-        data={"status": "Pending Approval"},
+        data={**_co_rev(co.id), "status": "Pending Approval"},
         follow_redirects=True,
     )
     assert status_resp.status_code == 200

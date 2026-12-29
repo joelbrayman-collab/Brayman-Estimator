@@ -1,0 +1,34 @@
+<dialog id="proposal-reminder" data-proposal-reminder aria-labelledby="reminder-title"
+        style="border:0;border-radius:14px;width:min(40rem,92vw);padding:1.5rem;box-sizing:border-box;box-shadow:0 16px 64px #102a4640">
+  <h2 id="reminder-title" style="margin:0">Custom reminder</h2>
+  <p>Send one personalized email. Your automatic reminder settings stay the same.</p>
+  <p class="muted-copy">{{ proposal.proposal_number }} · {{ proposal.title }}</p>
+  {% if reminder.last %}
+  <p>Last reminder · {{ reminder.last.created_at|local_time }} ·
+    {{ {'ACCEPTED':'Sent', 'LOCAL_CAPTURED':'Captured for testing'}.get(reminder.last.status, 'Delivery unconfirmed') }}</p>
+  {% endif %}
+  <form method="post" action="{{ url_for('proposals.send_reminder', id=proposal.id) }}"
+        style="display:grid;gap:1rem;max-width:46rem;margin-top:1rem">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="reminder_version" value="{{ reminder.version }}">
+    <div><strong>To</strong> {{ reminder.link.sent_to_name }} &lt;{{ reminder.link.sent_to_email }}&gt;
+      {% if send_status.copies %}<br><strong>Cc</strong> {{ send_status.copies|join(', ') }}{% endif %}
+    </div>
+    <label>Subject
+      <input style="box-sizing:border-box;display:block;width:100%" autofocus name="subject" required maxlength="180"
+             value="Following up on {{ proposal.project_name or proposal.proposal_number }}">
+    </label>
+    <label>Message
+      <textarea style="box-sizing:border-box;display:block;width:100%;resize:vertical" name="message" rows="8" required maxlength="5000">Hi {{ reminder.link.sent_to_name.split()|first }},
+
+I’m following up on our proposal for {{ proposal.project_name or proposal.title }}. Do you have any questions about the scope or timing? I’d be happy to talk it through.
+
+Thanks,
+{{ current_user.display_name or company_name }}</textarea>
+    </label>
+    <small>{% if reminder.include_link %}The existing proposal link will be included automatically.{% else %}This email will direct the client to the link in their original email.{% endif %} The expiry date stays the same.</small>
+    <div><button type="submit" class="button button-primary">Send once</button>
+      <button type="button" class="button" data-close-reminder>Close</button></div>
+  </form>
+</dialog>
+<script src="{{ url_for('static', filename='js/proposal_reminder.js') }}" defer></script>

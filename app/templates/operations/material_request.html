@@ -17,6 +17,7 @@
     <form method="post" class="ops-form" data-material-review>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label for="mr-qty">Quantity to order</label>
+      <input type="hidden" name="seen_quantity" value="{{ row.order_quantity|qty }}"><input type="hidden" name="seen_unit" value="{{ row.order_unit }}">
       <input id="mr-qty" type="text" name="approved_quantity" value="{{ row.order_quantity|qty }}" inputmode="decimal">
       <label for="mr-unit">Unit</label>
       <select id="mr-unit" name="approved_unit">{% for value, text in units %}<option value="{{ value }}"{% if value == row.order_unit %} selected{% endif %}>{{ text }}</option>{% endfor %}{% if row.order_unit not in units|map('first')|list %}<option value="{{ row.order_unit }}" selected>{{ row.order_unit }}</option>{% endif %}</select>

@@ -628,7 +628,7 @@ def test_z_close_reopen_accepts_effective_sys_admin(app, client):
     login_office_user(client, email=ADMIN_EMAIL, password=ADMIN_PASSWORD)
     confirm = client.get(f"/projects/{project.id}/close")
     assert confirm.status_code == 200
-    posted = client.post(f"/projects/{project.id}/close", follow_redirects=False)
+    posted = client.post(f"/projects/{project.id}/close", data=__import__("tests.service_forms", fromlist=["x"]).close_state(project.id), follow_redirects=False)
     assert posted.status_code == 302
     db.session.refresh(project)
     assert project.operating_state == OPERATING_STATE_CLOSED

@@ -38,6 +38,11 @@
             <h2>Generate for review</h2>
         </div>
         <p>{{ generated_note }}</p>
+        {% if contract_gaps %}
+        <div data-contract-gaps><p><strong>Before a contract can be made:</strong></p>
+        <ul>{% for g in contract_gaps %}<li data-contract-gap="{{ g.code }}">{{ g.text }}{% if g.fix_url %} <a href="{{ g.fix_url }}">{{ g.fix_label }}</a>{% endif %}</li>{% endfor %}</ul>
+        <p class="muted-copy">When it is fixed, press Generate contract again.</p></div>
+        {% endif %}
         {% if pairs %}
         {% for pair in pairs %}
         <form method="post" action="{{ url_for('projects.generate_contract', id=project.id) }}">
@@ -63,6 +68,19 @@
         <section id="contract-snapshot-{{ contract.id }}">
             {% set signing_overlay = signing_overlays.get(contract.id) %}
             <p>Contract {{ contract.contract_number }}</p>
+            {% set rev = contract_revisions.get(contract.id) if contract_revisions is defined else None %}
+            {% if rev and rev.total > 1 %}
+            <div data-contract-revision="{{ 'current' if rev.is_current else 'replaced' }}">
+                {% if rev.is_current %}
+                <p><strong>Current version (revision {{ rev.position }} of {{ rev.total }}).</strong>
+                    {% if rev.changes %}Changed from {{ rev.earlier.contract_number }}: {{ rev.changes|join('; ') }}.{% endif %}
+                    The client's acceptance of the proposal stands. This is not a new acceptance, and the client has not signed this version.
+                    Review it before sending. Earlier versions are kept below.</p>
+                {% else %}
+                <p><strong>Replaced by {{ rev.replaced_by.contract_number }}.</strong> This version is kept for the record and cannot be sent.</p>
+                {% endif %}
+            </div>
+            {% endif %}
             {% if signing_overlay and signing_overlay.request_status == "EXECUTED" %}
             <p>Contract status Signed — executed</p>
             {% elif signing_overlay and signing_overlay.request_status %}
@@ -95,7 +113,7 @@
             {% endfor %}
             <p><a href="{{ url_for('projects.download_generated_contract', id=project.id, contract_id=contract.id) }}">Open contract</a></p>
             {% endif %}
-            {% if signing_overlay %}
+            {% if signing_overlay and (not rev or rev.is_current or signing_overlay.request_status) %}
             {% include "projects/partials/contract_signing.html" %}
             {% endif %}
         </section>

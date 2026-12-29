@@ -22,6 +22,7 @@ Who may do what (office members of the organization only; suppliers never reach 
 
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import dataclass
 from datetime import date, datetime, time
@@ -29,6 +30,7 @@ from app.services.local_time import local_today
 from typing import Optional
 
 from app import db
+from app.services.company_claim import claim_company
 from app.models.appointment import (
     APPOINTMENT_EVENT_CANCELLED,
     APPOINTMENT_EVENT_CHANGED,
@@ -61,6 +63,14 @@ VISIBLE_HOURS = 11
 
 class AppointmentError(ValueError):
     """Something in the appointment needs correcting (shown to the office as is)."""
+
+
+class StaleAppointmentError(AppointmentError):
+    """The appointment changed after the page was opened."""
+
+
+class ReusedFormError(AppointmentError):
+    """The same form was sent again, but with changes: the appointment it made is not rewritten, and nothing is dropped silently."""
 
 
 class AppointmentNotFoundError(LookupError):
@@ -347,18 +357,70 @@ def get_appointment(appointment_id: int, organization_id: str) -> CompanyAppoint
     return row
 
 
-def create_appointment(organization_id: str, data: AppointmentInput, user) -> CompanyAppointment:
+STALE_APPOINTMENT = ("This appointment was changed since you opened it. Open it again to see the current details, then make "
+                     "your change.")
+
+
+def appointment_revision(row: CompanyAppointment) -> str:
+    """What a person saw when they opened the appointment: every field, who is on it, its status and how many events it has had."""
+    parts = [row.id, row.status, row.title, row.appointment_type, row.appointment_date, row.all_day, row.start_time, row.end_time,
+             row.location or "", row.notes or "", row.visibility, row.assigned_user_id, row.client_id, row.project_id,
+             ",".join(str(i) for i in sorted(row.attendee_ids)), len(row.history)]
+    return hashlib.sha256("|".join(str(p) for p in parts).encode()).hexdigest()[:24]
+
+
+def _check_seen(row: CompanyAppointment, seen_revision) -> None:
+    if seen_revision is not None and seen_revision != appointment_revision(row):
+        db.session.rollback()
+        raise StaleAppointmentError(STALE_APPOINTMENT)
+
+
+REUSED_FORM = ("This form was already saved as an appointment, and you have changed it since. Nothing was lost: your changes are "
+               "still in the form below. Press Save to add them as another appointment, or open the one already added to change it.")
+
+
+def _same_as(row: CompanyAppointment, data: AppointmentInput) -> bool:
+    for field in _FIELDS:
+        value = getattr(data, field)
+        if field in ("location", "notes"):
+            value = value or None
+        if getattr(row, field) != value:
+            return False
+    return sorted(row.attendee_ids) == sorted(uid for uid in data.attendee_user_ids if uid != data.assigned_user_id)
+
+
+def _marker(token: str) -> str:
+    return "form:" + token
+
+
+def create_appointment(organization_id: str, data: AppointmentInput, user, *, submission_token: Optional[str] = None
+                       ) -> CompanyAppointment:
+    """A form that is sent twice (a double click, a retry after a slow reply) is one appointment: the page carries a token, and a
+    token already used by this person answers with the appointment it made. A page opened again carries a fresh token."""
     if _user_id(user) is None:
         raise AppointmentPermissionError("Sign in to add an appointment.")
     _check_personal(data, _user_id(user))
     _check_links(organization_id, data)
+    token = (submission_token or "").strip()[:64]
+    if token:
+        claim_company(organization_id)
+        earlier = (CompanyAppointmentHistory.query
+                   .filter_by(organization_id=organization_id, event=APPOINTMENT_EVENT_CREATED,
+                              actor_user_id=_user_id(user), changed_fields=json.dumps([_marker(token)]))
+                   .first())
+        if earlier is not None:
+            if _same_as(earlier.appointment, data):
+                db.session.rollback()
+                return earlier.appointment
+            db.session.rollback()
+            raise ReusedFormError(REUSED_FORM)
     row = CompanyAppointment(organization_id=organization_id, status=APPOINTMENT_STATUS_ACTIVE,
                              created_by_user_id=_user_id(user))
     _apply(row, data)
     _set_attendees(row, data)
     db.session.add(row)
     db.session.flush()
-    _history(row, APPOINTMENT_EVENT_CREATED, user)
+    _history(row, APPOINTMENT_EVENT_CREATED, user).changed_fields = json.dumps([_marker(token)]) if token else None
     db.session.commit()
     return row
 
@@ -394,10 +456,14 @@ def _set_attendees(row: CompanyAppointment, data: AppointmentInput) -> bool:
     return True
 
 
-def update_appointment(appointment_id: int, organization_id: str, data: AppointmentInput, user) -> CompanyAppointment:
+def update_appointment(appointment_id: int, organization_id: str, data: AppointmentInput, user, *,
+                       seen_revision: Optional[str] = None) -> CompanyAppointment:
+    claim_company(organization_id)
     row = get_appointment(appointment_id, organization_id)
     if not can_manage(row, user):
+        db.session.rollback()
         raise AppointmentPermissionError("You can't change this appointment.")
+    _check_seen(row, seen_revision)
     _check_personal(data, row.created_by_user_id)
     _check_links(organization_id, data)
     prior = (row.appointment_date, row.start_time, row.end_time)
@@ -412,10 +478,17 @@ def update_appointment(appointment_id: int, organization_id: str, data: Appointm
     return row
 
 
-def cancel_appointment(appointment_id: int, organization_id: str, user) -> CompanyAppointment:
+def cancel_appointment(appointment_id: int, organization_id: str, user, *, seen_revision: Optional[str] = None
+                       ) -> CompanyAppointment:
+    claim_company(organization_id)
     row = get_appointment(appointment_id, organization_id)
     if not can_manage(row, user):
+        db.session.rollback()
         raise AppointmentPermissionError("You can't cancel this appointment.")
+    _check_seen(row, seen_revision)
+    if row.status == APPOINTMENT_STATUS_CANCELLED:
+        db.session.rollback()
+        return row
     row.status = APPOINTMENT_STATUS_CANCELLED
     row.cancelled_at = datetime.utcnow()
     _history(row, APPOINTMENT_EVENT_CANCELLED, user)

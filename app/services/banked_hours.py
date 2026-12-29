@@ -86,19 +86,51 @@ def week_start_for(day: date, week_start_day: int) -> date:
     return day - timedelta(days=(day.weekday() - int(week_start_day)) % 7)
 
 
+def _transitions(organization_id: str):
+    """[(policy, first_day)] oldest first. ``first_day`` is None for the first version; for each later one it is the first day on or
+    after its effective date that begins a week of its own week-start day (and never before the previous version's)."""
+    rows = (BankedHoursPolicy.query.filter_by(organization_id=organization_id)
+            .order_by(BankedHoursPolicy.effective_from.asc(), BankedHoursPolicy.version.asc()).all())
+    out = []
+    previous = None
+    for index, row in enumerate(rows):
+        if index == 0:
+            out.append((row, None))
+            continue
+        base = row.effective_from if previous is None else max(row.effective_from, previous)
+        first = base + timedelta(days=(int(row.week_start_day) - base.weekday()) % 7)
+        out.append((row, first))
+        previous = first
+    return out
+
+
+def week_bounds(organization_id: str, day: date):
+    """(governing policy, first day, last day) of the pay week containing ``day``; (None, None, None) before any policy.
+
+    Every day belongs to exactly one week. A change takes effect from the first full week on or after its effective date: weeks
+    already running keep their rules. When the week-start day itself changes, the last old week stops the day before the first new
+    week begins, so it can be shorter than seven days, and no day is ever counted in two weeks. The weekly hours are not reduced for
+    a short week (a short week can only bank less, never more)."""
+    if policy_in_force(organization_id, day) is None:
+        return None, None, None
+    regimes = _transitions(organization_id)
+    j = 0
+    for index, (_row, first) in enumerate(regimes):
+        if first is not None and first <= day:
+            j = index
+    start = week_start_for(day, regimes[j][0].week_start_day)
+    end = start + timedelta(days=6)
+    if j + 1 < len(regimes) and regimes[j + 1][1] is not None and regimes[j + 1][1] <= end:
+        end = regimes[j + 1][1] - timedelta(days=1)
+    return policy_in_force(organization_id, start), start, end
+
+
 def policy_for_week_containing(organization_id: str, day: date):
     """(policy, week_start) governing the week that contains ``day``; (None, None) before any policy.
 
-    The week's boundaries come from the version in force on ``day``; that week is then governed by the
-    version in force on its first day (a change takes effect from the first full week on or after it)."""
-    probe = policy_in_force(organization_id, day)
-    if probe is None:
-        return None, None
-    start = week_start_for(day, probe.week_start_day)
-    governing = policy_in_force(organization_id, start)
-    if governing is None:
-        return None, start
-    return governing, week_start_for(day, governing.week_start_day)
+    The week's boundaries come from week_bounds; that week is governed by the version in force on its first day."""
+    policy, start, _end = week_bounds(organization_id, day)
+    return policy, start
 
 
 def _decimal_field(raw, label, *, allow_zero=False, maximum=Decimal("168")) -> Decimal:
@@ -112,6 +144,8 @@ def _decimal_field(raw, label, *, allow_zero=False, maximum=Decimal("168")) -> D
     if value < 0 or (value == 0 and not allow_zero) or value > maximum:
         raise BankedHoursError(f"Check {label.lower()}.")
     return value
+
+
 
 
 def parse_policy_form(form, *, today: Optional[date] = None, current: Optional[BankedHoursPolicy] = None) -> dict:
@@ -173,8 +207,25 @@ def _display(field: str, value) -> str:
     return f"{_q(value)}"
 
 
-def save_policy(organization_id: str, user, form, *, today: Optional[date] = None) -> BankedHoursPolicy:
+STALE_POLICY = ("The hours policy was changed since you opened this page. Reload it to see the current version, then make your "
+                "change again.")
+
+
+def save_policy(organization_id: str, user, form, *, today: Optional[date] = None,
+                seen_version=None) -> BankedHoursPolicy:
+    """``seen_version``: the version the page was served from (0 when there was none). A save from an older page is refused, so a
+    stale tab can never put an earlier policy back on top of a later one; two presses together take the company claim in turn."""
+    from app.services.company_claim import claim_company
+
+    claim_company(organization_id)
     current = latest_policy(organization_id)
+    if seen_version is not None:
+        try:
+            seen = int(str(seen_version).strip())
+        except ValueError:
+            seen = -1
+        if seen != (current.version if current is not None else 0):
+            raise BankedHoursError(STALE_POLICY)
     values = parse_policy_form(form, today=today, current=current)
     changes = []
     for field, _label in POLICY_FIELDS:
@@ -224,13 +275,15 @@ def _company_project_id(organization_id: str):
     return project.id if project is not None else None
 
 
-def worked_hours(organization_id: str, user_id: int, week_start: date, policy: BankedHoursPolicy) -> Decimal:
+def worked_hours(organization_id: str, user_id: int, week_start: date, policy: BankedHoursPolicy,
+                 week_end: Optional[date] = None) -> Decimal:
+    week_end = week_end or (week_start + timedelta(days=6))
     query = LabourTimeEntry.query.filter(
         LabourTimeEntry.organization_id == organization_id,
         LabourTimeEntry.worker_user_id == user_id,
         LabourTimeEntry.status == TIME_STATUS_APPROVED,
         LabourTimeEntry.work_date >= week_start,
-        LabourTimeEntry.work_date <= week_start + timedelta(days=6),
+        LabourTimeEntry.work_date <= week_end,
     )
     if not policy.counts_company_time:
         company_id = _company_project_id(organization_id)
@@ -241,13 +294,15 @@ def worked_hours(organization_id: str, user_id: int, week_start: date, policy: B
 
 
 def week_figures(organization_id: str, user_id: int, week_start: date, policy: BankedHoursPolicy) -> dict:
-    worked = worked_hours(organization_id, user_id, week_start, policy)
+    _gov, _start, week_end = week_bounds(organization_id, week_start)
+    week_end = week_end or (week_start + timedelta(days=6))
+    worked = worked_hours(organization_id, user_id, week_start, policy, week_end)
     normal = Decimal(str(policy.normal_week_hours))
     after = Decimal(str(policy.extra_after_hours))
     regular = min(worked, normal)
     extra = max(Decimal("0"), worked - after)
     earned = _q(extra * Decimal(str(policy.bank_rate))) if policy.extra_hours_treatment == EXTRA_HOURS_BANK else Decimal("0.00")
-    return {"week_start": week_start, "week_end": week_start + timedelta(days=6), "worked": _q(worked),
+    return {"week_start": week_start, "week_end": week_end, "worked": _q(worked),
             "regular": _q(regular), "extra": _q(extra), "earned_target": earned,
             "overtime_paid": _q(extra) if policy.extra_hours_treatment == EXTRA_HOURS_PAY else Decimal("0.00")}
 
@@ -283,6 +338,25 @@ def recalculate_week(organization_id: str, user_id: int, day: date, *, actor=Non
 
 def recalculate_from(organization_id: str, user_id: int, start: date, *, actor=None, reason: str):
     """Every week from ``start`` to today that has approved time. Difference rows only. No commit."""
+    # A week that began on a day which no longer begins a week (the week-start day changed) is closed out with one difference
+    # row; its hours are earned again, once, under the week they now belong to below.
+    worker = db.session.get(User, user_id)
+    for (key,) in (db.session.query(BankedHoursLedgerEntry.week_start).filter(
+            BankedHoursLedgerEntry.organization_id == organization_id, BankedHoursLedgerEntry.user_id == user_id,
+            BankedHoursLedgerEntry.kind == BANKED_KIND_EARNED, BankedHoursLedgerEntry.week_start >= start - timedelta(days=7))
+            .distinct().all()):
+        _gov, first, _last = week_bounds(organization_id, key)
+        earned = _earned_so_far(organization_id, user_id, key)
+        if first is None or first == key or earned == 0:
+            continue
+        db.session.add(BankedHoursLedgerEntry(
+            organization_id=organization_id, user_id=user_id,
+            worker_display_name=(getattr(worker, "display_name", None) or "Worker")[:150], kind=BANKED_KIND_EARNED,
+            hours=-earned, week_start=key, worked_hours=Decimal("0.00"), regular_hours=Decimal("0.00"),
+            extra_hours=Decimal("0.00"), policy_id=None, reason=(reason + " (the week now starts on another day)")[:500],
+            actor_user_id=getattr(actor, "id", None),
+            actor_name=_actor_name(actor) if actor is not None else "CalibraytAI", created_at=datetime.utcnow()))
+    db.session.flush()
     days = sorted({row[0] for row in db.session.query(LabourTimeEntry.work_date).filter(
         LabourTimeEntry.organization_id == organization_id, LabourTimeEntry.worker_user_id == user_id,
         LabourTimeEntry.work_date >= start).distinct().all()})
@@ -340,9 +414,33 @@ def _require_manager(organization_id: str, actor, worker: User):
         raise BankedHoursError("You cannot change your own banked hours.")
 
 
-def record_time_off(organization_id: str, user_id: int, *, hours, on_date, reason, actor) -> BankedHoursLedgerEntry:
+STALE_LEDGER = ("The banked hours for {name} changed since you opened this page. Reload it to see the current balance, then "
+                "make your change again.")
+
+
+def ledger_version(organization_id: str, user_id: int) -> str:
+    """The newest ledger row for this person (0 when none): any approval, time off or adjustment moves it, and it never goes back."""
+    newest = (db.session.query(func.max(BankedHoursLedgerEntry.id))
+              .filter(BankedHoursLedgerEntry.organization_id == organization_id,
+                      BankedHoursLedgerEntry.user_id == user_id).scalar())
+    return str(newest or 0)
+
+
+def _take_the_ledger(organization_id: str, worker: User, seen_ledger) -> None:
+    """Serialise on the company, read the ledger afresh, and refuse a page that was served before the ledger last moved. A press
+    repeated by a stale page, or two presses together, can therefore never be applied a second time; a fresh page can."""
+    from app.services.company_claim import claim_company
+
+    claim_company(organization_id)
+    if seen_ledger is not None and str(seen_ledger).strip() != ledger_version(organization_id, worker.id):
+        db.session.rollback()
+        raise BankedHoursError(STALE_LEDGER.format(name=worker.display_name))
+
+
+def record_time_off(organization_id: str, user_id: int, *, hours, on_date, reason, actor, seen_ledger=None) -> BankedHoursLedgerEntry:
     worker = _require_member(organization_id, user_id)
     _require_manager(organization_id, actor, worker)
+    _take_the_ledger(organization_id, worker, seen_ledger)
     amount = _decimal_field(hours, "the hours taken off", maximum=Decimal("200")).quantize(Q)
     try:
         day = on_date if isinstance(on_date, date) else date.fromisoformat((on_date or "").strip())
@@ -356,7 +454,7 @@ def record_time_off(organization_id: str, user_id: int, *, hours, on_date, reaso
     policy = policy_in_force(organization_id, day) or latest_policy(organization_id)
     row = BankedHoursLedgerEntry(organization_id=organization_id, user_id=worker.id,
                                  worker_display_name=worker.display_name[:150], kind=BANKED_KIND_USED, hours=-amount,
-                                 on_date=day, week_start=week_start_for(day, policy.week_start_day) if policy else None,
+                                 on_date=day, week_start=(week_bounds(organization_id, day)[1] or week_start_for(day, policy.week_start_day)) if policy else None,
                                  policy_id=policy.id if policy else None, reason=note[:500], actor_user_id=actor.id,
                                  actor_name=_actor_name(actor))
     db.session.add(row)
@@ -364,9 +462,10 @@ def record_time_off(organization_id: str, user_id: int, *, hours, on_date, reaso
     return row
 
 
-def adjust(organization_id: str, user_id: int, *, hours, reason, actor) -> BankedHoursLedgerEntry:
+def adjust(organization_id: str, user_id: int, *, hours, reason, actor, seen_ledger=None) -> BankedHoursLedgerEntry:
     worker = _require_member(organization_id, user_id)
     _require_manager(organization_id, actor, worker)
+    _take_the_ledger(organization_id, worker, seen_ledger)
     text = (str(hours) if hours is not None else "").strip()
     try:
         amount = Decimal(text).quantize(Q)
@@ -404,7 +503,7 @@ def worker_summary(organization_id: str, user_id: int, *, today: Optional[date] 
     earned_total = (BankedHoursLedgerEntry.query.filter_by(organization_id=organization_id, user_id=user_id,
                                                            kind=BANKED_KIND_EARNED)
                     .with_entities(func.coalesce(func.sum(BankedHoursLedgerEntry.hours), 0)).scalar())
-    return {"balance": balance(organization_id, user_id), "week": week, "policy": shown_policy,
+    return {"balance": balance(organization_id, user_id), "ledger_version": ledger_version(organization_id, user_id), "week": week, "policy": shown_policy,
             "earned_total": _q(earned_total),
             "policy_in_force": policy, "policy_text": policy_summary(shown_policy),
             "used_total": _q(-Decimal(str(used_total or 0))), "rows": ledger(organization_id, user_id, limit=50),
@@ -418,8 +517,14 @@ def organization_balances(organization_id: str):
     balances = {uid: _q(total) for uid, total in rows}
     from app.services.time_entry import org_time_workers
 
+    workers = list(org_time_workers(organization_id))
+    listed = {w.id for w in workers}
+    # Anyone with banked movements in this company is listed, even before their first time entry or after they have left: the
+    # office adjusted them, and their balance is owed.
+    extra = ([u for u in User.query.filter(User.id.in_([uid for uid in balances if uid not in listed])).order_by(User.display_name).all()]
+             if any(uid not in listed for uid in balances) else [])
     out = []
-    for worker in org_time_workers(organization_id):
+    for worker in workers + extra:
         out.append({"worker": worker, "balance": balances.get(worker.id, Decimal("0.00"))})
     return out
 

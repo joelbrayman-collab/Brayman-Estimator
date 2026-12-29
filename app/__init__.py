@@ -274,6 +274,10 @@ def _register_office_auth(app: Flask) -> None:
 
     app.add_template_filter(availability_label, "availability_label")
 
+    from app.services.company_admin import address_line
+
+    app.add_template_filter(address_line, "site_address")
+
     # CaliSIGN (28 Oct 2026): the status of a document's signing request, read from the signing engine's records.
     from app.services.calisign import client_signer_prefill, company_name, office_view, sms_default_people, sms_recipients, supplier_status
 
@@ -353,6 +357,23 @@ def _register_office_auth(app: Flask) -> None:
         return {"project_economics_visible": project_economics_visible,
                 "project_baseline_visible": project_baseline_visible}
 
+    def _remember_training_return(request, session):
+        raw = (request.args.get("tc_back") or "").strip()
+        if (raw.startswith("/training/lessons/") and len(raw) <= 200 and "//" not in raw and "\\" not in raw
+                and "://" not in raw and "\n" not in raw and "\r" not in raw):
+            session["tc_return"] = raw
+
+    @app.before_request
+    def _keep_training_return():
+        """The way back to the lesson step is kept when a page answers with a redirect (for example the Field job
+        confirmation) before it ever draws a page, so the next page still offers it (Codex train314/315)."""
+        from app.training.service import enabled
+
+        from flask import request, session
+
+        if enabled(app) and request.args.get("tc_back"):
+            _remember_training_return(request, session)
+
     @app.context_processor
     def _training_site():
         from app.training.service import enabled
@@ -362,10 +383,7 @@ def _register_office_auth(app: Flask) -> None:
         on = enabled(app)
         ret = focus = None
         if on:
-            raw = (request.args.get("tc_back") or "").strip()
-            if (raw.startswith("/training/lessons/") and len(raw) <= 200 and "//" not in raw and "\\" not in raw
-                    and "://" not in raw and "\n" not in raw and "\r" not in raw):
-                session["tc_return"] = raw
+            _remember_training_return(request, session)
             ret = session.get("tc_return")
             f = (request.args.get("tc_focus") or "").strip()
             focus = f if f and len(f) <= 60 and all(c.isalnum() or c in "_.-" for c in f) else None
@@ -688,6 +706,7 @@ def create_app(config=None):
     from app.routes.getting_started import getting_started_bp
     from app.routes.workflow_map import workflow_map_bp
     from app.routes.accounting import accounting_bp
+    from app.routes.data_import import data_import_bp
     from app.routes.service_work_orders import service_bp
     from app.routes.training import training_bp
     from app.routes.company_attention import company_attention_bp
@@ -703,6 +722,10 @@ def create_app(config=None):
     app.register_blueprint(project_export_api_bp)
     app.register_blueprint(help_bp)
     app.register_blueprint(cal_bp)
+    if (app.testing and app.config.get("TRAINING_ENVIRONMENT") is True
+            and app.config.get("CALIBRAYTAI_HOSTED") == "0" and app.config.get("PILOT_UI_ENABLED") is True):
+        from app.pilot_ui import pilot_bp
+        app.register_blueprint(pilot_bp)
     app.register_blueprint(clients_bp)
     app.register_blueprint(projects_bp)
     app.register_blueprint(punch_list_bp)
@@ -751,6 +774,7 @@ def create_app(config=None):
     app.register_blueprint(getting_started_bp)
     app.register_blueprint(workflow_map_bp)
     app.register_blueprint(accounting_bp)
+    app.register_blueprint(data_import_bp)
     app.register_blueprint(service_bp)
     app.register_blueprint(training_bp)
     app.register_blueprint(company_attention_bp)

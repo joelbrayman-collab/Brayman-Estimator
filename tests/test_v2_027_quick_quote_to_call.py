@@ -2,6 +2,7 @@
 and the invoice from that call carries the quote's tax. No Project anywhere. Synthetic only."""
 from __future__ import annotations
 
+from tests.service_forms import current_state as _state, confirm_args as _confirm_args
 from datetime import date
 from decimal import Decimal as D
 
@@ -69,7 +70,7 @@ def test_quote_to_one_call_to_invoice_without_retyping(app):
     sw.assign(ORG, order.id, user=owner, assign_to=worker.id, start=__import__("datetime").datetime(2026, 11, 2, 14, 0))
     sw.technician_advance(ORG, order.id, user=worker, to_status="IN_PROGRESS")
     sw.technician_advance(ORG, order.id, user=worker, to_status="AWAITING_APPROVAL")
-    sj.confirm_with_customer(ORG, order.id, user=owner, approved_by_name="Dr. Birch")
+    sj.confirm_with_customer(ORG, order.id, user=owner, approved_by_name="Dr. Birch", **_confirm_args(order.id))
     inv = sj.create_invoice(ORG, order.id, user=owner)  # no tax typed: the quote's 13% carries
     assert (inv.subtotal, inv.tax_amount, inv.total) == (D("450.00"), D("58.50"), D("508.50"))
     assert inv.billed_to_name == "Dr. Birch" and inv.billed_to_email == "birch@example.com"
@@ -119,7 +120,7 @@ def test_screens_quote_to_call(app, client):
     assert b"already saved" in client.post("/service/quotes/new", data={"client_id": c.id, "location_id": loc.id, "summary": "Replace outlets",
         "line_description": ["Outlet"], "line_quantity": ["1"], "line_price": ["5"], "submission_token": "s1"}, follow_redirects=True).data
     assert b"accepted quote" in client.post(f"/service/quotes/{qid}/convert", follow_redirects=True).data
-    client.post(f"/service/quotes/{qid}/accept", data={"accepted_by": "Dr. Birch", "how": "Phone"})
+    __import__("tests.quote_form_support", fromlist=["x"]).accept(client, qid)
     r = client.post(f"/service/quotes/{qid}/convert", follow_redirects=True)
     assert b"SC-0001" in r.data and b"Replace outlets" in r.data
     r = client.post(f"/service/quotes/{qid}/convert", follow_redirects=True)
@@ -186,3 +187,29 @@ def test_send_needs_an_email_and_other_company_cannot_use_the_office_pdf(app, cl
         qq.send_to_customer("ORG-SYNTH-7", q.id, user=owner, base_url="http://x")
     with pytest.raises(sw.ServiceError):
         qq.create_link("ORG-SYNTH-7", q.id, user=owner)
+
+
+@pytest.mark.parametrize("answer,expected", [("accept", "ACCEPTED"), ("decline", "DECLINED")])
+def test_customer_quote_form_with_csrf_enabled(app, monkeypatch, answer, expected):
+    import re
+
+    owner = _owner()
+    q = _sent_quote(owner)
+    sent = qq.send_to_customer(ORG, q.id, user=owner, base_url="http://testserver")
+    assert sent["message"].status == "LOCAL_CAPTURED"
+    monkeypatch.setitem(app.config, "WTF_CSRF_ENABLED", True)
+    phone = app.test_client()
+    path = "/service-quote/" + sent["link"].rsplit("/", 1)[1]
+    page = phone.get(path)
+    assert page.status_code == 200
+    data = {"answer": answer, "customer_name": "Dr. Birch", "agree": "yes"}
+    assert phone.post(path + "/answer", data=data).status_code == 400
+    assert q.status == "SENT"
+    token = re.search(rb'name="csrf_token" value="([^"]+)"', page.data)
+    assert token is not None
+    data["csrf_token"] = token.group(1).decode()
+    assert phone.post(path + "/answer", data=data).status_code == 200
+    db.session.refresh(q)
+    assert q.status == expected
+    if answer == "accept":
+        assert q.accepted_method == "LINK"

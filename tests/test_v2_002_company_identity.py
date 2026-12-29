@@ -19,7 +19,7 @@ from tests.test_change_order_review_workflow import app  # noqa: F401
 pytestmark = pytest.mark.no_office_auth
 PW = "A-long-synthetic-pass-2026!"
 PAGES = ("/", "/clients/", "/projects/", "/schedule", "/settings/people", "/settings/brand-profile", "/field/today", "/more",
-         "/operations/attention", "/service", "/service/new", "/accounting/", "/getting-started")
+         "/operations/attention", "/service", "/service/new", "/accounting", "/getting-started", "/projects/new", "/training")
 
 
 def _fresh():
@@ -42,13 +42,15 @@ def b_client(app):
     return c
 
 
-def test_second_company_screens_carry_no_brayman_identity(app, b_client):
+def test_second_company_screens_carry_no_brayman_identity(app, b_client, monkeypatch):
     leaks = {}
     for url in PAGES:
+        if url == "/training":
+            monkeypatch.setitem(app.config, "TRAINING_ENVIRONMENT", True)
         _fresh()
         r = b_client.get(url, follow_redirects=True)
-        if r.status_code != 200:
-            continue
+        assert r.status_code == 200, url
+        assert r.request.path != "/login", url
         text = re.sub(r"<(script|style)[^>]*>.*?</\1>", "", r.data.decode(), flags=re.S)
         hits = sorted(set(re.findall(r"[^<>\n]{0,40}Brayman[^<>\n]{0,40}", text)))
         if hits:
@@ -177,8 +179,8 @@ def test_second_company_sidebar_and_favicon_never_show_brayman_until_it_uploads_
     for url in ("/", "/field/today", "/more", "/service"):
         _fresh()
         r = b_client.get(url, follow_redirects=True)
-        if r.status_code != 200:
-            continue
+        assert r.status_code == 200, url
+        assert r.request.path != "/login", url
         html = r.data.decode()
         assert "brayman-construction-logo" not in html, url
         assert "calibraytai-app-icon-32.png" in html or "/field/" in url, url

@@ -884,7 +884,10 @@ def test_closing_a_job_lists_its_open_supplier_orders_without_blocking(app, clie
     db.session.commit()
     page = client.get(f"/projects/{project.id}/close").get_data(as_text=True)
     assert 'data-open-orders="1"' in page and order.number in page and "Closing does not cancel them" in page
-    order.scheduled_date = local_today() - timedelta(days=1)  # delivered in the past: nothing to warn about
+    order.scheduled_date = local_today() - timedelta(days=1)  # overdue and still not delivered: still unresolved, still listed (28 Dec 2026)
+    db.session.commit()
+    assert 'data-open-orders="1"' in client.get(f"/projects/{project.id}/close").get_data(as_text=True)
+    order.status = "DELIVERED"  # once delivered there is nothing to warn about
     db.session.commit()
     assert "data-open-orders" not in client.get(f"/projects/{project.id}/close").get_data(as_text=True)
 

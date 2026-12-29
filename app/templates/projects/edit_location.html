@@ -25,6 +25,7 @@
 </div>
 
 <form method="post" class="form-panel">
+    {% if form_basis %}<input type="hidden" name="form_basis" value="{{ form_basis }}">{% endif %}
     <h3>Job address</h3>
     <p class="muted-copy" style="margin-bottom: 16px;">
         Civic fields only. Incomplete location is allowed. Postal / ZIP is optional. A material change supersedes the current preliminary profile without rewriting the prior snapshot.
@@ -32,23 +33,23 @@
     <div class="form-grid">
         <label>
             Street / civic address
-            <input type="text" name="street" value="{{ location.street or '' if location else '' }}">
+            <input type="text" name="street" value="{{ vals.street }}">
         </label>
         <label>
             Municipality
-            <input type="text" name="municipality" value="{{ location.municipality or '' if location else '' }}">
+            <input type="text" name="municipality" value="{{ vals.municipality }}">
         </label>
         <label>
             Province / state
-            <input type="text" name="province_state" value="{{ location.province_state or '' if location else '' }}">
+            <input type="text" name="province_state" value="{{ vals.province_state }}">
         </label>
         <label>
             Postal / ZIP (optional)
-            <input type="text" name="postal_zip" value="{{ location.postal_zip or '' if location else '' }}">
+            <input type="text" name="postal_zip" value="{{ vals.postal_zip }}">
         </label>
         <label>
             Country
-            <input type="text" name="country" value="{{ location.country or '' if location else '' }}">
+            <input type="text" name="country" value="{{ vals.country }}">
         </label>
     </div>
 
@@ -56,7 +57,7 @@
     <p class="muted-copy" style="margin-bottom: 16px;">
         Distinct from commercial Project Type. Not a zoning or use determination.
     </p>
-    {% set current_permit_context = profile.permit_context_class if profile else default_permit_context_class %}
+    {% set current_permit_context = vals.permit_context_class or (profile.permit_context_class if profile else default_permit_context_class) %}
     <label>
         Permit context class
         <select name="permit_context_class">

@@ -60,25 +60,23 @@ def parse_money(raw, label: str = "Amount", *, required: bool = False) -> Option
         if required:
             raise FieldOperationError(f"Enter the {label.lower()}.")
         return None
-    match = _MONEY.match(text)
-    if not match:
-        raise FieldOperationError(f"{label}: enter dollars and cents, for example 84.75.")
-    whole = match.group(1).replace(",", "")
-    cents = (match.group(2) or "0").ljust(2, "0")
-    return Decimal(f"{whole}.{cents}").quantize(CENT)
+    from app.services.money_input import parse_decimal
+    from app.services.service_work_orders import ServiceError
+
+    try:
+        return parse_decimal(text, label, places=2, allow_zero=True, currency=True)
+    except ServiceError as exc:
+        raise FieldOperationError(f"{label}: enter dollars and cents, for example 84.75. ({exc})") from None
 
 
 def parse_quantity(raw, label: str = "Quantity") -> Decimal:
-    text = str(raw if raw is not None else "").strip().replace(",", "")
+    from app.services.money_input import parse_decimal
+    from app.services.service_work_orders import ServiceError
+
     try:
-        value = Decimal(text)
-    except (InvalidOperation, ValueError):
-        raise FieldOperationError(f"{label}: enter a number, for example 12.") from None
-    if not value.is_finite() or value <= 0:
-        raise FieldOperationError(f"{label} must be more than zero.")
-    if value > Decimal("1000000"):
-        raise FieldOperationError(f"{label} is too large.")
-    return value.quantize(Decimal("0.001"))
+        return parse_decimal(raw, label, places=3, maximum=Decimal("1000000"))
+    except ServiceError as exc:
+        raise FieldOperationError(str(exc)) from None
 
 
 def parse_day(raw, label: str = "Date", *, required: bool = False, not_future: bool = False,

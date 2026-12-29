@@ -4,6 +4,9 @@ Desktop HTML calls the authoritative BUILD service. Does not own Change Orders
 and does not implement Field Web capture chrome.
 """
 
+import re
+import uuid
+
 from flask import (
     Blueprint,
     abort,
@@ -17,6 +20,7 @@ from flask import (
 
 from flask_login import current_user
 
+from app import db
 from app.models.project import Project
 from app.services.local_time import local_input_to_utc
 from app.services.construction_model_entry import current_revision_for_project
@@ -160,6 +164,69 @@ def _handle_actual_error(exc, project, form, *, supersede_actual_id=None):
     )
 
 
+ACTUAL_REPLAY_SECONDS = 30
+_TOKEN_OK = re.compile(r"^[0-9a-f]{32}$")
+
+
+@build_bp.app_context_processor
+def _entry_form_identity():
+    """Every rendering of an actual-cost form carries its own one-time identity (no schema: it is kept in provenance)."""
+    return {"new_entry_token": lambda: uuid.uuid4().hex}
+
+
+def _entry_token():
+    token = (request.form.get("entry_token") or "").strip().lower()
+    return f"form:{token}" if _TOKEN_OK.match(token) else None
+
+
+def _row_for_token(project, token):
+    from app.models import ProjectDirectCostActual
+
+    return ProjectDirectCostActual.query.filter_by(
+        organization_id=project.organization_id, project_id=project.id, provenance=token).first()
+
+
+def _recent_identical_actual(project, form):
+    """The same person's identical, uncorrected entry made within the last 30 seconds (a repeated press), else None."""
+    from datetime import datetime, timedelta
+
+    from app.models import ProjectDirectCostActual
+    from app.services.direct_cost_actuals import _normalize_cost_class, parse_amount, parse_incurred_on
+
+    try:
+        amount, day = parse_amount(form["amount"]), parse_incurred_on(form["incurred_on"])
+        cost_class = _normalize_cost_class(form["cost_class"])
+    except DirectCostActualError:
+        return None  # a bad entry is refused with its own message by the create call
+    cutoff = datetime.utcnow() - timedelta(seconds=ACTUAL_REPLAY_SECONDS)
+    return (ProjectDirectCostActual.query.filter(
+        ProjectDirectCostActual.organization_id == project.organization_id, ProjectDirectCostActual.project_id == project.id,
+        ProjectDirectCostActual.user_id == getattr(current_user, "id", None), ProjectDirectCostActual.supersedes_id.is_(None),
+        ProjectDirectCostActual.cost_class == cost_class, ProjectDirectCostActual.amount == amount,
+        ProjectDirectCostActual.incurred_on == day, ProjectDirectCostActual.created_at >= cutoff,
+        ProjectDirectCostActual.note == ((form["note"] or "").strip() or None)).first())
+
+
+def _same_note_already_recorded(project, form):
+    """A live entry with the same class, amount, date and a non-empty note: the same invoice entered twice."""
+    from app.models import ProjectDirectCostActual
+    from app.services.direct_cost_actuals import (_normalize_cost_class, is_active_actual, parse_amount,
+                                                  parse_incurred_on)
+
+    note = (form["note"] or "").strip()
+    if not note:
+        return False
+    try:
+        cost_class, amount, day = (_normalize_cost_class(form["cost_class"]), parse_amount(form["amount"]),
+                                   parse_incurred_on(form["incurred_on"]))
+    except DirectCostActualError:
+        return False
+    rows = ProjectDirectCostActual.query.filter_by(
+        organization_id=project.organization_id, project_id=project.id, cost_class=cost_class, amount=amount,
+        incurred_on=day, note=note).all()
+    return any(is_active_actual(r) for r in rows)
+
+
 @build_bp.route("/projects/<int:project_id>/direct-cost-actuals", methods=["POST"])
 def create_project_direct_cost_actual(project_id):
     from app.services.financial_access import require_project_economics
@@ -167,15 +234,33 @@ def create_project_direct_cost_actual(project_id):
     require_project_economics()  # FG-042 S2b: recording and reading project cost needs the economics permission
     project = _project(project_id)
     form = _actuals_form()
+    from app.services.company_claim import claim_company
+
+    claim_company(project.organization_id)  # simultaneous presses: the second waits here, then sees the first one's row
     try:
+        token = _entry_token()
+        # With a form identity, only that exact form is a repeat (any age); distinct forms are distinct purchases.
+        twin = _row_for_token(project, token) if token else _recent_identical_actual(project, form)
+        if twin is not None:
+            # A double tap, or a second tab pressing Save moments later, is the first press: nothing is added twice.
+            db.session.rollback()  # releases the claim
+            flash("That actual cost was already recorded a moment ago. Nothing was added twice.", "success")
+            return _hub_monitor_redirect(project)
+        if _same_note_already_recorded(project, form):
+            raise DirectCostActualConflictError(
+                "An actual cost with the same class, amount, date and note is already recorded. If this is a second, "
+                "separate purchase, change the note so the two can be told apart (for example the invoice number). "
+                "Nothing was recorded.")
         create_direct_cost_actual(
             project,
             cost_class=form["cost_class"],
             amount=form["amount"],
             incurred_on=form["incurred_on"],
             note=form["note"] or None,
+            provenance=token,
         )
     except DirectCostActualError as exc:
+        db.session.rollback()
         return _handle_actual_error(exc, project, form)
     flash("Actual cost recorded.", "success")
     return _hub_monitor_redirect(project)
@@ -191,10 +276,18 @@ def supersede_project_direct_cost_actual(project_id, actual_id):
     require_project_economics()
     project = _project(project_id)
     form = _actuals_form()
+    from app.services.company_claim import claim_company
+
+    claim_company(project.organization_id)  # read the entry and its correction only after any simultaneous press has finished
     prior = get_direct_cost_actual(project.organization_id, project.id, actual_id)
+    token = _entry_token()
     try:
         if prior is None:
             raise DirectCostActualNotFoundError("Actual-cost entry was not found.")
+        if token and _row_for_token(project, token) is not None:
+            db.session.rollback()
+            flash("That correction was already recorded. Nothing was added twice.", "success")
+            return _hub_monitor_redirect(project)
         supersede_direct_cost_actual(
             prior,
             project=project,
@@ -202,8 +295,10 @@ def supersede_project_direct_cost_actual(project_id, actual_id):
             amount=form["amount"],
             incurred_on=form["incurred_on"],
             note=form["note"] or None,
+            provenance=token,
         )
     except DirectCostActualError as exc:
+        db.session.rollback()
         return _handle_actual_error(
             exc, project, form, supersede_actual_id=actual_id
         )

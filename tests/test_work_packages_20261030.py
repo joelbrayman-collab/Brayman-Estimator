@@ -535,3 +535,26 @@ def test_project_pricing_form_sets_the_winter_job(app):
     version = db.session.get(type(version), version.id)
     assert version.winter_job and figures(version) == WINTER_B
     assert "data-winter-figures" in http.get(url).get_data(as_text=True)
+
+
+@pytest.mark.parametrize("field", ["winter_time_increase_percent", "propane_per_crew_day"])
+def test_pricing_and_winter_changes_are_atomic(app, field):
+    from tests.auth_fixtures import ensure_office_user, login_office_user
+
+    _, version, _ = build_paulusse()
+    ensure_office_user()
+    http = app.test_client()
+    login_office_user(http)
+    url = f"/estimates/{version.estimate_id}/versions/{version.id}/project-pricing"
+    original = (version.labour_rate, version.target_gross_margin, figures(version))
+    form = dict(labour_rate="83", margin_percent="17", reason="Synthetic change", winter_form="1",
+                winter_job="1", winter_time_increase_percent="15", propane_per_crew_day="37")
+    response = http.post(url, data={**form, field: "-1"}, follow_redirects=True)
+    assert "out of range" in response.get_data(as_text=True)
+    db.session.expire_all()
+    assert not version.winter_job
+    assert (version.labour_rate, version.target_gross_margin, figures(version)) == original
+    http.post(url, data=form)
+    db.session.expire_all()
+    assert version.winter_job and version.labour_rate == 83 and version.winter_time_increase_percent == 15
+    assert version.propane_per_crew_day == 37 and str(version.target_gross_margin) == "0.170000"

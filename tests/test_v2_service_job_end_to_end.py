@@ -2,6 +2,7 @@
 with no Project anywhere. Synthetic only."""
 from __future__ import annotations
 
+from tests.service_forms import current_state as _state, confirm_args as _confirm_args
 from datetime import date, datetime
 from decimal import Decimal as D
 
@@ -62,7 +63,7 @@ def test_whole_call_dispatch_to_profit_without_a_project(app):
 
     # nothing is invoiceable or approved yet
     sw.technician_advance(ORG, order.id, user=worker, to_status="AWAITING_APPROVAL")
-    sj.confirm_with_customer(ORG, order.id, user=owner, approved_by_name="Dr. Birch")
+    sj.confirm_with_customer(ORG, order.id, user=owner, approved_by_name="Dr. Birch", **_confirm_args(order.id))
     with pytest.raises(sw.ServiceError, match="waiting"):
         sj.create_invoice(ORG, order.id, user=owner, bill_rate="95", tax_percent="13")
 
@@ -98,7 +99,7 @@ def test_missing_rate_coverage_says_so_instead_of_guessing_a_margin(app):
     t = sj.add_time(ORG, order.id, user=worker, hours="2", work_date=DAY)
     sj.review_entry(ORG, order.id, t.id, user=owner, approve=True)
     sw.technician_advance(ORG, order.id, user=worker, to_status="AWAITING_APPROVAL")
-    sj.confirm_with_customer(ORG, order.id, user=owner, approved_by_name="Dr. Birch")
+    sj.confirm_with_customer(ORG, order.id, user=owner, approved_by_name="Dr. Birch", **_confirm_args(order.id))
     sj.create_invoice(ORG, order.id, user=owner, tax_percent="13")
     money = sj.profit(ORG, order.id)
     assert money["state"] == "INCOMPLETE" and "profit" not in money and money["gaps"][0]["reason"] == "NOT_LINKED"
@@ -125,7 +126,7 @@ def test_guards(app):
         sj.create_invoice(ORG, order.id, user=owner, bill_rate="95")
     sw.technician_advance(ORG, order.id, user=worker, to_status="AWAITING_APPROVAL")
     with pytest.raises(sw.ServiceError, match="Say who"):
-        sj.confirm_with_customer(ORG, order.id, user=owner, approved_by_name=" ")
+        sj.confirm_with_customer(ORG, order.id, user=owner, approved_by_name=" ", **_confirm_args(order.id))
     with pytest.raises(sw.ServiceError, match="in progress"):
         sj.add_part(ORG, order.id, user=worker, description="Late", quantity="1")
 
@@ -170,7 +171,7 @@ def test_change_orders_and_closeout(app):
         with pytest.raises(sw.ServiceError, match="change amount"):
             sj.propose_change(ORG, order.id, user=owner, description="x", amount=bad)
     sw.technician_advance(ORG, order.id, user=worker, to_status="AWAITING_APPROVAL")
-    sj.confirm_with_customer(ORG, order.id, user=owner, approved_by_name="Dr. Birch")
+    sj.confirm_with_customer(ORG, order.id, user=owner, approved_by_name="Dr. Birch", **_confirm_args(order.id))
     with pytest.raises(sw.ServiceError, match="change is still waiting"):
         sj.create_invoice(ORG, order.id, user=owner, tax_percent="13")
     with pytest.raises(sw.ServiceError, match="Say who"):
@@ -199,7 +200,7 @@ def test_closeout_with_a_balance_needs_the_acknowledgement_and_payment_still_wor
     worker = _linked_worker(owner)
     order = _call(owner, worker, mode="FLAT_RATE", flat="100")
     sw.technician_advance(ORG, order.id, user=worker, to_status="AWAITING_APPROVAL")
-    sj.confirm_with_customer(ORG, order.id, user=owner, approved_by_name="Dr. Birch")
+    sj.confirm_with_customer(ORG, order.id, user=owner, approved_by_name="Dr. Birch", **_confirm_args(order.id))
     sj.create_invoice(ORG, order.id, user=owner, tax_percent="0")
     sj.close_out(ORG, order.id, user=owner, accept_balance_owing=True)
     sj.record_payment(ORG, order.id, user=owner, amount="100", method="CASH")
@@ -211,7 +212,7 @@ def test_service_invoice_pdf_and_captured_delivery(app, client):
     worker = _linked_worker(owner)
     order = _call(owner, worker, mode="FLAT_RATE", flat="450")
     sw.technician_advance(ORG, order.id, user=worker, to_status="AWAITING_APPROVAL")
-    sj.confirm_with_customer(ORG, order.id, user=owner, approved_by_name="Dr. Birch")
+    sj.confirm_with_customer(ORG, order.id, user=owner, approved_by_name="Dr. Birch", **_confirm_args(order.id))
     inv = sj.create_invoice(ORG, order.id, user=owner, tax_percent="13", billed_to_email="birch@example.com", billed_to_name="Dr. Birch")
     sj.record_payment(ORG, order.id, user=owner, amount="100", method="CASH", received_on=DAY)
     data = sj.invoice_pdf(ORG, order.id)

@@ -325,3 +325,20 @@ def test_field_and_supplier_tutors_answer_from_their_own_lessons(app):
     assert office_only.steps[0].where not in _ask(kevin, lesson=office_only.key, step=0, question="Where is it?")
     _pm, pd_lesson = C.lessons_for("SUPPLIER", "PRO_DESK")[-1]
     assert pd_lesson.steps[0].where in _ask(pat, lesson=pd_lesson.key, step=0, question="Where is it?")
+
+
+def test_uat_save_exit_keeps_invalid_notes_and_records_once(app):
+    client = _client(app, "ben")
+    _post(client, "/training/register", data={"role": "OWNER"})
+    case = C.uat_for("CONTRACTOR", "OWNER")[0]
+    path = f"/training/uat/{case.key}"
+    data = dict(action="exit", status="BLOCKED", previous_attempts="0", notes="Retry <later>")
+    page = _post(client, path, data=data).get_data(as_text=True)
+    assert 'value="BLOCKED" checked' in page and "Retry &lt;later&gt;" in page
+    assert TrainingUatResult.query.count() == 0
+    data["issue"] = "Synthetic issue"
+    saved = _post(client, path, data=data)
+    assert saved.status_code == 302 and saved.location.endswith("/training/uat")
+    _post(client, path, data=data)
+    result = TrainingUatResult.query.one()
+    assert (result.status, result.issue, result.notes) == ("BLOCKED", "Synthetic issue", "Retry <later>")

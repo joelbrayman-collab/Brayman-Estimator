@@ -2722,3 +2722,23 @@ body.login-page {
 .header-back-btn { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 12px; font-weight: 600; text-decoration: none; flex: none; }
 .header-back-btn[hidden] { display: none; }
 @media (max-width: 640px) { .header-back-label { display: none; } .header-back-btn { padding: 0; } }
+
+.workflow-parent { position: relative; }
+.workflow-parent > .sidebar-link { margin-right: 44px; }
+.workflow-parent summary {
+    position: absolute; top: 0; right: 0; display: grid; place-items: center;
+    width: 44px; height: 44px; color: #e6e8ea; border-radius: 6px; cursor: pointer;
+}
+.workflow-parent summary::-webkit-details-marker { display: none; }
+.workflow-parent details[open] summary i { transform: rotate(180deg); }
+.workflow-tool {
+    display: flex; align-items: center; min-height: 44px; padding: 4px 8px 4px 14px;
+    margin-left: 18px; border-left: 1px solid #ffffff45; color: #e6e8ea;
+    font-size: 14px; text-decoration: none;
+}
+.workflow-parent summary:hover, .workflow-tool:hover, .workflow-tool[aria-current] {
+    background: var(--sidebar-elevated); color: white; border-color: var(--gold);
+}
+.workflow-parent :focus-visible { outline: 2px solid #ffc64a; outline-offset: -2px; }
+body[data-sidebar-collapsed="true"] .workflow-parent details { display: none; }
+body[data-sidebar-collapsed="true"] .workflow-parent > .sidebar-link { margin-right: 0; }

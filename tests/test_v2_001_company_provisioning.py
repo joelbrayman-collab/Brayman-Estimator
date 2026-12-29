@@ -111,6 +111,8 @@ def test_screens_owner_sees_them_others_get_404_and_nothing_leaks_between_compan
     assert b.get("/platform/companies").status_code == 404
     _fresh()
     assert b.post("/platform/companies/new", data=dict(NEW, trade_key=key)).status_code == 404
+    _fresh()
+    assert b.post("/platform/companies/ORG-002/trades", data={"trade_key": "electrical"}).status_code == 404
     # company A's customer is invisible to company B
     db.session.add(Client(organization_id=ORG, name="Alder Homes (A only)")); db.session.commit()
     _fresh()
@@ -137,3 +139,28 @@ def test_setup_checklist_reads_the_company_own_data(app, owner):
     page = c.get(f"/platform/companies/{org}/setup").data.decode()
     assert 'data-step="customer" data-done="yes"' in page and 'data-step="team" data-done="no"' in page
     assert c.get("/platform/companies/ORG-999/setup").status_code == 404
+
+
+def test_owner_adds_secondary_trade_once_without_changing_primary(app, owner):
+    from app.models.trade_profile import TradeProfile
+    _keys()
+    cp.provision_company(owner, **NEW)
+    before = [t.key for t in trade_profiles.enabled_profiles(ORG)]
+    c = app.test_client()
+    _fresh()
+    login_office_user(c)
+    url = "/platform/companies/ORG-002/trades"
+    assert c.post("/platform/companies/ORG-999/trades", data={"trade_key": "steel"}).status_code == 404
+    assert c.get(url).status_code == 405
+    TradeProfile.query.filter_by(key="steel").one().is_active = False
+    db.session.commit()
+    for key in ("", "bogus", "steel"):
+        assert b"Choose an available trade" in c.post(url, data={"trade_key": key}, follow_redirects=True).data
+    assert [t.key for t in trade_profiles.enabled_profiles("ORG-002")] == ["plumbing"]
+    for _ in range(2):
+        page = c.post(url, data={"trade_key": "electrical", "primary": "1", "org_id": ORG}, follow_redirects=True)
+        assert page.data.count(b'data-trade="electrical"') == 1
+        assert trade_profiles.primary_profile("ORG-002").key == "plumbing"
+        assert [t.key for t in trade_profiles.enabled_profiles(ORG)] == before
+    app.config["WTF_CSRF_ENABLED"] = True
+    assert c.post(url, data={"trade_key": "general_contractor"}).status_code == 400

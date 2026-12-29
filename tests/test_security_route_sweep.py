@@ -365,6 +365,10 @@ EXPECTED_FIELD_ONLY_ENDPOINTS = {
     "field.today",
     "field.service_step",  # V2-059: the assigned technician starts or finishes their own service call
     "field.service_entry",  # V2: the assigned technician adds time, parts and photos to their own service call
+    "field.service_delivery",  # V2 PRE-M3-3: the assigned technician confirms what arrived on a purchase order for their own call (no prices)
+    "field.service_entry_withdraw",  # V2: the technician takes back their own unreviewed time or part entry
+    "field.service_deficiency",  # V2-064: the assigned technician notes something left to put right on their own call
+    "field.service_deficiency_fixed",  # V2-064: the technician marks their own call's deficiency fixed
     "field.print_today",
     "field.week",
     "field.month",

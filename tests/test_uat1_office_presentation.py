@@ -6,7 +6,7 @@ from app.navigation import ADMIN_SECTIONS, MORE_SECTIONS, NAV_SECTIONS
 
 # "Calendar" since 19 Oct 2026 (Joel); Task-First (31 Oct 2026): Home is "Attention", Clients are "Customers", and
 # Purchasing and Time & Money join the daily destinations.
-PRIMARY_TITLES = ("Home", "Projects", "Calendar", "Customers", "Estimator", "Proposals", "Purchasing", "Time & Money")
+PRIMARY_TITLES = ("Home", "Projects", "Service calls", "Calendar", "Customers", "Estimator", "Proposals", "Purchasing", "Time & Money")
 REMOVED_FROM_DAILY_NAV = (
     "Purchase Orders",
     "Job Costing",
@@ -45,7 +45,7 @@ def _section(sections, title):
 def test_daily_navigation_is_the_six_task_first_destinations():
     assert tuple(item["title"] for item in NAV_SECTIONS[0]["links"]) == PRIMARY_TITLES
     assert NAV_SECTIONS[0]["title"] is None
-    assert [item["endpoint"] for item in NAV_SECTIONS[1]["links"]] == ["main.more"]
+    assert [item["endpoint"] for item in NAV_SECTIONS[1]["links"]] == ["documents.library", "getting_started.index"]
 
 
 def test_costs_and_pricing_maps_existing_destinations():

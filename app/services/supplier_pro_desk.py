@@ -75,6 +75,54 @@ class ProDeskError(ValueError):
     pass
 
 
+class ReusedFormError(ProDeskError):
+    """The same form was sent again with changes: what it made is not rewritten, and nothing is dropped silently."""
+
+
+class StaleSettingsError(ProDeskError):
+    pass
+
+
+REUSED_FORM = ("This form was already saved, and you have changed it since. Nothing was lost: your changes are still in the form "
+               "below. Press the button again to save them as another one, or open the one already saved to change it.")
+
+_NOT_PART_OF_THE_ANSWERS = ("csrf_token", "form_token", "started_at")
+
+
+def form_fingerprint(form) -> str:
+    """What the person typed, without the page's own bookkeeping, so an exact retry can be told from a changed one."""
+    pairs = form.items(multi=True) if hasattr(form, "getlist") else list(form.items())
+    rows = sorted((k, str(v)) for k, v in pairs if k not in _NOT_PART_OF_THE_ANSWERS)
+    return hashlib.sha256(json.dumps(rows, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def new_form_token() -> str:
+    return secrets.token_urlsafe(18)
+
+
+def _claim_supplier(supplier_id: int) -> None:
+    """Serialise a save per supplier (as the company claim does): a second copy of the same form waits, then re-reads."""
+    from sqlalchemy import text as sa_text
+
+    db.session.execute(sa_text("UPDATE suppliers SET id = id WHERE id = :s"), {"s": supplier_id})
+    db.session.expire_all()
+
+
+def _earlier_quote(supplier_id: int, token: str, fingerprint: str):
+    """The quotation this form already made, if any. A changed form with the same token raises instead of being dropped."""
+    if not token:
+        return None
+    ev = (SupplierQuoteEvent.query.join(SupplierQuote, SupplierQuote.id == SupplierQuoteEvent.quote_id)
+          .filter(SupplierQuote.supplier_id == supplier_id, SupplierQuoteEvent.event_type == "CREATED",
+                  SupplierQuoteEvent.detail_json["form_token"].as_string() == token)
+          .order_by(SupplierQuoteEvent.id.desc()).first())
+    if ev is not None:
+        if (ev.detail_json or {}).get("form_same") == fingerprint:
+            return SupplierQuote.query.get(ev.quote_id)
+        raise ReusedFormError(REUSED_FORM)
+    return None
+
+
 def _now():
     return datetime.utcnow()
 
@@ -114,7 +162,19 @@ def _money(raw, label, *, allow_blank=True) -> Optional[Decimal]:
     return value
 
 
-def save_settings(supplier, form, *, user) -> SupplierQuoteSettings:
+STALE_SETTINGS = ("The quote settings were changed since you opened this page, so this save was not made and the newer settings were "
+                  "kept. The page below shows the current settings. Make your change again.")
+
+
+def settings_version(supplier_id: int) -> str:
+    """What the settings page showed: the moment the settings were last saved, or "none" before the first save."""
+    row = settings_for(supplier_id)
+    return row.updated_at.isoformat() if row is not None and row.updated_at else "none"
+
+
+def save_settings(supplier, form, *, user, seen_version: Optional[str] = None) -> SupplierQuoteSettings:
+    """Save the supplier's quote settings. A page opened before someone else saved (an older tab) is refused, never allowed to
+    put its older tax, delivery or terms back over the newer ones: the check is made after a fresh read, inside the supplier claim."""
     actor = _actor(user)
     rate = _money(form.get("tax_rate_percent"), "Tax rate")
     if rate is not None and rate > 30:
@@ -126,6 +186,11 @@ def save_settings(supplier, form, *, user) -> SupplierQuoteSettings:
         raise ProDeskError("Quote validity must be a whole number of days.")
     if days is not None and not 1 <= days <= 180:
         raise ProDeskError("Quote validity must be between 1 and 180 days.")
+    if seen_version is not None:
+        _claim_supplier(supplier.id)
+        if (seen_version or "") != settings_version(supplier.id):
+            db.session.rollback()
+            raise StaleSettingsError(STALE_SETTINGS)
     row = settings_for(supplier.id) or SupplierQuoteSettings(supplier_id=supplier.id, updated_by_name=actor)
     row.tax_label = (form.get("tax_label") or "").strip()[:20] or None
     row.tax_rate_percent = rate
@@ -165,9 +230,14 @@ def _next_number(supplier_id: int) -> str:
     return f"{prefix}{count + 1:04d}"
 
 
-def start_quote(supplier, form, *, user, demo_synthetic: bool = False) -> SupplierQuote:
-    """A new walk-in customer and their draft quotation, with the consent they gave at the counter."""
+def start_quote(supplier, form, *, user, demo_synthetic: bool = False, _commit: bool = True) -> SupplierQuote:
+    """A new walk-in customer and their draft quotation, with the consent they gave at the counter.
+
+    The page carries a token: the same form sent again (a lost reply, a double click) answers with the draft it already made, and
+    a changed form under the same token is refused with a notice, never dropped. A page opened again carries a fresh token."""
     actor = _actor(user)
+    token = ((form.get("form_token") or "").strip()[:64]) if hasattr(form, "get") else ""
+    fingerprint = form_fingerprint(form)
     name = _clean(form.get("customer_name"), 160)
     if not name:
         raise ProDeskError("Enter the customer's name.")
@@ -181,6 +251,13 @@ def start_quote(supplier, form, *, user, demo_synthetic: bool = False) -> Suppli
         raise ProDeskError("Email consent needs an email address.")
     if consent_text and not phone:
         raise ProDeskError("Text consent needs a phone number.")
+    if token:
+        _claim_supplier(supplier.id)
+        earlier = _earlier_quote(supplier.id, token, fingerprint)
+        if earlier is not None:
+            db.session.rollback()
+            earlier._reused = True
+            return earlier
     location = None
     location_id = (form.get("location_id") or "").strip()
     if location_id:
@@ -211,8 +288,10 @@ def start_quote(supplier, form, *, user, demo_synthetic: bool = False) -> Suppli
     )
     db.session.add(quote)
     db.session.flush()
-    _event(quote, "CREATED", actor, customer=name, consent_email=consent_email, consent_text=consent_text)
-    db.session.commit()
+    _event(quote, "CREATED", actor, customer=name, consent_email=consent_email, consent_text=consent_text,
+           **({"form_token": token, "form_same": fingerprint} if token else {}))
+    if _commit:
+        db.session.commit()
     return quote
 
 
@@ -350,6 +429,19 @@ def save_assembly(supplier, form, *, user, demo_synthetic: bool = False) -> Tupl
         errors.insert(0, "Say what the standard is based on, e.g. who it was confirmed with.")
     if errors:
         return None, errors
+    token = (form.get("form_token") or "").strip()[:64]
+    fingerprint = form_fingerprint(form)
+    if token:
+        _claim_supplier(supplier.id)
+        old = (SupplierBuildingAssembly.query.filter_by(supplier_id=supplier.id)
+               .filter(SupplierBuildingAssembly.values_json["_form"]["token"].as_string() == token)
+               .order_by(SupplierBuildingAssembly.id.desc()).first())
+        if old is not None:
+            db.session.rollback()
+            if old.values_json["_form"].get("same") == fingerprint:
+                return old, []
+            raise ReusedFormError(REUSED_FORM)
+        values = dict(values, _form={"token": token, "same": fingerprint})
     row = SupplierBuildingAssembly(supplier_id=supplier.id, name=name, building_system=values["building_system"],
                                    values_json=values, basis=basis, status=ASSEMBLY_ACTIVE, approved_by_name=actor,
                                    approved_at=_now(), demo_synthetic=demo_synthetic)
@@ -396,7 +488,9 @@ def quick_quote(supplier, form, *, user, demo_synthetic: bool = False) -> Tuple[
         errors.insert(0, "Enter the customer's name.")
     if errors:
         return None, errors
-    quote = start_quote(supplier, form, user=user, demo_synthetic=demo_synthetic)
+    quote = start_quote(supplier, form, user=user, demo_synthetic=demo_synthetic, _commit=False)
+    if getattr(quote, "_reused", False):
+        return quote, []
     actor = _actor(user)
     quote.spec_json = {
         "values": values, "confirmed_by": actor, "confirmed_at": _now().isoformat(timespec="seconds"),
@@ -405,7 +499,7 @@ def quick_quote(supplier, form, *, user, demo_synthetic: bool = False) -> Tuple[
         "assembly": {"id": assembly.id, "name": assembly.name, "basis": assembly.basis,
                      "approved_by": assembly.approved_by_name,
                      "approved_at": assembly.approved_at.isoformat(timespec="seconds"),
-                     "values": dict(assembly.values_json or {})},
+                     "values": {k: v for k, v in (assembly.values_json or {}).items() if not k.startswith("_")}},
     }
     quote.building_system = values.get("building_system")
     quote.updated_at = _now()
@@ -502,10 +596,27 @@ def _date(text, label) -> Optional[date]:
         raise ValueError(f"{label} must be a date like 2026-10-20")
 
 
+def _import_mark(record: SupplierPriceImport) -> dict:
+    for r in record.rejections_json or []:
+        if isinstance(r, dict) and r.get("form_token"):
+            return r
+    return {}
+
+
+def visible_rejections(record: SupplierPriceImport) -> list:
+    """The rows that were not loaded; the form mark kept beside them is not one of them."""
+    return [r for r in (record.rejections_json or []) if not (isinstance(r, dict) and r.get("form_token"))]
+
+
 def import_price_file(supplier, *, filename: str, content: bytes, authorized_by: str, user,
-                      demo_synthetic: bool = False) -> SupplierPriceImport:
-    """Load the supplier's own price file (CSV). Every row is checked; bad rows are listed, never guessed."""
+                      demo_synthetic: bool = False, form_token: str = "") -> SupplierPriceImport:
+    """Load the supplier's own price file (CSV). Every row is checked; bad rows are listed, never guessed.
+
+    The page carries a token: the same submission sent again later (a lost reply, a delayed retry of the original) answers with
+    the import it already made and never loads that older file over a newer one. A page opened again carries a fresh token, so a
+    deliberate reload of the same file is a new import. The same token with a different file or answers is refused."""
     actor = _actor(user)
+    token = (form_token or "").strip()[:64]
     authorized = " ".join((authorized_by or "").split())[:160]
     if not authorized:
         raise ProDeskError("Name the person at the supplier who authorized these prices.")
@@ -522,6 +633,17 @@ def import_price_file(supplier, *, filename: str, content: bytes, authorized_by:
     missing = [c for c in REQUIRED_PRICE_COLUMNS if c not in headers]
     if missing:
         raise ProDeskError("The price file needs these columns: " + ", ".join(missing) + ".")
+    fingerprint = hashlib.sha256(json.dumps([hashlib.sha256(content).hexdigest(), authorized, bool(demo_synthetic)]).encode()).hexdigest()
+    if token:
+        _claim_supplier(supplier.id)
+        old = (SupplierPriceImport.query.filter_by(supplier_id=supplier.id)
+               .filter(SupplierPriceImport.rejections_json[0]["form_token"].as_string() == token)
+               .order_by(SupplierPriceImport.id.desc()).first())
+        if old is not None:
+            db.session.rollback()
+            if _import_mark(old).get("form_same") == fingerprint:
+                return old
+            raise ReusedFormError(REUSED_FORM)
     locations = {loc.code.upper(): loc for loc in SupplierLocation.query.filter_by(supplier_id=supplier.id).all()}
     record = SupplierPriceImport(supplier_id=supplier.id, filename=(filename or "prices.csv")[:200],
                                  file_sha256=hashlib.sha256(content).hexdigest(),
@@ -595,7 +717,9 @@ def import_price_file(supplier, *, filename: str, content: bytes, authorized_by:
     record.rows_read = loaded + len(rejected)
     record.rows_loaded = loaded
     record.rows_rejected = len(rejected)
-    record.rejections_json = rejected[:500] or None
+    # the mark is always first, so the token can be found by a direct query without reading anyone's history
+    marked = ([{"form_token": token, "form_same": fingerprint, "row": 0, "sku": "", "reason": ""}] if token else []) + rejected[:500]
+    record.rejections_json = marked or None
     db.session.commit()
     return record
 

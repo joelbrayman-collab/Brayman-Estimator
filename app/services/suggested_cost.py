@@ -64,7 +64,8 @@ def labour_suggestion(line):
     }
 
 
-def apply_labour_suggestion(line_id, *, actor, version, commit=True):
+def apply_labour_suggestion(line_id, *, actor, version, commit=True, includes_profit=False,
+                            payable="", quote_id=None):
     actor_name = _human(actor)
     line = _line(line_id, version)
     suggestion = labour_suggestion(line)
@@ -73,12 +74,37 @@ def apply_labour_suggestion(line_id, *, actor, version, commit=True):
     if suggestion["applied"]:
         raise SuggestedCostError("This quote is already applied to the line.")
     quote = selected_quote_for_line(line)
+    if quote_id is not None and str(quote.id) != str(quote_id):
+        raise SuggestedCostError("The selected quote changed. Review it again.")
     prior = _q4(line.unit_cost)
-    line.unit_cost = suggestion["suggested_unit_cost"]
+    cost = suggestion["suggested_unit_cost"]
+    if includes_profit:
+        from app.services.embedded_quote import TREATMENT
+        from app.services.package_scenario import budgets, package_key_of_section
+
+        if not quote_id or quote.currency != "CAD" or line.code != "GE-SUBCONTRACT" or line.quantity != 1 or (
+                line.waste_percent or line.markup_percent):
+            raise SuggestedCostError("Choose a single CAD subcontract lump sum with no extra waste or markup.")
+        if package_key_of_section(line.section) in budgets(version):
+            raise SuggestedCostError("Clear the package budget before fixing this quote price.")
+        raw = str(payable or "").strip()
+        if not re.fullmatch(r"(?:[0-9]{1,12}|[0-9]{1,3}(?:,[0-9]{3}){1,3})(?:[.][0-9]{1,2})?", raw):
+            raise SuggestedCostError("Enter the amount payable in dollars and cents before HST.")
+        cost = Decimal(raw.replace(",", ""))
+        if not 0 < cost < quote.amount:
+            raise SuggestedCostError("Amount payable must be positive and below the quoted price.")
+        line.pricing_treatment = TREATMENT
+    elif str(payable or "").strip():
+        raise SuggestedCostError("Select profit included before entering the amount payable.")
+    elif line.pricing_treatment == "RECONFIRM_QUOTE":
+        line.pricing_treatment = None
+    line.unit_cost = cost
     apply_line_item_calculations(line)
     line.costing_override_reason = "{0}: {1} {2} from quote {3}; prior unit cost {4}".format(
         _MARK, quote.amount, quote.currency, quote.quote_reference, prior
     )
+    if includes_profit:
+        line.costing_override_reason += f"; profit included, payable {cost:.2f}, profit {quote.amount - cost:.2f}"
     line.costing_override_by = actor_name
     line.costing_override_at = datetime.utcnow()
     db.session.flush()
@@ -94,6 +120,9 @@ def revert_labour_suggestion(line_id, *, actor, version, commit=True):
     match = _PRIOR.search(reason) if reason.startswith(_MARK) else None
     if match is None:
         raise SuggestedCostError("No applied quote cost to revert on this line.")
+    from app.services.embedded_quote import embedded
+    if embedded(line):
+        line.pricing_treatment = None
     line.unit_cost = Decimal(match.group(1))
     apply_line_item_calculations(line)
     line.costing_override_reason = None

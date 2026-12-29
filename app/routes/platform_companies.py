@@ -1,7 +1,7 @@
 """Platform owner: companies on this instance, and creating a new one (V2-001). Only the Instance Owner of ORG-001."""
 from __future__ import annotations
 
-from flask import Blueprint, abort, flash, render_template, request
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 
 from app.services import company_provisioning as cp
@@ -51,4 +51,52 @@ def setup(org_id):
     org = db.session.get(Organization, org_id)
     if org is None:
         abort(404)
-    return render_template("platform/company_setup.html", org=org, steps=cp.setup_progress(org.id))
+    enabled = trade_profiles.enabled_profiles(org.id)
+    keys = {profile.key for profile in enabled}
+    return render_template("platform/company_setup.html", org=org, steps=cp.setup_progress(org.id),
+                           enabled=enabled, primary=trade_profiles.primary_profile(org.id),
+                           available=[profile for profile in _trades() if profile.key not in keys])
+
+
+@platform_companies_bp.route("/<org_id>/trades", methods=["POST"])
+def add_trade(org_id):
+    from sqlalchemy.exc import IntegrityError
+    from app import db
+    from app.models.organization import Organization
+
+    org = db.session.get(Organization, org_id)
+    if org is None:
+        abort(404)
+    key = request.form.get("trade_key", "").strip()
+    try:
+        if any(profile.key == key for profile in trade_profiles.enabled_profiles(org_id)):
+            flash("That trade is already enabled.", "info")
+        else:
+            trade_profiles.enable_trade(org_id, key, user_id=current_user.id)
+            db.session.commit()
+            flash("Trade enabled. Existing prices are unchanged.", "success")
+    except trade_profiles.TradeProfileError:
+        db.session.rollback()
+        flash("Choose an available trade.", "error")
+    except IntegrityError:
+        db.session.rollback()
+        if not any(profile.key == key for profile in trade_profiles.enabled_profiles(org_id)):
+            raise
+        flash("That trade is already enabled.", "info")
+    return redirect(url_for("platform_companies.setup", org_id=org_id))
+
+
+@platform_companies_bp.route("/<org_id>/details", methods=["POST"])
+def details(org_id):
+    from app.models.organization import Organization
+    from app import db
+    if db.session.get(Organization, org_id) is None:
+        abort(404)
+    try:
+        cp.update_company_details(current_user, org_id, address=request.form.get("address"), region=request.form.get("region"))
+    except cp.ProvisioningError as exc:
+        db.session.rollback()
+        flash(str(exc), "error")
+    else:
+        flash("Company details saved.", "success")
+    return redirect(url_for("platform_companies.setup", org_id=org_id))

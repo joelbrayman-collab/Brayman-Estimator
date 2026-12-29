@@ -882,7 +882,7 @@ def list_schedule_conflicts(
     window_start: Optional[date] = None,
     window_end: Optional[date] = None,
 ) -> list[dict]:
-    from app.services.organization_crew import users_on_crew_during_window
+    from app.services.organization_crew import person_counts_for_window, users_on_crew_during_window
 
     org_id = _org_id(organization_id)
     query = WorkScheduleItem.query.filter_by(
@@ -911,7 +911,8 @@ def list_schedule_conflicts(
         via_crew_by_crew[item.id] = {}
         for assignment in item.assignments:
             if assignment.worker_user_id is not None:
-                direct_users[item.id].add(assignment.worker_user_id)
+                if person_counts_for_window(assignment.worker_user_id, item.scheduled_end, organization_id=org_id):
+                    direct_users[item.id].add(assignment.worker_user_id)
             elif assignment.crew_id is not None:
                 crew_ids[item.id].add(assignment.crew_id)
                 members = users_on_crew_during_window(

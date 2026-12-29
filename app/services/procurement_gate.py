@@ -39,16 +39,15 @@ def _person(name) -> str:
 
 
 def _amount(value, label) -> Decimal:
+    """Dollars, read one way only: a comma is a thousands separator in groups of three, a decimal comma ("1,5"), a third decimal
+    place, an exponent, non-ASCII digits and anything above the stored maximum are refused, never rounded or guessed."""
+    from app.services.money_input import parse_decimal
+    from app.services.service_work_orders import ServiceError
+
     try:
-        amount = Decimal(str(value).replace(",", "").replace("$", "").strip())
-        if not amount.is_finite():
-            raise InvalidOperation
-        amount = amount.quantize(Decimal("0.01"))
-    except (InvalidOperation, AttributeError):
-        raise ProcurementGateError(f"Enter the {label} in dollars.")
-    if amount < 0:
-        raise ProcurementGateError(f"The {label} cannot be negative.")
-    return amount
+        return parse_decimal(value, f"The {label}", places=2, allow_zero=True, currency=True)
+    except ServiceError as exc:
+        raise ProcurementGateError(f"Enter the {label} in dollars. {exc}") from None
 
 
 # ---------------------------------------------------------------------------------------------- Gate 2
@@ -80,6 +79,9 @@ def record_early_exception(project, *, user=None, reason: str, proposed_commitme
                            subcontract_commitment_id: Optional[int] = None) -> EarlyProcurementException:
     name = _require_authority(user, project.organization_id)
     approving_authority = approving_authority or name
+    from app.services.project_operating_lifecycle import raise_if_project_closed
+
+    raise_if_project_closed(project, ProcurementGateError)      # a closed Project takes no new commitment, exception included
     if gate_2_passed(project):
         raise ProcurementGateError("The customer has accepted the proposal; no exception is needed.")
     reason = (reason or "").strip()
@@ -99,6 +101,13 @@ def record_early_exception(project, *, user=None, reason: str, proposed_commitme
         financial_exposure=_amount(financial_exposure, "financial exposure"), approving_authority=authority,
         approved_by_user_id=getattr(user, "id", None), approved_by_name=name, approved_at=datetime.utcnow(),
         status=EXCEPTION_APPROVED)
+    if subcontract_commitment_id is not None:
+        # A revised authorization replaces the old ceiling, including when reduced.
+        prior = EarlyProcurementException.query.filter_by(
+            organization_id=project.organization_id, project_id=project.id,
+            subcontract_commitment_id=subcontract_commitment_id, status=EXCEPTION_APPROVED)
+        for previous in prior:
+            previous.status = EXCEPTION_WITHDRAWN
     db.session.add(exception)
     db.session.commit()
     return exception
@@ -150,6 +159,9 @@ def mark_exception_used(exception, order) -> None:
 def propose_subcontract(project, *, actor_name: str, subcontractor_name: str, scope_text: str, amount,
                         guided_stage_id: Optional[int] = None, quote_reference: str = "") -> SubcontractCommitment:
     name = _person(actor_name)
+    from app.services.project_operating_lifecycle import raise_if_project_closed
+
+    raise_if_project_closed(project, ProcurementGateError)      # a closed Project takes no new commitment
     sub = " ".join((subcontractor_name or "").split())[:200]
     if not sub:
         raise ProcurementGateError("Name the subcontractor.")
@@ -181,10 +193,15 @@ def approve_subcontract(commitment, *, user=None, note: str = "") -> Subcontract
         raise ProcurementGateError("Someone other than the person who proposed it must approve the commitment.")
     if commitment.status != COMMITMENT_PROPOSED:
         raise ProcurementGateError("This commitment has already been decided.")
+    from app.services.project_operating_lifecycle import raise_if_project_closed
+
+    raise_if_project_closed(commitment.project, ProcurementGateError)   # approving is the commitment itself
     exception = None
     if not gate_2_passed(commitment.project):
         exception = (EarlyProcurementException.query
-                     .filter_by(subcontract_commitment_id=commitment.id, status=EXCEPTION_APPROVED).first())
+                     .filter_by(organization_id=commitment.organization_id, project_id=commitment.project_id,
+                                subcontract_commitment_id=commitment.id, status=EXCEPTION_APPROVED)
+                     .order_by(EarlyProcurementException.id.desc()).first())
         if exception is None:
             raise ProcurementGateError(
                 "The customer has not accepted the proposal yet. Record an Early Procurement Exception for this "

@@ -103,6 +103,7 @@ class ContractGenerationResult:
     snapshot_id: Optional[int]
     artifact_sha256: Optional[str]
     warn_code: Optional[str] = None
+    already_made: bool = False  # an identical contract for this acceptance already exists; nothing new was created
 
 
 def _block(code: str) -> ContractGenerationResult:
@@ -115,6 +116,11 @@ def _block(code: str) -> ContractGenerationResult:
         artifact_sha256=None,
         warn_code=None,
     )
+
+
+def _identity_of(snapshot) -> str:
+    facts = {k: v for k, v in (snapshot.commercial_variables_json or {}).items() if k != "contract_date"}
+    return _sha256_text(_canonical_json(facts))
 
 
 def _sha256_text(value: str) -> str:
@@ -351,6 +357,31 @@ def generate_project_contract(
     ]
     legal_content_sha256 = _sha256_text(_canonical_json(legal_payload))
     commercial_sha256 = _sha256_text(_canonical_json(commercial))
+
+    # One contract per acceptance. Lock the proposal so two presses serialise, then look for a contract that froze
+    # exactly the same wording and facts (the contract date is not a fact: a retry the next day is still the same).
+    # A changed address, price, estimate version or legal wording is a legitimate revision and gets its own contract.
+    db.session.query(Proposal).filter_by(id=proposal.id).with_for_update().first()
+    identity = {k: v for k, v in commercial.items() if k != "contract_date"}
+    identity_sha = _sha256_text(_canonical_json(identity))
+    for prior in GeneratedProjectContract.query.filter_by(
+        organization_id=organization_id, proposal_id=proposal.id, estimate_version_id=version.id
+    ).all():
+        snap = prior.snapshot
+        # The selection warning and source master are part of the frozen record.
+        # Never return a current warning alongside an older, unflagged snapshot.
+        if (snap is not None
+                and snap.package_id == package.id
+                and snap.selection_status == selection.status
+                and snap.warn_code == warn_code
+                and snap.pending_candidate_id == pending_candidate_id
+                and snap.presentation_master_sha256 == master["sha256"]
+                and snap.legal_content_sha256 == legal_content_sha256
+                and _identity_of(snap) == identity_sha):
+            return ContractGenerationResult(
+                generated=True, status=STATUS_GENERATED, block_code=None, contract_id=prior.id,
+                snapshot_id=snap.id, artifact_sha256=prior.artifact_sha256, warn_code=warn_code, already_made=True,
+            )
 
     media_type = FAMILY_05_MEDIA_TYPE
     if master["sha256"] == BRAYMAN_V1_PRESENTATION_SHA256:

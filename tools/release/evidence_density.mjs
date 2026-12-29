@@ -171,7 +171,7 @@ const screens = () => [
   ["Project page", `/projects/${W.project}`, ["[data-next-step-action]"]],
   ["Price This Job (priced)", `/projects/${W.project}/guided`, ["[data-next-step-action]", "[data-stage-list]"]],
   ["Price This Job (to price)", `/projects/${W.unpriced}/guided`, ["[data-next-step-action]", "[data-stage-list]"]],
-  ["Review This Estimate", `/projects/${W.project}/guided/pricing`, ["button[data-approve-estimate]", "[data-approve-consequence]", "[data-project-figures]"]],
+  ["Review This Estimate", `/projects/${W.project}/guided/pricing`, ["button[data-approve-estimate]", "[data-approval-total]", "[data-decision-pl]", "[data-project-figures]"]],
   ["Documents library (List & search)", "/documents?q=", ["[data-documents-search] button[type=submit]", "[data-documents-upload]", "[data-documents-list] tbody tr:nth-child(-n+3)"]],
   ["Project documents (List & search)", `/projects/${facts.field_job_id}/documents?view=list`, DOC_TASK],
   ["Customer documents", `/customers/${facts.customer_id}/documents`, DOC_TASK],

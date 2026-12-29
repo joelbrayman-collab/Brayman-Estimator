@@ -16,6 +16,8 @@
   var dbPromise = null;
   var recorder = null;
   var recordedBlob = null;
+  var recordingPending = false;
+  var savingCapture = false;
   var recordedMime = "";
   var photos = [];
   var persistenceReady = false;
@@ -523,9 +525,16 @@
 
   function startRecord() {
     var note = document.getElementById("field-voice-note");
+    var start = document.getElementById("field-record");
+    if (start.hidden || start.disabled || savingCapture) return;
+    recordingPending = true;
+    start.disabled = true;
+    var acquired = null;
+    if (note) note.textContent = "";
     navigator.mediaDevices
       .getUserMedia({ audio: true })
       .then(function (stream) {
+        acquired = stream;
         var type = pickAudioType();
         recorder = type ? new MediaRecorder(stream, { mimeType: type }) : new MediaRecorder(stream);
         recordedMime = recorder.mimeType || type || "audio/mp4";
@@ -537,6 +546,12 @@
           stream.getTracks().forEach(function (track) {
             track.stop();
           });
+          recordingPending = false;
+          if (!chunks.length) {
+            start.disabled = false;
+            if (note) note.textContent = "No audio was recorded. Try recording again.";
+            return;
+          }
           recordedBlob = new Blob(chunks, { type: recordedMime });
           var preview = document.getElementById("field-audio-preview");
           if (preview) {
@@ -545,15 +560,22 @@
           }
           var discard = document.getElementById("field-discard-audio");
           if (discard) discard.hidden = false;
+          start.disabled = false;
         };
         recorder.start();
         document.getElementById("field-record").hidden = true;
         document.getElementById("field-stop").hidden = false;
         if (note) note.textContent = "Recording…";
       })
-      .catch(function () {
-        document.getElementById("field-record").disabled = true;
-        if (note) note.textContent = "Microphone permission was denied. Photo and text still work.";
+      .catch(function (error) {
+        // Permission can succeed even when the device cannot start the recorder.
+        if (acquired) acquired.getTracks().forEach(function (track) { track.stop(); });
+        recordingPending = false;
+        var denied = !acquired && error && (error.name === "NotAllowedError" || error.name === "SecurityError");
+        start.disabled = Boolean(denied);
+        if (note) note.textContent = denied
+          ? "Microphone permission was denied. Photo and text still work."
+          : "Recording could not start. Try again or use a photo or text.";
       });
   }
 
@@ -622,14 +644,17 @@
   }
 
   function persistCapture(capture, originals) {
-    return putStore("pending_captures", capture).then(function () {
-      var chain = Promise.resolve();
-      originals.forEach(function (row) {
-        chain = chain.then(function () {
-          return putStore("pending_originals", row);
-        });
-      });
-      return chain;
+    // Make the complete draft visible to retry in one transaction.
+    return openDb().then(function (db) {
+      var tx = db.transaction(["pending_captures", "pending_originals"], "readwrite");
+      try {
+        tx.objectStore("pending_captures").put(capture);
+        originals.forEach(function (row) { tx.objectStore("pending_originals").put(row); });
+      } catch (err) {
+        tx.abort();
+        throw persistFailure("INDEXEDDB_PENDING_ORIGINAL_PUT", err);
+      }
+      return txDone(tx);
     });
   }
 
@@ -869,7 +894,23 @@
     return !!root && root.getAttribute("data-capture-kind") === "receipt";
   }
 
+  // Reject uncorrectable queued amounts before attaching a receipt photo.
+  // Mirror parse_money without numeric conversion. The server validates again.
+  function validReceiptAmount(raw) {
+    var value = raw.trim().replace(/ /g, "");
+    if (!value) return true;
+    var match = /^\$?((?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)?)(?:\.([0-9]+))?$/.exec(value);
+    if (!match || !(match[1] || match[2])) return false;
+    var whole = match[1].replace(/,/g, "").replace(/^0+/, "");
+    return whole.length <= 12 && !/[1-9]/.test((match[2] || "").slice(2));
+  }
+
   function saveNew(projectId) {
+    if (savingCapture) return;
+    if (recordingPending) {
+      setFeedback("Stop recording and wait for the preview before saving.");
+      return;
+    }
     var text = (document.getElementById("field-text").value || "").trim();
     var receipt = null;
     if (receiptMode()) {
@@ -881,6 +922,12 @@
       }
       if (!photos.length) {
         setFeedback("Take a photo of the receipt first.");
+        return;
+      }
+      var amountField = document.getElementById("field-receipt-amount");
+      if (amountField && !validReceiptAmount(amountField.value)) {
+        setFeedback("Enter the amount in dollars and cents, for example 84.75, or leave it blank.");
+        amountField.focus();
         return;
       }
       rememberProject(projectId);
@@ -952,33 +999,38 @@
       capture.kind = "receipt";
       capture.receipt = receipt;
     }
+    savingCapture = true;
+    var held = document.querySelectorAll(".field-capture input:enabled, .field-capture select:enabled, .field-capture textarea:enabled, .field-capture button:enabled");
+    held.forEach(function (node) { node.disabled = true; });
     normalizeImageOriginals(originals)
       .then(function () {
         return persistCapture(capture, originals);
       })
       .then(function () {
+        // The local queue owns retries from this point. Another press must not
+        // create a fresh event for this same draft, even when offline.
         rememberPending(true);
+        document.getElementById("field-text").value = "";
+        ["field-receipt-supplier", "field-receipt-amount"].forEach(function (id) {
+          var node = document.getElementById(id);
+          if (node) node.value = "";
+        });
+        discardAudio();
+        photos = [];
+        renderPhotos();
         return updateRetryPanel();
       })
       .then(function () {
         return uploadCapture(capture, originals);
       })
-      .then(function () {
-        if (document.getElementById("field-feedback").getAttribute("data-state") === "saved") {
-          document.getElementById("field-text").value = "";
-          ["field-receipt-supplier", "field-receipt-amount"].forEach(function (id) {
-            var node = document.getElementById(id);
-            if (node) node.value = "";
-          });
-          discardAudio();
-          photos = [];
-          renderPhotos();
-        }
-      })
       .catch(function (err) {
         logFieldPersistFailure(err);
         setFeedback("Cannot safely keep this capture on this phone. Try photo or text later, or free storage.");
         setStatus("");
+      })
+      .finally(function () {
+        held.forEach(function (node) { node.disabled = false; });
+        savingCapture = false;
       });
   }
 

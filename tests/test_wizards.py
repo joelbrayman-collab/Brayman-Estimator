@@ -545,7 +545,7 @@ def test_manage_a_project_reads_the_real_schedule_people_orders_changes_and_clos
     assert 'data-wizard-action="close-project"' not in page and "Only the owner" in page
     _make_owner(ben)
     assert 'data-wizard-action="close-project"' in _state(d, run_id, "close")[1]
-    d.post(f"/projects/{project.id}/close", data={})
+    d.post(f"/projects/{project.id}/close", data={**__import__("tests.service_forms", fromlist=["x"]).close_state(project.id)})
     db.session.expire_all()
     assert db.session.get(Project, project.id).operating_state == "CLOSED"
     state, page = _state(d, run_id, "close")

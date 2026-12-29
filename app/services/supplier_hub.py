@@ -144,8 +144,22 @@ def add_supplier_user(*, organization_id: str, supplier: Supplier, display_name:
 
 
 def revoke_supplier_user(membership: SupplierUserMembership) -> None:
+    """Remove a store person's sign-in. When this was the person's only way in (no other supplier sign-in and no office membership),
+    every link that is still waiting to set or reset their password stops working at once, on the page and on Save, so an
+    invitation sent before the removal cannot choose a password afterwards. A person who still has another way in keeps their links."""
+    from app.services.password_reset import _invalidate_unused_tokens
+
+    now = datetime.utcnow()
     membership.status = "REVOKED"
-    membership.revoked_at = datetime.utcnow()
+    membership.revoked_at = now
+    db.session.flush()
+    others = SupplierUserMembership.query.filter(
+        SupplierUserMembership.user_id == membership.user_id,
+        SupplierUserMembership.id != membership.id,
+        SupplierUserMembership.status == MEMBERSHIP_ACTIVE).first()
+    office = UserMembership.query.filter_by(user_id=membership.user_id, is_active=True).first()
+    if others is None and office is None:
+        _invalidate_unused_tokens(membership.user_id, now=now)
     db.session.commit()
 
 
@@ -212,6 +226,10 @@ def _base_shared(project: Project, user, needed_by: Optional[date]) -> dict:
 
 
 def _account(organization_id: str, account_id: int) -> ContractorSupplierAccount:
+    text = str(account_id if account_id is not None else "").strip()
+    if not (text.isascii() and text.isdigit() and len(text) <= 12 and int(text) > 0):
+        raise SupplierHubError("Choose an active supplier account.")
+    account_id = int(text)
     account = ContractorSupplierAccount.query.filter_by(id=account_id, organization_id=organization_id,
                                                         status="ACTIVE").first()
     if account is None:
@@ -329,7 +347,8 @@ def send_material_request(*, project: Project, request_id: str, user, needed_by:
 def withdraw_share(share: SupplierRequestShare, *, user) -> None:
     if share.status in (SHARE_WITHDRAWN, SHARE_SUPERSEDED):
         raise SupplierHubError("This request is already closed.")
-    if purchase_order_for(share) is not None:
+    order = purchase_order_for(share)
+    if order is not None and order.status != PO_CANCELLED:  # a cancelled order must not leave the request stuck
         raise SupplierHubError("An order was placed on this request; it cannot be withdrawn.")
     share.status = SHARE_WITHDRAWN
     share.withdrawn_at = datetime.utcnow()
@@ -349,11 +368,10 @@ def _parse_minutes(raw) -> Optional[int]:
     text = (str(raw or "")).strip()
     if not text:
         return None
-    try:
-        value = int(text)
-    except ValueError:
-        raise SupplierHubError("Minutes spent must be a whole number.")
-    if value < 0 or value > 24 * 60:
+    if not (text.isascii() and text.isdigit() and len(text) <= 6):
+        raise SupplierHubError("Minutes spent must be a whole number, 0 to 1440.")
+    value = int(text)
+    if value > 24 * 60:
         raise SupplierHubError("Minutes spent must be between 0 and 1440.")
     return value
 
@@ -370,6 +388,10 @@ def return_material_quote(share: SupplierRequestShare, *, user, values: dict, pd
 
     if share.request_kind != KIND_MATERIAL:
         raise SupplierHubError("Not found.")
+    from app.services.company_claim import claim_company
+
+    claim_company(share.organization_id)
+    db.session.refresh(share)
     if share.status not in (SHARE_SENT, SHARE_OPENED):
         raise SupplierHubError("This request is closed or already returned.")
     minutes = _parse_minutes(values.get("minutes_reported"))
@@ -398,6 +420,10 @@ def return_material_quote(share: SupplierRequestShare, *, user, values: dict, pd
                                    organization_id=share.organization_id, catalogue_codes=codes)
     except SupplierResponseError as exc:
         raise SupplierHubError(str(exc)) from exc
+    unreadable = [r for r in reconciliation["rows"] if r.get("status") == "INVALID"]
+    if unreadable:
+        problems = " ".join(f"Line {r.get('number')}: {' '.join(r.get('problems') or ['could not be read.'])}" for r in unreadable[:3])
+        raise SupplierHubError(f"Nothing was returned: {problems} Correct it and send the quote again.")
     if reconciliation.get("no_prices_found"):
         raise SupplierHubError("No prices were entered. Enter at least one line's SKU, unit cost and discount.")
     actor = _display(user)
@@ -429,15 +455,16 @@ def return_material_quote(share: SupplierRequestShare, *, user, values: dict, pd
 
 # ------------------------------------------------------------------ concrete (its own request)
 
-def _decimal(raw, label, *, positive=True) -> Decimal:
-    text = str(raw or "").replace("$", "").replace(",", "").strip()
+def _decimal(raw, label, *, positive=True, places=2, maximum=Decimal("1000000")) -> Decimal:
+    """A typed amount read one way: commas only as thousands ("1,500.50"); "1,5", exponents, underscores, non-ASCII digits, too
+    many decimals and absurd sizes are refused, never read as 15 or rounded."""
+    from app.services.money_input import parse_decimal
+    from app.services.service_work_orders import ServiceError
+
     try:
-        value = Decimal(text)
-    except InvalidOperation:
-        raise SupplierHubError(f"{label} must be a number.")
-    if not value.is_finite() or value < 0 or (positive and value == 0):
-        raise SupplierHubError(f"{label} must be {'more than zero' if positive else 'zero or more'}.")
-    return value
+        return parse_decimal(str(raw or ""), label, places=places, allow_zero=not positive, currency=True, maximum=maximum)
+    except ServiceError as exc:
+        raise SupplierHubError(str(exc)) from None
 
 
 def _date(raw, label, *, required=True) -> Optional[date]:
@@ -446,6 +473,8 @@ def _date(raw, label, *, required=True) -> Optional[date]:
         if required:
             raise SupplierHubError(f"Enter the {label}.")
         return None
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", text):  # ASCII YYYY-MM-DD only (not 20261230 or a week date)
+        raise SupplierHubError(f"The {label} must be a date (YYYY-MM-DD).")
     try:
         return date.fromisoformat(text)
     except ValueError:
@@ -453,20 +482,19 @@ def _date(raw, label, *, required=True) -> Optional[date]:
 
 
 def create_concrete_request(*, project: Project, user, form: dict) -> ConcreteRequest:
-    volume = _decimal(form.get("volume_m3"), "Volume (m³)")
-    try:
-        strength = int(str(form.get("strength_mpa") or "").strip())
-    except ValueError:
+    volume = _decimal(form.get("volume_m3"), "Volume (m³)", places=3, maximum=Decimal("100000"))
+    strength_text = str(form.get("strength_mpa") or "").strip()
+    if not (strength_text.isascii() and strength_text.isdigit() and len(strength_text) <= 3):
         raise SupplierHubError("Strength (MPa) must be a whole number.")
+    strength = int(strength_text)
     if strength < 10 or strength > 80:
         raise SupplierHubError("Strength must be between 10 and 80 MPa.")
     slump_raw = str(form.get("slump_mm") or "").strip()
     slump = None
     if slump_raw:
-        try:
-            slump = int(slump_raw)
-        except ValueError:
+        if not (slump_raw.isascii() and slump_raw.isdigit() and len(slump_raw) <= 4):
             raise SupplierHubError("Slump (mm) must be a whole number.")
+        slump = int(slump_raw)
     placement = (form.get("placement") or "").strip()
     if placement not in CONCRETE_PLACEMENT:
         raise SupplierHubError("Choose how the concrete is placed.")
@@ -507,6 +535,9 @@ def concrete_open_share(concrete: ConcreteRequest):
 
 
 def send_concrete_request(*, concrete: ConcreteRequest, account_id: int, user) -> SupplierRequestShare:
+    from app.services.company_claim import claim_company
+
+    claim_company(concrete.organization_id)             # two presses at once: the second sees the first one's request
     existing = concrete_open_share(concrete)
     if existing is not None:
         raise SupplierHubError(f"This concrete request is already with {existing.supplier.legal_name} ({existing.number}).")
@@ -563,14 +594,19 @@ CONCRETE_CHARGES = (
 def return_concrete_quote(share: SupplierRequestShare, *, user, values: dict) -> dict:
     if share.request_kind != KIND_CONCRETE:
         raise SupplierHubError("Not found.")
+    from app.services.company_claim import claim_company
+
+    claim_company(share.organization_id)
+    db.session.refresh(share)
     if share.status not in (SHARE_SENT, SHARE_OPENED):
         raise SupplierHubError("This request is closed or already returned.")
     volume = Decimal(share.shared_json["concrete"]["volume_m3"])
-    price = _decimal(values.get("price_per_m3"), "Price per m³")
+    minutes = _parse_minutes(values.get("minutes_reported"))             # everything is read before anything is set
+    price = _decimal(values.get("price_per_m3"), "Price per m³", places=2, maximum=Decimal("100000"))
     charges = {}
     for key, label in CONCRETE_CHARGES:
         raw = str(values.get(key) or "").strip()
-        charges[key] = _decimal(raw, label, positive=False) if raw else Decimal("0")
+        charges[key] = _decimal(raw, label, positive=False, maximum=Decimal("1000000")) if raw else Decimal("0")
     valid_until = _date(values.get("valid_until"), "price validity date")
     quote_number = (values.get("quote_number") or "").strip()[:40]
     concrete_value = (price * volume).quantize(CENT, rounding=ROUND_HALF_UP)
@@ -587,7 +623,7 @@ def return_concrete_quote(share: SupplierRequestShare, *, user, values: dict) ->
         "notes": (values.get("notes") or "").strip(),
         "returned_by": actor,
     }
-    share.minutes_reported = _parse_minutes(values.get("minutes_reported"))
+    share.minutes_reported = minutes
     share.status = SHARE_RETURNED
     share.returned_at = datetime.utcnow()
     share.returned_by_name = actor
@@ -598,6 +634,21 @@ def return_concrete_quote(share: SupplierRequestShare, *, user, values: dict) ->
 
 
 # ------------------------------------------------------------------ purchase orders
+
+def delivery_address_drift(order) -> Optional[dict]:
+    """An order already placed is an issued record: it keeps the address it was placed with. When the job's address has changed
+    since, say so, with both addresses, so the office can tell the supplier or cancel and place the order again. Nothing is
+    written and nothing is sent. None when the order is closed, or the address has not changed, or the job has no address yet."""
+    if order is None or order.status not in (PO_PLACED, PO_CONFIRMED, PO_PROBLEM) or not order.project_id:
+        return None
+    project = db.session.get(Project, order.project_id)
+    if project is None:
+        return None
+    now = _site_address(project)[:300]
+    if not now or now == "To be confirmed" or now == (order.delivery_address or ""):
+        return None
+    return {"placed": order.delivery_address, "now": now}
+
 
 def purchase_order_for(share: SupplierRequestShare) -> Optional[SupplierPurchaseOrder]:
     return SupplierPurchaseOrder.query.filter_by(share_id=share.id).first()
@@ -699,6 +750,10 @@ def concrete_order_lines(share: SupplierRequestShare) -> tuple[list[dict], list[
 
 def approve_concrete_quote(share: SupplierRequestShare, *, user) -> None:
     """Demo step 5: Ben reviews and approves the returned concrete quote before any order (a separate step)."""
+    from app.services.company_claim import claim_company
+
+    claim_company(share.organization_id)
+    db.session.refresh(share)
     if share.request_kind != KIND_CONCRETE or share.status != SHARE_RETURNED or not share.quote_json:
         raise SupplierHubError("There is no returned concrete quote to approve.")
     if share.quote_json.get("approved_at"):
@@ -722,10 +777,10 @@ def _package_for(project, guided_stage_id):
         return None
     from app.models.guided_estimating import GuidedEstimateStage
 
-    try:
-        stage = db.session.get(GuidedEstimateStage, int(guided_stage_id))
-    except (TypeError, ValueError):
+    text = str(guided_stage_id).strip()
+    if not (text.isascii() and text.isdigit() and len(text) <= 12):
         raise SupplierHubError("Choose the work package from the list.")
+    stage = db.session.get(GuidedEstimateStage, int(text))
     if stage is None or stage.organization_id != project.organization_id or stage.guided_estimate.project_id != project.id:
         raise SupplierHubError("That work package is not on this project.")
     return stage.id
@@ -741,12 +796,22 @@ def place_order(share: SupplierRequestShare, *, user, delivery_date=None, site_c
 
     if signature is not None:
         supplier_signing._require_valid(signature)
-    if purchase_order_for(share) is not None:
+    from app.services.company_claim import claim_company
+
+    claim_company(share.organization_id)                  # two presses at once: the second waits, then sees the first order
+    prior = purchase_order_for(share)
+    if prior is not None:
+        if prior.status == PO_CANCELLED:
+            raise SupplierHubError(f"Order {prior.number} on this request was cancelled. Nothing new was ordered. "
+                                   "To order again, withdraw this request and send it again.")
         raise SupplierHubError("An order was already placed on this request.")
+    project = db.session.get(Project, share.project_id)
+    from app.services.project_operating_lifecycle import raise_if_project_closed
+
+    raise_if_project_closed(project, SupplierHubError)    # a closed project takes no new commitment, even from a form served before it closed
     lines, blockers = order_lines(share)
     if blockers:
         raise SupplierHubError("The order cannot be placed yet. " + " ".join(blockers))
-    project = db.session.get(Project, share.project_id)
     total = sum((Decimal(line["line_value"] or "0") for line in lines), Decimal("0")).quantize(CENT)
     try:
         exception = procurement_gate.require_order_allowed(share, project, total=total)
@@ -793,6 +858,8 @@ def place_order(share: SupplierRequestShare, *, user, delivery_date=None, site_c
 def confirm_order(order: SupplierPurchaseOrder, *, user, expected_delivery=None, note: str = "",
                   delivery_window: str = "", signature=None) -> None:
     """Confirm the order. With a signature (every confirmation from the Supplier Hub), the store signs it."""
+    from app.services.company_claim import claim_company
+    claim_company(order.organization_id)   # one answer at a time: a cancel and a supplier answer at once cannot both win
     from app.services import supplier_signing
 
     if order.status != PO_PLACED:
@@ -819,6 +886,8 @@ def confirm_order(order: SupplierPurchaseOrder, *, user, expected_delivery=None,
 
 
 def report_order_problem(order: SupplierPurchaseOrder, *, user, note: str) -> None:
+    from app.services.company_claim import claim_company
+    claim_company(order.organization_id)   # one answer at a time: a cancel and a supplier answer at once cannot both win
     if order.status != PO_PLACED:
         raise SupplierHubError("This order has already been answered.")
     detail = (note or "").strip()
@@ -863,8 +932,13 @@ def _withdraw_open_changes(order, *, side: str, who: str, why: str, user=None) -
 
 def cancel_order(order: SupplierPurchaseOrder, *, user, reason: str) -> None:
     """Office only (the route is office-side). Before delivery, with a reason the supplier sees."""
+    from app.services.company_claim import claim_company
+    observed_status = order.status
+    claim_company(order.organization_id)   # one answer at a time: a cancel and a supplier answer at once cannot both win
     if order.status == PO_DELIVERED:
         raise SupplierHubError("This order was delivered. A delivered order cannot be cancelled.")
+    if order.status != observed_status:
+        raise SupplierHubError("The supplier updated this order while you were cancelling it. Review the new status before trying again.")
     if order.status not in CANCELLABLE_PO_STATUSES:
         raise SupplierHubError("This order is already cancelled.")
     detail = (reason or "").strip()
@@ -886,6 +960,8 @@ def cancel_order(order: SupplierPurchaseOrder, *, user, reason: str) -> None:
 
 def mark_order_delivered(order: SupplierPurchaseOrder, *, side: str, user, delivered_on=None, note: str = "") -> None:
     """Either side records that a confirmed order was delivered (date, optional note)."""
+    from app.services.company_claim import claim_company
+    claim_company(order.organization_id)   # one answer at a time: a cancel and a supplier answer at once cannot both win
     if side not in ("CONTRACTOR", "SUPPLIER"):
         raise SupplierHubError("Not allowed.")
     if order.status == PO_DELIVERED:
@@ -1151,16 +1227,27 @@ def request_delivery_change(order, *, side: str, user, new_date, new_window: str
     from app.models.supplier_portal import CHANGE_REASONS, SupplierDeliveryChange
     from app.services import supplier_signing
 
+    from app.services.company_claim import claim_company
+
     if signature is not None:
         supplier_signing._require_valid(signature)
 
+    if counter_of is None:
+        claim_company(order.share.organization_id)  # one writer: two presses cannot both open a change
+        db.session.refresh(order)
     if order.status not in (PO_PLACED, PO_CONFIRMED):
         raise SupplierHubError("Only an open order's delivery can be changed.")
-    if counter_of is None and pending_change(order) is not None:
-        raise SupplierHubError("A delivery change is already waiting for an answer. Answer or withdraw it first.")
     day = _date(new_date, "new delivery date") if isinstance(new_date, str) else new_date
     if reason not in CHANGE_REASONS:
         raise SupplierHubError("Choose a reason for the change.")
+    waiting = pending_change(order) if counter_of is None else None
+    if waiting is not None:
+        same = (waiting.requested_by_side == side and waiting.new_date == day
+                and (waiting.new_window or "") == ((new_window or "").strip()[:60])
+                and waiting.reason == reason)
+        if same:
+            return waiting  # the same request pressed twice: the one already waiting stands
+        raise SupplierHubError("A delivery change is already waiting for an answer. Answer or withdraw it first.")
     schedule = current_schedule(order)
     change = SupplierDeliveryChange(
         order_id=order.id, requested_by_side=side, requested_by_name=_display(user), requested_at=datetime.utcnow(),
@@ -1192,11 +1279,30 @@ def answer_delivery_change(change, *, side: str, user, action: str, note: str = 
     screen always carries a signature; declining needs none, because nothing is agreed."""
     from app.services import supplier_signing
 
+    from app.services.company_claim import claim_company
+
     order = change.order
-    if change.status != "PENDING":
-        raise SupplierHubError("This change has already been answered.")
+    claim_company(order.share.organization_id)
+    db.session.refresh(change)
+    db.session.refresh(order)
     if side != _other_side(change.requested_by_side):
         raise SupplierHubError("The other side answers this change.")
+    if change.status != "PENDING":
+        done = {"accept": "ACCEPTED", "decline": "DECLINED", "counter": "COUNTERED"}.get(action)
+        if done is not None and change.status == done:
+            return change  # the same answer pressed twice: it stands, nothing is recorded again
+        raise SupplierHubError("This change has already been answered.")
+    if action not in ("accept", "decline", "counter"):
+        raise SupplierHubError("Choose accept, propose another time or decline.")
+    if order.status not in (PO_PLACED, PO_CONFIRMED):
+        raise SupplierHubError("This order is no longer open, so its delivery cannot be changed.")
+    if action == "decline" and not (note or "").strip():
+        raise SupplierHubError("Say why you cannot accept the change.")
+    if action == "counter":
+        _date(counter_date, "new delivery date") if isinstance(counter_date, str) else counter_date
+        from app.models.supplier_portal import CHANGE_REASONS
+        if counter_reason not in CHANGE_REASONS:
+            raise SupplierHubError("Choose a reason for the change.")
     if signature is not None and action in ("accept", "counter"):
         supplier_signing._require_valid(signature)
     who = _display(user)
@@ -1247,10 +1353,16 @@ def answer_delivery_change(change, *, side: str, user, action: str, note: str = 
 
 
 def withdraw_delivery_change(change, *, side: str, user):
-    if change.status != "PENDING":
-        raise SupplierHubError("This change has already been answered.")
+    from app.services.company_claim import claim_company
+
+    claim_company(change.order.share.organization_id)
+    db.session.refresh(change)
     if side != change.requested_by_side:
         raise SupplierHubError("Only the side that asked can withdraw the change.")
+    if change.status == "WITHDRAWN":
+        return  # pressed twice: already withdrawn, nothing recorded again
+    if change.status != "PENDING":
+        raise SupplierHubError("This change has already been answered.")
     change.status = "WITHDRAWN"
     change.answered_by_name = _display(user)
     change.answered_at = datetime.utcnow()
@@ -1391,10 +1503,10 @@ def _schedule_item_for(project, schedule_item_id):
         return None
     from app.models.schedule import WorkScheduleItem
 
-    try:
-        item_id = int(schedule_item_id)
-    except (TypeError, ValueError):
-        return None
+    text = str(schedule_item_id).strip()
+    if not (text.isascii() and text.isdigit() and len(text) <= 12):
+        raise SupplierHubError("Choose a schedule item on this project.")
+    item_id = int(text)
     item = WorkScheduleItem.query.filter_by(id=item_id, project_id=project.id,
                                             organization_id=project.organization_id).first()
     if item is None:

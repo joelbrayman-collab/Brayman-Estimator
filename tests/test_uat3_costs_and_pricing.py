@@ -68,7 +68,7 @@ def test_costs_and_pricing_entry_names_the_three_inputs(client):
     assert "page-purpose" in html
     assert "data-table" not in html
     assert "Cost library" not in html
-    assert "material-catalogue" not in html
+    assert "material-catalogue" not in html.split("</aside>", 1)[-1]  # Purchasing links it in the sidebar
     # Task-First UX (31 Oct 2026): Costs & pricing is a More section; How we price (company policy) is under Admin.
     from app.navigation import ADMIN_ITEMS, MORE_SECTIONS
 
@@ -133,7 +133,7 @@ def test_what_we_pay_uses_cost_items_and_hides_list_actions(client):
     assert ">Edit<" not in html
     assert "button-destructive" not in html
     assert "toggle_cost_item_active" not in html
-    assert "material-catalogue" not in html
+    assert "material-catalogue" not in html.split("</aside>", 1)[-1]  # Purchasing links it in the sidebar
     assert "Cost library" not in html
     assert "Yard note" not in html
     assert "12.00" not in html

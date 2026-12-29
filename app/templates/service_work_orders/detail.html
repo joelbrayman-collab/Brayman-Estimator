@@ -17,42 +17,65 @@
   <label>When <input type="datetime-local" name="start" required value="{{ form.get('start', '') }}"></label>
   <label><input type="checkbox" name="confirm_conflict" value="1" {{ 'checked' if form.get('confirm_conflict') == '1' }}> Book them even if they are already booked then</label>
   <button type="submit" class="button">Save</button></form>{% endif %}
-{% for step in next_steps %}
+{% if order.status == 'IN_PROGRESS' %}
+<form method="post" action="{{ url_for('service_work_orders.assign', order_id=order.id) }}" class="form-panel" data-handover>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="seen_assignee" value="{{ order.assigned_user_id or '' }}"><input type="hidden" name="seen_cycle" value="{{ cycle }}"><h3>Hand this call to someone else</h3>
+  <p>The work already entered stays with {{ order.assigned_name or 'the person who did it' }}. The call stays in progress.</p>
+  <label>Who <select name="assign_to" required>{% for p in people %}{% if p.id != order.assigned_user_id %}<option value="{{ p.id }}" {{ 'selected' if form.get('assign_to') == p.id|string }}>{{ p.display_name or p.email }}</option>{% endif %}{% endfor %}</select></label>
+  <label><input type="checkbox" name="confirm_conflict" value="1" {{ 'checked' if form.get('confirm_conflict') == '1' }}> Hand it over even if they are already booked near now</label>
+  <button type="submit" class="button">Hand over</button></form>{% endif %}
+{% if order.status == 'AWAITING_APPROVAL' %}
+<form method="post" action="{{ url_for('service_work_orders.send_back', order_id=order.id) }}" class="form-panel" data-send-back>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="seen_cycle" value="{{ cycle }}"><h3>Send back to the technician</h3>
+  <p>Use this when an entry was rejected or something was missed. The technician sees your reason, adds the corrected entry and presses Work done again. Rejected entries bill nothing.</p>
+  <label>What should be put right <input type="text" name="reason" maxlength="300" required></label>
+  <button type="submit" class="button">Send back to technician</button></form>{% endif %}
+{% for step in next_steps if step not in ('CONFIRMED', 'COMPLETED') %}
 <form method="post" action="{{ url_for('service_work_orders.move', order_id=order.id) }}" class="form-panel" style="display:inline-block">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="to" value="{{ step }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="to" value="{{ step }}"><input type="hidden" name="seen_status" value="{{ order.status }}"><input type="hidden" name="seen_cycle" value="{{ cycle }}">
   <button type="submit" class="button" data-move="{{ step }}">Move to: {{ labels[step] }}</button></form>{% endfor %}
 {% if order.status not in ('COMPLETED', 'CANCELLED') %}
 <form method="post" action="{{ url_for('service_work_orders.pricing', order_id=order.id) }}" class="form-panel">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h3>Pricing</h3>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="seen_pricing" value="{{ pricing_version }}"><input type="hidden" name="seen_status" value="{{ order.status }}"><h3>Pricing</h3>
   <label>How is it priced? <select name="mode"><option value="FLAT_RATE">Flat rate</option><option value="TIME_MATERIALS">Time and materials</option></select></label>
   <label>Flat rate before HST <input type="text" name="flat_rate" inputmode="decimal"></label><button type="submit" class="button">Save pricing</button></form>{% endif %}
 {% if order.status in ('OPEN', 'SCHEDULED', 'IN_PROGRESS', 'AWAITING_APPROVAL') %}
 <form method="post" action="{{ url_for('service_work_orders.cancel', order_id=order.id) }}" class="form-panel">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h3>Cancel this call</h3>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="seen_status" value="{{ order.status }}"><input type="hidden" name="seen_cycle" value="{{ cycle }}"><h3>Cancel this call</h3>
   <label>Why <input type="text" name="reason" maxlength="500" required></label><button type="submit" class="button button-secondary">Cancel call</button></form>{% endif %}
 {% if entries or order.status in ('IN_PROGRESS', 'AWAITING_APPROVAL', 'CONFIRMED', 'COMPLETED') %}
 <div class="form-panel" data-job-entries><h3>Work on this call</h3>
 {% if not entries %}<p>Nothing entered from the field yet.</p>{% endif %}
 <ul>{% for e in entries %}<li data-entry="{{ e.kind }}" data-entry-status="{{ e.status }}">
   {% if e.kind == 'TIME' %}{{ e.hours }} h by {{ e.entered_by_name }} on {{ e.work_date }}{% if e.description %} · {{ e.description }}{% endif %}
-  {% elif e.kind == 'PART' %}{{ e.quantity }} x {{ e.description }} ({{ e.entered_by_name }}){% if e.status == 'APPROVED' %} · cost ${{ e.unit_cost }}, price ${{ e.unit_price }} each{% endif %}
+  {% elif e.kind == 'PART' %}{{ e.quantity }} x {{ e.description }} ({{ e.entered_by_name }}){% if e.status == 'APPROVED' %} · cost ${{ e.unit_cost }}, price ${{ e.unit_price }} each{% if part_sources.get(e.id, {}).get('words') %} · {{ part_sources[e.id].words }}{% endif %}{% endif %}
   {% else %}Photo{% if e.description %}: {{ e.description }}{% endif %} ({{ e.entered_by_name }})<br><img src="{{ url_for('service_work_orders.photo', order_id=order.id, entry_id=e.id) }}" alt="Photo" style="max-width:220px">{% endif %}
   · <strong>{{ e.status|lower }}</strong>
   {% if e.status == 'SUBMITTED' and e.kind != 'PHOTO' and not invoice %}
   <form method="post" action="{{ url_for('service_work_orders.review_entry', order_id=order.id, entry_id=e.id) }}" style="display:inline">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    {% if e.kind == 'PART' %}<input type="text" name="unit_cost" placeholder="Cost each" size="8" inputmode="decimal"> <input type="text" name="unit_price" placeholder="Price each" size="8" inputmode="decimal">{% endif %}
+    {% if e.kind == 'PART' %}{% if receipts_on %}<select name="part_source" data-part-source required><option value="">Where did it come from?</option><option value="STOCK">From stock</option>{% if po_choices %}<option value="PURCHASE_ORDER">Bought on a purchase order</option>{% endif %}</select>
+      {% if po_choices %}<select name="purchase_order_ref" data-part-po><option value="">Purchase order and line</option>{% for p in po_choices %}{% for l in p.lines %}<option value="{{ p.id }}:{{ l.number }}">{{ p.number }} line {{ l.number }} · {{ l.description }} · {{ l.quantity }} ordered</option>{% endfor %}{% endfor %}</select>{% endif %}{% endif %}
+    <input type="text" name="unit_cost" placeholder="Cost each (stock)" size="8" inputmode="decimal"> <input type="text" name="unit_price" placeholder="Price each" size="8" inputmode="decimal">{% endif %}
     <input type="text" name="note" placeholder="Note (needed to reject)" size="18">
     <button type="submit" name="decision" value="approve" class="button" data-review="approve">Approve</button>
-    <button type="submit" name="decision" value="reject" class="button button-secondary" data-review="reject">Reject</button></form>{% endif %}</li>{% endfor %}</ul></div>{% endif %}
+    <button type="submit" name="decision" value="reject" class="button button-secondary" formnovalidate data-review="reject">Reject</button></form>{% endif %}</li>{% endfor %}</ul></div>{% endif %}
 {% if order.status == 'AWAITING_APPROVAL' %}
 <form method="post" action="{{ url_for('service_work_orders.customer_approval', order_id=order.id) }}" class="form-panel" data-customer-approval>
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h3>Customer approved the work</h3>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="seen_cycle" value="{{ cycle }}"><input type="hidden" name="seen_pricing" value="{{ pricing_version }}"><h3>Customer approved the work</h3>
   <label>Who at the customer approved it <input type="text" name="approved_by" maxlength="120" required></label>
   <button type="submit" class="button">Record approval</button></form>{% endif %}
+{% if receipts_on and receipt_rows %}
+<div class="form-panel" data-receipts><h3>Deliveries received</h3>
+<ul>{% for r in receipt_rows %}<li data-receipt="{{ r.id }}" data-receipt-posted="{{ 'yes' if r.posted else 'no' }}">
+  {{ r.order }}: {% for l in r.lines %}line {{ l.number }} × {{ l.received }}{% if not loop.last %}, {% endif %}{% endfor %} · confirmed by {{ r.by }}{% if r.note %} · {{ r.note }}{% endif %}
+  {% if r.posted %}· <strong>cost posted</strong>{% else %}· cost to post ${{ "%.2f"|format(r.amount) }}
+  <form method="post" action="{{ url_for('service_work_orders.post_delivery', order_id=order.id, confirmation_id=r.id) }}" style="display:inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="button" data-post-receipt>Post cost</button></form>{% endif %}</li>{% endfor %}</ul></div>
+{% endif %}
 {% if order.status in ('CONFIRMED', 'COMPLETED') and not invoice and order.pricing_mode %}
 <form method="post" action="{{ url_for('service_work_orders.invoice', order_id=order.id) }}" class="form-panel" data-invoice-form>
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h3>Invoice</h3>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="basis" value="{{ creation_basis }}"><input type="hidden" name="billing_basis" value="{{ billing_basis }}"><h3>Invoice</h3>
   <p>{{ preview.hours }} approved hours, parts ${{ preview.parts_total }}.{% if preview.waiting %} {{ preview.waiting|length }} entries still waiting for approval.{% endif %}</p>
   {% if order.pricing_mode == 'TIME_MATERIALS' %}<label>Hourly billing rate <input type="text" name="bill_rate" inputmode="decimal" required></label>{% endif %}
   <label>HST percent <input type="text" name="tax_percent" value="{{ tax_default }}" inputmode="decimal"></label>
@@ -62,33 +85,40 @@
   <p>Before tax ${{ invoice.subtotal }} · HST {{ invoice.tax_percent }}% ${{ invoice.tax_amount }} · <strong>Total ${{ invoice.total }}</strong> · Paid ${{ invoice.amount_paid }}</p>
   <pre>{{ invoice.description }}</pre>
   <p><a class="button button-secondary" href="{{ url_for('service_work_orders.invoice_pdf', order_id=order.id) }}" data-invoice-pdf>Open the invoice PDF</a></p>
-  {% if invoice.status != 'VOID' %}<form method="post" action="{{ url_for('service_work_orders.invoice_send', order_id=order.id) }}" data-invoice-send><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="button">{% if invoice.billed_to_email %}Send to {{ invoice.billed_to_email }}{% else %}No email address on the invoice{% endif %}</button></form>{% endif %}
+  {% if invoice.status != 'VOID' %}<form method="post" action="{{ url_for('service_work_orders.invoice_send', order_id=order.id) }}" data-invoice-send><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="invoice_id" value="{{ invoice_ref.id }}"><input type="hidden" name="basis" value="{{ invoice_ref.send_basis }}"><button type="submit" class="button">{% if invoice.billed_to_email %}Send to {{ invoice.billed_to_email }}{% else %}No email address on the invoice{% endif %}</button></form>{% endif %}
   {% if deliveries %}<ul data-deliveries>{% for d in deliveries %}<li>{{ d.created_at|local_time('%d %b %H:%M') }} · {{ d.to_email }} · {{ 'Captured, not sent' if d.status == 'LOCAL_CAPTURED' else d.status|lower|replace('_', ' ') }}</li>{% endfor %}</ul>{% endif %}
   <ul data-payments>{% for p in payments %}<li>${{ p.amount }} {{ p.method }} on {{ p.received_on }} · {{ p.status|lower }}
     {% if p.status == 'RECEIVED' %}<form method="post" action="{{ url_for('service_work_orders.reverse_payment', order_id=order.id, payment_id=p.id) }}" style="display:inline">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="text" name="reason" placeholder="Why" required>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="invoice_id" value="{{ invoice_ref.id }}"><input type="text" name="reason" placeholder="Why" required>
       <button type="submit" class="button button-secondary">Reverse</button></form>{% endif %}</li>{% endfor %}</ul>
   {% if invoice.status == 'SENT' %}
   <form method="post" action="{{ url_for('service_work_orders.payment', order_id=order.id) }}" data-payment-form>
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="submission_token" value="{{ range(10**9)|random }}-{{ invoice.id }}-{{ invoice.amount_paid }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="invoice_id" value="{{ invoice_ref.id }}"><input type="hidden" name="basis" value="{{ invoice_ref.basis }}"><input type="hidden" name="submission_token" value="{{ range(10**9)|random }}-{{ invoice.id }}-{{ invoice.amount_paid }}">
     <label>Amount <input type="text" name="amount" inputmode="decimal" required></label>
     <label>How <select name="method"><option value="E_TRANSFER">E-transfer</option><option value="CHEQUE">Cheque</option><option value="CARD">Card</option><option value="CASH">Cash</option><option value="OTHER">Other</option></select></label>
     <label>Received on <input type="date" name="received_on"></label>
+    <label><input type="checkbox" name="confirm_duplicate" value="1"> This is a second, separate payment of the same amount</label>
     <button type="submit" class="button">Record payment</button></form>{% endif %}
-  {% if invoice.status != 'VOID' and not payments %}<form method="post" action="{{ url_for('service_work_orders.void_invoice', order_id=order.id) }}">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="text" name="reason" placeholder="Why void" required><button type="submit" class="button button-secondary">Void invoice</button></form>{% endif %}
+  {% if invoice.status != 'VOID' and not (payments|selectattr('status', 'equalto', 'RECEIVED')|list) %}<form method="post" action="{{ url_for('service_work_orders.void_invoice', order_id=order.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="invoice_id" value="{{ invoice_ref.id }}"><input type="hidden" name="basis" value="{{ invoice_ref.basis }}"><input type="text" name="reason" placeholder="Why void" required><button type="submit" class="button button-secondary">Void invoice</button></form>{% endif %}
   {% if money %}<p data-profit>{% if money.state == 'OK' %}Profit ${{ money.profit }} on ${{ money.revenue }} (labour ${{ money.labour_cost }}, parts ${{ money.parts_cost }}).
-    {% elif money.state == 'INCOMPLETE' %}Profit cannot be worked out yet: {% for g in money.gaps %}{{ g.words }} ({{ g.hours }} h). {% endfor %}{% endif %}</p>{% endif %}</div>{% endif %}
+    {% elif money.state == 'INCOMPLETE' %}Profit cannot be worked out yet: {% for g in money.gaps %}{{ g.words.rstrip('.') }}{% if g.hours %} ({{ g.hours }} h){% endif %}. {% endfor %}{% endif %}</p>{% endif %}</div>{% endif %}
 {% if order.status not in ('COMPLETED', 'CANCELLED') and not invoice and order.status != 'OPEN' or changes %}
 <div class="form-panel" data-changes><h3>Changes to the price</h3>
 <ul>{% for c in changes %}<li data-change="{{ c.number }}">Change {{ c.number }}: {{ c.description }} · ${{ c.amount }} · <strong>{{ c.status|lower }}</strong>{% if c.decided_by_name %} · {{ c.decided_by_name }}{% endif %}
-  {% if c.status == 'PROPOSED' and not invoice %}<form method="post" action="{{ url_for('service_work_orders.change_decide', order_id=order.id, change_id=c.id) }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if c.status == 'PROPOSED' and not invoice and order.status not in ('COMPLETED', 'CANCELLED') %}<form method="post" action="{{ url_for('service_work_orders.change_decide', order_id=order.id, change_id=c.id) }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="text" name="decided_by" placeholder="Who at the customer" required> <input type="text" name="note" placeholder="Why (to decline)">
     <button type="submit" name="decision" value="approve" class="button">Approved</button> <button type="submit" name="decision" value="decline" class="button button-secondary">Declined</button></form>{% endif %}</li>{% endfor %}</ul>
 {% if order.status not in ('COMPLETED', 'CANCELLED') and not invoice %}<form method="post" action="{{ url_for('service_work_orders.change_new', order_id=order.id) }}" data-change-form><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="submission_token" value="c-{{ order.id }}-{{ range(10**9)|random }}">
   <input type="text" name="description" placeholder="What changed" maxlength="300" required> <input type="text" name="amount" placeholder="Amount before HST (credit is negative)" inputmode="decimal" required> <button type="submit" class="button">Add change</button></form>{% endif %}</div>{% endif %}
+<section class="form-panel" data-deficiencies><h3>Deficiencies</h3>
+  {% if not deficiencies %}<p class="muted-copy">Nothing is waiting to be put right.</p>{% endif %}
+  <ul>{% for d in deficiencies %}<li data-deficiency="{{ d.id }}" data-state="{{ d.state }}">{{ d.text }} <span class="muted-copy">({{ d.noted_by }}, {{ d.state|lower }}{% if d.resolved_by %} by {{ d.resolved_by }}{% if d.resolved_note %}: {{ d.resolved_note }}{% endif %}{% endif %})</span>
+    {% if d.state == 'OPEN' %}<form method="post" action="{{ url_for('service_work_orders.deficiency_resolve', order_id=order.id, deficiency_id=d.id, outcome='fixed') }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="button">Mark fixed</button></form>
+    <form method="post" action="{{ url_for('service_work_orders.deficiency_resolve', order_id=order.id, deficiency_id=d.id, outcome='dismissed') }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="text" name="note" maxlength="300" placeholder="Why leave it" aria-label="Why leave it as it is"><button type="submit" class="button button-secondary">Leave as it is</button></form>{% endif %}</li>{% endfor %}</ul>
+  {% if order.status not in ('COMPLETED', 'CANCELLED') %}<form method="post" action="{{ url_for('service_work_orders.deficiency_note', order_id=order.id) }}" data-note-deficiency><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="text" name="text" maxlength="300" placeholder="What still needs putting right" aria-label="Deficiency" required><button type="submit" class="button">Note it</button></form>{% endif %}</section>
 {% if order.status == 'CONFIRMED' %}
-<form method="post" action="{{ url_for('service_work_orders.closeout', order_id=order.id) }}" class="form-panel" data-closeout><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h3>Close out this call</h3>
+<form method="post" action="{{ url_for('service_work_orders.closeout', order_id=order.id) }}" class="form-panel" data-closeout><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="closeout_basis" value="{{ closeout_basis }}"><h3>Close out this call</h3>
   {% if closeout.blockers %}<ul>{% for b in closeout.blockers %}<li>{{ b }}</li>{% endfor %}</ul>{% elif closeout.owing and closeout.owing > 0 %}<p>${{ closeout.owing }} is still owing.</p><label><input type="checkbox" name="accept_owing" value="1"> Close it anyway; the balance stays on the invoice</label>{% else %}<p>Paid in full.</p>{% endif %}
   <button type="submit" class="button" {{ 'disabled' if closeout.blockers }}>Close out</button></form>{% endif %}
 <div class="form-panel"><h3>History</h3><ul data-history>{% for e in events %}<li>{{ e.occurred_at|local_time('%d %b %H:%M') }} · {{ e.actor_name }} · {{ e.action }}{% if e.note %} · {{ e.note }}{% endif %}</li>{% endfor %}</ul></div>

@@ -1,6 +1,6 @@
 """Contractor training: 12 modules for the contractor owner and authorized office staff (Joel, 21 Oct 2026).
 
-Ben's First Day (app/services/onboarding.py, More → Getting started) is the backbone of the owner's
+Ben's First Day (app/services/onboarding.py, Help) is the backbone of the owner's
 pathway: its sixteen steps are taught across the modules in the order the owner meets them. Office staff get
 the office workflows; People & Access, crews, Getting started and closing/reopening a project are the owner's.
 The owner also keeps the Field lessons, to know what the crew see. The crew themselves (role Field worker)
@@ -215,11 +215,11 @@ M02 = Module(
     lessons=(
         Lesson(
             key="c02-getting-started", title="Getting started: Ben's First Day checklist",
-            what="Open More → Getting started and learn the sixteen set-up steps you will follow through this course.",
+            what="Open Help and learn the sixteen set-up steps you will follow through this course.",
             why="Getting started ticks each step by itself when the records show it is done, so you always know what "
                 "is left. This course follows the same sixteen steps.",
             steps=(
-                Step(title="Open Getting started", app=O, where="More → Getting started",
+                Step(title="Open Getting started", app=O, where="Help",
                      do="Press Getting started in the menu",
                      expect="Set up CalibraytAI, step by step: a bar with how many of 16 are done, the next step to do, "
                             "and 16 numbered steps.",
@@ -237,7 +237,7 @@ M02 = Module(
                      expect="The page for the next unfinished step opens (for example the brand profile).",
                      if_wrong="When all are done the page says All done.", shot="c02-getting-started.png", endpoint="getting_started.index"),
             ),
-            exercise="Open More → Getting started on the training site, count how many of the 16 steps are already "
+            exercise="Open Help on the training site, count how many of the 16 steps are already "
                      "ticked, and write down the next step it suggests.",
         ),
         Lesson(
@@ -423,7 +423,7 @@ M03 = Module(
                      expect="Sign-in says Can sign in; Field only is shown.",
                      if_wrong="If they never chose a password, send the link again and sit with them.",
                      shot="c03-activated.png", endpoint="people_access.detail"),
-                Step(title="Mark the phones step done", app=O, where="More → Getting started → 6 Set up their iPhones",
+                Step(title="Mark the phones step done", app=O, where="Help → 6 Set up their iPhones",
                      do="Press Mark done",
                      expect="Step 6 shows a tick with your name.",
                      if_wrong="Pressed it too early? Press Undo beside the step.",
@@ -594,12 +594,15 @@ M04 = Module(
                      do="Choose the change order and press Invoice the change order",
                      expect="'CO-… Extra steps to the lawn (training) · $850.00 before HST' becomes an invoice of $960.50 "
                             "with HST. A change order is invoiced once.",
-                     if_wrong="Only Approved change orders are listed (module 11).",
+                     if_wrong="Only Approved change orders are listed (module 11). Pressed twice, or from a second tab? The second press "
+                              "shows the same invoice and bills nothing again. Minutes later it says the change order is already invoiced: "
+                              "void the invoice first if it was raised in error.",
                      shot="c04-invoice-change-order.png", endpoint="accounting.new_invoice"),
                 Step(title="See the invoice", app=O, where="The invoice page",
                      do="Read it; Record a correction or Void this invoice are here if needed",
                      expect="The invoice number, amounts with HST, and History.",
-                     if_wrong="Never make a second invoice to fix the first: void or correct it.",
+                     if_wrong="Never make a second invoice to fix the first: void or correct it. Voided one in error and need a new one? Reload "
+                              "Make an invoice and press it again on purpose. A page you opened before the void says it is out of date and makes nothing.",
                      shot="c04-invoice-made.png", endpoint="accounting.invoice"),
             ),
             exercise=f"After Morgan accepts in module 10: on {JOB} make a 30 % Deposit invoice and check it says $5,276.75 "
@@ -665,7 +668,7 @@ M04 = Module(
                 "on Field. Agree the numbers with your payroll person first (docs: Payroll with CalibraytAI).",
             roles=OWNER,
             steps=(
-                Step(title="Open the hours policy", app=O, where="More → Getting started → 15 Hours and banked time → "
+                Step(title="Open the hours policy", app=O, where="Help → 15 Hours and banked time → "
                                                                  "Go there (or Accounting → Hours policy)",
                      do="Press Go there",
                      expect="Hours policy: 'No hours policy has been entered yet, so no hours are banked.' and an empty form.",
@@ -800,7 +803,7 @@ M04 = Module(
             why="Shop, yard, equipment and safety-meeting hours are paid and count for payroll, but are never charged "
                 "to a customer's job or shown as one.",
             steps=(
-                Step(title="Set it up (once)", app=O, where="More → Getting started → 15 Hours and banked time → "
+                Step(title="Set it up (once)", app=O, where="Help → 15 Hours and banked time → "
                                                            "Go there (Hours policy; or Accounting → Shop / Company Work)",
                      do="Press Set up Shop / Company Work",
                      expect="'Shop / Company Work is ready. Crew choose Shop / Company Work on My time; it is never "
@@ -1303,7 +1306,9 @@ M08 = Module(
                      enter="Delivery date: the first day of the job; 7:00–9:00; Follows: the Harbour Lane framing work; "
                            "Site contact: Kevin Field (training crew) 613-555-0101",
                      expect="The form holds your values.",
-                     if_wrong="Place orders only after Morgan has accepted (module 10) and the work is scheduled (module 11).",
+                     if_wrong="Place orders only after Morgan has accepted (module 10) and the work is scheduled (module 11). "
+                              "A second press, or a second tab, never orders twice. If you cancel an order you must give the reason; "
+                              "the request then stays as it was, so to order again, withdraw the request and send it again.",
                      shot="c08-place-order.png", endpoint="supplier_office.project_requests"),
                 Step(title="Sign and send it", app=O, where="The order form → Adopt your signature",
                      do="In Adopt your signature tick I agree to sign electronically and type your full name, then "
@@ -1312,7 +1317,13 @@ M08 = Module(
                      expect="'Purchase order PO-… signed and sent to BMR Winchester (training). It is agreed when they "
                             "sign and confirm it.' The order shows Awaiting Signature.",
                      if_wrong="Without the tick and your name nothing is signed or sent. A mistake? Cancel this order "
-                              "(with a reason the supplier sees).",
+                              "(with a reason the supplier sees). If the job address changes, compare the two addresses "
+                              "in the warning on the open order. The supplier still has the original. Tell the supplier "
+                              "the new address directly or cancel the order and place a replacement. "
+                              "If you cancel as the supplier confirms, reports a problem or marks delivery, only the first change saves. "
+                              "If you save first, the order stays Cancelled. "
+                              "If the supplier saves first, their update stands. "
+                              "Refresh and check for Cancelled before placing a replacement.",
                      shot="c08-order-sent.png", endpoint="supplier_office.project_requests"),
                 Step(title="BMR confirms", app=APP_SUPPLIER, where="Supplier Hub → the request → Purchase order",
                      do="Darcy checks the date, ticks I agree to sign electronically, types his full name and "
@@ -1439,7 +1450,11 @@ M09 = Module(
                 Step(title="Check the totals", app=O, where="The estimate version → Pricing",
                      do="Read DIRECT COST BASIS, PRE-TAX SELLING PRICE, TAX and CUSTOMER TOTAL",
                      expect="Direct cost $12452.50; Customer total $17589.16.",
-                     if_wrong="Different numbers mean a different policy is the company default (check How we price).",
+                     if_wrong="Different numbers mean a different policy is the company default (check How we price). "
+                              "Changed Project pricing and pressed Save and recalculate, but Estimate Totals still shows the old amount? "
+                              "The preview is cost \u00f7 (1 \u2212 target margin): 20% on $10,000.00 cost previews $12,500.00, not $12,000.00. "
+                              "The saved amount changes only after you approve all costing and apply the pricing; the note under "
+                              "Estimate Totals shows both figures.",
                      shot="c09-priced.png", endpoint="estimates.view_version"),
             ),
             exercise="Apply the company pricing to your Harbour Lane estimate and check the customer total: $17,589.16 "
@@ -1846,7 +1861,9 @@ M12 = Module(
                 Step(title="Check the money tab", app=O, where=f"{HUB} → MONEY",
                      do="Read Estimated versus actual and any actual direct costs",
                      expect="The committed estimate against actual costs entered in the office. It is not a profit figure.",
-                     if_wrong="Field notes are not actual costs.",
+                     if_wrong="Field notes are not actual costs. Each form can be saved once: pressing Save twice records one cost, while two real purchases of the same amount (different invoices) are two entries, so type the invoice number in the note; the same note, amount and date typed twice is refused. "
+                              "If supplies went back for credit, correct the original entry to the lower amount (the credit); do not add a second one. "
+                              "An entry can be corrected once; open the latest one to correct it again.",
                      shot="c12-hub-money.png", endpoint="projects.view_project"),
                 Step(title="Final invoice", app=O, where=f"{HUB} → Make an invoice",
                      do="Kind: Final, leave Percent and amount empty, press Make the invoice",
@@ -1867,7 +1884,7 @@ M12 = Module(
             why="Getting started step 16: after one full day run through CalibraytAI, the set-up is complete.",
             roles=OWNER,
             steps=(
-                Step(title="Mark the working day done", app=O, where="More → Getting started → 16 Run a complete working day",
+                Step(title="Mark the working day done", app=O, where="Help → 16 Run a complete working day",
                      do="Press Mark done",
                      expect="16 of 16 steps done; All done. CalibraytAI is set up for Brayman Construction.",
                      if_wrong="An unticked step shows what is still missing; Go there opens it.",
@@ -1956,7 +1973,7 @@ UAT_CASES = (
        "Open the link, choose a password, sign in, add the site to the Home Screen and open it from the icon.",
        "Field Today opens from the icon under the worker's name; the owner sees Can sign in on their record.",
        OWNER_FIELD),
-    _u("uat-c03-phones-step", "c03", "Mark the phones step", "More → Getting started → 6 Set up their iPhones",
+    _u("uat-c03-phones-step", "c03", "Mark the phones step", "Help → 6 Set up their iPhones",
        "Press Mark done.", "Step 6 shows done with your name; Undo beside it takes the mark away.", OWNER),
     _u("uat-c04-deposit", "c04", "Deposit invoice from the accepted proposal",
        "Harbour Lane Pool Deck (training) → Make an invoice",
@@ -1966,7 +1983,7 @@ UAT_CASES = (
     _u("uat-c04-export", "c04", "Invoices file has no duplicates", "Time & Money → Accounting → Invoices",
        "Download the file, then open Invoices again.",
        "The file lists the new invoice with HST ON; the second time the page says Nothing new.", OFFICE),
-    _u("uat-c04-hours-policy", "c04", "Enter the company's hours policy", "More → Getting started → 15 Hours and "
+    _u("uat-c04-hours-policy", "c04", "Enter the company's hours policy", "Help → 15 Hours and "
        "banked time → Go there",
        "Check every box is empty; fill in 40, 40, Banked, 1, Yes, Monday, this Monday; press Save hours policy.",
        "'Hours policy saved (version 1 …)'; the policy line reads 'Normal work week: 40.00 hours (Monday to Sunday). "
@@ -1984,7 +2001,7 @@ UAT_CASES = (
        "Record 2 hours of time off with a reason; then correct one of his approved entries down by 1 hour.",
        "The ledger shows Time off taken -2.00 and a difference row from the correction; Kevin sees the same balance on "
        "Field. You cannot adjust your own hours.", TEAM),
-    _u("uat-c04-shop", "c04", "Shop / Company Work is never a customer job", "Hours policy (More → Getting started → Hours and banked time) → Set up Shop / Company Work",
+    _u("uat-c04-shop", "c04", "Shop / Company Work is never a customer job", "Hours policy (Help → Hours and banked time) → Set up Shop / Company Work",
        "Approve a shop entry; look for Shop / Company Work in Projects, Clients, Cal (search 'shop') and New estimate.",
        "It is in none of them; its page is Accounting → Shop / Company Work with the hours by category.", TEAM),
     _u("uat-c04-check", "c04", "Check QuickBooks", "Time & Money → Accounting → Check QuickBooks",
@@ -2060,6 +2077,6 @@ UAT_CASES = (
     _u("uat-c12-close", "c12", "Close and reopen", "Harbour Lane → Close Project",
        "Close the project, find it under Projects → Closed, reopen it; then sign in as office staff and look for Close Project.",
        "This Project is closed, then This Project is current; office staff are not offered Close Project.", OWNER),
-    _u("uat-c12-getting-started", "c12", "Getting started complete", "More → Getting started",
+    _u("uat-c12-getting-started", "c12", "Getting started complete", "Help",
        "Mark 16 Run a complete working day done.", "16 of 16 and All done.", OWNER),
 )

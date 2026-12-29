@@ -15,6 +15,7 @@
 
 <section class="form-panel">
     <form method="post" class="form-grid">
+        {% if item and form_basis %}<input type="hidden" name="form_basis" value="{{ form_basis }}">{% endif %}
         {% if item %}
         <p><strong>{{ item.project.name }}</strong> · {{ item.element.display_name }}{% if item.activity %} · {{ item.activity.display_name }}{% endif %}</p>
         {% else %}

@@ -5,7 +5,11 @@
 {% block page_title %}Subcontracts &amp; early orders{% endblock %}
 {% block content %}
 <div class="page-heading"><div><h1>Subcontracts &amp; early orders — {{ project.name }}</h1>
-<p class="muted-copy" data-gate-2="{{ 'passed' if gate_2 else 'open' }}">{% if gate_2 %}The customer accepted the proposal: commitments need only approval.{% else %}The customer has not accepted the proposal yet. A commitment needs an Early Procurement Exception before it is approved.{% endif %}</p></div>
+{% if project_closed %}
+<p role="status" data-closed-subcontracts>This project is closed. Reopen it to propose or approve a subcontract or record an early exception. You can still reject a pending proposal.</p>
+{% else %}
+<p class="muted-copy" data-gate-2="{{ 'passed' if gate_2 else 'open' }}">{% if gate_2 %}The customer accepted the proposal: commitments need only approval.{% else %}The customer has not accepted the proposal yet. A commitment needs an Early Procurement Exception before it is approved.{% endif %}</p>
+{% endif %}</div>
 <div><a class="button button-secondary" href="{{ url_for('projects.view_project', id=project.id) }}">Back to the project</a> <a class="button button-secondary" href="{{ url_for('supplier_office.project_requests', project_id=project.id) }}">Supplier requests</a></div></div>
 
 <section class="form-panel" id="subcontracts" data-commitment-queue>
@@ -16,7 +20,7 @@
     <p>{{ c.scope_text }}{% if c.guided_stage_id %} · Work package: {{ package_names.get(c.guided_stage_id, '—') }}{% endif %}{% if c.quote_reference %} · Quote {{ c.quote_reference }}{% endif %}</p>
     <p class="muted-copy">Proposed by {{ c.proposed_by_name }}{% if c.decided_by_name %}; {{ c.status|lower }} by {{ c.decided_by_name }}{% if c.decision_note %} ({{ c.decision_note }}){% endif %}{% endif %}{% if c.early_exception_id %}; early exception #{{ c.early_exception_id }}{% endif %}.</p>
     {% if c.status == "PROPOSED" %}
-      {% if not gate_2 %}
+      {% if not project_closed and not gate_2 %}
       <form method="post" class="form-grid" data-commitment-exception="{{ c.id }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="early_exception"><input type="hidden" name="commitment_id" value="{{ c.id }}">
         <label>Why it must be committed now * <input type="text" name="reason" required></label>
@@ -28,7 +32,9 @@
       <form method="post" class="inline-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="commitment_id" value="{{ c.id }}">
         <input type="text" name="note" placeholder="Note (required to reject)" aria-label="Note">
+        {% if not project_closed %}
         <button type="submit" name="action" value="approve" class="button is-primary" data-approve-commitment="{{ c.id }}">Approve</button>
+        {% endif %}
         <button type="submit" name="action" value="reject" class="button-secondary">Reject</button>
       </form>
     {% elif c.status == "APPROVED" and not c.signing_document_id %}
@@ -43,6 +49,7 @@
   {% else %}
   <p class="muted-copy">No subcontract commitments yet.</p>
   {% endfor %}
+  {% if not project_closed %}
   <details class="form-panel" open>
     <summary>Propose a subcontract</summary>
     <form method="post" class="form-grid" data-propose-subcontract>
@@ -55,6 +62,7 @@
       <div class="form-actions"><button type="submit" class="button is-primary">Propose</button></div>
     </form>
   </details>
+  {% endif %}
 </section>
 
 <section class="form-panel" data-committed-by-package>

@@ -22,6 +22,7 @@ from decimal import Decimal
 import pytest
 from flask import g
 
+from tests.service_forms import time_rev
 from tests.procurement_support import allow_early_order
 from app import create_app, db
 from app.models.field_operations import (
@@ -453,7 +454,7 @@ def test_needs_my_attention_lifecycle_from_real_records(env):
     from app.models.time_entry import LabourTimeEntry
 
     entry = LabourTimeEntry.query.one()
-    ben.post(f"/time/{entry.id}/approve")
+    ben.post(f"/time/{entry.id}/approve", data=time_rev(entry.id))
     assert "time entry to approve" not in ben.get("/operations/attention")
     # Delivery shortage → exception → resolve → gone.
     order = facts["order"]

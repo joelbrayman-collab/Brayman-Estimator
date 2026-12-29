@@ -138,13 +138,106 @@ def add_location(organization_id: str, client_id: int, *, label: str, street_add
     return loc
 
 
+def address_line(location) -> str:
+    """The whole address as one line, the way a person would write it on an envelope: street and unit, city, province or state,
+    postal code. Used wherever a crew, supplier or customer has to find the place."""
+    street = " ".join(x.strip() for x in (location.street_address, location.unit) if x and x.strip())
+    return ", ".join(x for x in (street, (location.city or "").strip(), (location.province_state or "").strip(),
+                                 (location.postal_code or "").strip()) if x)
+
+
+SITE_FIELDS = ("label", "street_address", "unit", "city", "province_state", "postal_code", "access_notes")
+
+
+def site_values(location) -> dict:
+    return {f: (getattr(location, f) or "") for f in SITE_FIELDS}
+
+
+def edit_location(organization_id: str, location_id: int, values: dict) -> ClientLocation:
+    """Correct a site's name, address or access notes in place. Open quotes and calls at the site keep pointing at it, so the
+    crew's phone, the supplier's delivery address and the next invoice all read the corrected address."""
+    loc = db.session.get(ClientLocation, location_id)
+    if loc is None or loc.organization_id != organization_id:
+        raise CompanyAdminError("UNKNOWN_LOCATION")
+    label = (values.get("label") or "").strip()
+    if not label:
+        raise CompanyAdminError("LABEL_REQUIRED")
+    loc.label = label[:120]
+    for f in SITE_FIELDS[1:]:
+        v = (values.get(f) or "").strip()
+        setattr(loc, f, v or None)
+    db.session.flush()
+    return loc
+
+
+SITE_USES = {"service": (False, True), "billing": (True, False), "both": (True, True)}   # use -> (is_billing, is_service)
+
+
+def site_use(location) -> str:
+    return {(False, True): "service", (True, False): "billing", (True, True): "both"}.get((bool(location.is_billing), bool(location.is_service)), "service")
+
+
+def set_location_use(organization_id: str, location_id: int, use: str) -> ClientLocation:
+    """Change what an address is used for. Refused (plainly) when it would take a service address away from work still in flight:
+    an open quote or an unfinished call at that address."""
+    if use not in SITE_USES:
+        raise CompanyAdminError("UNKNOWN_USE")
+    loc = db.session.get(ClientLocation, location_id)
+    if loc is None or loc.organization_id != organization_id:
+        raise CompanyAdminError("UNKNOWN_LOCATION")
+    billing, service = SITE_USES[use]
+    if loc.is_service and not service:
+        from app.models.quick_quote import QuickQuote
+        from app.models.service_work_order import ServiceWorkOrder, SWO_CANCELLED, SWO_COMPLETED
+        if (QuickQuote.query.filter(QuickQuote.organization_id == organization_id, QuickQuote.location_id == loc.id,
+                                    QuickQuote.status.in_(("DRAFT", "SENT", "ACCEPTED"))).count()
+                or ServiceWorkOrder.query.filter(ServiceWorkOrder.organization_id == organization_id, ServiceWorkOrder.location_id == loc.id,
+                                                 ServiceWorkOrder.status.notin_((SWO_COMPLETED, SWO_CANCELLED))).count()):
+            raise CompanyAdminError("SITE_IN_USE")
+    loc.is_billing, loc.is_service = billing, service
+    db.session.flush()
+    return loc
+
+
 def deactivate_location(organization_id: str, location_id: int) -> ClientLocation:
     loc = db.session.get(ClientLocation, location_id)
     if loc is None or loc.organization_id != organization_id:
         raise CompanyAdminError("UNKNOWN_LOCATION")
+    if loc.is_active and location_in_open_work(organization_id, loc.id):
+        raise CompanyAdminError("SITE_IN_USE_REMOVE")
     loc.is_active = False
     db.session.flush()
     return loc
+
+
+def location_in_open_work(organization_id: str, location_id: int) -> bool:
+    """An open quote (draft, sent or accepted) or an unfinished service call is still using this address."""
+    from app.models.quick_quote import QuickQuote
+    from app.models.service_work_order import ServiceWorkOrder, SWO_CANCELLED, SWO_COMPLETED
+    return bool(QuickQuote.query.filter(QuickQuote.organization_id == organization_id, QuickQuote.location_id == location_id,
+                                        QuickQuote.status.in_(("DRAFT", "SENT", "ACCEPTED"))).count()
+                or ServiceWorkOrder.query.filter(ServiceWorkOrder.organization_id == organization_id,
+                                                 ServiceWorkOrder.location_id == location_id,
+                                                 ServiceWorkOrder.status.notin_((SWO_COMPLETED, SWO_CANCELLED))).count())
+
+
+def reactivate_location(organization_id: str, location_id: int) -> ClientLocation:
+    loc = db.session.get(ClientLocation, location_id)
+    if loc is None or loc.organization_id != organization_id:
+        raise CompanyAdminError("UNKNOWN_LOCATION")
+    loc.is_active = True
+    db.session.flush()
+    return loc
+
+
+def reactivate_contact(organization_id: str, contact_id: int) -> ClientContact:
+    """Bring a removed contact back. It does not become the main contact again; whoever is main now stays main."""
+    contact = db.session.get(ClientContact, contact_id)
+    if contact is None or contact.organization_id != organization_id:
+        raise CompanyAdminError("UNKNOWN_CONTACT")
+    contact.is_active = True
+    db.session.flush()
+    return contact
 
 
 def project_values_for_site(organization_id: str, client_id, site_id):
@@ -156,7 +249,7 @@ def project_values_for_site(organization_id: str, client_id, site_id):
         return {}
     loc = ClientLocation.query.filter_by(id=sid, client_id=cid, organization_id=organization_id, is_active=True).first()
     client = db.session.get(Client, cid)
-    if loc is None or client is None or client.organization_id != organization_id:
+    if loc is None or client is None or client.organization_id != organization_id or site_use(loc) == "billing":
         return {}
     street = " ".join(x for x in [loc.street_address, loc.unit] if x)
     return {"client_id": str(cid), "street": street, "municipality": loc.city or "", "province_state": loc.province_state or "",
@@ -189,6 +282,8 @@ def select_project_site(organization_id: str, project, site_id):
                                          is_active=True).first()
     if loc is None:
         raise CompanyAdminError("Choose one of this customer's saved sites.")
+    if site_use(loc) == "billing":
+        raise CompanyAdminError("This address is for billing only. Choose a work site or change its use in Contacts and sites.")
     project.client_location_id = loc.id
     return loc
 

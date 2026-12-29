@@ -140,7 +140,7 @@ def public_base_url() -> str:
 def redact_variables(variables: Optional[Mapping[str, Any]]) -> dict:
     redacted = {}
     for key, value in dict(variables or {}).items():
-        if str(key).strip().lower() in SECRET_VARIABLE_KEYS:
+        if str(key).strip().lower() in SECRET_VARIABLE_KEYS or key in ("reminder_subject", "reminder_body"):
             redacted[str(key)] = "[REDACTED]"
         else:
             redacted[str(key)] = value
@@ -269,6 +269,10 @@ def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
         number = str(variables.get("invoice_number") or "")
         total = str(variables.get("total") or "")
         due = str(variables.get("balance_due") or "")
+        if variables.get("reminder"):
+            return (f"{company}: reminder, invoice {number} is still unpaid",
+                    f"This is a reminder from {company} that invoice {number} still has a balance of ${due or total}.\n\n"
+                    "The invoice is attached as a PDF. If you have already paid it, thank you, and please disregard this message.\n")
         subject = f"{company}: invoice {number}"
         body = (f"{company} has sent invoice {number}" + (f", total ${total} including tax" if total else "")
                 + (f", balance due ${due}" if due else "") + ".\n\nThe invoice is attached as a PDF.\n"
@@ -313,6 +317,9 @@ def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
         document = str(variables.get("document_label") or "your proposal")
         expiry = str(variables.get("expires_display") or "").strip()
         expiry_line = f"The link is valid until {expiry}.\n" if expiry else ""
+        if variables.get("reminder_body"):
+            action = f"Review proposal: {url}" if url else "Please use the link in your original proposal email."
+            return variables["reminder_subject"], f"{variables['reminder_body']}\n\n{document}\n{action}\n"
         subject = f"{org}: your proposal is ready to review"
         body = (
             f"{org} has prepared a proposal for you: {document}.\n\n"

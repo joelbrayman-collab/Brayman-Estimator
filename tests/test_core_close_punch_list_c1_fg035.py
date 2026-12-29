@@ -545,6 +545,7 @@ def test_hub_create_complete_reopen_routes(app, client):
     item = ProjectPunchListItem.query.one()
     completed = client.post(
         f"/projects/{project.id}/punch-list/{item.id}/complete",
+        data=__import__("tests.service_forms", fromlist=["x"]).punch_rev(item.id),
         follow_redirects=False,
     )
     assert completed.status_code == 302
@@ -552,6 +553,7 @@ def test_hub_create_complete_reopen_routes(app, client):
     assert item.status == PUNCH_LIST_STATUS_COMPLETE
     reopened = client.post(
         f"/projects/{project.id}/punch-list/{item.id}/reopen",
+        data=__import__("tests.service_forms", fromlist=["x"]).punch_rev(item.id),
         follow_redirects=False,
     )
     assert reopened.status_code == 302

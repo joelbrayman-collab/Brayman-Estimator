@@ -35,3 +35,9 @@ Joel's decision 5: invalid entries must show a clear message instead of becoming
 | SHA-256 | `4c5388482d596a9f10309903a0b17e13298af5e974f985023378de1c3c0250c3` |
 | Change | The original `calc` is renamed `calcOriginal` and is otherwise byte-for-byte the same. A new `calc` first checks every number entry and every annual cost: blank, non-numeric or negative entries are outlined, a message is shown, and the results keep the last valid calculation. Valid entries call `calcOriginal` unchanged. |
 | Proof | `tests/test_employment_calculator_v11.py`: identical results to the original for valid entry sets; refusal for blank, text and negative entries. |
+
+## Version 1.1.1 (28 Dec 2026)
+
+The Office page now keeps the business model and regular helper choice synchronized in both directions. Selecting No removes helper payroll and productivity gains. Calculation formulas are unchanged. The recovered source and 1.1 remain archived with their original hashes.
+
+SHA-256 of `v1.1.1/index.html` is `aec86d9c3923cf39dbe7e6eee8b00eb9a53912d5f41faee02afec2ab2a7fba00`.

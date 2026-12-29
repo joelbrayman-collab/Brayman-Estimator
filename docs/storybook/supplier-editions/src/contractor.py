@@ -2,6 +2,7 @@
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from deck import Deck, E, P, S, img, folio, points, shots, shot  # noqa: E402
+import desk_pages  # noqa: E402  pages added 28 Dec 2026: estimate review, end of day
 
 B = f"{S}/build"
 A = f"{B}/assets"
@@ -156,6 +157,8 @@ for c in CH:
 <figure><div class="im"><img class="z" src="{img(f"{A}/j1-sheet-7.png", 2200, 82)}" alt="Sheet 7"></div><figcaption><b>Sheet 7 of 8.</b> Typical helical pier, bracket, post, beam and joist detail, with the connector count.</figcaption></figure></div>
 <p class="small" style="margin-top:calc(var(--u)*.6)">Click a drawing to enlarge it.</p>
 {folio("04 · From a sketch to a drawing", nxt())}</div>''')
+    if k == 9:
+        d.add("est9", title, desk_pages.contractor_estimate_page(folio(title, nxt())))
     if k == 11:
         L = "11 · The calendar"
         d.add("cal1", L, f'''<div class="pad"><div class="kicker">Chapter 11 · Organize the crew · The calendar</div>
@@ -188,6 +191,7 @@ for c in CH:
 <p class="small">Calendar connection: a private, read-only address you can replace or turn off at any time. Outside calendars show CalibraytAI appointments; changes are made in CalibraytAI and the outside calendar follows. It is not two-way. Saving an appointment sends no messages, so tell the crew as you do today.</p></div></div>
 <div class="capline"><span class="cap">My Calendar, Day, on a phone · Field Today for Alex on the deck crew <span class="hint">· Click a screen to enlarge</span></span><span class="tag">Actual CalibraytAI V1 screens</span></div>
 {folio(L, nxt())}</div>''')
+        d.add("day11", "11 · The end of the day", desk_pages.contractor_day_page(folio("11 · The end of the day", nxt())))
 
 tl = [("Home", "Home and Company Attention", "Today’s work, what needs a decision, and where the business needs attention across every job."),
       ("Calendar", "My Calendar and Company Calendar", "Your own day, and every crew, job and appointment, with each crew’s own Today and Week."),
@@ -206,6 +210,7 @@ d.add("company", "Running the company", f'''<div class="pad"><div class="kicker"
 rd = [("tag", "Today", "A complete record of every job", "Every estimate, supplier price, change order, hour and actual cost is kept against the project it belongs to."),
       ("tag next", "Learn", "Estimates calibrated by your own jobs", "Comparing what was estimated with what really happened, to sharpen labour standards and costs. Suggestions are always shown to you for approval."),
       ("tag built", "In development", "More drawing sets", "The drawing engine that produces deck sets is being extended to more of the work the calculators cover."),
+      ("tag future", "Planned", "Project-wide profit and loss", "One view that rolls every job’s estimated and actual figures together. Today each estimate has its Live P&L and each project its Performance page."),
       ("tag future", "Planned", "From plans to quantities", "Reading PDF plans and producing quantities for takeoff, with a person reviewing every number before it is priced."),
       ("tag future", "Planned", "Connected building suppliers", "Requests and prices moving automatically at both ends, while staying supplier-neutral."),
       ("tag future", "Planned", "Anywhere in Canada", "A provincial library of contract packages and code profiles, for contractors in every province.")]

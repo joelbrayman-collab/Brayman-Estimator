@@ -5,6 +5,7 @@
 <p class="muted-copy">The customer does not need an account. Their details stay with {{ brand_for(supplier).name }}.</p></div></div>
 <form method="post" class="form-panel" data-walk-in-form="true">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="form_token" value="{{ form_token }}">
     <h2>Customer</h2>
     <div class="pd-grid">
         <label>Name <input type="text" name="customer_name" required maxlength="160" value="{{ form.get('customer_name', '') }}" autocomplete="off"></label>

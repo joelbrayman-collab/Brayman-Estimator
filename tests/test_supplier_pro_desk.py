@@ -178,7 +178,7 @@ def _post_building(store, base):
 
 def _ready_supplier(app, client):
     supplier, store = _sign_in(app, client)
-    store.post(f"/supplier/{supplier.id}/pro-desk/settings", data={"tax_label": "HST", "tax_rate_percent": "13",
+    store.post(f"/supplier/{supplier.id}/pro-desk/settings", data={"seen_version": "none", "tax_label": "HST", "tax_rate_percent": "13",
                                                                   "validity_days": "30", "terms_text": "Synthetic terms."})
     page = store.post(f"/supplier/{supplier.id}/pro-desk/prices",
                       data={"authorized_by": "Synthetic manager", "demo_synthetic": "yes",

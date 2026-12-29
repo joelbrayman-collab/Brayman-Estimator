@@ -64,7 +64,13 @@ def test_the_invoice_page_shows_the_picker_for_a_draft_and_the_fixed_name_after(
     assert "data-bill-to-contact" in page and "Bill Payer" in page
     r = c.post(f"/accounting/invoices/{inv.id}/bill-to", data={"contact_id": str(bill.id)}, follow_redirects=True).get_data(as_text=True)
     assert "Billed to Bill Payer" in r
-    c.post(f"/accounting/invoices/{inv.id}/sent")
+    stale = c.post(f"/accounting/invoices/{inv.id}/sent", follow_redirects=True)
+    assert b"Bill to has changed" in stale.data and inv.status == "DRAFT"
+    stale = c.post(f"/accounting/invoices/{inv.id}/bill-to", data={"contact_id": ""}, follow_redirects=True)
+    assert b"Bill to has changed" in stale.data and inv.billed_to_name == "Bill Payer"
+    from lxml import html
+    form = html.fromstring(r).xpath('//form[contains(@action,"/sent")]')[0]
+    c.post(f"/accounting/invoices/{inv.id}/sent", data=dict(form.fields))
     after = c.get(f"/accounting/invoices/{inv.id}").get_data(as_text=True)
     assert "data-bill-to-contact" not in after and "Bill Payer" in after
 

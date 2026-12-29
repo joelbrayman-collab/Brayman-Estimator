@@ -98,10 +98,40 @@ def _require_project(project, organization_id=None) -> Project:
 def _optional_int(value):
     if value is None or value == "":
         return None
+    text = str(value)
+    # Plain ASCII digits only: int() would also take "1_0", " 7 ", Unicode digits and 40-digit numbers
+    # (which overflow the database column and crash the request).
+    if not (text.isascii() and text.isdigit() and len(text) <= 12):
+        raise PunchListError("Choose a valid work association.")
+    return int(text)
+
+
+def _replayed_item(loaded, user, text, source_type, work_id, co_id, origin, after_item_id):
+    """The same form posted again. The form carries the newest item id it was drawn with; an item the same person
+    already made from identical content AFTER that id is this submission's own result, so it is returned and nothing
+    new is made. A form drawn later (a deliberate second entry) carries a higher id and adds a second item. With no id
+    on the post there is no identity to replay, so nothing is treated as a replay."""
     try:
-        return int(value)
-    except (TypeError, ValueError) as exc:
-        raise PunchListError("Choose a valid work association.") from exc
+        after = _optional_int(after_item_id)
+    except PunchListError:
+        raise PunchListError("This form is out of date. Reload the page and try again.")
+    if after is None:
+        return None
+    return (
+        ProjectPunchListItem.query.filter(
+            ProjectPunchListItem.organization_id == loaded.organization_id,
+            ProjectPunchListItem.project_id == loaded.id,
+            ProjectPunchListItem.id > after,
+            ProjectPunchListItem.description == text,
+            ProjectPunchListItem.work_source_type == source_type,
+            ProjectPunchListItem.source_project_work_id == work_id,
+            ProjectPunchListItem.source_change_order_id == co_id,
+            ProjectPunchListItem.origin_type == origin,
+            ProjectPunchListItem.created_by_user_id == user.id,
+        )
+        .order_by(ProjectPunchListItem.id.asc())
+        .first()
+    )
 
 
 def _append_event(item, *, event, actor, previous_status, new_status):
@@ -161,6 +191,33 @@ def _resolve_sources(
     if work_id is not None or co_id is not None:
         raise PunchListError(PUNCH_LIST_INVALID_ASSOCIATION)
     return source_type, None, None
+
+
+STALE_PUNCH_ITEM = ("This item was changed after you opened this page, so nothing was saved. "
+                    "Reload the page, check what it says now, and make your change again on purpose.")
+
+
+def punch_revision(item) -> str:
+    """What a punch-list item said when a page showed it: its words, where the work came from, and whether it is open."""
+    import hashlib
+
+    text = "|".join(str(x) for x in (item.id, item.status, item.description, item.work_source_type,
+                                     item.source_project_work_id, item.source_change_order_id, len(item.events or [])))
+    return hashlib.sha256(text.encode()).hexdigest()[:24]
+
+
+def _check_punch_revision(item, seen) -> None:
+    if seen is not None and str(seen) != punch_revision(item):
+        db.session.rollback()
+        raise PunchListError(STALE_PUNCH_ITEM)
+
+
+def open_punch_basis(project, *, organization_id=None) -> str:
+    """The open items a page of the project showed, with what each said. A close that acknowledged these must still be looking at them."""
+    import hashlib
+
+    items = list_open_punch_list_items(project, organization_id=organization_id)
+    return hashlib.sha256("|".join(f"{i.id}:{punch_revision(i)}" for i in items).encode()).hexdigest()[:24]
 
 
 def list_punch_list_items(project, *, organization_id=None):
@@ -288,12 +345,16 @@ def hub_punch_list_template_vars(project, organization_id, user) -> dict:
             project, organization_id=organization_id
         ),
         "punch_list_can_mutate": not project_is_closed(project),
+        # The form carries the newest item id it was drawn with. A second post of the same form (a double click)
+        # finds its own item already after that id; a deliberate second entry is drawn from a fresh page and is not.
+        "punch_list_last_item_id": max([item.id for item in items], default=0),
         "punch_list_original_work": list_original_scope_choices(
             project, organization_id=organization_id
         ),
         "punch_list_change_orders": list_change_order_choices(
             project, organization_id=organization_id
         ),
+        "punch_revision": punch_revision,
         "punch_list_work_source_label": punch_list_work_source_label,
         "punch_list_status_label": punch_list_status_label,
         "punch_list_origin_label": punch_list_origin_label,
@@ -309,6 +370,7 @@ def create_punch_list_item(
     source_project_work_id=None,
     source_change_order_id=None,
     organization_id=None,
+    after_item_id=None,
 ):
     loaded = _require_project(project, organization_id)
     raise_if_project_closed(loaded, PunchListError)
@@ -322,6 +384,12 @@ def create_punch_list_item(
         source_project_work_id,
         source_change_order_id,
     )
+    again = _replayed_item(
+        loaded, user, text, source_type, work_id, co_id, PUNCH_LIST_ORIGIN_CONTRACTOR, after_item_id
+    )
+    if again is not None:
+        db.session.rollback()
+        return again
     now = datetime.utcnow()
     item = ProjectPunchListItem(
         organization_id=loaded.organization_id,
@@ -416,11 +484,16 @@ def update_punch_list_item(
     source_project_work_id=None,
     source_change_order_id=None,
     organization_id=None,
+    seen_revision=None,
 ):
     loaded = _require_project(project, organization_id)
     raise_if_project_closed(loaded, PunchListError)
     user = _load_actor(actor)
+    from app.services.company_claim import claim_company
+
+    claim_company(loaded.organization_id)   # one writer at a time; what is read next is what the other writer saved
     item = get_punch_list_item(loaded, item_id, organization_id=loaded.organization_id)
+    db.session.refresh(item)
     if item.status != PUNCH_LIST_STATUS_OPEN:
         raise PunchListError(PUNCH_LIST_COMPLETE_EDIT)
     text = (description or "").strip()
@@ -432,6 +505,15 @@ def update_punch_list_item(
         source_project_work_id,
         source_change_order_id,
     )
+    if (
+        item.description == text
+        and item.work_source_type == source_type
+        and item.source_project_work_id == work_id
+        and item.source_change_order_id == co_id
+    ):
+        db.session.rollback()
+        return item  # the same edit pressed twice: nothing changes, no second history line
+    _check_punch_revision(item, seen_revision)
     item.description = text
     item.work_source_type = source_type
     item.source_project_work_id = work_id
@@ -448,13 +530,19 @@ def update_punch_list_item(
     return item
 
 
-def complete_punch_list_item(project, item_id, actor, *, organization_id=None):
+def complete_punch_list_item(project, item_id, actor, *, organization_id=None, seen_revision=None):
     loaded = _require_project(project, organization_id)
     raise_if_project_closed(loaded, PunchListError)
     user = _load_actor(actor)
+    from app.services.company_claim import claim_company
+
+    claim_company(loaded.organization_id)   # one writer at a time; what is read next is what the other writer saved
     item = get_punch_list_item(loaded, item_id, organization_id=loaded.organization_id)
+    db.session.refresh(item)
     if item.status != PUNCH_LIST_STATUS_OPEN:
-        raise PunchListError("This Punch List item is already complete.")
+        db.session.rollback()
+        return item  # already complete (a double press or a second tab): same result, no second event
+    _check_punch_revision(item, seen_revision)
     previous = item.status
     now = datetime.utcnow()
     item.status = PUNCH_LIST_STATUS_COMPLETE
@@ -472,13 +560,19 @@ def complete_punch_list_item(project, item_id, actor, *, organization_id=None):
     return item
 
 
-def reopen_punch_list_item(project, item_id, actor, *, organization_id=None):
+def reopen_punch_list_item(project, item_id, actor, *, organization_id=None, seen_revision=None):
     loaded = _require_project(project, organization_id)
     raise_if_project_closed(loaded, PunchListError)
     user = _load_actor(actor)
+    from app.services.company_claim import claim_company
+
+    claim_company(loaded.organization_id)   # one writer at a time; what is read next is what the other writer saved
     item = get_punch_list_item(loaded, item_id, organization_id=loaded.organization_id)
+    db.session.refresh(item)
     if item.status != PUNCH_LIST_STATUS_COMPLETE:
-        raise PunchListError("This Punch List item is already open.")
+        db.session.rollback()
+        return item  # already open: same result, no second event
+    _check_punch_revision(item, seen_revision)
     previous = item.status
     now = datetime.utcnow()
     item.status = PUNCH_LIST_STATUS_OPEN

@@ -246,6 +246,8 @@ def project_requests(project_id):
             row["schedule"] = current_schedule(row["order"])
             row["pending"] = pending_change(row["order"])
             row["changes"] = change_history(row["order"])
+            from app.services.supplier_hub import delivery_address_drift
+            row["address_drift"] = delivery_address_drift(row["order"])
     from app.services.supplier_hub import schedule_item_label, schedule_items_for_project
 
     schedule_options = [(item.id, schedule_item_label(item)) for item in schedule_items_for_project(project)]
@@ -262,8 +264,10 @@ def project_requests(project_id):
         row["early_exception"] = procurement_gate.open_exception_for_share(row["share"])
     package_options = [(p.id, p.display_name) for p in WP.packages(G.get_guided(org_id, project.id))
                        if WP.package_participates(p)]
+    from app.services.project_operating_lifecycle import project_is_closed
+
     return render_template("suppliers/project_requests.html", project=project, rows=rows, concrete=concrete,
-                           gate_2=gate_2, package_options=package_options,
+                           gate_2=gate_2, project_closed=project_is_closed(project), package_options=package_options,
                            concrete_deliveries=concrete_deliveries, concrete_sent=concrete_sent,
                            schedule_options=schedule_options,
                            reasons=CHANGE_REASONS,
@@ -277,10 +281,11 @@ def project_requests(project_id):
 def quote_comparison(project_id):
     """Side by side prices from every supplier that returned a quote. Read only."""
     from app.services.deck_takeoff import storage
-    from app.services.quote_comparison import compare_responses
+    from app.services.quote_comparison import compare_responses, live_records
 
     project, org_id = _project(project_id)
-    records = [r for r in storage.list_responses(org_id, project.id) if r.get("supplier_share_number")]
+    records = live_records(org_id, project.id, [r for r in storage.list_responses(org_id, project.id)
+                                                if r.get("supplier_share_number")])
     return render_template("suppliers/quote_comparison.html", project=project,
                            comparison=compare_responses(records))
 
@@ -302,8 +307,11 @@ def send_material(project_id, request_id):
 def create_concrete(project_id):
     project, _org = _project(project_id)
     try:
+        account_id = (request.form.get("contractor_supplier_account_id") or "").strip()
+        if account_id:
+            from app.services.supplier_hub import _account
+            _account(project.organization_id, account_id)            # a bad supplier choice saves nothing
         concrete = create_concrete_request(project=project, user=current_user, form=request.form.to_dict())
-        account_id = request.form.get("contractor_supplier_account_id", type=int)
         if account_id:
             share = send_concrete_request(concrete=concrete, account_id=account_id, user=current_user)
             flash(f"Concrete request {concrete.number} sent to {share.supplier.legal_name} ({share.number}).", "success")
@@ -320,7 +328,7 @@ def send_concrete(project_id, concrete_id):
     concrete = ConcreteRequest.query.filter_by(id=concrete_id, organization_id=org_id, project_id=project.id).first_or_404()
     try:
         share = send_concrete_request(concrete=concrete, user=current_user,
-                                      account_id=request.form.get("contractor_supplier_account_id", type=int) or 0)
+                                      account_id=request.form.get("contractor_supplier_account_id"))
     except SupplierHubError as exc:
         flash(str(exc), "error")
     else:
@@ -451,6 +459,7 @@ def request_change(project_id, order_id):
                                 new_window=request.form.get("new_window", ""), reason=request.form.get("reason", ""),
                                 note=request.form.get("note", ""), signature=signature_from_form(request.form, request))
     except SupplierHubError as exc:
+        db.session.rollback()
         flash(str(exc), "error")
     else:
         flash("Delivery change sent. The current delivery stands until the supplier accepts.", "success")
@@ -470,6 +479,7 @@ def answer_change(project_id, change_id):
                                counter_reason=request.form.get("counter_reason", "Other"),
                                signature=signature_from_form(request.form, request))
     except SupplierHubError as exc:
+        db.session.rollback()
         flash(str(exc), "error")
     else:
         flash("Answer sent to the supplier.", "success")
@@ -485,6 +495,7 @@ def withdraw_change(project_id, change_id):
     try:
         withdraw_delivery_change(change, side="CONTRACTOR", user=current_user)
     except SupplierHubError as exc:
+        db.session.rollback()
         flash(str(exc), "error")
     else:
         flash("Delivery change withdrawn.", "success")
@@ -633,7 +644,9 @@ def commitments(project_id):
     rows = (SubcontractCommitment.query.filter_by(project_id=project.id, organization_id=org_id)
             .order_by(SubcontractCommitment.id.asc()).all())
     packages = WP.packages(G.get_guided(org_id, project.id))
+    from app.services.project_operating_lifecycle import project_is_closed
     return render_template("suppliers/commitments.html", project=project, rows=rows,
+                           project_closed=project_is_closed(project),
                            package_names={p.id: p.display_name for p in packages},
                            package_options=[(p.id, p.display_name) for p in packages if WP.package_participates(p)],
                            gate_2=PG.gate_2_passed(project), committed=PG.committed_by_package(project),

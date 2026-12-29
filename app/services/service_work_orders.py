@@ -5,6 +5,7 @@ that company, and the location and contact must belong to the same customer. Sta
 written to an append-only history; a cancelled call keeps its record and says why."""
 from __future__ import annotations
 
+from app.services.company_claim import serialised
 from app.services.local_time import format_local
 from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
@@ -110,7 +111,10 @@ def _parties(org: str, client_id, location_id, contact_id):
         raise ServiceError("Choose a customer.")
     location = db.session.get(ClientLocation, int(location_id)) if str(location_id or "").isdigit() else None
     if location is None or location.organization_id != org or location.client_id != client.id or not location.is_active:
-        raise ServiceError("Choose one of this customer's service addresses.")
+        raise ServiceError("Choose one of this customer's service addresses. If the list has none, add one under Customers → the customer → Contacts and sites, marked Service.")
+    if not location.is_service:
+        raise ServiceError(f"{location.label} is a billing address only, not a place work is done. Choose a service address, or "
+                           "on Customers → the customer → Contacts and sites, change that address to Service or Billing and service.")
     contact = None
     if str(contact_id or "").strip():
         contact = db.session.get(ClientContact, int(contact_id)) if str(contact_id).isdigit() else None
@@ -183,21 +187,50 @@ def _dispatch(org, order, user, assignee_id, start, confirm_conflict):
            to_status=SWO_SCHEDULED, note=f"{order.assigned_name} at {format_local(start, '%Y-%m-%d %H:%M')}")
 
 
-def assign(org: str, order_id, *, user, assign_to, start, confirm_conflict=False, seen_assignee=None) -> ServiceWorkOrder:
+@serialised
+def assign(org: str, order_id, *, user, assign_to, start, confirm_conflict=False, seen_assignee=None, seen_cycle=None) -> ServiceWorkOrder:
     _actor(user)
     order = get(org, order_id)
     if seen_assignee is not None and str(order.assigned_user_id or "") != str(seen_assignee):
         raise ServiceError("Someone else changed who this call is assigned to while you were looking at it. Check the page and try again.")
+    if order.status == SWO_IN_PROGRESS:
+        # a page served before the call went to someone and came back (or was sent back, or finished a round) is stale
+        check_cycle(org, order.id, seen_cycle)
+        # The technician cannot carry on (sick, called away): the office hands the call, still in progress, to someone else.
+        # Time and parts already entered stay with the person who did the work; the new person adds their own.
+        who = _member(org, assign_to)
+        if order.assigned_user_id is not None and int(order.assigned_user_id) == int(who.id):
+            raise ServiceError("That person already has this call.")
+        clash = conflicts(org, who.id, _now(), exclude_id=order.id)
+        if clash and not confirm_conflict:
+            raise ServiceError(f"{who.display_name or who.email} is already booked near now ({clash[0].number}). "
+                               "Confirm to hand this call over anyway, or choose someone else.")
+        previous = order.assigned_name or "the previous technician"
+        order.assigned_user_id, order.assigned_name = who.id, (who.display_name or who.email)[:160]
+        _event(org, order, "handed over", user, from_status=SWO_IN_PROGRESS, to_status=SWO_IN_PROGRESS,
+               note=f"From {previous} to {order.assigned_name}; work already entered stays with {previous}")
+        db.session.commit()
+        return order
     if order.status not in (SWO_OPEN, SWO_SCHEDULED):
-        raise ServiceError("A call that has started or finished cannot be rescheduled here.")
+        raise ServiceError("A call that has finished cannot be rescheduled here.")
     _dispatch(org, order, user, assign_to, start, confirm_conflict)
     db.session.commit()
     return order
 
 
-def advance(org: str, order_id, to_status, *, user, note="") -> ServiceWorkOrder:
+@serialised
+def advance(org: str, order_id, to_status, *, user, note="", seen_status=None, seen_cycle=None, via_control=False) -> ServiceWorkOrder:
+    """A plain move by the office. Customer confirmed and Completed are never plain moves: they are reached only by their own
+    controls (the named customer approval, and closeout with its checks), which pass via_control. Two simultaneous presses make
+    one move; a page served before the call moved on or went round again is refused."""
     _actor(user)
     order = get(org, order_id)
+    if to_status in (SWO_CONFIRMED, SWO_COMPLETED) and not via_control:
+        raise ServiceError("Customer confirmed is recorded with the name of who approved the work (Customer approved the work), "
+                           "and a call is completed by closing it out. It cannot be moved there by hand.")
+    if seen_status not in (None, "") and order.status != seen_status:
+        raise ServiceError("This call has changed since you opened it. Check it and try again.")
+    check_cycle(org, order.id, seen_cycle)
     if to_status not in TRANSITIONS.get(order.status, ()):
         raise ServiceError(f"A call that is {order.status_label.lower()} cannot move to that step.")
     if to_status == SWO_COMPLETED and order.pricing_mode is None:
@@ -208,19 +241,107 @@ def advance(org: str, order_id, to_status, *, user, note="") -> ServiceWorkOrder
     return order
 
 
-def set_pricing(org: str, order_id, *, user, mode, flat_rate=None) -> ServiceWorkOrder:
+SENT_BACK = "sent back"
+STALE_CYCLE = ("This call changed after you opened this page (the technician or the office has moved it on), so nothing was "
+               "recorded. Reload the call, check the work, and do it again on purpose.")
+
+
+def cycle(org: str, order_id) -> int:
+    """How many times the call has been handed back and forth: every 'work done', 'sent back' and 'handed over' counts once.
+    A page that carries the number it was served can tell, when it is pressed, that the work behind it has since changed."""
+    return ServiceWorkOrderEvent.query.filter(ServiceWorkOrderEvent.organization_id == org,
+                                              ServiceWorkOrderEvent.work_order_id == int(order_id),
+                                              ServiceWorkOrderEvent.action.in_((SENT_BACK, "work done", "handed over"))).count()
+
+
+def check_cycle(org: str, order_id, seen) -> None:
+    """Refuse a form served at an earlier cycle. A form that carries no number (a direct post) is not judged here."""
+    if seen in (None, ""):
+        return
+    try:
+        seen = int(seen)
+    except (TypeError, ValueError):
+        raise ServiceError(STALE_CYCLE)
+    if seen != cycle(org, order_id):
+        raise ServiceError(STALE_CYCLE)
+
+
+def send_back(org: str, order_id, *, user, reason, seen_cycle=None) -> ServiceWorkOrder:
+    """The office returns a call that is waiting for the customer to the technician, with a reason (an entry was rejected or
+    something was missed). The technician adds a corrected entry and presses Work done again. Rejected entries bill nothing, so
+    nothing is billed twice. Pressing it again while the call is already back with the technician changes nothing. Refused once
+    the customer has confirmed or the call is invoiced or closed."""
+    _actor(user)
+    text = (reason or "").strip()
+    order = get(org, order_id)
+    if order.status == SWO_IN_PROGRESS:
+        last = (ServiceWorkOrderEvent.query.filter_by(organization_id=org, work_order_id=order.id)
+                .filter(ServiceWorkOrderEvent.action.in_((SENT_BACK, "work done", "started"))).order_by(ServiceWorkOrderEvent.id.desc()).first())
+        if last is not None and last.action == SENT_BACK:
+            # the same press repeated (the form it came from was served one cycle earlier) stands; any other old form is stale
+            if seen_cycle in (None, "") or str(seen_cycle) == str(cycle(org, order.id) - 1):
+                order.replayed = True
+                return order
+            raise ServiceError(STALE_CYCLE)
+        raise ServiceError("This call is already with the technician.")
+    if order.status != SWO_AWAITING_APPROVAL:
+        raise ServiceError("Only a call that is waiting for the customer can be sent back to the technician.")
+    check_cycle(org, order.id, seen_cycle)
+    if not text:
+        raise ServiceError("Say what the technician should put right.")
+    if order.assigned_user_id is None:
+        raise ServiceError("No technician is assigned. Assign someone first.")
+    before, order.status = order.status, SWO_IN_PROGRESS
+    _event(org, order, SENT_BACK, user, from_status=before, to_status=SWO_IN_PROGRESS, note=text[:300])
+    db.session.commit()
+    return order
+
+
+def last_sent_back(org: str, order_id):
+    """The newest send-back note while the call is back with the technician, else None (shown on Field Today)."""
+    order = get(org, order_id)
+    if order.status != SWO_IN_PROGRESS:
+        return None
+    last = (ServiceWorkOrderEvent.query.filter_by(organization_id=org, work_order_id=order.id)
+            .filter(ServiceWorkOrderEvent.action.in_((SENT_BACK, "work done", "started"))).order_by(ServiceWorkOrderEvent.id.desc()).first())
+    return None if last is None or last.action != SENT_BACK else {"note": last.note, "by": last.actor_name, "at": last.occurred_at}
+
+
+def pricing_version(org: str, order_id) -> int:
+    """How many times the price has been set. A page that carries the number it was served can tell that the price has since moved."""
+    return ServiceWorkOrderEvent.query.filter_by(organization_id=org, work_order_id=int(order_id), action="pricing set").count()
+
+
+def check_pricing(org: str, order_id, seen) -> None:
+    try:
+        ok = int(seen) == pricing_version(org, order_id)
+    except (TypeError, ValueError):
+        ok = False
+    if not ok:
+        raise ServiceError("The price on this call changed after you opened this page, so nothing was recorded. "
+                           "Reload the call, check the price, and do it again on purpose.")
+
+
+@serialised
+def set_pricing(org: str, order_id, *, user, mode, flat_rate=None, seen_pricing=None, seen_status=None) -> ServiceWorkOrder:
     _actor(user)
     order = get(org, order_id)
+    if seen_status not in (None, "") and order.status != seen_status:
+        raise ServiceError("This call has changed since you opened it. Check it and try again.")
+    if order.pricing_mode is not None and seen_pricing is not None:
+        check_pricing(org, order.id, seen_pricing)  # changing a price that is already set is judged against the page it came from
     if order.status in (SWO_COMPLETED, SWO_CANCELLED):
         raise ServiceError("This call is closed.")
+    if order.status == SWO_CONFIRMED and order.pricing_mode is not None:
+        raise ServiceError("The customer has approved the work at this price, so the pricing cannot be changed. "
+                           "To add an extra or a credit before invoicing, use Changes to the price on this call.")
     if mode not in PRICING_MODES:
         raise ServiceError("Choose flat rate or time and materials.")
     amount = None
     if mode == PRICING_FLAT:
-        try:
-            amount = Decimal(str(flat_rate).replace(",", "").replace("$", "").strip()).quantize(Decimal("0.01"), ROUND_HALF_UP)
-        except (InvalidOperation, ValueError):
-            raise ServiceError("Enter the flat rate as a number.")
+        from app.services.money_input import parse_decimal
+
+        amount = parse_decimal(flat_rate, "Flat rate", maximum=Decimal("1000000"), allow_zero=True, currency=True)
         if amount <= 0:
             raise ServiceError("The flat rate must be more than zero.")
     order.pricing_mode, order.flat_rate_amount = mode, amount
@@ -229,12 +350,22 @@ def set_pricing(org: str, order_id, *, user, mode, flat_rate=None) -> ServiceWor
     return order
 
 
-def cancel(org: str, order_id, *, user, reason) -> ServiceWorkOrder:
+@serialised
+def cancel(org: str, order_id, *, user, reason, seen_status=None, seen_cycle=None) -> ServiceWorkOrder:
+    """Cancel with a reason (kept on the history). The same press twice cancels once; a page served before the call moved on, was
+    started, handed over or sent for approval cannot cancel the work that has since happened."""
     _actor(user)
     reason = " ".join((reason or "").split())
     if not reason:
         raise ServiceError("Say why the call is being cancelled.")
     order = get(org, order_id)
+    if order.status == SWO_CANCELLED and (order.cancel_reason or "") == reason[:500]:
+        db.session.rollback()
+        order.replayed = True
+        return order
+    if seen_status not in (None, "") and order.status != seen_status:
+        raise ServiceError("This call has changed since you opened it. Check it and try again.")
+    check_cycle(org, order.id, seen_cycle)
     if order.status not in (SWO_OPEN, SWO_SCHEDULED, SWO_IN_PROGRESS, SWO_AWAITING_APPROVAL):
         raise ServiceError("This call can no longer be cancelled here.")
     before = order.status
@@ -248,7 +379,8 @@ def cancel(org: str, order_id, *, user, reason) -> ServiceWorkOrder:
 def calls_for_technician(org: str, user_id, day) -> List[ServiceWorkOrder]:
     """The calls on this person's Field Today for one company-clock day: scheduled or under way, urgent first.
     Reassigning a call moves it off the old person's list at once (the query is by current assignee).
-    A call already IN PROGRESS stays on the list on later days until the work is done, so unfinished work is never lost."""
+    A call already IN PROGRESS, and a SCHEDULED call whose day has passed without being started, stay on the list on later
+    days until the work is done or the office moves them, so a missed or rolled call is never lost off the phone."""
     from datetime import time as _time
     from app.services.local_time import company_timezone
     from datetime import timezone as _tz
@@ -260,7 +392,7 @@ def calls_for_technician(org: str, user_id, day) -> List[ServiceWorkOrder]:
         *mine, ServiceWorkOrder.status.in_((SWO_SCHEDULED, SWO_IN_PROGRESS)),
         ServiceWorkOrder.scheduled_start >= lo, ServiceWorkOrder.scheduled_start < hi).all()
     seen = {o.id for o in rows}
-    rows += [o for o in ServiceWorkOrder.query.filter(*mine, ServiceWorkOrder.status == SWO_IN_PROGRESS,
+    rows += [o for o in ServiceWorkOrder.query.filter(*mine, ServiceWorkOrder.status.in_((SWO_SCHEDULED, SWO_IN_PROGRESS)),
                                                        ServiceWorkOrder.scheduled_start < lo).all() if o.id not in seen]
     rows.sort(key=lambda o: (o.urgency != "URGENT", o.scheduled_start, o.id))
     return rows
@@ -315,7 +447,7 @@ def calendar_rows(org: str, start, end, viewer_id, *, mine: bool) -> List[dict]:
 TECH_STEPS = {SWO_SCHEDULED: SWO_IN_PROGRESS, SWO_IN_PROGRESS: SWO_AWAITING_APPROVAL}
 
 
-def technician_advance(org: str, order_id, *, user, to_status, note="", seen_status=None) -> ServiceWorkOrder:
+def technician_advance(org: str, order_id, *, user, to_status, note="", seen_status=None, seen_cycle=None) -> ServiceWorkOrder:
     """Start the job, or send it for the customer's sign-off. Only the person it is assigned to right now may do either;
     a call that has since been reassigned, cancelled or moved on refuses the old person's tap. Completing, pricing and
     cancelling stay with the office."""
@@ -327,6 +459,7 @@ def technician_advance(org: str, order_id, *, user, to_status, note="", seen_sta
         raise ServiceError("This call has changed since you opened it. Check it and try again.")
     if TECH_STEPS.get(order.status) != to_status:
         raise ServiceError(f"A call that is {order.status_label.lower()} cannot move to that step.")
+    check_cycle(org, order.id, seen_cycle)
     before, order.status = order.status, to_status
     _event(org, order, "started" if to_status == SWO_IN_PROGRESS else "work done", user, from_status=before,
            to_status=to_status, note=(note or "").strip()[:500] or None)

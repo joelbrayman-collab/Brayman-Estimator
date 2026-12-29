@@ -16,6 +16,7 @@
 </div>
 
 <form method="post" class="form-panel">
+    {% if form_basis %}<input type="hidden" name="form_basis" value="{{ form_basis }}">{% endif %}
     <h3>Commercial Decision Gate (Version Update)</h3>
     <p class="muted-copy" style="margin-bottom: 16px;">
         Updating commercial context creates a new version; the earlier one is kept unchanged. Historical estimates keep the context they were priced with.
@@ -35,7 +36,7 @@
             Project Type *
             <select name="project_type" required>
                 {% for opt in project_types %}
-                <option value="{{ opt }}" {% if current_context and current_context.project_type == opt %}selected{% elif not current_context or current_context.is_legacy_unknown and opt == 'New Build' %}selected{% endif %}>{{ opt }}</option>
+                <option value="{{ opt }}" {% if values.project_type == opt %}selected{% endif %}>{{ opt }}</option>
                 {% endfor %}
             </select>
         </label>
@@ -44,7 +45,7 @@
             Pricing Posture *
             <select name="pricing_posture" required>
                 {% for opt in pricing_postures %}
-                <option value="{{ opt }}" {% if current_context and current_context.pricing_posture == opt %}selected{% elif not current_context or current_context.is_legacy_unknown and opt == 'Competitive' %}selected{% endif %}>{{ opt }}</option>
+                <option value="{{ opt }}" {% if values.pricing_posture == opt %}selected{% endif %}>{{ opt }}</option>
                 {% endfor %}
             </select>
         </label>
@@ -53,7 +54,7 @@
             Execution Risk *
             <select name="execution_risk" required>
                 {% for opt in execution_risks %}
-                <option value="{{ opt }}" {% if current_context and current_context.execution_risk == opt %}selected{% elif not current_context or current_context.is_legacy_unknown and opt == 'Normal' %}selected{% endif %}>{{ opt }}</option>
+                <option value="{{ opt }}" {% if values.execution_risk == opt %}selected{% endif %}>{{ opt }}</option>
                 {% endfor %}
             </select>
         </label>
@@ -62,7 +63,7 @@
             Schedule Condition *
             <select name="schedule_condition" required>
                 {% for opt in schedule_conditions %}
-                <option value="{{ opt }}" {% if current_context and current_context.schedule_condition == opt %}selected{% elif not current_context or current_context.is_legacy_unknown and opt == 'Normal' %}selected{% endif %}>{{ opt }}</option>
+                <option value="{{ opt }}" {% if values.schedule_condition == opt %}selected{% endif %}>{{ opt }}</option>
                 {% endfor %}
             </select>
         </label>
@@ -71,7 +72,7 @@
             Site Condition *
             <select name="site_condition" required>
                 {% for opt in site_conditions %}
-                <option value="{{ opt }}" {% if current_context and current_context.site_condition == opt %}selected{% elif not current_context or current_context.is_legacy_unknown and opt == 'Normal' %}selected{% endif %}>{{ opt }}</option>
+                <option value="{{ opt }}" {% if values.site_condition == opt %}selected{% endif %}>{{ opt }}</option>
                 {% endfor %}
             </select>
         </label>
@@ -80,7 +81,7 @@
             Estimate Stage *
             <select name="estimate_stage" required>
                 {% for opt in estimate_stages %}
-                <option value="{{ opt }}" {% if current_context and current_context.estimate_stage == opt %}selected{% elif not current_context or current_context.is_legacy_unknown and opt == 'Preliminary' %}selected{% endif %}>{{ opt }}</option>
+                <option value="{{ opt }}" {% if values.estimate_stage == opt %}selected{% endif %}>{{ opt }}</option>
                 {% endfor %}
             </select>
         </label>
@@ -89,7 +90,7 @@
             Delivery Model *
             <select name="delivery_model" required>
                 {% for opt in delivery_models %}
-                <option value="{{ opt }}" {% if current_context and current_context.delivery_model == opt %}selected{% elif not current_context or current_context.is_legacy_unknown and opt == 'Self-Perform' %}selected{% endif %}>{{ opt|delivery_model_label }}</option>
+                <option value="{{ opt }}" {% if values.delivery_model == opt %}selected{% endif %}>{{ opt|delivery_model_label }}</option>
                 {% endfor %}
             </select>
         </label>
@@ -97,12 +98,12 @@
 
     <label style="margin-top: 12px;">
         Justification Reason (Mandatory if exceptional posture/risk selected by organization policy)
-        <textarea name="justification_reason" rows="2" placeholder="Provide justification if setting exceptional posture or risk">{{ current_context.justification_reason if current_context and not current_context.is_legacy_unknown else '' }}</textarea>
+        <textarea name="justification_reason" rows="2" placeholder="Provide justification if setting exceptional posture or risk">{{ values.justification_reason }}</textarea>
     </label>
 
     <label style="margin-top: 12px;">
         Change Summary
-        <input type="text" name="change_summary" placeholder="e.g., Updated risk profile following site inspection">
+        <input type="text" name="change_summary" value="{{ values.get('change_summary', '') }}" placeholder="e.g., Updated risk profile following site inspection">
     </label>
 
     <div class="form-actions" style="margin-top: 20px;">

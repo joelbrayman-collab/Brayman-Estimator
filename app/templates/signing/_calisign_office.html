@@ -3,7 +3,7 @@
    presents it with the approved CaliSIGN identity (docs/branding/calisign/README.md). Every action posts to the
    existing signing_office routes. #}
 {% from "partials/calisign.html" import calisign_identifier, calisign_mark %}
-{% macro calisign_office_panel(overlay, family, source_id, send_url, document_label, document_kind, project, prefill=None, prefill_note="", invitation_url="", show_invitation=False, countersign_party="", text_label="", text_detail="", text_sender="") %}
+{% macro calisign_office_panel(overlay, family, source_id, send_url, document_label, document_kind, project, prefill=None, prefill_note="", invitation_url="", show_invitation=False, countersign_party="", text_label="", text_detail="", text_sender="", review_required_text="") %}
 {% set view = calisign_view(family, source_id) %}
 {% set countersign_party = countersign_party or ("Brayman" if platform_name().startswith("Brayman") else calisign_company()) %}
 {% set fallback = calisign_client_prefill(project) %}
@@ -43,7 +43,8 @@
         </div>
         {% set _cust_phone = (_client.phone if _client and _client.phone else '') %}
         {% set _has_customer = calisign_sms_recipients(_cust_phone, include_default=False) != "" %}
-        <div class="calisign-members" data-calisign-members="true" data-calisign-customer-name="{{ overlay.signer_name or 'The customer' }}" data-calisign-my-name="{{ text_sender or '' }}">
+        <div class="calisign-members" data-calisign-members="true"
+             {% if project and project.organization_id and current_user.is_authenticated %}data-group-scope="{{ [project.organization_id, current_user.id, project.id]|tojson|forceescape }}"{% endif %} data-calisign-customer-name="{{ overlay.signer_name or 'The customer' }}" data-calisign-my-name="{{ text_sender or '' }}">
             <h3 class="calisign-group-title">Group chat members</h3>
             <p class="calisign-note">The text goes only to the people listed here. Check every name and number, then press Confirm group.</p>
             <label class="calisign-copy">{{ overlay.signer_name or "The customer" }}'s mobile number
@@ -59,7 +60,7 @@
             <p class="calisign-note" data-calisign-summary="true" aria-live="polite"></p>
             <a class="calisign-btn is-primary is-disabled" data-calisign-text="true" aria-disabled="true" data-calisign-needs-confirm="true"{% if not _has_customer %} data-calisign-needs-phone="true"{% endif %} data-calisign-body="{{ _text_body|urlencode }}" data-calisign-default-people='{{ calisign_sms_default_people(text_sender)|tojson }}' data-calisign-sms="{% if _has_customer %}sms:{{ calisign_sms_recipients(_cust_phone, sender_name=text_sender) }}?&amp;body={{ _text_body|urlencode }}{% endif %}" href="#">Text it (group)</a>
         </div>
-        <p class="calisign-note">Send this only to {{ overlay.signer_name or "the customer" }}'s group. Anyone with the link can open the signing page, so add only people you trust. Text opens Messages with the note already written. On an iPhone or Mac it becomes one group chat; some Android messaging apps start separate texts instead. Your name is listed so you can see you are in the chat; Messages adds you as the sender. People you add are remembered on this device and can be removed.</p>
+        <p class="calisign-note">Send this only to {{ overlay.signer_name or "the customer" }}'s group. Anyone with the link can open the signing page, so add only people you trust. Text opens Messages with the note already written. On an iPhone or Mac it becomes one group chat; some Android messaging apps start separate texts instead. Your name is listed so you can see you are in the chat; Messages adds you as the sender. This device remembers people you add for your account on this project. You can remove them.</p>
     </div>
     {% elif overlay.can_resend %}
     {% if _not_emailed %}
@@ -72,7 +73,7 @@
         </form>
     </div>
     {% else %}
-    <p class="calisign-note">The original link is not stored. Resend Invitation emails a new link. "Get link to copy or text" makes a new link without sending any email. Either one stops the old link.</p>
+    <p class="calisign-note">Resend Invitation emails the signing link again. "Get link to copy or text" shows it without sending email. Previously shared links may still work. To stop access, void the request.</p>
     {% endif %}
     {% endif %}
 
@@ -115,11 +116,14 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="calisign-btn">Resend Invitation</button>
         </form>
+        {% if family == "CHANGE_ORDER" and overlay.expires_at %}
         <form method="post" action="{{ url_for('signing_office.extend', request_id=overlay.request_id) }}" data-calisign-once>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="expected_expiry" value="{{ overlay.expires_at.isoformat() }}">
             <label class="calisign-sub">Give the customer <input type="number" name="days" value="7" min="1" max="60" style="width:4em"> more days</label>
             <button type="submit" class="calisign-btn" data-calisign-extend>Extend deadline</button>
         </form>
+        {% endif %}
         {% endif %}
     </div>
 
@@ -135,6 +139,7 @@
                 <div><dt>Client</dt><dd>{{ project.client.name if project and project.client else "—" }}</dd></div>
             </dl>
             {% if prefill_note %}<p class="calisign-note" {{ prefill_note[0] }}="true">{{ prefill_note[1] }}</p>{% elif signer and signer.source == "client" %}<p class="calisign-note" data-signer-from-client="true">Filled in from the project's customer. Check it, then send.</p>{% endif %}
+            {% if review_required_text %}<label class="calisign-note" data-revision-review><input type="checkbox" name="reviewed_revision" value="yes" required> {{ review_required_text }}</label>{% endif %}
             {% set _contacts = recipient_contacts(project) %}
             <div class="calisign-fields">
                 {% if _contacts %}<label>Send to one of the customer's contacts

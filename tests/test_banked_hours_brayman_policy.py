@@ -18,6 +18,7 @@ from app.services import banked_hours as banked
 from app.services.local_time import local_today
 from app.services.organizations import DEFAULT_ORGANIZATION_ID as ORG
 from app.services.time_entry import approve_time, submit_time
+from tests.service_forms import ledger_rev
 from tests.test_field_time_labour_2026_10_22 import BEN, KEVIN, _client, _setup
 from tests.test_work_time_fg035 import app  # noqa: F401
 
@@ -84,10 +85,10 @@ def test_approved_use_carries_the_remaining_balance_forward_and_is_audited(app, 
     _week(project, activity, kevin, ben, WEEK_50, "10")
     office = _client(app, BEN)
     r = office.post(f"/time/banked-hours/{kevin.id}/time-off",
-                    data={"hours": "16", "on_date": TODAY.isoformat(), "reason": "Too much"}, follow_redirects=True)
+                    data={"hours": "16", "on_date": TODAY.isoformat(), "reason": "Too much", **ledger_rev(kevin.id)}, follow_redirects=True)
     assert "only 15.00 banked hours" in r.get_data(as_text=True)  # cannot use more than is banked
     office.post(f"/time/banked-hours/{kevin.id}/time-off",
-                data={"hours": "8", "on_date": TODAY.isoformat(), "reason": "Friday off (approved)"})
+                data={"hours": "8", "on_date": TODAY.isoformat(), "reason": "Friday off (approved)", **ledger_rev(kevin.id)})
     summary = banked.worker_summary(ORG, kevin.id)
     assert (summary["earned_total"], summary["used_total"], summary["balance"]) == (
         Decimal("15.00"), Decimal("8.00"), Decimal("7.00"))

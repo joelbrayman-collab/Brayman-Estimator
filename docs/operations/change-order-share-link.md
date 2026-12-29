@@ -9,8 +9,8 @@ have to wait for it.
   button in front.
 - The link then appears with **Copy link** and **Text it (group)**. Text opens Messages with the note written and the
   customer's phone (from the project's customer record) in the To line.
-- **Group text:** the box "Also in the group text" adds more numbers (the approver, Ben, the boss). They are remembered on that
-  device. A company-wide default list can be set with the environment variable `CO_TEXT_GROUP_NUMBERS`
+- **Group text:** use “Add this number” for each additional recipient. This device remembers additions for your account on this project.
+  Check the list and choose “Confirm group” again after any number changes. A company-wide default list can be set with the environment variable `CO_TEXT_GROUP_NUMBERS`
   (comma-separated). iPhone and Mac Messages make one group chat; some Android apps send separate texts.
 - Nothing is tied to one user: the recipient and the note come from the signing request and its project's customer.
 - No SMS provider is involved; the text is sent from the person's own phone, so there is no cost and no new account.

@@ -1,12 +1,8 @@
 """Single source of truth for application shell navigation.
 
-Task-First UX (Joel's mandate, 31 Oct 2026; docs/ux/task-first-ux-audit-2026-10-31.md sections 2 and 6):
-SIMPLE ON THE SURFACE, POWERFUL UNDERNEATH. The office sidebar keeps six primary destinations (what a contractor
-does every day). Everything else is still one click away and nothing was removed:
+Keep primary links direct and group related tools with their workflows.
+The legacy More page preserves bookmarks and shares the sidebar link inventory.
 
-    NAV_SECTIONS    the sidebar: Home · Projects · Calendar · Customers · Estimator · Proposals · Purchasing ·
-                    Time & Money, then More (CalibraytAI Design Standard V1, Dec 2026)
-    MORE_SECTIONS   the More page (main.more): calculators, prices & costs, lists, past jobs, business tools, help
     ADMIN_SECTIONS  the Admin page behind the header gear (main.admin): company settings, people, pricing policy,
                     document templates, work catalog, labour rates
 
@@ -56,6 +52,13 @@ PRIMARY_NAV = (
         "areas": ("projects.", "project_controls.", "plan_intelligence.", "construction_drawings.",
                   "deck_takeoff.", "scope_delivery.", "supplier_package.", "work_structure.project",
                   "calculation_mapping.", "build.", "final_walkthrough.", "signing_office."),
+    },
+    {
+        "title": "Service calls",
+        "endpoint": "service_work_orders.index",
+        "icon": "bi-tools",
+        "enabled": True,
+        "areas": ("service_work_orders.",),
     },
     {
         "title": CALENDAR_NAV_TITLE,
@@ -108,11 +111,6 @@ MORE_LINK = {
     "icon": "bi-grid-3x3-gap",
     "enabled": True,
 }
-
-NAV_SECTIONS = (
-    {"title": None, "links": PRIMARY_NAV},
-    {"title": None, "links": (MORE_LINK,), "class": "sidebar-more"},
-)
 
 # ---------------------------------------------------------------------------------------------- More (reference)
 MORE_SECTIONS = (
@@ -270,9 +268,33 @@ def reachable_endpoints() -> frozenset:
                      + tuple(i["endpoint"] for i in PURCHASING_LINKS + TIME_AND_MONEY_LINKS))
 
 
+_tools = {i["endpoint"]: i for section in MORE_SECTIONS for i in section["links"]}
+_employment = "calculators.employment_vs_entrepreneurship"
+NAV_SECTIONS = (
+    {"title": None, "links": PRIMARY_NAV},
+    {"title": None, "links": (_tools["documents.library"], dict(_tools["getting_started.index"], title="Help"))},
+)
+WORKFLOW_LINKS = {
+    "service_work_orders.index": (
+        {"title": "Quick quotes", "endpoint": "service_work_orders.quotes", "enabled": True},
+    ),
+    "projects.list_projects": tuple(_tools[k] for k in (
+        "project_controls.list_change_orders", "operations.extra_work", "operations.job_updates",
+        "historical_estimates.index")),
+    "estimates.list_estimates": (
+        {"title": COSTS_AND_PRICING_NAV_TITLE, "endpoint": "costs_and_pricing.index", "enabled": True},
+        _tools["cost_library.list_cost_items"], _tools["assemblies.list_assemblies"],
+        *(i for k, i in _tools.items() if k.startswith("calculators.") and k != _employment)),
+    "main.purchasing": (_tools["material_catalogue.list_materials"], _tools["supplier_program.economic_model"]),
+    "main.time_and_money": (_tools["decision_tools.decision_tools_index"], _tools[_employment]),
+    "getting_started.index": (_tools["workflow_map.contractor"],),
+}
+_PARENT = {i["endpoint"]: parent for parent, children in WORKFLOW_LINKS.items() for i in children}
+
 # Flat lists retained for callers that only need items. NAV_ITEMS: everything a contractor reaches from the
 # sidebar (primary + More). ADMIN_ITEMS: the gear. ALL_NAV_ITEMS: both.
-NAV_ITEMS = tuple(item for section in NAV_SECTIONS + MORE_SECTIONS for item in section["links"])
+NAV_ITEMS = tuple({item["endpoint"]: item for section in MORE_SECTIONS + NAV_SECTIONS
+                   for item in section["links"]}.values())
 ADMIN_ITEMS = tuple(item for section in ADMIN_SECTIONS for item in section["links"])
 ALL_NAV_ITEMS = NAV_ITEMS + ADMIN_ITEMS
 
@@ -291,7 +313,21 @@ def nav_area(endpoint):
         return None
     if endpoint in _ADMIN_ENDPOINTS or endpoint.startswith(_ADMIN_AREAS) or endpoint == "main.admin":
         return "admin"
-    if endpoint in _MORE_ENDPOINTS or endpoint.startswith(_MORE_AREAS) or endpoint == "main.more":
+    if endpoint in _PARENT:
+        return _PARENT[endpoint]
+    if endpoint.startswith("documents."):
+        return "documents.library"
+    if endpoint.startswith(("workflow_map.", "getting_started.")):
+        return "getting_started.index"
+    if endpoint.startswith(("supplier_program.", "material_catalogue.")):
+        return "main.purchasing"
+    if endpoint.startswith("historical_estimates."):
+        return "projects.list_projects"
+    if endpoint.startswith("decision_tools."):
+        return "main.time_and_money"
+    if endpoint.startswith(_MORE_AREAS):
+        return "estimates.list_estimates"
+    if endpoint == "main.more":
         return "more"
     for item in PRIMARY_NAV:
         if endpoint == item["endpoint"]:

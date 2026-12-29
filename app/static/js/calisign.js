@@ -47,7 +47,9 @@
     var summary = box.querySelector("[data-calisign-summary]");
     var customerName = box.getAttribute("data-calisign-customer-name") || "The customer";
     var myName = box.getAttribute("data-calisign-my-name") || "";
-    var KEY = "calisignGroupPeople";
+    // Never load the old browser-wide list into a different project or account.
+    var scope = box.getAttribute("data-group-scope");
+    var KEY = scope && "calisignGroupPeople:" + scope;
     var people = [];
     var confirmed = false;
     function numbers(raw) {
@@ -59,7 +61,7 @@
       return out;
     }
     function pretty(n) { var d = n.replace(/[^0-9]/g, ""); return d.length === 10 ? d.slice(0, 3) + " " + d.slice(3, 6) + " " + d.slice(6) : n; }
-    function save() { try { localStorage.setItem(KEY, JSON.stringify(people)); } catch (e) {} }
+    function save() { if (!KEY) return; try { localStorage.setItem(KEY, JSON.stringify(people)); } catch (e) {} }
     function row(label, detail, removeIndex) {
       var li = document.createElement("li");
       li.className = "calisign-member";
@@ -86,7 +88,7 @@
     function render() {
       var m = members();
       list.textContent = "";
-      row(customerName + " (customer)", m.first.length ? pretty(m.first[0]) : "NUMBER MISSING", null);
+      row(customerName + " (customer)", m.first.length ? m.first.map(pretty).join(", ") : "NUMBER MISSING", null);
       people.forEach(function (p, i) { row(p.name || "Added", pretty(p.number), i); });
       m.defaults.forEach(function (d) { if (!people.some(function (p) { return p.number === d.number; })) row((d.name || "Company group") + " (company group)", pretty(d.number), null); });
       if (myName) row(myName + " (you, sending)", "added automatically by Messages", null);
@@ -119,7 +121,7 @@
       confirmed = false; save(); render();
     }
     link.addEventListener("click", function (event) { if (link.getAttribute("aria-disabled") === "true") event.preventDefault(); });
-    try { var saved = JSON.parse(localStorage.getItem(KEY) || "[]"); if (Array.isArray(saved)) people = saved.filter(function (p) { return p && p.number; }); } catch (e) {}
+    try { var saved = JSON.parse((KEY && localStorage.getItem(KEY)) || "[]"); if (Array.isArray(saved)) people = saved.filter(function (p) { return p && p.number; }); } catch (e) {}
     addButton.addEventListener("click", add);
     // A number typed but not added is added to the list and NOT confirmed, so the list is always seen before it is used.
     confirmButton.addEventListener("click", function () {
@@ -127,6 +129,7 @@
       if (members().first.length) { confirmed = true; render(); }
     });
     [input, nameBox].forEach(function (field) { if (field) field.addEventListener("keydown", function (event) { if (event.key === "Enter") { event.preventDefault(); add(); } }); });
+    input.addEventListener("input", function () { confirmed = false; render(); });
     if (customer) customer.addEventListener("input", function () { confirmed = false; render(); });
     render();
   });
@@ -140,3 +143,27 @@
     show();
   });
 })();
+
+// A saved contact replaces both manual fields. Reconfirm after changing the recipient.
+document.querySelectorAll('form[data-calisign-send-form] [name="signer_contact_id"]').forEach(function (picker) {
+  const form = picker.form;
+  const fields = form.querySelectorAll('[name="signer_name"], [name="signer_email"]');
+  const ready = form.querySelector('[name="confirm_ready"]');
+  const label = ready.closest('label').querySelector('span');
+  const original = label.textContent;
+  function sync() {
+    const saved = Boolean(picker.value);
+    fields.forEach(function (field) {
+      field.disabled = saved;
+      field.closest('label').hidden = saved;
+    });
+    label.textContent = saved ? 'Confirm this is ready to send to ' + picker.selectedOptions[0].textContent.trim() : original;
+    ready.checked = false;
+  }
+  picker.addEventListener('change', sync);
+  fields.forEach(function (field) {
+    field.addEventListener('input', function () { ready.checked = false; });
+  });
+  window.addEventListener('pageshow', sync);
+  sync();
+});

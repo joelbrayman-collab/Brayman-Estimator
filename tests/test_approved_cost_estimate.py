@@ -13,6 +13,7 @@ import pytest
 
 from app import db
 from app.models import EstimateLineItem
+from app.models.supplier_catalogue import SupplierProduct
 from app.models.estimate_costing import SOURCE_APPROVED_CONTRACTOR_COST, EstimateCostingSnapshot
 from app.services import approved_cost_estimate as approved
 from app.services.material_catalogue import get_canonical_material_by_code
@@ -52,7 +53,11 @@ def test_review_lists_the_current_approval_and_offers_nothing_without_a_takeoff(
 
 def test_a_newer_approval_supersedes_an_older_one_for_the_same_material(app):
     material, account, first = _approved_material()
-    second = _approval(material, account, datetime.utcnow())
+    # Repeating a decision on identical evidence is a retry. A new approved
+    # price for the same material must supersede it, even across suppliers.
+    assert _approval(material, account, datetime.utcnow()).id == first.id
+    _, _, second = _approved_material(amount="9.00", supplier="PROVE-B")
+    assert second.id != first.id and second.canonical_material_id == first.canonical_material_id
     current = approved.current_approvals(DEFAULT_ORGANIZATION_ID)
     assert [a.id for a in current] == [second.id]
     estimate = _estimate("EST-APP-2")
@@ -169,3 +174,19 @@ def test_the_office_page_adds_the_line_and_records_the_signed_in_user(app):
                 data={"approval_id": approval.id, "line_id": line.id, "approved_by": "Someone Else"})
     snapshot = EstimateCostingSnapshot.query.filter_by(estimate_version_id=version.id).order_by(EstimateCostingSnapshot.id.desc()).first()
     assert snapshot is not None and snapshot.actor_display_name == DEFAULT_OFFICE_DISPLAY_NAME
+
+
+def test_a_newer_approval_supersedes_an_older_one_for_the_same_supplier(app):
+    material, account, first = _approved_material()
+    # the same decision on the same price adds no row (a second press); a NEW price, approved, is a newer approval
+    assert _approval(material, account, datetime.utcnow()).id == first.id
+    product = db.session.get(SupplierProduct, first.supplier_product_id)
+    _evidence(product, "8.50", "CONTRACTOR_CONFIRMED_PRICE", account.id, datetime.utcnow() - timedelta(minutes=1), None)
+    second = _approval(material, account, datetime.utcnow())
+    assert second.id != first.id
+    current = approved.current_approvals(DEFAULT_ORGANIZATION_ID)
+    assert [a.id for a in current] == [second.id]
+    estimate = _estimate("EST-APP-SAME")
+    with pytest.raises(approved.ApprovedCostError, match="not the current approved cost"):
+        approved.add_line(estimate.current_version, organization_id=DEFAULT_ORGANIZATION_ID, approval_id=first.id,
+                          quantity="3", new_section_name="Materials", actor=ACTOR)

@@ -21,7 +21,8 @@
 {% set keep_view = calendar_view or None %}
 {% set nd = calendar.nav_dates %}
 {% set day_count = d.work|length + d.deliveries|length + d.appointments|length %}
-{% set appt_scope = "company" if scope == "company" else None %}
+{# The scope is carried through every appointment link and return: "company", or "mine" when a project filter would otherwise switch it. #}
+{% set appt_scope = scope if (scope == "company" or selected_project_id) else None %}
 <div class="cal-workspace" data-calendar-view="{{ calendar_view or 'auto' }}" data-calendar-scope="{{ scope }}" data-days="7">
 {# Mon–Fri / Full week (Joel, 23 Oct 2026): remembered on this device for this person; Full week by default. #}
 <script>(function (w) { try { if (window.localStorage.getItem("calibraytai.calendarDays.{{ current_user.id }}") === "5") w.setAttribute("data-days", "5"); } catch (e) {} })(document.currentScript.parentNode);</script>
@@ -74,7 +75,7 @@
     <a class="button secondary cal-set-dates" href="{{ url_for('schedule.new_item', project_id=selected_project_id) }}">{{ contractor_copy.SCHEDULE_ADD }}</a>
     <div class="cal-help">{{ contextual_help(help_content.office_topic("schedule")) }}</div>
     <div class="cal-appt-print-col">
-    <a class="cal-new-appt" data-new-appointment="true" href="{{ url_for('schedule.new_appointment', date=calendar.selected.isoformat(), back=calendar_view or 'day', scope=appt_scope) }}"><span aria-hidden="true">+</span> New Appointment</a>
+    <a class="cal-new-appt" data-new-appointment="true" href="{{ url_for('schedule.new_appointment', date=calendar.selected.isoformat(), back=calendar_view or 'day', scope=appt_scope, project_id=selected_project_id, cal_project=selected_project_id) }}"><span aria-hidden="true">+</span> New Appointment</a>
     {# Print (Joel, 23 Oct 2026): directly under New Appointment in the top-right column. #}
     <details class="cal-print-open" data-print-control="true">
         <summary>Print</summary>
@@ -107,7 +108,7 @@
             {% if d.appointments %}
             <div class="home-block" data-calendar-appointments="true">
                 <h4>Appointments</h4>
-                {% for row in d.appointments %}<p><a href="{{ row.href }}">{{ row.time_label }} · {{ row.title }}</a></p>{% endfor %}
+                {% for row in d.appointments %}<p><a href="{{ url_for('schedule.edit_appointment', appointment_id=row.id, back=(calendar_view or 'day'), scope=appt_scope, cal_project=selected_project_id) }}">{{ row.time_label }} · {{ row.title }}</a></p>{% endfor %}
             </div>
             {% endif %}
             {% if d.deliveries %}
@@ -152,7 +153,7 @@
             <input type="hidden" name="day" value="{{ calendar.selected.day }}">
             {% if calendar_view %}<input type="hidden" name="view" value="{{ calendar_view }}">{% endif %}
             {% if selected_project_id %}<input type="hidden" name="project_id" value="{{ selected_project_id }}">{% endif %}
-            {% if appt_scope %}<input type="hidden" name="scope" value="company">{% endif %}
+            {% if appt_scope %}<input type="hidden" name="scope" value="{{ appt_scope }}">{% endif %}
             <label>From <input type="date" name="from" value="{{ view.window_start.isoformat() }}"></label>
             <label>To <input type="date" name="to" value="{{ view.window_end.isoformat() }}"></label>
             <button type="submit" class="button">Show dates</button>
@@ -190,7 +191,7 @@
     <div class="cal-week-day{% if day.today %} is-today{% endif %}{% if day.selected %} is-selected{% endif %}{% if day.date.weekday() >= 5 %} is-weekend{% endif %}">
         <div class="cal-week-head">
             <a class="cal-week-date" href="{{ url_for('schedule.company', year=day.date.year, month=day.date.month, day=day.date.day, view='day', **calendar_keep) }}">{{ day.label }}</a>
-            <a class="cal-week-add" href="{{ url_for('schedule.new_appointment', date=day.date.isoformat(), back='week', scope=appt_scope) }}" aria-label="New appointment {{ day.long_label }}">+</a>
+            <a class="cal-week-add" href="{{ url_for('schedule.new_appointment', date=day.date.isoformat(), back='week', scope=appt_scope, project_id=selected_project_id, cal_project=selected_project_id) }}" aria-label="New appointment {{ day.long_label }}">+</a>
         </div>
         {% if day.entries %}
         <ul class="cal-entries">{% for e in day.entries %}{% include "schedule/_calendar_entry.html" %}{% endfor %}</ul>
@@ -346,6 +347,6 @@
 {% endif %}
 </div>
 {% if hour_grid %}<script src="{{ url_for('static', filename='js/calendar-hours.js') }}" defer></script>{% endif %}
-{% if month_edges %}<script src="{{ url_for('static', filename='js/calendar-months.js') }}" defer></script>{% endif %}
+{% if month_edges %}<script src="{{ url_for('static', filename='js/calendar-months.js', v='months-3') }}" defer></script>{% endif %}
 <script src="{{ url_for('static', filename='js/calendar-days.js') }}" defer></script>
 {% endblock %}

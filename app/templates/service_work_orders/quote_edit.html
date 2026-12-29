@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Change quote {{ quote.number }} | CalibraytAI{% endblock %}
+{% block page_title %}Change quote {{ quote.number }}{% endblock %}
+{% block content %}
+<section class="page-header"><div><h2 class="page-title">Change quote {{ quote.number }}</h2>
+  <p class="page-purpose">{{ quote.client.name }}. Change what you will do or the price lines. {% if quote.status == 'SENT' %}It was sent: after you save, send it again, because the customer's old link stops working.{% endif %}</p></div></section>
+<form method="post" class="form-panel" data-edit-quote>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="basis" value="{{ basis }}">
+  <label>What is the quote for? <input type="text" name="summary" maxlength="300" required value="{{ summary }}"></label>
+  <label>Details <textarea name="details" rows="3">{{ details }}</textarea></label>
+  <fieldset><legend>Price lines</legend>
+    {% set picks = request.form.getlist('line_item') %}
+    {% for i in range(rows) %}{% set l = lines[i] if i < lines|length else None %}<p><select name="line_item" aria-label="Menu item (fills the description and price if you leave them blank)"><option value="">Menu item…</option>{% for m in menu %}<option value="{{ m.code }}"{% if i < picks|length and picks[i] == m.code %} selected{% endif %}>{{ m.name }}: ${{ m.price }}{% if m.margin is not none %} (cost ${{ m.cost }}, margin {{ (m.margin*100)|round(0)|int }}%){% endif %}</option>{% endfor %}</select> <input type="text" name="line_description" placeholder="Description" maxlength="300" value="{{ l.description if l else '' }}" aria-label="Description"> <input type="text" name="line_quantity" size="5" inputmode="decimal" placeholder="Qty" value="{{ l.quantity if l else '' }}" aria-label="Quantity"> <input type="text" name="line_price" size="8" inputmode="decimal" placeholder="Price" value="{{ l.unit_price if l else '' }}" aria-label="Unit price"></p>{% endfor %}
+  </fieldset>
+  <p class="muted-copy">The customer, address and HST ({{ quote.tax_percent }}%) stay as quoted.</p>
+  <button type="submit" class="button">Save changes</button> <a class="button button-secondary" href="{{ url_for('service_work_orders.quote_detail', quote_id=quote.id) }}">Cancel</a></form>
+{% endblock %}

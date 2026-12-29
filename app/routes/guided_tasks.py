@@ -108,6 +108,30 @@ def _review_version(project_id):
     return project, guided, version
 
 
+@guided_tasks_bp.route("/projects/<int:project_id>/guided/review-profit/<int:version_id>")
+def review_profit(project_id, version_id):
+    """Only expose aggregate figures from the existing internal financial summary."""
+    from flask import make_response
+
+    from app.services import internal_financial_summary as IFS
+    _require_project_economics()
+    project, guided, version = _review_version(project_id)
+    if version.id != version_id or version.estimate_id != guided.estimate.id:
+        abort(404)
+    from app.services.estimate_economics import preview_gap
+    from app.services.work_packages import participating_lines
+
+    summary = IFS.decision_summary(version)
+    saved = sum((line.sell_price or 0) for line in participating_lines(version))
+    gap = preview_gap(version, saved_line_total=saved) if not summary["issues"] and not version.is_locked else None
+    response = make_response(render_template(
+        "guided/review_profit.html", pricing_gap=gap, project=project, version=version, summary=summary,
+        totals=summary["totals"], packages=summary["packages"], issues=summary["issues"],
+    ))
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @guided_tasks_bp.route("/projects/<int:project_id>/guided/internal-financial-summary.pdf")
 def internal_financial_summary(project_id):
     from flask import Response
@@ -135,7 +159,14 @@ def assign_crew(project_id):
     from app.services.estimate_crew import EstimateCrewError, set_crew
 
     _require_employee_cost()
-    project, guided, _version = _review_version(project_id)
+    from app.services import guided_estimating as G
+
+    project, guided, version = _review_version(project_id)
+    posted_version = request.form.get("version_id")
+    if (not G.version_is_editable(version) or version != G.current_version(guided)
+            or (posted_version is not None and posted_version != str(version.id))):
+        flash("This estimate has changed or is locked. Review the current version before changing the crew.", "error")
+        return redirect(url_for("guided.pricing", project_id=project.id) + "#ts-review-financial-summary")
     person_ids = request.form.getlist("person_id")
     shares = {pid: request.form.get(f"share_{pid}", "") for pid in person_ids}
     try:

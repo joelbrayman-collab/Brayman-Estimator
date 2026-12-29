@@ -191,7 +191,7 @@ def _rerate_labour_lines(version, rate: Decimal, actor: str) -> int:
     # Every labour line, excluded packages included, so a package brought back in carries the current rate.
     for line in [line for section in version.sections for line in section.line_items if is_labour_line(line)]:
         if Decimal(str(line.unit_cost)) != rate:
-            update_line_item(line, unit_cost=rate, notes=f"{source}. Rate changed by {actor}.")
+            update_line_item(line, unit_cost=rate, commit=False, notes=f"{source}. Rate changed by {actor}.")
             changed += 1
     return changed
 
@@ -349,10 +349,15 @@ def economics(version, organization_id: Optional[str] = None) -> dict:
             breakdown = scenario_price(version, participating_lines(version), margin, None, rules)
             selling = breakdown["pre_tax"]
         else:
-            selling = true_gross_margin_pre_tax(direct, margin) if margin is not None else None
+            from app.services.embedded_quote import ordinary_basis
+            ordinary, fixed_sales = ordinary_basis(version, direct)
+            selling = true_gross_margin_pre_tax(ordinary, margin) + fixed_sales if margin is not None else None
         tax_percent = (Decimal(str(policy.tax_percent)) if policy is not None and policy.tax_percent is not None
                        else values["defaults"]["tax_percent"] or Decimal("0"))
         tax, total = apply_tax_after_pre_tax(selling, tax_percent) if selling is not None else (None, None)
+    from app.services.embedded_quote import price
+    included = [(line, price(line)) for line in participating_lines(version)]
+    included_profit = sum((sale - line.extended_cost for line, sale in included if sale is not None), Decimal("0"))
     profit = as_money(selling - direct) if selling is not None else None
     true_margin = ((profit / selling) * HUNDRED).quantize(CENT) if selling else None
     return {
@@ -362,6 +367,7 @@ def economics(version, organization_id: Optional[str] = None) -> dict:
         "direct_cost": direct,
         "selling_price": selling,
         "gross_profit": profit,
+        "included_profit": included_profit,
         "true_gross_margin_percent": true_margin,
         "tax_percent": tax_percent,
         "tax": tax,
@@ -374,6 +380,40 @@ def economics(version, organization_id: Optional[str] = None) -> dict:
         "costing_current": costing_current,
         "has_pricing": snapshot is not None,
     }
+
+
+def saved_pre_tax(version):
+    """What the saved estimate shows before HST: the frozen pricing snapshot when there is one, otherwise the saved totals."""
+    snapshot = getattr(version, "pricing_snapshot", None)
+    if snapshot is not None and snapshot.pre_tax_selling_price is not None:
+        return Decimal(str(snapshot.pre_tax_selling_price)).quantize(CENT)
+    return (Decimal(str(version.subtotal or 0)) + Decimal(str(version.overhead_amount or 0))
+            + Decimal(str(version.profit_amount or 0))).quantize(CENT)
+
+
+def preview_gap(version, econ: Optional[dict] = None, *, saved_line_total=None) -> Optional[dict]:
+    """Why the saved estimate and the project pricing preview show different amounts, or None when they agree.
+
+    The cause is named only when it is proven by the numbers: nothing but the cost is saved, and the preview is exactly
+    cost / (1 - target margin). Anything else is reported as a difference to check, never explained by guesswork
+    (embedded profit and mixed pricing are never described as a plain margin)."""
+    econ = econ if econ is not None else economics(version)
+    preview = econ.get("selling_price")
+    if preview is None or econ.get("applied"):
+        return None
+    saved = saved_pre_tax(version) if saved_line_total is None else saved_line_total
+    if abs(Decimal(str(preview)) - saved) < Decimal("0.01"):
+        return None
+    out = {"saved": saved, "preview": Decimal(str(preview)), "direct": econ.get("direct_cost"), "cause": "differs", "margin": None}
+    margin = econ.get("margin_percent")
+    direct = econ.get("direct_cost")
+    if (margin is not None and direct is not None and econ.get("pricing_method") == "TRUE_GROSS_MARGIN"
+            and getattr(version, "pricing_snapshot", None) is None
+            and Decimal("0") < Decimal(str(margin)) < Decimal("100")
+            and not econ.get("included_profit") and saved == Decimal(str(direct))
+            and abs(Decimal(str(preview)) - (Decimal(str(direct)) / (Decimal("1") - Decimal(str(margin)) / HUNDRED)).quantize(CENT)) < CENT):
+        out["cause"], out["margin"] = "margin", Decimal(str(margin))
+    return out
 
 
 # ---------------------------------------------------------------------------------------------- company defaults (set)

@@ -138,7 +138,12 @@
     }
     if (headerInput && input) {
         headerInput.addEventListener("focus", function () { if (!returning) { open(); } });
-        headerInput.addEventListener("input", function () { input.value = headerInput.value; });
+        // Closing restores focus, so the next click or keystroke may have no focus event.
+        headerInput.addEventListener("click", function () { if (panel.hidden) { open(); } });
+        headerInput.addEventListener("input", function () {
+            input.value = headerInput.value;
+            if (panel.hidden && headerInput.value) { open(); }
+        });
         var headerForm = document.getElementById("header-ds-search-form");
         if (headerForm) {
             headerForm.addEventListener("submit", function (event) {
@@ -146,6 +151,7 @@
                 input.value = headerInput.value;
                 var query = (headerInput.value || "").trim();
                 if (query) {
+                    if (panel.hidden) { open(); }
                     search(query);
                 }
             });

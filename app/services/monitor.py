@@ -289,6 +289,29 @@ def approved_receipt_cost(organization_id, project_id):
     return as_money(total), len(rows)
 
 
+def posted_direct_costs(organization_id, project_id, class_totals=None) -> dict:
+    """The job's POSTED direct costs, each once: recorded direct-cost actuals (labour typed in is left out, because approved
+    time is the labour) plus approved Field receipts before HST. A commitment (approved subcontract, placed order) is not a
+    posted cost and is never counted here. The one source for the monitor and the package report."""
+    from app.services.direct_cost_actuals import actual_cost_by_class
+
+    if class_totals is None:
+        class_totals = actual_cost_by_class(organization_id, project_id)
+    others = Decimal("0")
+    entered_labour = Decimal("0")
+    for cost_class, amount in (class_totals or {}).items():
+        if amount is None:
+            continue
+        if cost_class == "labour":
+            entered_labour = Decimal(amount)
+        else:
+            others += Decimal(amount)
+    receipt_cost, receipt_count = approved_receipt_cost(organization_id, project_id)
+    return {"other_costs": as_money(others), "entered_labour_left_out": as_money(entered_labour),
+            "receipt_cost": receipt_cost, "receipt_count": receipt_count,
+            "posted_total": as_money(others + receipt_cost), "any": bool(class_totals) or receipt_count > 0}
+
+
 def job_cost_with_approved_time(organization_id, project_id, class_totals, revenue):
     """Job cost to date counting crew labour once (Joel, 22 Oct 2026): labour comes from APPROVED time x the
     company costing rate (the Project page's Labour table); material, subcontract and other direct costs come
@@ -313,17 +336,10 @@ def job_cost_with_approved_time(organization_id, project_id, class_totals, reven
                 "gaps": [{"reason": r, "hours": h, "words": GAP_WORDS[r]} for r, h in sorted(by_reason.items())]}
     if labour["total"]["unrated_hours"] > 0:
         return {"state": "NO_RATE", "labour_hours": labour["total"]["actual_hours"]}
-    others = Decimal("0")
-    entered_labour = Decimal("0")
-    for cost_class, amount in (class_totals or {}).items():
-        if amount is None:
-            continue
-        if cost_class == "labour":
-            entered_labour = Decimal(amount)
-        else:
-            others += Decimal(amount)
+    posted = posted_direct_costs(organization_id, project_id, class_totals)
+    others, entered_labour = posted["other_costs"], posted["entered_labour_left_out"]
     labour_cost = labour["total"]["actual_cost"] or Decimal("0")
-    receipt_cost, receipt_count = approved_receipt_cost(organization_id, project_id)
+    receipt_cost, receipt_count = posted["receipt_cost"], posted["receipt_count"]
     total = as_money(others + labour_cost + receipt_cost)
     return {"state": "OK", "labour_hours": labour["total"]["actual_hours"], "labour_cost": as_money(labour_cost),
             "receipt_cost": receipt_cost, "receipt_count": receipt_count,

@@ -474,6 +474,21 @@ def submit_walkthrough_response(
     if not nothing_to_add and not descriptions:
         raise WalkthroughError(WALKTHROUGH_RESPONSE_REQUIRED)
     raise_if_project_closed(access.project, WalkthroughError)
+    # The one answer: the first press takes the invitation (OPEN to RESPONDED) in one statement; a second press from another tab or
+    # phone at the same moment finds it already taken, and a close that revoked it in between finds it revoked.
+    taken = db.session.execute(
+        update(ProjectFinalWalkthroughInvitation)
+        .where(ProjectFinalWalkthroughInvitation.id == invitation.id,
+               ProjectFinalWalkthroughInvitation.status == WALKTHROUGH_STATUS_OPEN)
+        .values(status=WALKTHROUGH_STATUS_RESPONDED)
+        .execution_options(synchronize_session=False)
+    )
+    if taken.rowcount != 1:
+        db.session.rollback()
+        db.session.refresh(invitation)
+        if invitation.status == WALKTHROUGH_STATUS_RESPONDED:
+            raise WalkthroughTokenError(WALKTHROUGH_TOKEN_CONSUMED, code=BLOCK_TOKEN_CONSUMED)
+        raise WalkthroughTokenError(WALKTHROUGH_TOKEN_INVALID, code=BLOCK_TOKEN_INVALID)
     if nothing_to_add:
         now = datetime.utcnow()
         invitation.status = WALKTHROUGH_STATUS_RESPONDED
@@ -648,6 +663,10 @@ def walkthrough_summary_copy(project, *, organization_id=None) -> str:
     if latest is None:
         return WALKTHROUGH_STATE_NOT_SENT
     if latest.status == WALKTHROUGH_STATUS_OPEN:
+        if _invitation_clock_expired(latest, datetime.utcnow()):
+            from app.presentation.contractor_copy import WALKTHROUGH_STATE_EXPIRED
+
+            return WALKTHROUGH_STATE_EXPIRED
         return WALKTHROUGH_STATE_SENT
     if latest.status == WALKTHROUGH_STATUS_RESPONDED:
         if latest.response_mode == WALKTHROUGH_RESPONSE_NOTHING_TO_ADD:
@@ -656,6 +675,30 @@ def walkthrough_summary_copy(project, *, organization_id=None) -> str:
     if latest.status == WALKTHROUGH_STATUS_REVOKED:
         return WALKTHROUGH_STATE_REVOKED
     return WALKTHROUGH_STATE_SENT
+
+
+def current_copy_link(project, organization_id, remembered) -> Optional[str]:
+    """The link the Office may still copy: the one this session just made, but only while that invitation is this project's newest, in
+    this company, still open and not expired. A closed, answered, replaced, revoked or expired invitation offers nothing, so the page
+    never hands out a link that no longer opens."""
+    loaded = _require_project(project, organization_id)
+    try:
+        invitation_id = int(remembered.get("walkthrough_invitation_id"))
+        same_project = int(remembered.get("walkthrough_invitation_project_id")) == loaded.id
+    except (TypeError, ValueError):
+        return None
+    url = remembered.get("walkthrough_invitation_url")
+    if not url or not same_project:
+        return None
+    invitation = db.session.get(ProjectFinalWalkthroughInvitation, invitation_id)
+    if (invitation is None or invitation.organization_id != loaded.organization_id or invitation.project_id != loaded.id
+            or invitation.status != WALKTHROUGH_STATUS_OPEN or _invitation_clock_expired(invitation, datetime.utcnow())
+            or project_is_closed(loaded)):
+        return None
+    newest = latest_walkthrough_invitation(loaded, organization_id=loaded.organization_id)
+    if newest is None or newest.id != invitation.id:
+        return None
+    return str(url)
 
 
 def hub_walkthrough_template_vars(project, organization_id, user) -> dict:

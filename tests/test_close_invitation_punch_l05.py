@@ -309,7 +309,7 @@ def test_zero_open_punch_close_needs_no_extra_confirmation(app, client):
     assert contractor_copy.PROJECT_CLOSE_CONFIRM_TITLE in html
     assert "Punch List" not in html
     assert 'name="confirm_open_punch"' not in html
-    posted = client.post(f"/projects/{project.id}/close", follow_redirects=False)
+    posted = client.post(f"/projects/{project.id}/close", data=__import__("tests.service_forms", fromlist=["x"]).close_state(project.id), follow_redirects=False)
     assert posted.status_code == 302
     db.session.refresh(project)
     assert project.operating_state == OPERATING_STATE_CLOSED
@@ -353,7 +353,7 @@ def test_unconfirmed_open_punch_does_not_close_revoke_or_mutate_punch(app, clien
     assert ProjectPunchListItemEvent.query.filter_by(
         punch_list_item_id=punch.id
     ).count() == 1
-    posted = client.post(f"/projects/{project.id}/close", follow_redirects=False)
+    posted = client.post(f"/projects/{project.id}/close", data=__import__("tests.service_forms", fromlist=["x"]).close_state(project.id), follow_redirects=False)
     assert posted.status_code == 400
     html = posted.get_data(as_text=True)
     assert PROJECT_CLOSE_OPEN_PUNCH_REQUIRED in html
@@ -385,7 +385,7 @@ def test_confirmed_close_with_open_punch_succeeds_and_revokes(app, client):
     punch2 = _open_punch(project, owner, "Second still open.")
     posted = client.post(
         f"/projects/{project.id}/close",
-        data={"confirm_open_punch": "1"},
+        data={"confirm_open_punch": "1", **__import__("tests.service_forms", fromlist=["x"]).close_state(project.id)},
         follow_redirects=False,
     )
     assert posted.status_code == 302

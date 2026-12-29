@@ -67,6 +67,11 @@ body.field-body {
     margin: 0 0 12px;
 }
 
+/* Recording actions must follow the capture state even when buttons use flex. */
+.field-capture .field-actions button[hidden] {
+    display: none;
+}
+
 .field-btn,
 .field-file-btn {
     display: flex;

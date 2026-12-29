@@ -284,7 +284,7 @@ def test_owner_post_close_active_records_event_and_metadata(app, client):
     owner, _membership = _make_owner()
     project = _add_project("Close Active", status="Estimating")
     prior_changed_at = project.operating_state_changed_at
-    response = client.post(f"/projects/{project.id}/close", follow_redirects=False)
+    response = client.post(f"/projects/{project.id}/close", data=__import__("tests.service_forms", fromlist=["x"]).close_state(project.id), follow_redirects=False)
     assert response.status_code == 302
     assert response.headers["Location"].endswith(f"/projects/{project.id}")
     db.session.refresh(project)
@@ -320,7 +320,7 @@ def test_close_closed_fails_without_extra_event(app, client):
     assert project.operating_state == OPERATING_STATE_CLOSED
     get_response = client.get(f"/projects/{project.id}/close", follow_redirects=True)
     assert contractor_copy.PROJECT_ALREADY_CLOSED in get_response.get_data(as_text=True)
-    post_response = client.post(f"/projects/{project.id}/close", follow_redirects=True)
+    post_response = client.post(f"/projects/{project.id}/close", data=__import__("tests.service_forms", fromlist=["x"]).close_state(project.id), follow_redirects=True)
     assert contractor_copy.PROJECT_ALREADY_CLOSED in post_response.get_data(as_text=True)
     assert len(_events(project)) == 1
 
@@ -345,7 +345,7 @@ def test_owner_post_reopen_closed_records_event(app, client):
     owner, _membership = _make_owner()
     project = _add_project("Reopen Closed", status="Active")
     close_project(project, owner)
-    response = client.post(f"/projects/{project.id}/reopen", follow_redirects=False)
+    response = client.post(f"/projects/{project.id}/reopen", data=__import__("tests.service_forms", fromlist=["x"]).lifecycle_state(project.id), follow_redirects=False)
     assert response.status_code == 302
     db.session.refresh(project)
     assert project.operating_state == OPERATING_STATE_ACTIVE
@@ -375,7 +375,7 @@ def test_reopen_active_fails_without_extra_event(app, client):
     assert _events(project) == []
     get_response = client.get(f"/projects/{project.id}/reopen", follow_redirects=True)
     assert contractor_copy.PROJECT_ALREADY_CURRENT in get_response.get_data(as_text=True)
-    post_response = client.post(f"/projects/{project.id}/reopen", follow_redirects=True)
+    post_response = client.post(f"/projects/{project.id}/reopen", data=__import__("tests.service_forms", fromlist=["x"]).lifecycle_state(project.id), follow_redirects=True)
     assert contractor_copy.PROJECT_ALREADY_CURRENT in post_response.get_data(as_text=True)
     assert _events(project) == []
     db.session.refresh(project)
@@ -472,7 +472,7 @@ def test_unauthenticated_close_reopen_redirects_to_login(app, client):
     reopen_get = client.get(f"/projects/{pid}/reopen")
     assert reopen_get.status_code == 302
     assert "/login" in reopen_get.headers["Location"]
-    close_post = client.post(f"/projects/{pid}/close")
+    close_post = client.post(f"/projects/{pid}/close", data=__import__("tests.service_forms", fromlist=["x"]).close_state(pid), )
     assert close_post.status_code == 302
     assert "/login" in close_post.headers["Location"]
 

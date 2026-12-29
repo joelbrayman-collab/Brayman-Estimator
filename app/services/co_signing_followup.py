@@ -6,7 +6,7 @@ append-only history record (``change_order_meta``); the signing events use the e
 * Automatic customer reminders are OFF unless ``CO_SIGNING_REMINDER_DAYS`` is a positive number. Each
   reminder re-issues the same kind of link a manual resend does and goes out through the normal
   SIGNING_RESEND email (which copies the office addresses configured in OUTGOING_DOCUMENT_CC).
-* ``extend_expiry`` lets a person push an open (SENT) request's expiry out and issues a fresh link.
+* ``extend_expiry`` lets a person push an open (SENT) request's expiry out and resends the signing link.
 """
 
 from __future__ import annotations
@@ -162,8 +162,8 @@ class ExtendError(Exception):
 
 
 def extend_expiry(request_id: int, *, organization_id: str, actor_user_id: int, actor_identifier: str,
-                  days: int):
-    """Give an open request more time and issue a fresh link. Blocked once signed, declined, voided or expired."""
+                  days: int, expected_expiry: Optional[str] = None):
+    """Give an open request more time and resend the signing link. Blocked once signed, declined, voided or expired."""
     from app.services import signing as s
     from app.services.change_order_meta import record_change_order_history
 
@@ -183,13 +183,15 @@ def extend_expiry(request_id: int, *, organization_id: str, actor_user_id: int, 
     if days < 1 or days > MAX_EXTEND_DAYS:
         raise ExtendError(f"Choose between 1 and {MAX_EXTEND_DAYS} days.")
     before = req.expires_at
-    req.expires_at = now + timedelta(days=days)
+    if expected_expiry is not None and expected_expiry != before.isoformat():
+        raise ExtendError("The signing deadline has changed. Review the current date before extending it again.")
+    req.expires_at = before + timedelta(days=days)
     message = _reissue_link(req, actor_identifier=actor_identifier or "office", actor_kind=s.ACTOR_HUMAN)
     record_change_order_history(
         _co_for(req),
         actor=actor_identifier or "office",
         action=ACTION_EXTENDED,
-        summary=f"Signing deadline extended to {days} day(s) from now; the customer was sent a new link.",
+        summary=f"Signing deadline extended by {days} day(s).",
         changes=[{"field": "Signing expires (UTC)", "before": before.strftime("%Y-%m-%d %H:%M"),
                   "after": req.expires_at.strftime("%Y-%m-%d %H:%M")}],
     )

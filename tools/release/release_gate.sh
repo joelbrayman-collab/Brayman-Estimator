@@ -20,7 +20,7 @@
 # Gates (stops at the first failure):
 #   1 one run at a time; GitHub main = --main-base; --branch = --candidate; live instance (SSH) = --live-base
 #   2 fresh clone at the candidate: fast-forward from main, descends from live, no migration or model change,
-#     nothing outside app/ tests/ docs/ tools/ calculation-engines/ requirements*.txt changed;
+#     standard release paths plus the exact V2 transition manifest in release_paths.py;
 #     Python from requirements.txt + requirements-dev.txt with requirements-lock.txt (production's exact
 #     versions); complete native regression must exit 0 with NO skipped test (on the Mac the historical
 #     folder and Python Playwright are present, so nothing may skip); the end-to-end contractor walk and the
@@ -328,10 +328,7 @@ else
     || stop "the candidate must add the migration(s) ending at revision $MIGRATION_TO (added: $ADDED)"
   DBCHANGE="$(echo "$ADDED" | grep -c .) new migration file(s) ending at $MIGRATION_TO ($(echo $ADDED)), rehearsed below"
 fi
-ALLOWED='^(app/|tests/|docs/|tools/|calculation-engines/|requirements(-dev|-lock)?\.txt$)'
-[ -n "$MIGRATION_TO" ] && ALLOWED='^(app/|tests/|docs/|tools/|calculation-engines/|migrations/versions/|requirements(-dev|-lock)?\.txt$)'
-OUTSIDE=$(git diff --name-only "$MAIN_BASE" "$SHA" | grep -vE "$ALLOWED")
-[ -z "$OUTSIDE" ] || stop "unexpected files changed: $OUTSIDE"
+/usr/bin/python3 tools/release/release_paths.py "$MAIN_BASE" "$SHA" "$MIGRATION_TO" || stop "unexpected files changed or V2 manifest mismatch"
 status "FAST_FORWARD main $MAIN_BASE -> $SHA ($(git rev-list --count "$MAIN_BASE..$SHA") commits); descends from live; $DBCHANGE"
 HELPERS=$(cd tools/release && shasum -a 256 hosted_preflight.py hosted_postcheck.py signing_readiness.py migration_check.py evidence_*.mjs | awk '{printf "%s=%s ", $2, substr($1,1,12)}')
 status "HELPERS from $SHA: $HELPERS"
@@ -339,6 +336,9 @@ status "HELPERS from $SHA: $HELPERS"
 ./venv/bin/python -m pip install -q --upgrade pip
 ./venv/bin/python -m pip install -q -r requirements.txt -r requirements-dev.txt -c requirements-lock.txt \
   || stop "package install failed"
+if [ -f requirements-pilot.lock ]; then
+  (unset PILOT_CORE_LOCK; export PATH="$PWD/venv/bin:$PATH"; bash tools/install_pilot_core.sh) || stop "pinned PILOT install failed"
+fi
 ./venv/bin/python -m playwright install chromium >/dev/null 2>&1 || stop "Playwright Chromium install failed"
 for pkg in calculation-engines/concrete-slab-1.0.0 calculation-engines/stair-ontario-residential-v1; do
   ( cd "$pkg" && npm ci --no-audit --no-fund >/dev/null 2>&1 ) || stop "npm ci failed in $pkg"

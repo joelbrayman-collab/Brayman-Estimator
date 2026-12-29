@@ -28,13 +28,13 @@ def client(app):
     return app.test_client()
 
 
-def test_sixteen_steps_link_to_real_pages_and_progress_is_saved(app, client):
-    # 16 since 22 Oct 2026: "Hours and banked time" (the owner enters the company's hours policy)
-    assert len(STEPS) == 16 and len({s.key for s in STEPS}) == 16
+def test_eighteen_steps_link_to_real_pages_and_progress_is_saved(app, client):
+    # 18 since 27 Dec 2026 (V2-102: trades and starter prices, first service call); 16 since 22 Oct 2026: "Hours and banked time" (the owner enters the company's hours policy)
+    assert len(STEPS) == 18 and len({s.key for s in STEPS}) == 18
     page = client.get("/getting-started")
     assert page.status_code == 200
     html = page.get_data(as_text=True)
-    assert 'data-getting-started="1/16"' in html  # signed in: step 1 is done by itself
+    assert 'data-getting-started="1/18"' in html  # signed in: step 1 is done by itself
     for step in STEPS:
         assert f'data-step="{step.key}"' in html
     # A step the platform can see ticks itself: a client and a project.

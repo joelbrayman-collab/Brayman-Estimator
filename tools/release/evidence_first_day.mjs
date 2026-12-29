@@ -4,7 +4,7 @@
 // (tests/first_day_server.py). Synthetic data only.
 //
 // After each step the checklist must show that step done (steps the platform cannot see are marked with
-// the page's own Mark done button), and at the end 16 of 16. Any response of 500 or more, or a page
+// the page's own Mark done button), and at the end 16 construction steps plus two service overrides. Any response of 500 or more, or a page
 // JavaScript error, fails the walk. Phone pages (390 x 844) must not scroll sideways.
 //
 // Run: EVIDENCE_REPO=$PWD EVIDENCE_EXECUTABLE=/path/to/chromium node --test --test-concurrency=1 tools/release/evidence_first_day.mjs
@@ -156,7 +156,7 @@ async function checklist(pg) {
 }
 async function expectDone(pg, key, number) {
   const c = await checklist(pg);
-  assert.equal(c.total, 16);
+  assert.equal(c.total, 18);
   assert.equal(c.steps[key], true, `Getting started shows step ${number} (${key}) done`);
   await pg.locator(`#step-${key}`).scrollIntoViewIfNeeded();
   return c;
@@ -190,7 +190,7 @@ function noCosts(text, label) {
 }
 
 // ================================================================== 1. Sign in
-step("01 sign in: Ben signs in for the first time; the empty office and the checklist (1 of 16)", async () => {
+step("01 sign in: Ben signs in for the first time; the empty office and the checklist (1 of 18)", async () => {
   const s = await context(DESK);
   await go(s.pg, "/login");
   await s.pg.fill("input[name=email]", facts.ben[0]);
@@ -501,6 +501,8 @@ step("12 proposal: a template, sign off, send to the client; the client accepts 
   assert.match(await flash(pg), /Estimate signed off and locked/);
   W.proposalUrl = new URL(pg.url()).pathname;
   assert.match(W.proposalUrl, /^\/proposals\/\d+$/);
+  await pg.getByRole("tab", { name: "Approvals", exact: true }).click();
+  await pg.locator("[data-prop-tab=approvals] form[action$='/send-to-client']").waitFor({state:"visible"});
   await shot(pg, "12-proposal", "ready");
   const send = pg.locator("form[action$='/send-to-client']");
   assert.equal(await send.locator("[name=client_email]").inputValue(), CLIENT.email);
@@ -743,7 +745,7 @@ step("15 hours policy: Ben enters the company's own work-week rules (no preset v
 });
 
 // ================================================================== 16. Working day
-step("16 working day: Home in the morning, Kevin's Field day, then Ben marks the day done: 16 of 16", async () => {
+step("16 working day: Home in the morning, Kevin's Field day, then Ben marks the day done: 16 construction steps plus two service overrides", async () => {
   const { pg } = await owner();
   await go(pg, "/");
   assert.match(await pg.locator("main").innerText(), /Mill Pond Road deck/);
@@ -783,7 +785,23 @@ step("16 working day: Home in the morning, Kevin's Field day, then Ben marks the
   await shot(pg, "16-working-day", "deliveries");
   await markDone(pg, "working_day");
   const c = await checklist(pg);
-  assert.equal(c.done, 16, `Getting started shows ${c.done} of 16`);
+  assert.equal(c.total, 18);
+  assert.deepEqual(Object.keys(c.steps).filter(k => !c.steps[k]).sort(), ["first_service_call", "service_trades"]);
+  assert.equal(c.done, 16);
+  assert.equal(await pg.locator("[data-all-done]").count(), 0);
+  for (const key of ["service_trades", "first_service_call"]) {
+    const row = pg.locator("#step-" + key);
+    await row.scrollIntoViewIfNeeded();
+    await shot(pg, key, "checklist");
+    await markDone(pg, key);
+  }
+  assert.equal((await checklist(pg)).done, 18);
+  assert.equal(await pg.locator("[data-all-done]").count(), 1);
+  await submit(pg, pg.locator("#step-first_service_call button", {hasText:"Undo"}));
+  assert.equal((await checklist(pg)).done, 17);
+  assert.equal(await pg.locator("[data-all-done]").count(), 0);
+  await markDone(pg, "first_service_call");
+  assert.equal((await checklist(pg)).done, 18);
   assert.equal(await pg.locator("[data-all-done]").count(), 1);
   await shot(pg, "16-working-day", "all-done");
 });

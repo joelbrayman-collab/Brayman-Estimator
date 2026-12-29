@@ -56,3 +56,6 @@
     .tm .tm-shortcuts { display: block; }
     .tm .tm-shortcuts .bi-chevron-right { display: inline-block; }
 }
+/* Keep the shared tools grid in one column beside the review queue. */
+.tm .tm-panel.tm-tools.link-hub-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.tm .tm-tools.link-hub-grid li a { padding: 8px 16px; border: 0; gap: 12px; }

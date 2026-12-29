@@ -28,6 +28,8 @@ def browser_error(error):
     code = response.status_code
     title, guidance = _MESSAGES.get(code, _MESSAGES[503 if code >= 500 else 400])
     if isinstance(error, CSRFError):
+        if error.description == "The referrer header is missing.":
+            current_app.logger.info("Form rejected: missing referrer header")
         title = "This page has expired"
         guidance = "This form wasn’t submitted. Open a fresh page and review your entries."
     if request.is_json or request.accept_mimetypes.best == "application/json" or request.path.startswith("/session/"):

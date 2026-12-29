@@ -163,7 +163,7 @@ def _csrf_token(html: str) -> str:
     return match.group(1)
 
 
-def test_https_csrf_reset_requires_same_origin_referer(app):
+def test_https_csrf_reset_requires_same_origin_referer(app, caplog):
     """Over HTTPS with CSRF enabled, Flask-WTF rejects a POST with no Referer header.
     The reset form must therefore send Referrer-Policy: same-origin (not no-referrer)."""
     base = "https://office.example.test"
@@ -191,6 +191,7 @@ def test_https_csrf_reset_requires_same_origin_referer(app):
         form_token = _csrf_token(opened.get_data(as_text=True))
 
         g.pop("csrf_token", None)
+        caplog.set_level("INFO", logger=app.logger.name)
         no_referer = _post(
             client,
             "/reset-password",
@@ -198,7 +199,10 @@ def test_https_csrf_reset_requires_same_origin_referer(app):
             data={"csrf_token": form_token, "credential": credential, "password": NEW, "confirm_password": NEW},
         )
         assert no_referer.status_code == 400
-        assert "referrer" in no_referer.get_data(as_text=True).lower()
+        assert "Form rejected: missing referrer header" in caplog.messages
+        rejection = no_referer.get_data(as_text=True)
+        assert "This page has expired" in rejection and "data-recovery" in rejection
+        assert "referrer" not in rejection.lower() and credential not in rejection
         assert authenticate(EMAIL, NEW) is None
 
         g.pop("csrf_token", None)

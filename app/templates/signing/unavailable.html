@@ -41,6 +41,9 @@
             {% else %}
             <p class="sign-muted" data-sign-reason="invalid">This link is invalid, expired, or already used. Ask the sender for a new link.</p>
             {% endif %}
+            {% if request.endpoint == "sign.sign_accept" and not document_unavailable and code != "TOKEN_EXPIRED" %}
+            <p class="sign-muted">Nothing was signed by this attempt.</p>
+            {% endif %}
             <p class="sign-foot">CaliSIGN by CalibraytAI · secure signing links stop working once they are used, replaced or expired.</p>
         </section>
     </main>

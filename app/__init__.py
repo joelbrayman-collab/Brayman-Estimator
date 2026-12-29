@@ -516,9 +516,9 @@ def _register_office_auth(app: Flask) -> None:
         expired = err.description in ("The CSRF token has expired.", "The CSRF session token is missing.")
         app.logger.info("Sign-in form rejected (%s)", "expired" if expired else "invalid")
         if expired:
-            flash("Your login page has expired. Please sign in again.", "error")
+            flash("Your login page has expired. Please sign in again.", "login_recovery")
             return redirect(url_for("auth.login"), code=303)
-        flash("We could not verify this login page. Please sign in again.", "error")
+        flash("We could not verify this login page. Please sign in again.", "login_recovery")
         return render_template("auth/login.html", opening_v1=None), 400
 
     @app.after_request

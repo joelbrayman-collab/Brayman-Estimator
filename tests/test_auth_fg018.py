@@ -803,8 +803,12 @@ def test_stale_login_returns_fresh_form_without_replaying_credentials(csrf_app, 
         guard.setattr("app.routes.auth.sign_in", lambda *a, **kw: pytest.fail("replayed login"))
         response = csrf_client.post("/login", data=data)
         assert response.status_code == 303 and response.location == "/login"
-        page = csrf_client.get(response.location)
+        # The fixture holds an app context across requests. Give the redirected
+        # GET its own context, as in production, so Flask-WTF has a fresh g.
+        with csrf_app.app_context():
+            page = csrf_client.get(response.location)
     assert page.status_code == 200 and page.cache_control.no_store
+    assert b"CalibraytAI" in page.data and b"opening-v1-config" not in page.data
     assert b"Your login page has expired. Please sign in again." in page.data
     assert DEFAULT_OFFICE_PASSWORD.encode() not in page.data and b"outside.invalid" not in page.data
     assert b"Bad Request" not in page.data and b"The CSRF" not in page.data

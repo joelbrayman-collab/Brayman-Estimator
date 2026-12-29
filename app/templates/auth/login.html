@@ -4,6 +4,8 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/opening-v1.css') }}">
 {% endblock %}
 {% block auth_body %}
+        {% set recovering = get_flashed_messages(category_filter=["login_recovery"]) %}
+        {% if recovering %}<p class="eyebrow">CalibraytAI</p>{% endif %}
         {% if training_site %}
         <h1>Training sign in</h1>
         <p class="login-lede" data-training-signin-method>Use your <strong>training account</strong>: the email and password for this training site. Your live CalibraytAI password does not work here, and there is no ChatGPT sign-in.</p>
@@ -16,7 +18,7 @@
             {% if messages %}
             <div class="flash-stack">
                 {% for category, message in messages %}
-                <div class="alert alert-{{ category }}" role="status">{{ message }}</div>
+                <div class="alert alert-{{ 'error' if category == 'login_recovery' else category }}" role="status">{{ message }}</div>
                 {% endfor %}
             </div>
             {% endif %}
@@ -40,7 +42,7 @@
 {% block auth_scripts %}
     <script src="{{ url_for('static', filename='js/sign-in-clears-field-cache.js') }}"></script>
     <script src="{{ url_for('static', filename='js/password-reveal.js') }}"></script>
-    {% if opening_v1 %}
+    {% if opening_v1 and not get_flashed_messages(category_filter=["login_recovery"]) %}
     <script type="application/json" id="opening-v1-config">{{ opening_v1 | tojson }}</script>
     <script src="{{ url_for('static', filename='js/opening-v1.js') }}" defer></script>
     {% endif %}

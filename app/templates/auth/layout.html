@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/auth-ds.css', v='ds-3') }}">
     {% endif %}
     {% block auth_head %}{% endblock %}
+    <script defer src="{{ url_for('static', filename='js/connection-warning.js') }}"></script>
 </head>
 <body class="login-page"{% if ds_on %} data-ds="1"{% endif %}>
     {% include "training/_site_bar.html" %}

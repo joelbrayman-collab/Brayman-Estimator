@@ -135,7 +135,7 @@ def purchasing():
 
     org = get_current_organization_id()
     items = _attention_of({"quotes", "deliveries", "materials", "purchasing"})
-    open_by_project = {}
+    open_by_project: dict[int, int] = {}
     for share in SupplierRequestShare.query.filter(SupplierRequestShare.organization_id == org,
                                                    SupplierRequestShare.status.in_((SHARE_SENT, SHARE_OPENED,
                                                                                     SHARE_RETURNED))).all():
@@ -155,10 +155,8 @@ def purchasing():
 @main_bp.route("/time-and-money")
 def time_and_money():
     """Time & Money: time to approve, receipts, invoices and QuickBooks, in one place."""
-    items = _attention_of({"time", "receipts", "quickbooks"})
-    from app.navigation import TIME_AND_MONEY_LINKS as links
+    from app.presentation.time_and_money import workspace
 
-    return render_template("task_landing.html", heading="Time & Money", landing="time-and-money",
-                           purpose="Keep time and money up to date",
-                           why="Approve the crew's time, review receipts, send invoices and keep QuickBooks matched.",
-                           items=items, links=links, jobs=[])
+    items = _attention_of({"time", "receipts", "quickbooks"})
+    view = workspace(get_current_organization_id(), current_user, items, request.args.get("review", "all"))
+    return render_template("time_and_money.html", **view)

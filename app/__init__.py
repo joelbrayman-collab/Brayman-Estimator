@@ -506,11 +506,26 @@ def _register_office_auth(app: Flask) -> None:
             abort(403)
         return _field_only_wall(endpoint, g.organization_id)
 
+    from werkzeug.exceptions import HTTPException
+    from app.presentation.recovery import browser_error
+
+    @app.errorhandler(HTTPException)
+    def recover_browser_error(err):
+        if _is_api_request():
+            return err.get_response()
+        return browser_error(err)
+
     @app.errorhandler(CSRFError)
     def recover_login_page(err):
         # CSRFProtect already rejected the POST. Never run sign_in or forward its body.
         if request.endpoint != "auth.login" or request.method != "POST":
-            return err.get_response()
+            if request.method == "POST" and request.endpoint in (
+                "supplier_portal.login", "site_plans.sign_in", "useful_calculators.sign_in"
+            ) and err.description in ("The CSRF token has expired.", "The CSRF session token is missing."):
+                from flask import flash
+                flash("Your login page has expired. Please sign in again.", "error")
+                return redirect(url_for(request.endpoint), code=303)
+            return recover_browser_error(err)
         from flask import flash, render_template
 
         expired = err.description in ("The CSRF token has expired.", "The CSRF session token is missing.")
@@ -533,7 +548,7 @@ def _register_office_auth(app: Flask) -> None:
 
         if _is_api_request():
             return api_error(ERROR_NOT_FOUND, 404)
-        return err.get_response()
+        return browser_error(err)
 
     @app.errorhandler(405)
     def handle_405(err):
@@ -541,15 +556,13 @@ def _register_office_auth(app: Flask) -> None:
 
         if _is_api_request():
             return api_error(ERROR_METHOD_NOT_ALLOWED, 405)
-        return err.get_response()
+        return browser_error(err)
 
     @app.errorhandler(500)
     def handle_500(err):
         """Production error page: the database session is rolled back, the error is
-        logged with a short reference, and the office sees plain words, not a trace."""
+        logged with a short reference kept out of browser pages."""
         import uuid
-
-        from flask import render_template
 
         reference = uuid.uuid4().hex[:8].upper()
         original = getattr(err, "original_exception", None) or err
@@ -558,13 +571,13 @@ def _register_office_auth(app: Flask) -> None:
         except Exception:  # pragma: no cover - the rollback must never hide the error page
             pass
         app.logger.error(
-            "Unhandled error %s on %s %s", reference, request.method, request.path, exc_info=original
+            "Unhandled error %s on %s %s", reference, request.method, request.endpoint, exc_info=original
         )
         if _is_api_request():
             from flask import jsonify
 
             return jsonify({"error": "Server error.", "reference": reference}), 500
-        return render_template("errors/500.html", reference=reference), 500
+        return browser_error(err)
 
 
 # Storage roots a TESTING app gets as temporary folders when the test names none (config key, folder prefix).

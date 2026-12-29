@@ -1,4 +1,4 @@
-"""SEC-06: an unexpected error shows a plain page with a reference, rolls back, and is logged."""
+"""SEC-06: an unexpected error shows a plain page with a private log reference, rolls back, and is logged."""
 
 import logging
 
@@ -40,6 +40,9 @@ def test_an_unhandled_error_shows_a_plain_page_with_a_reference(caplog):
     assert response.status_code == 500
     body = response.get_data(as_text=True)
     assert "Something went wrong" in body and "synthetic failure" not in body and "Traceback" not in body
-    reference = body.split("<strong>")[1].split("</strong>")[0]
+    logged = next(rec.getMessage() for rec in caplog.records if "Unhandled error" in rec.getMessage())
+    reference = logged.split()[2]
+    assert reference not in body and "Nothing on this page was saved" not in body
+    assert "CalibraytAI" in body and "data-recovery" in body
     assert len(reference) == 8
     assert any(reference in rec.getMessage() for rec in caplog.records)

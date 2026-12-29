@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/calisign.css', v='cs-2') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/signing.css', v='cs-1') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script defer src="{{ url_for('static', filename='js/connection-warning.js') }}"></script>
 </head>
 {# CaliSIGN signing ceremony (FG-033 SIGN-B/E; CaliSIGN treatment 28 Oct 2026). One responsive page for the office
    computer and the phone: the frozen document beside the signing panel on a desktop, stacked on a phone.

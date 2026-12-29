@@ -270,7 +270,7 @@ def test_rate_limit_triggers_and_valid_still_works_within_limit(app):
         environ_base={"REMOTE_ADDR": "198.51.100.20"},
     )
     assert limited.status_code == 429
-    assert limited.data.decode().find('data-sign-code="TOKEN_RATE_LIMITED"') != -1
+    assert b"Too many tries" in limited.data and b"TOKEN_RATE_LIMITED" not in limited.data
     attempts = SigningTokenAccessAttempt.query.filter_by(
         client_ip="198.51.100.20",
         outcome=ACCESS_RATE_LIMITED,

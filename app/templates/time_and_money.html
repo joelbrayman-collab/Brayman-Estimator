@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Time &amp; Money | {{ platform_name() }}{% endblock %}
+{% block page_title %}Time &amp; Money{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/time-and-money.css') }}">{% endblock %}
+{% macro tool(endpoint, title='') %}
+  {% set link = links[endpoint] %}
+  <li><a href="{{ url_for(endpoint) }}" data-link-hub-item="{{ endpoint }}" class="tm-tool">
+    <i class="bi {{ link.icon }}" aria-hidden="true"></i><span>{{ title or link.title }}</span>
+    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+  </a></li>
+{% endmacro %}
+{% block content %}
+<div class="tm" data-task-landing="time-and-money">
+  <div class="tm-intro">
+    <div><h2>Keep time and money up to date</h2>
+      <p>Review crew hours{% if financial %}, receipts and customer invoices{% endif %} in one place.</p>
+    </div>
+    <a class="button button-primary" href="{{ url_for('time_entry.new_entry') }}" data-link-hub-item="time_entry.new_entry">
+      <i class="bi bi-plus-square" aria-hidden="true"></i> Record time
+    </a>
+  </div>
+  <div class="tm-status{% if overdue %} tm-late{% endif %}" role="status">
+    {% if overdue %}<strong>{{ overdue }} overdue item{{ 's' if overdue != 1 }}</strong> <span>Overdue items appear first.</span>
+    {% elif counts.all %}<strong>Nothing overdue</strong> <span>Open items are ready for review.</span>
+    {% else %}<strong>Review queue clear</strong>{% endif %}
+    {% if alerts %}<a href="#tm-qb">{{ alerts|length }} QuickBooks issue{{ 's' if alerts|length != 1 }}</a>{% endif %}
+  </div>
+  <div class="tm-layout">
+    <section class="tm-panel" data-ts-attention aria-labelledby="tm-heading">
+      <div class="tm-head"><h2 id="tm-heading">Review queue</h2><span>{{ counts.all }} open</span></div>
+      <nav aria-label="Filter review queue" class="tm-tabs">
+        {% for key, label in filters.items() %}
+        <a class="tm-filter" href="{{ url_for('main.time_and_money', review=key) }}" {% if selected == key %}aria-current="page"{% endif %}>{{ label }} <span>{{ counts[key] }}</span></a>
+        {% endfor %}
+      </nav>
+      <ul class="tm-rows">
+        {% for row in rows %}
+        <li data-review-kind="{{ row.kind }}">
+          <a class="tm-task" href="{{ row.href }}">
+            <i aria-hidden="true" class="bi {{ {'time':'bi-clock','receipts':'bi-receipt','invoices':'bi-file-earmark-text'}[row.kind] }}"></i>
+            <span class="tm-work"><strong>{{ row.what }}</strong><small>{{ row.who }}</small></span>
+            <span class="tm-state">
+              {% if row.amount is defined and row.amount is not none %}<strong>${{ '{:,.2f}'.format(row.amount) }}</strong>{% endif %}
+              {% if row.urgency == 'overdue' %}<b>Overdue</b>{% else %}{{ row.status }}{% endif %}
+              {% if row.when %}<small>{{ row.when }}</small>{% endif %}
+            </span>
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+          </a>
+        </li>
+        {% else %}
+        <li class="tm-empty">No {{ 'open items' if selected == 'all' else {'time':'time entries','receipts':'receipts','invoices':'invoices'}[selected] }} to review.</li>
+        {% endfor %}
+      </ul>
+      <ul class="tm-shortcuts">
+        {{ tool('time_entry.review') }}
+        {% if financial %}{{ tool('accounting.receipts_inbox') }}{{ tool('accounting.invoices') }}{% endif %}
+      </ul>
+    </section>
+    {% if financial %}
+    <aside class="tm-panel tm-tools" aria-labelledby="tm-tools-title">
+      <h2 id="tm-tools-title">Tools &amp; setup</h2>
+      <section><h3>Time &amp; payroll</h3><ul>
+        {{ tool('payroll_time.company_work', 'Company time') }}{{ tool('payroll_time.banked_hours_index') }}
+      </ul></section>
+      <section><h3>Accounting &amp; reconciliation</h3><ul>
+        {{ tool('accounting.index', 'Accounting overview') }}{{ tool('accounting.reconcile', 'Reconcile transactions') }}{{ tool('accounting.reconcile_time') }}
+      </ul></section>
+      <section id="tm-qb"><h3>QuickBooks</h3><ul>
+        {% for alert in alerts %}
+        <li><a class="tm-alert" href="{{ alert.href }}">{{ alert.what }} · {{ alert.who }} {{ alert.action }}</a></li>
+        {% endfor %}
+        {{ tool('accounting.quickbooks_online') }}{{ tool('payroll_time.quickbooks_time') }}
+      </ul></section>
+    </aside>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }} — CalibraytAI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/auth-ds.css') }}">
+</head>
+<body class="login-page" data-ds="1">
+<main class="login-card" data-recovery>
+    <img class="login-logo" src="{{ url_for('static', filename='branding/calibraytai-logo-v2.png') }}" alt="CalibraytAI">
+    <h1>{{ title }}</h1>
+    <p class="login-lede">{% if uncertain %}We can’t confirm whether your changes were saved. Check the record before submitting again.{% else %}{{ guidance }}{% endif %}</p>
+    {% if signing %}<p>Contact the sender to check the document’s status or request a new link.</p>
+    {% else %}<a class="button login-primary" href="{{ destination }}">{{ action }}</a>{% endif %}
+</main>
+</body>
+</html>

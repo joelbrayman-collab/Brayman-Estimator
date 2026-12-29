@@ -37,6 +37,7 @@
     {% endif %}
     {% block extra_css %}{% endblock %}
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script defer src="{{ url_for('static', filename='js/connection-warning.js') }}"></script>
 </head>
 <body class="app-shell" data-sidebar-collapsed="false"{% if ds_on %} data-ds="1"{% endif %}>
     {% include "training/_site_bar.html" %}

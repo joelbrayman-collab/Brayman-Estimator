@@ -781,3 +781,36 @@ def test_alembic_fg018_upgrade_and_downgrade_schema_only(tmp_path):
                 sa.text("SELECT version_num FROM alembic_version")
             ).fetchall()
             assert heads == [("a9b0c1d2e3f4",)]
+
+
+@pytest.mark.no_office_auth
+@pytest.mark.parametrize("lost_session", [False, True])
+def test_stale_login_returns_fresh_form_without_replaying_credentials(csrf_app, csrf_client, monkeypatch, lost_session):
+    from itsdangerous import TimestampSigner
+
+    ensure_office_user()
+    with monkeypatch.context() as clock:
+        if not lost_session:
+            original = TimestampSigner.get_timestamp
+            clock.setattr(TimestampSigner, "get_timestamp", lambda self: original(self) - 86400)
+        old = _csrf_token(csrf_client.get("/login"))
+    if lost_session:
+        with csrf_client.session_transaction() as state:
+            state.clear()
+    data = dict(email=DEFAULT_OFFICE_EMAIL, password=DEFAULT_OFFICE_PASSWORD, csrf_token=old,
+                next="https://outside.invalid/")
+    with monkeypatch.context() as guard:
+        guard.setattr("app.routes.auth.sign_in", lambda *a, **kw: pytest.fail("replayed login"))
+        response = csrf_client.post("/login", data=data)
+        assert response.status_code == 303 and response.location == "/login"
+        page = csrf_client.get(response.location)
+    assert page.status_code == 200 and page.cache_control.no_store
+    assert b"Your login page has expired. Please sign in again." in page.data
+    assert DEFAULT_OFFICE_PASSWORD.encode() not in page.data and b"outside.invalid" not in page.data
+    assert b"Bad Request" not in page.data and b"The CSRF" not in page.data
+    fresh = _csrf_token(page)
+    assert fresh != old
+    with csrf_client.session_transaction() as state:
+        assert "_user_id" not in state
+    response = csrf_client.post("/login", data={**data, "csrf_token": fresh})
+    assert response.status_code == 302 and response.location == "/"

@@ -13,7 +13,7 @@ from flask import Flask, abort, g, redirect, request, send_from_directory, sessi
 from flask_login import LoginManager, current_user
 from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
-from flask_wtf.csrf import CSRFProtect
+from flask_wtf.csrf import CSRFError, CSRFProtect
 
 db = SQLAlchemy()
 migrate = Migrate()
@@ -505,6 +505,27 @@ def _register_office_auth(app: Flask) -> None:
         except OrganizationAccessError:
             abort(403)
         return _field_only_wall(endpoint, g.organization_id)
+
+    @app.errorhandler(CSRFError)
+    def recover_login_page(err):
+        # CSRFProtect already rejected the POST. Never run sign_in or forward its body.
+        if request.endpoint != "auth.login" or request.method != "POST":
+            return err.get_response()
+        from flask import flash, render_template
+
+        expired = err.description in ("The CSRF token has expired.", "The CSRF session token is missing.")
+        app.logger.info("Sign-in form rejected (%s)", "expired" if expired else "invalid")
+        if expired:
+            flash("Your login page has expired. Please sign in again.", "error")
+            return redirect(url_for("auth.login"), code=303)
+        flash("We could not verify this login page. Please sign in again.", "error")
+        return render_template("auth/login.html", opening_v1=None), 400
+
+    @app.after_request
+    def prevent_stale_login_page(response):
+        if request.endpoint == "auth.login":
+            response.cache_control.no_store = True
+        return response
 
     @app.errorhandler(404)
     def handle_404(err):

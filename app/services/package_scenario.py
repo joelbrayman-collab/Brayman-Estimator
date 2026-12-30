@@ -296,6 +296,5 @@ def set_allowance_treatment(version, line, treatment: str, *, actor: str, organi
                          detail=f"{line.description}: {before} -> {value}",
                          organization_id=organization_id or version.estimate.project.organization_id)
     _reprice(version, name)
-    if commit:
-        db.session.commit()
+    db.session.commit()
     return value

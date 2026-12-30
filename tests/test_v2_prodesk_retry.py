@@ -73,7 +73,11 @@ def test_quick_quote_retry_is_one_quote_one_customer_one_sketch(app, client):
     page = store.get(path).data.decode()
     token = re.search(r'name="form_token" value="([^"]+)"', page).group(1)
     started = re.search(r'name="started_at" value="([^"]+)"', page).group(1)
-    png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+    from PIL import Image
+
+    image = io.BytesIO()
+    Image.new("RGB", (2, 2), "white").save(image, format="PNG")
+    png = image.getvalue()
 
     def send():
         return store.post(path, data={"customer_name": "Synthetic Farmer", "demo_synthetic": "yes", "assembly_id": str(standard.id),

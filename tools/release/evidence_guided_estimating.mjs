@@ -131,6 +131,7 @@ async function fillFooting(pg) {
   await pg.locator("input[name=footing_length]").nth(0).fill("120");
   await pg.locator("input[name=footing_width]").nth(0).fill("2");
   await pg.locator("input[name=footing_thickness]").nth(0).fill("10");
+  await pg.getByRole("button", { name: "Add footing", exact: true }).click();
   await pg.locator("input[name=footing_length]").nth(1).fill("40");
   await pg.locator("input[name=footing_width]").nth(1).fill("2");
   await pg.locator("input[name=footing_thickness]").nth(1).fill("10");
@@ -254,7 +255,7 @@ step("Internal stage: the estimate review, then labour hours and Complete & Next
   assert.match(pathOf(pg), /\/estimates\/\d+\/versions\/\d+\/calculations\/\d+$/);
   const form = pg.locator("form[action*='/confirm']").first();
   assert.match(await form.locator("select[name=section_id] option:checked").innerText(), /Footings/);
-  await form.locator("select[name=target]").selectOption({ label: "Ready-mix concrete 25 MPa (synthetic) (yd3)" });
+  await form.locator("select[name=target]").selectOption({ label: "Ready-mix concrete 25 MPa (synthetic) (yd³)" });
   await submit(pg, form.locator("button[type=submit]"));
   assert.match(await flash(pg), /Quantity added to the estimate/);
   await submit(pg, pg.locator("a[data-back-to-stage]"));

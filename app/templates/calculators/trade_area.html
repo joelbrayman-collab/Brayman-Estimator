@@ -50,7 +50,7 @@
             <option value="metric" {% if values.unit_system == 'metric' %}selected{% else %}disabled{% endif %}>Metres and millimetres</option>
         </select>
 
-        <p data-conversion-error role="alert" class="cc-error" hidden></p>
+        <p data-conversion-error class="cc-error" hidden></p>
         <p data-conversion-note role="status" hidden>Measurements converted. Check them before calculating.</p>
         {% for group in page.groups %}
         <h2>{{ group.legend }}s</h2>
@@ -143,6 +143,6 @@
 </div>
 
 <script src="{{ url_for('static', filename='js/trade-measurements.js') }}"
-        onerror="const msg=document.querySelector('[data-conversion-error]');msg.textContent='Unit switching is unavailable. Keep using the units shown or reload the page.';msg.hidden=false"></script>
+        onerror="const msg=document.querySelector('[data-conversion-error]');msg.textContent='Unit switching is unavailable. Keep using the units shown or reload the page.';msg.setAttribute('role','alert');msg.hidden=false"></script>
 {% include "calculators/_measurement_rows.html" %}
 {% endblock %}

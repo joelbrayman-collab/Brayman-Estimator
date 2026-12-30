@@ -119,6 +119,13 @@ def test_crews_use_the_shared_register_without_an_action_column():
         crew = create_crew(name="Foundation crew", organization_id=DEFAULT_ORGANIZATION_ID)
         http = application.test_client()
         login_office_user(http)
+        from app.models import Organization, UserMembership
+
+        readonly = http.get("/settings/crews").get_data(as_text=True)
+        assert "View only" in readonly and "Add crew" not in readonly
+        org = db.session.get(Organization, DEFAULT_ORGANIZATION_ID)
+        org.instance_owner_membership_id = UserMembership.query.filter_by(organization_id=org.id).one().id
+        db.session.commit()
         html = http.get("/settings/crews").get_data(as_text=True)
         db.session.remove()
         db.drop_all()

@@ -321,7 +321,8 @@ def test_company_attention_remains_absent_from_field():
     assert "company_attention" not in field_py
     css = (REPO_ROOT / "app" / "static" / "css" / "field.css").read_text(encoding="utf-8")
     assert ".contextual-help" in css
-    assert "grid-template-columns" not in css[css.index(".field-body .contextual-help") :]
+    help_rules = re.findall(r"\.field-body \.contextual-help[^{}]*\{([^{}]*)\}", css)
+    assert help_rules and all("grid-template-columns" not in body for body in help_rules)
 
 
 def test_field_gets_do_not_mutate_records(client, project):

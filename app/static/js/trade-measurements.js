@@ -40,6 +40,7 @@
       if (next === null) {
         picker.value = source;
         error.textContent = "Check " + input.labels[0].innerText.trim() + " before switching units. Use a number like 2.5.";
+        error.setAttribute("role", "alert");
         error.hidden = false;
         input.focus({preventScroll: true});
         error.scrollIntoView({block: "center"});
@@ -62,6 +63,7 @@
     }
     root.dataset.units = target;
     error.hidden = true;
+    error.removeAttribute("role");
     note.hidden = !changes.length;
   });
   for (const option of picker.options) option.disabled = false;

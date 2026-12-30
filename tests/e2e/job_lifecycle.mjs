@@ -191,7 +191,7 @@ test("one synthetic job from estimate to a closed project, office, customer, sup
                           ["footing_count_1", "2"], ["waste_percent", "5"]]) await page.fill(`#${f}`, v);
     await ben.submit(page.locator("button[value=calculate]"));
     await ben.submit(page.locator("button[value=review]"));
-    await page.selectOption("[name=target]", { label: "E2E lifecycle ready-mix 25 MPa (yd3)" });
+    await page.selectOption("[name=target]", { label: "E2E lifecycle ready-mix 25 MPa (yd³)" });
     await ben.submit(page.getByRole("button", { name: "Add to estimate" }));
     await ben.go(`${versionUrl}/labour-hours`);
     await page.locator("tr", { hasText: "E2E lifecycle ready-mix 25 MPa" }).locator("input[name^=hours_]").fill("6");
@@ -292,7 +292,7 @@ test("one synthetic job from estimate to a closed project, office, customer, sup
                           ["footing_count_1", "1"], ["waste_percent", "5"]]) await page.fill(`#${f}`, v);
     await ben.submit(page.locator("button[value=calculate]"));
     await ben.submit(page.locator("button[value=review]"));
-    await page.selectOption("[name=target]", { label: "E2E lifecycle ready-mix 25 MPa (yd3)" });
+    await page.selectOption("[name=target]", { label: "E2E lifecycle ready-mix 25 MPa (yd³)" });
     await ben.submit(page.getByRole("button", { name: "Add to estimate" }));
     await ben.go(`${addOnUrl}/labour-hours`);
     await page.locator("tr", { hasText: "E2E lifecycle ready-mix 25 MPa" }).locator("input[name^=hours_]").fill("3");

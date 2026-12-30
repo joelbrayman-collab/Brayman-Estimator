@@ -86,7 +86,10 @@ def test_the_installed_app_opens_on_home_and_home_is_never_stored():
     worker = (ROOT / "app" / "static" / "field-sw.js").read_text()
     home = worker[worker.index('url.pathname === "/"'):worker.index("isFieldDocument(url.pathname) &&")]
     # Home goes to the network; offline it falls back to the Field page already kept; it is never put in the cache.
-    assert "fetch(request)" in home and 'caches.match("/field/today"' in home
+    assert "fetch(request).catch" in home and "return offlineFieldPage();" in home
+    fallback = worker.split("function offlineFieldPage()", 1)[1].split("\n}", 1)[0]
+    assert 'caches.match("/field/today", { cacheName: CACHE })' in fallback
+    assert "markOfflineCopy(cached)" in fallback and "cache.put" not in fallback
     assert "cache.put" not in home and "networkFirst" not in home
 
 

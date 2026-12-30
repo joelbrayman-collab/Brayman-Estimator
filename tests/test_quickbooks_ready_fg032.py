@@ -345,7 +345,7 @@ def test_draft_proposal_is_blocked(app):
 
 
 def test_derived_pricing_consume_status_stale_blocks(app):
-    seeded = _seed()
+    seeded = _seed(proposal_status="Issued")  # Accepted proposals are immutable.
     assert pricing_consume_status(seeded["version"]) == PRICING_STATUS_CURRENT
     add_cost_item_line(
         seeded["version"].sections[0],
@@ -545,7 +545,7 @@ def test_proposal_and_supplier_html_unchanged(client, app):
 
 
 def test_review_before_issue_and_issue_revalidation(app):
-    seeded = _seed()
+    seeded = _seed(proposal_status="Issued")  # Accepted proposals are immutable.
     draft = regenerate_draft(
         project=seeded["project"],
         version=seeded["version"],

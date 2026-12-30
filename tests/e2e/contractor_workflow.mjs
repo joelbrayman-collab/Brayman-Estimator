@@ -190,7 +190,7 @@ test("the contractor estimates a footing job from sign-in to an issued proposal"
     assert.match(await page.locator("[data-order-volume]").innerText(), /3\.111 yd³/);
     await submit(page.locator("button[value=review]"));
     assert.match(await page.locator("main").innerText(), /Concrete\s+3\.111\s+yd³/);
-    await page.selectOption("[name=target]", { label: "E2E ready-mix concrete 25 MPa (yd3)" });
+    await page.selectOption("[name=target]", { label: "E2E ready-mix concrete 25 MPa (yd³)" });
     await submit(page.getByRole("button", { name: "Add to estimate" }));
     assert.match(await flash(), /Quantity added to the estimate/);
 

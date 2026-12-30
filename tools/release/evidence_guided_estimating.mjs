@@ -363,7 +363,7 @@ step("Independent calculator: Use Result Only keeps the result and saves nothing
   await pg.waitForSelector("[data-concrete-result]:not([hidden])");
   W.concrete = await pg.locator("[data-order-amount]").innerText();
   await pg.click("[data-use-result-only]");
-  assert.match(await pg.locator("[data-a-status]").innerText(), /Nothing was saved/);
+  assert.equal(await pg.locator("[data-a-status]").innerText(), "The result stays here. This action makes no changes to a project.");
   assert.equal(await pg.locator("[data-order-amount]").innerText(), W.concrete);
   assert.deepEqual(errors, []);
 });

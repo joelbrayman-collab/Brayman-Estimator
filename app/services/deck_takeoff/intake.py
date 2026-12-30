@@ -517,6 +517,7 @@ def record_ready_lines(reconciliation: Mapping, *, actor_display_name: str, demo
     if effective_from is not None and valid_until is not None and valid_until < effective_from:
         raise SupplierResponseError("The validity date is before the response date.")
     results = []
+    quote_prices = {}
     for row in reconciliation["rows"]:
         if row.get("recording") != READY_TO_RECORD:
             continue
@@ -565,19 +566,24 @@ def record_ready_lines(reconciliation: Mapping, *, actor_display_name: str, demo
                     actor_display_name=actor,
                     demo_synthetic=demo_synthetic,
                 )
-            evidence = record_price_evidence(
-                supplier_product_id=product.id,
-                amount=row["net_price"],
-                currency="CAD",
-                unit=unit,
-                price_class="CONTRACTOR_CONFIRMED_PRICE",
-                actor_display_name=actor,
-                contractor_supplier_account_id=reconciliation["contractor_supplier_account_id"],
-                source="MANUAL",
-                demo_synthetic=demo_synthetic,
-                effective_from=effective_from,
-                effective_to=valid_until,
-            )
+            # Repeated takeoff lines share one approval only for the same quoted price.
+            key = (material.id, product.id, unit, Decimal(str(row["net_price"])))
+            evidence = quote_prices.get(key)
+            if evidence is None:
+                evidence = record_price_evidence(
+                    supplier_product_id=product.id,
+                    amount=row["net_price"],
+                    currency="CAD",
+                    unit=unit,
+                    price_class="CONTRACTOR_CONFIRMED_PRICE",
+                    actor_display_name=actor,
+                    contractor_supplier_account_id=reconciliation["contractor_supplier_account_id"],
+                    source="MANUAL",
+                    demo_synthetic=demo_synthetic,
+                    effective_from=effective_from,
+                    effective_to=valid_until,
+                )
+                quote_prices[key] = evidence
             availability = None
             if int(reconciliation.get("response_form") or 1) == 1:
                 # Form 1 asked for availability. Form 2 does not, so nothing is recorded for it.

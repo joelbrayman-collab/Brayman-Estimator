@@ -702,7 +702,9 @@ def material_order_lines(share: SupplierRequestShare) -> tuple[list[dict], list[
                                                              canonical_material_id=material_id,
                                                              supplier_id=share.supplier_id)
                       .order_by(ContractorCostApproval.id.desc()).first())
-            approved = latest is not None and latest.status == "APPROVED"
+            evidence_id = recorded[number].get("price_evidence_id")
+            approved = bool(evidence_id and latest is not None and latest.status == "APPROVED"
+                            and latest.supplier_product_price_evidence_id == evidence_id)
         lines.append({
             "number": number,
             "description": row.get("description"),

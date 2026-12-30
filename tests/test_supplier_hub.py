@@ -1103,3 +1103,20 @@ def test_invalid_concrete_volume_preserves_unsaved_request(app, client):
     assert b"Request not saved" in response.data and b"Keep &lt;draft&gt;" in response.data
     assert b'value="40"' in response.data
     assert ConcreteRequest.query.count() == 0 and SupplierRequestShare.query.count() == 0
+
+
+def test_order_requires_approval_of_this_quotes_exact_price_evidence(app, client):
+    from types import SimpleNamespace
+    from app.services.supplier_hub import material_order_lines, SHARE_RETURNED
+
+    project, other, account = _setup()
+    _give_sign_in(client, account)
+    _, first, _, _ = _material_round(app, client, project, account)
+    # Inspect the order preview without changing the already issued order.
+    preview = SimpleNamespace(status=SHARE_RETURNED, organization_id=first.organization_id,
+                              supplier_id=first.supplier_id, project_id=project.id, response_ref=first.response_ref)
+    lines, blockers = material_order_lines(preview)
+    assert not blockers and lines and all(line["cost_approved"] for line in lines)
+    _material_round(app, client, other, account)
+    lines, blockers = material_order_lines(preview)
+    assert blockers and lines and not any(line["cost_approved"] for line in lines)

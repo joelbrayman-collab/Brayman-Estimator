@@ -126,7 +126,7 @@
         </table></div>
         <div class="form-grid">
             <label>Your name (contact) <input name="bmr_contact" value="{{ request.form.get('bmr_contact', current_user.display_name) }}"></label>
-            <label>Quote date <input type="date" name="response_date" value="{{ request.form.get('response_date', '') }}"></label>
+            <label>Quote date <input type="date" name="response_date" required value="{{ request.form.get('response_date', today.isoformat()) }}"></label>
             <label>Prices valid until * <input type="date" name="valid_until" value="{{ request.form.get('valid_until', '') }}" required></label>
             <label>General notes (substitutions: line number and replacement SKU) <input name="general_notes" value="{{ request.form.get('general_notes', '') }}"></label>
             <label>Minutes this quote took (optional) <input type="number" name="minutes_reported" value="{{ request.form.get('minutes_reported', '') }}" min="0" max="1440"></label>

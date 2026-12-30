@@ -397,7 +397,7 @@ def approve_cost(project_id, response_id):
         for row in follow.get("results", [])
         if row.get("recorded") and row.get("canonical_material_id") == material_id
     ]
-    if len(evidence_ids) != 1 or not evidence_ids[0]:
+    if len(set(evidence_ids)) != 1 or not evidence_ids[0]:
         flash("Choose a recorded price from this response. Nothing was approved.", "error")
         return redirect(url_for("deck_takeoff.view_response", project_id=project.id, response_id=response_id))
     try:

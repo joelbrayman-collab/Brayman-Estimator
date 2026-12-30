@@ -592,6 +592,7 @@ test("one synthetic job from estimate to a closed project, office, customer, sup
     // ---------------------------------------------------------------- 7. change order from Kevin's extra work, signed by the customer
     await submitLink(ben, page.getByRole("link", { name: "Open project work" }));
     const extraRow = page.locator("tr", { hasText: "Customer asked for a step in the footing" });
+    await extraRow.getByText("Manage activity", { exact: true }).click();
     await ben.submit(extraRow.getByRole("button", { name: "Create change order" }));
     assert.match(await ben.flash(), /Change order created from extra work/);
     const coUrl = page.url().split("?")[0].split("#")[0];

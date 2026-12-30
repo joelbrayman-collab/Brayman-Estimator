@@ -211,7 +211,7 @@ test("the contractor estimates a footing job from sign-in to an issued proposal"
     const concreteRow = page.locator("tr", { hasText: "E2E ready-mix concrete 25 MPa" });
     await concreteRow.locator("input[name^=hours_]").fill("6");
     await submit(page.getByRole("button", { name: "Save labour hours" }));
-    assert.match(await flash(), /Labour saved at Company labour rate 65/);
+    assert.match(await flash(), /Labour saved at \$65\.00 per hour: 1 added, 0 changed, 0 removed/);
 
     // Who supplies and who does the work: the suggestions are confirmed by the contractor.
     await page.goto(`${base}/projects/${projectId}/scope-delivery?version_id=${versionId}&estimate_id=${estimateId}`);

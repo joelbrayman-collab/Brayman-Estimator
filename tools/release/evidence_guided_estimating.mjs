@@ -239,7 +239,7 @@ step("Internal work: Footings presents its calculator; the footing result goes t
   await pg.waitForFunction((id) => document.querySelector("[data-link-stage]")?.value === String(id), W.footingStage);
   await shot(pg, "guided-calculator-three-options-desktop", options);
   await pg.click("[data-link-button]");
-  await pg.waitForSelector("[data-link-status]:not([hidden])");
+  await pg.locator("[data-link-status] a[data-link-open]").waitFor();
   assert.match(await pg.locator("[data-link-status]").innerText(), /Saved on Avery New Home/);
   await pg.click("[data-link-button]");  // pressed again: never doubled
   await pg.waitForFunction(() => /Already on/.test(document.querySelector("[data-link-status]")?.innerText || ""));

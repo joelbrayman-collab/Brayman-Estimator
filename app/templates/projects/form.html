@@ -241,6 +241,8 @@
 [data-project-settings]+.su-check{margin-top:var(--space-2);}
 .su-form .plan-start-file{margin:var(--space-2) 0 0;max-width:420px;}
 @media (min-width:900px){
+  /* Leave room for a validation message above the form without shrinking controls. */
+  .su-form .ts-group:not(:first-of-type){padding-top:var(--space-1);}
   .su-settings-grid{grid-template-columns:repeat(4,minmax(0,1fr));}
   .su-reason{grid-column:span 2;}
   .su-form .plan-start-options label span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}

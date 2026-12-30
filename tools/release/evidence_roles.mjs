@@ -218,8 +218,12 @@ test("crew management: create a crew, add a person with dates, close the dates, 
   await go(pg, `/settings/crews/${facts.crew_id}`);
   assert.match(await pg.locator("main").innerText(), /Kevin Field/);
   const s = await staff();
-  assert.equal((await status(s.ctx, "/settings/crews/new")).code, 200);
-  recorded.push("Crews (/settings/crews) and Brand Profile (/settings/brand-profile) are open to every signed-in office member, not only the owner.");
+  // The office register is readable, but ordinary staff cannot create a crew.
+  assert.equal((await status(s.ctx, "/settings/crews")).code, 200);
+  await go(s.pg, "/settings/crews");
+  assert.equal(await s.pg.locator('a[href="/settings/crews/new"]').count(), 0);
+  assert.equal((await status(s.ctx, "/settings/crews/new")).code, 403);
+  recorded.push("Crew register visible to office staff. Add crew hidden and the new crew route refused. Owner changes verified.");
 });
 
 test("organization settings: the owner saves the brand profile", async () => {

@@ -6,21 +6,43 @@
 <section class="page-header">
   <div>
     <h2 class="page-title">Accounting</h2>
-    <p class="page-purpose">Invoices from accepted proposals and approved change orders, the files QuickBooks Online imports, and a check that QuickBooks matches.</p>
+    <p class="page-purpose">Review invoices and receipts, check crew hours and reconcile QuickBooks.</p>
   </div>
-  <a class="button-primary" href="{{ url_for('accounting.reconcile') }}">Check QuickBooks</a>
-  <a class="button button-secondary" href="{{ url_for('accounting.reconcile_time') }}">Check time in QuickBooks</a>
+  <div class="acct-actions">
+    <a class="button-primary" href="{{ url_for('accounting.invoices') }}">All invoices</a>
+    <a class="button button-secondary" href="{{ url_for('accounting.receipts_inbox') }}" data-open-receipts-inbox>Receipts Inbox</a>
+  </div>
 </section>
+
+<div class="form-panel">
+  <h3>Recent invoices</h3>
+  {% if invoices %}
+  <div class="acct-scroll"><table class="acct-table">
+    <thead><tr><th>Invoice</th><th>Customer</th><th>Job</th><th class="num">Total</th><th>Status</th></tr></thead>
+    <tbody>{% for inv in invoices %}
+      <tr><td data-label="Invoice"><a href="{{ url_for('accounting.invoice', invoice_id=inv.id) }}">{{ inv.number }}</a></td>
+        <td data-label="Customer">{{ inv.client.name }}</td><td data-label="Job">{{ inv.project.name }}</td>
+        <td data-label="Total" class="num">${{ '{:,.2f}'.format(inv.total) }}</td><td data-label="Status">{{ inv.status_label }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  <p class="muted-copy">No invoices yet. Open a project with an accepted proposal and choose Make an invoice.</p>
+  {% endif %}
+</div>
 
 <div class="form-panel" data-receipts-panel>
   <h3>Receipts</h3>
   <p class="muted-copy">Receipts photographed in Field wait here for review. Approved receipts go to QuickBooks Online with their image, once, through the QuickBooks Online connection.</p>
-  <p class="acct-actions"><a class="button-primary" href="{{ url_for('accounting.receipts_inbox') }}" data-open-receipts-inbox>Receipts Inbox</a>
+  <p class="acct-actions">
     <a class="button button-secondary" href="{{ url_for('accounting.quickbooks_online') }}">QuickBooks Online connection</a></p>
 </div>
 
 <div class="form-panel" data-qbo-status>
   <h3>QuickBooks Online files</h3>
+  <div class="acct-actions">
+  <a class="button-primary" href="{{ url_for('accounting.reconcile') }}">Check QuickBooks</a>
+  <a class="button button-secondary" href="{{ url_for('accounting.reconcile_time') }}">Check time in QuickBooks</a>
+  </div>
   <p><strong>{{ qbo.message }}</strong></p>
   <p class="muted-copy">For invoices, bills, customers and suppliers: you download a file here and import it in QuickBooks (gear icon → Import data). CalibraytAI never asks for your QuickBooks password.</p>
 </div>
@@ -54,23 +76,6 @@
 </div>
 
 <div class="form-panel">
-  <h3>Invoices</h3>
-  {% if invoices %}
-  <div class="acct-scroll"><table class="acct-table">
-    <thead><tr><th>Invoice</th><th>Customer</th><th>Job</th><th class="num">Total</th><th>Status</th></tr></thead>
-    <tbody>{% for inv in invoices %}
-      <tr><td data-label="Invoice"><a href="{{ url_for('accounting.invoice', invoice_id=inv.id) }}">{{ inv.number }}</a></td>
-        <td data-label="Customer">{{ inv.client.name }}</td><td data-label="Job">{{ inv.project.name }}</td>
-        <td data-label="Total" class="num">${{ '{:,.2f}'.format(inv.total) }}</td><td data-label="Status">{{ inv.status_label }}</td></tr>
-    {% endfor %}</tbody>
-  </table></div>
-  <p><a href="{{ url_for('accounting.invoices') }}">All invoices</a></p>
-  {% else %}
-  <p class="muted-copy">No invoices yet. Open a project with an accepted proposal and choose Make an invoice.</p>
-  {% endif %}
-</div>
-
-<div class="form-panel">
   <h3>Last check against QuickBooks</h3>
   {% if last %}
   <p>{{ last.occurred_at|local_time("%d %b %Y %H:%M") }} by {{ last.actor_name }} ({{ last.filename }}):
@@ -88,7 +93,7 @@
       <tr><td data-label="When">{{ e.occurred_at|local_time("%d %b %Y %H:%M") }}</td>
         <td data-label="What">{{ e.kind|title }} · {{ e.subject|replace('_', ' ') }}{% if e.record_key %} {{ e.record_key }}{% endif %}</td>
         <td data-label="Who">{{ e.actor_name }}</td>
-        <td data-label="Detail">{% if e.filename %}{{ e.filename }} ({{ e.row_count }} rows){% endif %}{% if e.note %} {{ e.note }}{% endif %}</td></tr>
+        <td data-label="Detail">{% if e.filename %}{{ e.filename }} ({{ e.row_count }} {{ "row" if e.row_count == 1 else "rows" }}){% endif %}{% if e.note %} {{ e.note }}{% endif %}</td></tr>
     {% endfor %}</tbody>
   </table></div>
   {% else %}<p class="muted-copy">Nothing yet.</p>{% endif %}

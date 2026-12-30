@@ -58,15 +58,7 @@ def _template_form_values(template=None):
             "logo_path": request.form.get("logo_path", "").strip(),
             "primary_color": request.form.get("primary_color", "").strip(),
             "accent_color": request.form.get("accent_color", "").strip(),
-            "default_intro_text": request.form.get("default_intro_text", "").strip(),
-            "default_scope_intro": request.form.get("default_scope_intro", "").strip(),
-            "default_exclusions": request.form.get("default_exclusions", "").strip(),
-            "default_clarifications": request.form.get(
-                "default_clarifications", ""
-            ).strip(),
-            "default_schedule_text": request.form.get(
-                "default_schedule_text", ""
-            ).strip(),
+            # Job-specific fields are absent from this editor. Leave legacy values untouched.
             "default_payment_terms": request.form.get(
                 "default_payment_terms", ""
             ).strip(),

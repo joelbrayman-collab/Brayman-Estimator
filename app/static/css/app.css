@@ -1551,7 +1551,13 @@ body.login-page {
     max-width: 52rem;
 }
 
+.company-attention-project {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 .company-attention-project-identity h2 {
+    line-height: 1.2;
     margin: 0;
     font-size: 1.35rem;
     letter-spacing: -0.02em;
@@ -1587,6 +1593,9 @@ body.login-page {
 }
 
 .company-attention-items a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     font-weight: 600;
 }
 
@@ -2742,3 +2751,83 @@ body.login-page {
 .workflow-parent :focus-visible { outline: 2px solid #ffc64a; outline-offset: -2px; }
 body[data-sidebar-collapsed="true"] .workflow-parent details { display: none; }
 body[data-sidebar-collapsed="true"] .workflow-parent > .sidebar-link { margin-right: 0; }
+
+/* Reusable work: keep component prices and controls visible together. */
+.work-summary {
+    margin-block: 12px 20px;
+    overflow-wrap: anywhere;
+}
+.work-components td { overflow-wrap: anywhere; }
+@media (max-width: 1100px) {
+    .work-summary .form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .work-summary .form-grid > :last-child { grid-column: 1 / -1; }
+    .work-summary .form-grid p { margin: 0; }
+    .work-components thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    table.work-components, .work-components tbody, .work-components tr {
+        display: block;
+        width: 100%;
+    }
+    .work-components tr + tr { border-top: 2px solid var(--line); }
+    .work-components td[colspan] { display: block; padding: 0; }
+    .work-components td[data-work-label] {
+        display: grid;
+        grid-template-columns: minmax(5rem, 32%) minmax(0, 1fr);
+        align-items: center;
+        gap: 8px;
+        white-space: normal;
+    }
+    .work-components td[data-work-label]::before {
+        content: attr(data-work-label);
+        color: var(--muted);
+        font-size: 0.875rem;
+    }
+    .work-components td[data-work-label="Actions"] {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+    }
+    .work-components td[data-work-label="Actions"]::before { display: none; }
+    .work-components td .form-panel { min-width: 0; }
+}
+
+/* Keep each estimate version and its actions together on smaller screens. */
+@media (max-width: 1100px) {
+    .estimate-versions-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    table.estimate-versions-table, .estimate-versions-table tbody {
+        display: block;
+        width: 100%;
+    }
+    .estimate-versions-table tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .estimate-versions-table td[data-version-label] {
+        display: block;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+    .estimate-versions-table td[data-version-label]::before {
+        content: attr(data-version-label);
+        display: block;
+        font-size: .82rem;
+        color: var(--muted);
+    }
+    .estimate-versions-table td[data-version-label="Actions"] { grid-column: 1 / -1; }
+    .estimate-versions-table td[data-version-label="Actions"]::before { display: none; }
+}

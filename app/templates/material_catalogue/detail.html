@@ -8,12 +8,13 @@
     <div>
         <p class="eyebrow">Material Catalogue</p>
         <h1>{{ material.display_name }}</h1>
-        <p>Read-only catalogue name. Ordinary office users cannot edit this definition.</p>
+        <p>You can link your costs here. You cannot edit this definition.</p>
     </div>
     <a class="button-link" href="{{ url_for('material_catalogue.list_materials') }}">Back to catalogue</a>
 </div>
 
-<section class="form-panel" style="margin-bottom: 24px;">
+<details class="form-panel" data-material-spec style="margin-bottom: 16px;">
+    <summary style="padding-block:.8rem;cursor:pointer">Specifications · {{ material.code }}</summary>
     <div class="form-grid">
         <div>
             <p class="eyebrow">Code</p>
@@ -25,7 +26,7 @@
         </div>
         <div>
             <p class="eyebrow">Category</p>
-            <p>{{ category_labels.get(material.category, material.category) }}</p>
+            <p>{{ category_labels.get(material.category, material.category.replace('_', ' ')|capitalize) }}</p>
         </div>
         <div>
             <p class="eyebrow">Trade</p>
@@ -84,24 +85,16 @@
     {% if material.description %}
     <p>{{ material.description }}</p>
     {% endif %}
-    <p class="eyebrow">Living supplier price, promotions, and inventory are not operational on this identity record.</p>
-</section>
-
-<section class="page-heading">
-    <div>
-        <p class="eyebrow">This organization</p>
-        <h1>Linked Material Cost Items</h1>
-        <p>Only this organization's Material cost items. Link and unlink are explicit. No automatic mapping.</p>
-    </div>
-</section>
+</details>
 
 {% if linked_cost_items %}
-<table class="data-table" style="margin-bottom: 24px;">
+<h2>Linked costs</h2>
+<table data-catalogue-rows class="data-table" style="margin-bottom: 24px;">
     <thead>
         <tr>
             <th>Code</th>
             <th>Name</th>
-            <th>Unit (org)</th>
+            <th>Unit</th>
             <th>Unit cost</th>
             <th></th>
         </tr>
@@ -109,14 +102,15 @@
     <tbody>
         {% for item in linked_cost_items %}
         <tr>
-            <td>{{ item.code }}</td>
-            <td>{{ item.name }}</td>
-            <td>{{ item.unit }}</td>
-            <td>${{ "%.2f"|format(item.unit_cost) }}</td>
-            <td>
+            <td data-label="Code">{{ item.code }}</td>
+            <td data-label="Name">{{ item.name }}</td>
+            <td data-label="Unit">{{ item.unit }}</td>
+            <td data-label="Unit cost">${{ "%.2f"|format(item.unit_cost) }}</td>
+            <td data-label="">
                 <form method="post" action="{{ url_for('material_catalogue.unlink_cost_item', material_id=material.id) }}" style="display: inline;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="cost_item_id" value="{{ item.id }}">
-                    <button type="submit">Unlink</button>
+                    <button type="submit" class="button-secondary">Unlink</button>
                 </form>
                 <a class="button-link" href="{{ url_for('cost_library.edit_cost_item', id=item.id) }}">Cost item</a>
             </td>
@@ -126,17 +120,18 @@
 </table>
 {% else %}
 <div class="empty-state" style="margin-bottom: 24px;">
-    <h2>No linked Material cost items</h2>
-    <p>This organization has not linked a Material cost item to this catalogue name.</p>
+    <p>No costs linked yet.</p>
 </div>
 {% endif %}
 
 <section class="form-panel">
-    <h2>Link a Material Cost Item</h2>
+    <h2>Link a material cost item</h2>
     {% if material.status != "ACTIVE" %}
     <p>This catalogue name is {{ contractor_copy.office_status_label(material.status) }}. New links must use an active material.</p>
     {% elif material_cost_items %}
+    <p>Choosing an item linked elsewhere moves its link here. Its price stays the same.</p>
     <form method="post" action="{{ url_for('material_catalogue.link_cost_item', material_id=material.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="form-grid">
             <label>
                 Material cost item *

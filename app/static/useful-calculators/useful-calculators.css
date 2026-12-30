@@ -35,7 +35,7 @@ body.uc-body {
   color: #fff;
   min-height: 56px;
 }
-.uc-brand { display: flex; align-items: center; gap: 8px; color: #fff; text-decoration: none; font-weight: 600; min-width: 0; flex: 1; }
+.uc-brand { min-height: 44px; display: flex; align-items: center; gap: 8px; color: #fff; text-decoration: none; font-weight: 600; min-width: 0; flex: 1; }
 .uc-brand img { border-radius: 8px; flex: none; }
 .uc-brand span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .uc-back {
@@ -101,7 +101,7 @@ a.uc-card:focus-visible { outline: 3px solid var(--uc-blue); outline-offset: 2px
 .uc-job h3 { font-size: 15px; margin: 6px 0; color: var(--uc-muted); }
 .uc-job-links { list-style: none; margin: 0 0 12px; padding: 0; }
 .uc-job-links li { padding: 10px 0; border-top: 1px solid var(--uc-line); display: grid; gap: 2px; }
-.uc-job-links a { font-weight: 600; font-size: 17px; color: var(--uc-blue); min-height: 32px; display: inline-flex; align-items: center; }
+.uc-job-links a { font-weight: 600; font-size: 17px; color: var(--uc-blue); min-height: 44px; display: inline-flex; align-items: center; }
 .uc-job-links span { color: var(--uc-muted); font-size: 14px; }
 
 /* The existing calculator pages inside the phone layout: readable, full width, no sideways scrolling. */

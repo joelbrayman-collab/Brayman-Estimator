@@ -94,7 +94,7 @@ def sign_in():
         user = authenticate(request.form.get("email", ""), request.form.get("password", ""))
         if user is None:
             flash(GENERIC_LOGIN_FAILURE, "error")
-            return _page("site_plans/sign_in.html", next_path=target)
+            return _page("site_plans/sign_in.html", next_path=target, typed_email=request.form.get("email", ""))
         login_user(user, remember=False)
         return redirect(target)
     return _page("site_plans/sign_in.html", next_path=target)

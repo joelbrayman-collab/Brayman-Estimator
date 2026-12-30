@@ -31,6 +31,26 @@ TITLE = "SUPPLIER ESTIMATE REQUEST"
 _NOTE = "BRAYMAN TO CONFIRM QTY"
 
 
+def supplier_request_identity(organization_id: str) -> Optional[dict]:
+    """Only the original printed identity can use the built-in artwork."""
+    from app import db
+    from app.models.organization import Organization
+    from app.services.brand_profile import get_current_brand_profile
+
+    profile = get_current_brand_profile(organization_id)
+    org = db.session.get(Organization, organization_id)
+    if org is None:
+        raise ValueError("The requesting company could not be found.")
+    identity = {
+        "name": profile.customer_facing_name if profile else (org.display_name or org.legal_name),
+        "legal": profile.legal_name if profile else org.legal_name,
+        "address": (profile.address if profile else org.primary_address) or "",
+    }
+    if organization_id == "ORG-001" and identity == {"name": COMPANY, "legal": LEGAL, "address": OFFICE}:
+        return None
+    return identity
+
+
 def render_supplier_estimate_request(
     *,
     project_name: str,
@@ -41,6 +61,7 @@ def render_supplier_estimate_request(
     rows: Sequence[Mapping],
     sku_label: str = "BMR Code / SKU",
     contact_label: str = "BMR contact",
+    contractor: Optional[Mapping] = None,
 ) -> bytes:
     """Draw one supplier estimate request. Prices and SKUs stay empty."""
     from reportlab.platypus import Paragraph
@@ -51,7 +72,7 @@ def render_supplier_estimate_request(
     # PDF booleans are lower case. A Python True is written as an invalid token.
     form.acroForm.extras["NeedAppearances"] = "true"
     form.setTitle(f"{project_name} — {TITLE}")
-    form.setAuthor(COMPANY)
+    form.setAuthor(COMPANY if contractor is None else contractor["name"])
     left = 0.4 * inch
     right = 0.4 * inch
     content_w = page_w - left - right
@@ -79,7 +100,7 @@ def render_supplier_estimate_request(
         return top - 16
 
     def start_page(first: bool) -> float:
-        _chrome(form, page_w, page_h, page_no, project_name, project_address, supplier_name, issued_on)
+        _chrome(form, page_w, page_h, page_no, project_name, project_address, supplier_name, issued_on, contractor)
         top = page_h - 0.98 * inch
         if first:
             for line in intro:
@@ -143,14 +164,14 @@ def render_supplier_estimate_request(
     if cursor - 52 < bottom:
         form.showPage()
         page_no += 1
-        _chrome(form, page_w, page_h, page_no, project_name, project_address, supplier_name, issued_on)
+        _chrome(form, page_w, page_h, page_no, project_name, project_address, supplier_name, issued_on, contractor)
         cursor = page_h - 0.98 * inch
     cursor -= 14
     form.setFillColor(PRIMARY)
     form.setFont("Times-Roman", 9)
     form.drawString(left, cursor - 12, contact_label)
     form.drawString(left + 3.5 * inch, cursor - 12, "Date")
-    _closing_field(form, "bmr_contact", "BMR contact", left + 1.05 * inch, cursor - 16, 2.2 * inch)
+    _closing_field(form, "bmr_contact", contact_label, left + 1.05 * inch, cursor - 16, 2.2 * inch)
     _closing_field(form, "response_date", "Date", left + 3.95 * inch, cursor - 16, 1.5 * inch)
     cursor -= 28
     form.setFillColor(PRIMARY)
@@ -196,17 +217,20 @@ def job_supplier_estimate_request(
     supplier_name: str,
     issued_on: str,
     lines: Sequence[Mapping],
+    contractor: Optional[Mapping] = None,
 ) -> dict:
     """One job fills the approved page. The page does not keep another job's address."""
     supplier = str(supplier_name or "").strip()
+    company = COMPANY if contractor is None else contractor["name"]
+    confirm = _NOTE if contractor is None else "CONTRACTOR TO CONFIRM QTY"
     rows = []
     for line in lines:
         qty = str(line.get("qty") or "").strip()
         note = str(line.get("note") or "").strip()
         if not qty:
             qty = "TBD"
-            if "BRAYMAN TO CONFIRM QTY" not in note:
-                note = "BRAYMAN TO CONFIRM QTY" if not note else f"{note}. BRAYMAN TO CONFIRM QTY"
+            if confirm not in note:
+                note = confirm if not note else f"{note}. {confirm}"
         rows.append(
             {
                 "number": len(rows) + 1,
@@ -216,6 +240,7 @@ def job_supplier_estimate_request(
             }
         )
     return {
+        "contractor": contractor,
         "project_name": str(project_name or "").strip(),
         "project_address": str(project_address or "").strip(),
         "supplier_name": supplier,
@@ -226,8 +251,8 @@ def job_supplier_estimate_request(
             "Please provide your current contractor pricing for the materials listed below. "
             "Where a product or specification is not identified, please confirm the appropriate "
             f"{supplier} product. Quantities shown are based on the project information "
-            "currently available to Brayman Construction.",
-            "Please return this completed estimate request to Brayman Construction. "
+            f"currently available to {company}.",
+            f"Please return this completed estimate request to {company}. "
             "A blank is not zero. No price on this sheet was filled in.",
         ),
         "rows": tuple(rows),
@@ -379,8 +404,18 @@ def _columns(left: float, content_w: float):
     return columns, widths
 
 
-def _chrome(form, page_w, page_h, page_no, project_name, project_address, supplier_name, issued_on):
-    logo = _logo()
+def _chrome(form, page_w, page_h, page_no, project_name, project_address, supplier_name, issued_on, contractor=None):
+    logo = _logo() if contractor is None else None
+    header = contractor if contractor is not None else {"name": COMPANY, "legal": LEGAL, "address": OFFICE}
+
+    def fitted(value, font, size):
+        width = page_w * 0.55 - text_x
+        if form.stringWidth(value, font, size) <= width:
+            return value
+        while value and form.stringWidth(value + "…", font, size) > width:
+            value = value[:-1]
+        return value + "…"
+
     text_x = 0.55 * inch
     if logo is not None:
         form.drawImage(
@@ -396,10 +431,10 @@ def _chrome(form, page_w, page_h, page_no, project_name, project_address, suppli
         text_x = 1.55 * inch
     form.setFillColor(PRIMARY)
     form.setFont("Times-Bold", 11)
-    form.drawString(text_x, page_h - 0.42 * inch, COMPANY)
+    form.drawString(text_x, page_h - 0.42 * inch, fitted(header["name"], "Times-Bold", 11))
     form.setFont("Times-Roman", 8)
-    form.drawString(text_x, page_h - 0.56 * inch, LEGAL)
-    form.drawString(text_x, page_h - 0.68 * inch, OFFICE)
+    form.drawString(text_x, page_h - 0.56 * inch, fitted(header["legal"], "Times-Roman", 8))
+    form.drawString(text_x, page_h - 0.68 * inch, fitted(header["address"], "Times-Roman", 8))
     form.setFont("Times-Bold", 10)
     form.drawRightString(page_w - 0.45 * inch, page_h - 0.42 * inch, TITLE)
     form.setFont("Times-Roman", 8)
@@ -622,6 +657,7 @@ def render_supplier_response_request(
     project_id: int,
     contact_label: str = "Supplier contact",
     layout: int = 2,
+    contractor: Optional[Mapping] = None,
 ) -> bytes:
     """The approved page with the supplier's response boxes on each row.
 
@@ -635,7 +671,9 @@ def render_supplier_response_request(
     form = Canvas(buffer, pagesize=landscape(letter))
     form.acroForm.extras["NeedAppearances"] = "true"
     form.setTitle(f"{project_name} — {TITLE}")
-    form.setAuthor(COMPANY)
+    form.setAuthor(COMPANY if contractor is None else contractor["name"])
+    total_label = CALCULATED_BY_BRAYMAN if contractor is None else "Office calculates"
+    requester = "Brayman" if contractor is None else "The contractor"
     form.setSubject(f"Request {request_id}")
     left = 0.4 * inch
     content_w = page_w - 0.8 * inch
@@ -671,7 +709,7 @@ def render_supplier_response_request(
         return top - head_h
 
     def start_page(first: bool) -> float:
-        _chrome(form, page_w, page_h, page_no, project_name, project_address, supplier_name, issued_on)
+        _chrome(form, page_w, page_h, page_no, project_name, project_address, supplier_name, issued_on, contractor)
         top = page_h - 0.98 * inch
         if first:
             for text in intro:
@@ -735,7 +773,7 @@ def render_supplier_response_request(
             # Printed, not a field: the supplier cannot type a total, and no viewer has to calculate one.
             form.setFillColor(colors.HexColor("#6b7280"))
             form.setFont("Times-Italic", 7.5)
-            form.drawString(cols["total"] + 4, cursor - 26, CALCULATED_BY_BRAYMAN if row.get("qty") not in (None, "", "TBD") else "Qty TBD")
+            form.drawString(cols["total"] + 4, cursor - 26, total_label if row.get("qty") not in (None, "", "TBD") else "Qty TBD")
             form.setFillColor(colors.black)
         _hidden(form, f"line_key_{number:02d}", str(row["key"]))
         _hidden(form, f"line_sig_{number:02d}", str(row["signature"]))
@@ -744,7 +782,7 @@ def render_supplier_response_request(
     if cursor - (70 if layout == 1 else 124) < bottom:
         form.showPage()
         page_no += 1
-        _chrome(form, page_w, page_h, page_no, project_name, project_address, supplier_name, issued_on)
+        _chrome(form, page_w, page_h, page_no, project_name, project_address, supplier_name, issued_on, contractor)
         cursor = page_h - 0.98 * inch
     cursor -= 14
     form.setFillColor(PRIMARY)
@@ -760,7 +798,7 @@ def render_supplier_response_request(
     if layout == 2:
         form.setFillColor(colors.HexColor("#6b7280"))
         form.setFont("Times-Italic", 8)
-        form.drawString(left + 8.9 * inch + 4, cursor - 12, CALCULATED_BY_BRAYMAN)
+        form.drawString(left + 8.9 * inch + 4, cursor - 12, total_label)
     else:
         _closing_field(form, "grand_total", "Total of the line totals", left + 8.9 * inch, cursor - 16, content_w - 8.9 * inch, read_only=True)
     cursor -= 28
@@ -780,11 +818,11 @@ def render_supplier_response_request(
         form.setFont("Times-Roman", 7.5)
         form.drawString(
             left, cursor - 65,
-            "Price the replacement in that line's boxes. Brayman reviews every substitution before its price is used.",
+            f"Price the replacement in that line's boxes. {requester} reviews every substitution before its price is used.",
         )
         form.drawString(
             left, cursor - 78,
-            "Brayman calculates each line total (quantity x unit cost less the discount, the net rounded to the cent) and the grand total when this PDF is returned. "
+            f"{requester} calculates each line total (quantity x unit cost less the discount, the net rounded to the cent) and the grand total when this PDF is returned. "
             "Enter 0 for no discount; a blank discount is not zero.",
         )
         form.drawString(
@@ -794,9 +832,10 @@ def render_supplier_response_request(
     else:
         _closing_field(form, "general_notes", "General notes", left + 1.05 * inch, cursor - 16, content_w - 1.05 * inch, height=16)
         form.setFont("Times-Roman", 7.5)
+        quantity_source = "Brayman's" if contractor is None else "the requested"
         form.drawString(
             left, cursor - 30,
-            "Net price fills in once a unit price and a discount (0 if none) are entered. Line totals use Brayman's quantity. "
+            f"Net price fills in once a unit price and a discount (0 if none) are entered. Line totals use {quantity_source} quantity. "
             "The total adds every line total. Lines marked TBD have no total.",
         )
     form.save()

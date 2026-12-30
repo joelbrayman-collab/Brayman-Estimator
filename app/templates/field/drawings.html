@@ -5,6 +5,7 @@
 <section class="field-panel" data-field-drawings="{{ sets|length + plans|length }}">
     <h1>Drawings and plans</h1>
     <p class="field-project-name">{{ project.name }}</p>
+    {% if sets or plans %}<p class="field-muted">Open a PDF in a new tab.</p>{% endif %}
     {% if sets %}
     <h2>Construction drawings</h2>
     <ul class="field-recent">

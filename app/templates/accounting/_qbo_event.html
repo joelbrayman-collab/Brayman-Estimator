@@ -1,0 +1,22 @@
+{% set descriptions = {
+  'CONNECTED': 'QuickBooks connected.',
+  'DISCONNECTED': 'QuickBooks disconnected.',
+  'TOKEN_REFRESH_FAILED': 'Sign-in expired. Reconnect QuickBooks.',
+  'MAPPING_SAVED': 'Receipt accounts saved.',
+  'QUEUED': 'Receipt waiting to send.',
+  'RESET': 'Receipt changed. Review it before approval.',
+  'CONFIRMED': 'QuickBooks confirmed the receipt.',
+  'UNKNOWN': 'Delivery unconfirmed. Check the receipt before retrying.',
+  'FAILED': 'Transfer failed. Open the receipt to review it.',
+  'NEEDS_REVIEW': 'Review the receipt before sending.',
+  'RETRY': 'Transfer retried.',
+  'LINKED': 'QuickBooks match saved.',
+  'CREATED': 'Expense created.',
+  'VENDOR_CREATED': 'Supplier created.',
+  'MATCHED': 'Existing transaction matched.',
+  'CHOSEN': 'Existing transaction selected.',
+  'ADOPTED': 'Existing expense found.',
+  'CREATE_ANYWAY': 'New expense confirmed by the office.'
+} %}
+{{ descriptions.get(e.kind, 'QuickBooks activity recorded.') }}
+{% if e.receipt_id %}<a href="{{ url_for('accounting.receipt_detail', receipt_id=e.receipt_id) }}">Open receipt</a>{% endif %}

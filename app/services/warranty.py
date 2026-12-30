@@ -37,12 +37,14 @@ def add_months(day: date, months: int) -> date:
 
 def status_of(w: ProjectWarranty, today: Optional[date] = None) -> str:
     today = today or local_today()
+    if today < w.starts_on:
+        return "UPCOMING"
     if w.expires_on < today:
         return "EXPIRED"
     return "EXPIRES_SOON" if (w.expires_on - today).days <= SOON_DAYS else "ACTIVE"
 
 
-STATUS_WORDS = {"ACTIVE": "In force", "EXPIRES_SOON": "Expires soon", "EXPIRED": "Expired"}
+STATUS_WORDS = {"UPCOMING": "Starts later", "ACTIVE": "In force", "EXPIRES_SOON": "Expires soon", "EXPIRED": "Expired"}
 
 
 def add_warranty(org, project_id, *, user, kind, description, term_months, starts_on, provider="", terms="",
@@ -220,13 +222,19 @@ def expiring(org, *, today: Optional[date] = None, within_days: int = SOON_DAYS)
     """Warranties in this company that end within the window and have not yet ended, soonest first, across all projects."""
     today = today or local_today()
     rows = (ProjectWarranty.query.filter_by(organization_id=org).order_by(ProjectWarranty.expires_on).all())
-    return [w for w in rows if 0 <= (w.expires_on - today).days <= within_days]
+    return [w for w in rows if w.starts_on <= today and 0 <= (w.expires_on - today).days <= within_days]
+
+
+def reminder_status(w: ProjectWarranty) -> Optional[str]:
+    from app.models.transactional_message import TransactionalMessage
+
+    row = TransactionalMessage.query.filter_by(related_type="WARRANTY_EXPIRY", related_id=str(w.id)).first()
+    return row.status if row else None
 
 
 def reminder_sent(w: ProjectWarranty) -> bool:
-    from app.models.transactional_message import TransactionalMessage
-
-    return TransactionalMessage.query.filter_by(related_type="WARRANTY_EXPIRY", related_id=str(w.id)).first() is not None
+    # Any recorded attempt suppresses replay, independently of the delivery result.
+    return reminder_status(w) is not None
 
 
 def send_expiry_reminders(org, *, user, today: Optional[date] = None, within_days: int = SOON_DAYS) -> dict:
@@ -248,10 +256,14 @@ def send_expiry_reminders(org, *, user, today: Optional[date] = None, within_day
         if not email:
             no_email.append(w)
             continue
-        tx.send_transactional_message(
-            TEMPLATE_WARRANTY_EXPIRY, email,
-            {"company_name": name, "description": w.description, "expires_on": w.expires_on.isoformat(),
-             "organization_id": org}, related_type="WARRANTY_EXPIRY", related_id=w.id)
+        try:
+            tx.send_transactional_message(
+                TEMPLATE_WARRANTY_EXPIRY, email,
+                {"company_name": name, "description": w.description, "expires_on": w.expires_on.isoformat(),
+                 "organization_id": org}, related_type="WARRANTY_EXPIRY", related_id=w.id)
+        except tx.TransactionalEmailError:
+            no_email.append(w)
+            continue
         sent.append(w)
     db.session.commit()
     return {"sent": sent, "already": already, "no_email": no_email}

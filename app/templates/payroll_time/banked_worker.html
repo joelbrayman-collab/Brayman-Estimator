@@ -10,27 +10,33 @@
   {% if summary.week %}
   <p data-banked-week>This week ({{ summary.week.week_start.strftime('%a %b %d') }} – {{ summary.week.week_end.strftime('%a %b %d') }}): hours worked (approved) {{ "%.2f"|format(summary.week.worked) }} · regular {{ "%.2f"|format(summary.week.regular) }} · extra {{ "%.2f"|format(summary.week.extra) }}{% if summary.week.overtime_paid > 0 %} (paid as overtime){% endif %} · banked {{ "%.2f"|format(summary.week.earned) }}</p>
   {% endif %}
+  {% if summary.adjustment_total %}<p data-banked-adjustments>Earned {{ "%.2f"|format(summary.earned_total) }} hours · Adjustments {{ "%+.2f"|format(summary.adjustment_total) }} hours</p>{% endif %}
   <p>Time off taken so far: {{ "%.2f"|format(summary.used_total) }} hours. Current balance: <strong data-banked-number>{{ "%.2f"|format(summary.balance) }}</strong> hours.</p>
 </div>
 {% if not is_self %}
 <div class="acct-grid">
+  {% macro leave_form() %}
   <form class="form-panel" method="post" action="{{ url_for('payroll_time.banked_hours_time_off', user_id=worker.id) }}" data-banked-time-off>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="seen_ledger" value="{{ summary.ledger_version }}">
     <h3>Record time off taken</h3>
-    <label>Day off <input type="date" name="on_date" value="{{ today.isoformat() }}" required></label>
-    <label>Hours <input type="number" name="hours" min="0.25" step="0.25" required></label>
-    <label>What for <input type="text" name="reason" required></label>
+    <label>Day off <input type="date" name="on_date" value="{{ off.get('on_date', today.isoformat()) }}" required></label>
+    <label>Hours <input type="number" name="hours" value="{{ off.get('hours', '') }}" min="0.25" step="0.25" required></label>
+    <label>What for <input type="text" name="reason" value="{{ off.get('reason', '') }}" required></label>
     <div class="acct-actions"><button type="submit">Record time off</button></div>
   </form>
+  {% endmacro %}
+  {% macro adjust_form() %}
   <form class="form-panel" method="post" action="{{ url_for('payroll_time.banked_hours_adjust', user_id=worker.id) }}" data-banked-adjust>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="seen_ledger" value="{{ summary.ledger_version }}">
-    <h3>Adjust</h3>
-    <label>Hours (add 2, or remove -2) <input type="number" name="hours" step="0.25" required></label>
-    <label>Why <input type="text" name="reason" required></label>
+    <h3>Adjust banked hours</h3>
+    <label>Hours (add 2, or remove -2) <input type="number" name="hours" value="{{ adjustment.get('hours', '') }}" step="0.25" required></label>
+    <label>Why <input type="text" name="reason" value="{{ adjustment.get('reason', '') }}" required></label>
     <div class="acct-actions"><button type="submit">Adjust</button></div>
   </form>
+  {% endmacro %}
+  {% if adjustment %}{{ adjust_form() }}{{ leave_form() }}{% else %}{{ leave_form() }}{{ adjust_form() }}{% endif %}
 </div>
 {% else %}<div class="form-panel"><p class="muted-copy">Someone else in the office records your time off and adjustments.</p></div>{% endif %}
 <div class="form-panel">

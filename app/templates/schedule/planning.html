@@ -10,12 +10,22 @@
 .gantt-bar.is-anticipated{background:repeating-linear-gradient(45deg,#8fb7a2,#8fb7a2 6px,#a9c9b8 6px,#a9c9b8 12px)}
 .gantt-legend span{display:inline-block;width:14px;height:10px;border-radius:2px;margin:0 4px 0 12px;vertical-align:middle}
 .plan-table{width:100%;border-collapse:collapse}.plan-table td,.plan-table th{padding:4px 6px;border-bottom:1px solid var(--border,#eef1f4);text-align:left}
+[data-anticipated-start] input,[data-preliminary-schedule] input{max-width:100%;min-width:0;box-sizing:border-box}
+[data-anticipated-start] form,[data-preliminary-schedule] form{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+[data-preliminary-schedule]{scroll-margin-top:12rem}
 .is-late{color:#a43c00;font-weight:600}
-@media (max-width:640px){.gantt-row{grid-template-columns:1fr}}
+@media (max-width:640px){
+  .gantt-row{grid-template-columns:1fr}
+  [data-preliminary-schedule] .plan-table, [data-preliminary-schedule] tbody, [data-preliminary-row]{display:block;width:100%}
+  [data-preliminary-schedule] thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  [data-preliminary-row]{padding:8px 0;border-top:1px solid var(--border,#eef1f4)}
+  [data-preliminary-row] td[data-label]{display:grid;grid-template-columns:4rem minmax(0,1fr);padding:3px 0;border:0;overflow-wrap:anywhere}
+  [data-preliminary-row] td[data-label]::before{content:attr(data-label);font-weight:600}
+}
 </style>{% endblock %}
 {% block content %}
 <div class="page-heading"><div><h1>Schedule planning — {{ project.name }}</h1>
-<p class="muted-copy">The anticipated start is a planning input only. Proposed windows are anticipated until a person confirms them. A move that affects other projects waits for the project and company schedule authorities. Supplier changes are drafts until someone with the authority sends them.</p></div>
+<p class="muted-copy">Plan dates here, then confirm each one. Changes affecting other projects need project and company approval. Supplier notices stay in drafts until sent.</p></div>
 <div><a class="button button-secondary" href="{{ url_for('projects.view_project', id=project.id) }}">Back to the project</a> <a class="button button-secondary" href="{{ url_for('schedule.company') }}">Company schedule</a></div></div>
 
 <section class="form-panel" id="anticipated-start" data-anticipated-start>
@@ -27,20 +37,26 @@
   </form>
 </section>
 
-<section class="form-panel" data-preliminary-schedule>
+<section class="form-panel" id="preliminary" data-preliminary-schedule>
   <h2>Preliminary schedule</h2>
   {% if preliminary_error %}<p class="ge-warn">{{ preliminary_error }}</p>{% endif %}
   {% if preliminary %}
-  <table class="plan-table"><thead><tr><th>Work</th><th>Hours</th><th>Days (2-person crew)</th><th>Start</th><th>End</th></tr></thead><tbody>
-  {% for row in preliminary %}<tr data-preliminary-row="{{ row.element.id }}"><td>{{ row.element.display_name }}</td><td>{{ "%.1f"|format(row.hours|float) }}</td><td>{{ row.duration_days }}</td><td>{{ row.start.isoformat() }}</td><td>{{ row.end.isoformat() }}</td></tr>{% endfor %}
+  <form method="get" action="#preliminary" class="inline-form">
+    <label>Crew size <input type="number" name="crew_size" value="{{ crew_size }}" min="1" max="20" required></label>
+    <button type="submit" class="button-secondary" data-preview-crew>Preview dates</button>
+  </form>
+  <p class="muted-copy">Dates for a crew of {{ crew_size }}. Work with a set duration keeps that duration.</p>
+  <table class="plan-table"><thead><tr><th>Work</th><th>Hours</th><th>Days</th><th>Start</th><th>End</th></tr></thead><tbody>
+  {% for row in preliminary %}<tr data-preliminary-row="{{ row.element.id }}"><td data-label="Work">{{ row.element.display_name }}</td><td data-label="Hours">{{ "%.1f"|format(row.hours|float) }}</td><td data-label="Days">{{ row.duration_days }}</td><td data-label="Start">{{ row.start.isoformat() }}</td><td data-label="End">{{ row.end.isoformat() }}</td></tr>{% endfor %}
   </tbody></table>
   <form method="post" class="inline-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="apply_preliminary">
-    <label>Crew size <input type="number" name="crew_size" value="2" min="1" max="20"></label>
-    <button type="submit" class="button is-primary" data-apply-preliminary>Add as anticipated windows</button>
+    <input type="hidden" name="crew_size" value="{{ crew_size }}">
+    <input type="hidden" name="reviewed_key" value="{{ reviewed_key }}">
+    <button type="submit" class="button is-primary" data-apply-preliminary>Add these dates for a crew of {{ crew_size }}</button>
   </form>
   <p class="muted-copy">Work already scheduled is never moved by this.</p>
-  {% elif not project.anticipated_start %}<p class="muted-copy">Set the anticipated start to see a proposal.</p>
+  {% elif not project.anticipated_start %}<p class="muted-copy">Choose a planned start to see suggested dates.</p>
   {% else %}<p class="muted-copy">No work plan to schedule yet. Build the work plan from the accepted estimate first.</p>{% endif %}
 </section>
 
@@ -53,7 +69,9 @@
     <div class="gantt-row" data-gantt-row="{{ bar.item.id }}" data-window-kind="{{ bar.kind }}">
       <div>{{ bar.element.display_name }}<br><small class="muted-copy">{{ bar.start.isoformat() }} – {{ bar.end.isoformat() }} · {{ bar.kind|lower }}</small>
       {% if bar.kind == "ANTICIPATED" %}
-      <form method="post" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="confirm_window"><input type="hidden" name="item_id" value="{{ bar.item.id }}"><button type="submit" class="button-secondary" data-confirm-window="{{ bar.item.id }}">Confirm window</button></form>
+      <form method="post" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="confirm_window"><input type="hidden" name="item_id" value="{{ bar.item.id }}"><input type="hidden" name="reviewed_start" value="{{ bar.start.isoformat() }}">
+        <input type="hidden" name="reviewed_end" value="{{ bar.end.isoformat() }}">
+        <button type="submit" class="button-secondary" data-confirm-window="{{ bar.item.id }}">Confirm window</button></form>
       {% endif %}
       <a href="{{ url_for('schedule.edit_item', item_id=bar.item.id) }}">Change dates</a></div>
       <div class="gantt-track" aria-hidden="true"><div class="gantt-bar {{ 'is-anticipated' if bar.kind == 'ANTICIPATED' else '' }}" style="left:{{ bar.left_pct }}%;width:{{ bar.width_pct }}%"></div></div>

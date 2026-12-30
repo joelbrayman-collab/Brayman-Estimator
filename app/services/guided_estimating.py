@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import Dict, Iterable, List, Optional, Tuple
 
 from app import db
@@ -592,7 +592,10 @@ def current_version(guided) -> Optional[EstimateVersion]:
 
 
 def version_is_editable(version) -> bool:
-    return version is not None and not version.is_locked and (version.status or "Draft") == "Draft"
+    from app.services.estimate_approval import has_accepted_proposal
+
+    return (version is not None and not version.is_locked and (version.status or "Draft") == "Draft"
+            and not has_accepted_proposal(version))
 
 
 def editable_version(guided) -> Optional[EstimateVersion]:
@@ -1084,6 +1087,20 @@ def allowance_record(stage) -> Optional[GuidedEstimateEvent]:
             .order_by(GuidedEstimateEvent.id.desc()).first())
 
 
+class GuidedAmountError(GuidedEstimatingError):
+    """An amount the approver can correct before any write."""
+
+
+def guided_amount(raw, label):
+    from app.services.money_input import parse_decimal
+    from app.services.service_work_orders import ServiceError
+
+    try:
+        return parse_decimal(raw, label, currency=True, maximum=Decimal("9999999999.99"))
+    except ServiceError as exc:
+        raise GuidedAmountError(str(exc)) from exc
+
+
 def approve_allowance(guided, stage, *, amount, approver, description="", reason="", user_id=None) -> EstimateLineItem:
     """An explicitly approved allowance for the stage, as an ordinary Allowance line on the estimate."""
     name = _actor(approver)
@@ -1092,12 +1109,7 @@ def approve_allowance(guided, stage, *, amount, approver, description="", reason
     why = " ".join((reason or "").split())
     if not why:
         raise GuidedEstimatingError(ALLOWANCE_REASON_REQUIRED)
-    try:
-        value = _money(Decimal(str(amount).replace(",", "").replace("$", "").strip()))
-    except (InvalidOperation, ValueError):
-        raise GuidedEstimatingError("Enter the allowance amount as a number.") from None
-    if value <= 0:
-        raise GuidedEstimatingError("An allowance must be more than zero.")
+    value = guided_amount(amount, "Allowance")
     from app.services.estimate_builder import add_manual_line, update_line_item
 
     section = section_for(stage, version, create=True)
@@ -1448,28 +1460,35 @@ def start_revision(guided, *, reason, actor, user_id=None) -> EstimateVersion:
 
 def compare_versions(estimate, older, newer) -> List[dict]:
     """Section-by-section (stage-by-stage) differences between two versions of the same estimate. Read only."""
+    from collections import Counter
+
     def index(version):
+        # Count occurrences, including identical lines and repeated section headings.
         out = {}
         for section in version.sections:
-            out[section.name] = {(l.description, l.unit): l for l in section.line_items}
+            lines = out.setdefault(section.name, Counter())
+            for line in section.line_items:
+                lines[(line.description, line.unit, Decimal(line.quantity or 0),
+                       Decimal(line.unit_cost or 0), Decimal(line.extended_cost or 0))] += 1
         return out
+
+    def total(lines):
+        return sum((key[-1] * count for key, count in lines.items()), Decimal("0"))
+
+    def describe(key, count):
+        description, unit, quantity, rate, extended = key
+        amount = format(quantity.normalize(), "f")
+        copies = f" ({count} lines)" if count > 1 else ""
+        return f"{description} · {amount} {unit or ''} at ${rate:,.2f} = ${extended:,.2f}{copies}"
 
     a, b = index(older), index(newer)
     rows = []
-    for name in list(dict.fromkeys(list(a) + list(b))):
-        old_lines, new_lines = a.get(name, {}), b.get(name, {})
-        old_total = sum((Decimal(l.extended_cost or 0) for l in old_lines.values()), Decimal("0"))
-        new_total = sum((Decimal(l.extended_cost or 0) for l in new_lines.values()), Decimal("0"))
-        changes = []
-        for key in list(dict.fromkeys(list(old_lines) + list(new_lines))):
-            o, n = old_lines.get(key), new_lines.get(key)
-            if o is None:
-                changes.append(f"Added: {n.description} {n.quantity} {n.unit} at {n.unit_cost}")
-            elif n is None:
-                changes.append(f"Removed: {o.description}")
-            elif (Decimal(o.quantity or 0), Decimal(o.unit_cost or 0)) != (Decimal(n.quantity or 0), Decimal(n.unit_cost or 0)):
-                changes.append(f"Changed: {n.description} {o.quantity} → {n.quantity} {n.unit}, "
-                               f"unit cost {o.unit_cost} → {n.unit_cost}")
+    for name in dict.fromkeys([*a, *b]):
+        old_lines, new_lines = a.get(name, Counter()), b.get(name, Counter())
+        old_total, new_total = total(old_lines), total(new_lines)
+        # Cancel exact matches before reporting differences. Never guess which duplicate changed.
+        changes = ["Removed: " + describe(key, count) for key, count in (old_lines - new_lines).items()]
+        changes += ["Added: " + describe(key, count) for key, count in (new_lines - old_lines).items()]
         rows.append({"section": name, "old_total": _money(old_total), "new_total": _money(new_total),
                      "difference": _money(new_total - old_total), "changes": changes})
     return rows

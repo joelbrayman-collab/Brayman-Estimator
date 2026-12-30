@@ -14,7 +14,8 @@
       <td data-label="How">{{ 'Attached to existing' if t.operation == 'ATTACH_EXISTING' else 'New expense' }}</td>
       <td data-label="QuickBooks">{{ 'Expense' if t.qbo_txn_type == 'Purchase' else t.qbo_txn_type }} {{ t.qbo_txn_id }}</td>
       <td data-label="Attachment">{{ t.qbo_attachable_id }}</td>
-      <td data-label="Confirmed">{{ t.confirmed_at|local_time("%b %d %H:%M") }}</td></tr>{% else %}<tr><td colspan="7" class="muted-copy">None yet.</td></tr>{% endfor %}</tbody>
+      <td data-label="Confirmed">{{ t.confirmed_at|local_time("%b %d %H:%M") }}</td></tr>{% else %}<tr><td colspan="7" class="muted-copy">No receipts confirmed yet. Check the inbox for receipts that need review.</td></tr>{% endfor %}</tbody>
   </table></div>
 </div>
+<a class="button button-secondary" href="{{ url_for('accounting.receipts_inbox') }}">Receipts Inbox</a>
 {% endblock %}

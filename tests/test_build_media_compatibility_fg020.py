@@ -160,6 +160,8 @@ def test_rendition_does_not_replace_original_download(client, app):
     assert display.mimetype == "image/jpeg"
     assert display.data.startswith(b"\xff\xd8\xff")
     assert display.data != source
+    for response in (original_bytes, display):
+        assert response.cache_control.private and response.cache_control.no_store
 
 
 def test_event_detail_uses_rendition_for_real_heic(client, app):
@@ -333,3 +335,22 @@ def test_cross_org_rendition_denied(client, app, org_b):
         f"/projects/{project.id}/field-events/{event_id}/originals/{original_id}/display"
     )
     assert home_ok.status_code == 200
+
+
+def test_api_field_media_read_path_keeps_original_and_preview_distinct(client, app):
+    project, event_id, original, source = _upload_heic(client)
+    events = f"/api/v1/projects/{project.id}/field-events"
+    detail = f"{events}/{event_id}"
+    item = f"{detail}/originals/{original['id']}"
+    assert event_id in [row["id"] for row in client.get(events).get_json()]
+    assert client.get(detail).get_json()["id"] == event_id
+    assert client.get(f"{detail}/derived").get_json() == []
+    assert client.get(f"{detail}/originals").get_json()[0]["id"] == original["id"]
+    metadata = client.get(item).get_json()
+    assert metadata["id"] == original["id"] and "stored_relative_path" not in metadata
+    download = client.get(f"{item}/content")
+    preview = client.get(f"{item}/display")
+    assert download.data == source
+    assert preview.mimetype == "image/jpeg" and preview.data.startswith(b"\xff\xd8\xff")
+    for response in (download, preview):
+        assert response.cache_control.private and response.cache_control.no_store

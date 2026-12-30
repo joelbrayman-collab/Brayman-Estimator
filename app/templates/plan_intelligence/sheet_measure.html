@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Measure & Calibrate Sheet {{ sheet.number or sheet.id }} | {{ project.name }} | {{ platform_name() }}{% endblock %}
+{% block title %}Measure & Calibrate Sheet {{ sheet.number or "Draft" }} | {{ project.name }} | {{ platform_name() }}{% endblock %}
 {% block page_title %}Sheet Scale Calibration & Measurement{% endblock %}
 
 {% block content %}
@@ -23,8 +23,8 @@
         <!-- Viewer Toolbar -->
         <div style="background: #0f172a; padding: 10px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; color: #f8fafc; font-size: 0.88rem; gap: 10px;">
             <div style="display: flex; gap: 8px; align-items: center;">
-                <button type="button" id="btn-zoom-in" class="button-small" style="background: #334155; color: #fff; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer;">+</button>
-                <button type="button" id="btn-zoom-out" class="button-small" style="background: #334155; color: #fff; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer;">-</button>
+                <button type="button" aria-label="Zoom in" id="btn-zoom-in" class="button-small" style="background: #334155; color: #fff; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer;">+</button>
+                <button type="button" aria-label="Zoom out" id="btn-zoom-out" class="button-small" style="background: #334155; color: #fff; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer;">-</button>
                 <button type="button" id="btn-zoom-fit" class="button-small" style="background: #334155; color: #fff; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer;">Fit</button>
                 <button type="button" id="btn-zoom-100" class="button-small" style="background: #334155; color: #fff; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer;">100%</button>
                 <span id="zoom-level-text" style="margin-left: 6px; color: #94a3b8;">100%</span>
@@ -35,7 +35,7 @@
                 <select id="tool-select" style="background: #1e293b; color: #fff; border: 1px solid #475569; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem;">
                     <option value="pan">Pan / Navigate</option>
                     <option value="two_point_cal">Calibrate (2-Point)</option>
-                    <option value="viewport_cal">Create Viewport Region</option>
+
                     <option value="linear">Linear Distance</option>
                     <option value="polyline">Polyline Length</option>
                     <option value="area">Area & Perimeter</option>
@@ -43,10 +43,10 @@
                 </select>
             </div>
 
-            <div>
+            <div id="drawing-scale-status">
                 {% if active_cal %}
                     <span class="status" style="background: #065f46; color: #d1fae5;">Scale: {{ active_cal.label or (active_cal.known_distance_value ~ ' ' ~ active_cal.known_distance_unit) }}</span>
-                {% elif sheet.scale_calibrations and sheet.scale_calibrations[0].is_nts %}
+                {% elif page_nts %}
                     <span class="status" style="background: #7f1d1d; color: #fee2e2;">NTS (Not To Scale)</span>
                 {% else %}
                     <span class="status" style="background: #78350f; color: #fef3c7;">Uncalibrated</span>
@@ -62,13 +62,23 @@
                 <!-- SVG / Vector Overlay Layer -->
                 <svg id="measurement-overlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: auto;"></svg>
             </div>
+            <div id="viewer-recovery" hidden role="alert" class="form-panel">
+                {% if first_map %}
+                <p>We couldn’t show the drawing. Check your connection and try again.</p>
+                <a class="button" id="viewer-retry" href="{{ request.path }}">Try again</a>
+                {% else %}
+                <p>Link a PDF page before measuring this sheet.</p>
+                {% endif %}
+                <a class="button-link" href="{{ url_for('plan_intelligence.review_sheet', project_id=project.id, sheet_id=sheet.id) }}">Review sheet</a>
+            </div>
             <div id="viewer-loading" style="position: absolute; color: #94a3b8; font-size: 1rem;">Loading plan sheet drawing...</div>
         </div>
 
         <!-- Active Interaction Status Bar -->
         <div style="background: #0f172a; padding: 8px 16px; border-top: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: #cbd5e1;">
+            <span id="drawing-feedback" role="status" hidden></span>
             <span id="interaction-hint">Select a tool or click to pan.</span>
-            <span id="cursor-coords" style="color: #64748b;">X: 0.000, Y: 0.000 (norm)</span>
+            <span hidden id="cursor-coords" style="color: #64748b;">X: 0.000, Y: 0.000 (norm)</span>
         </div>
     </div>
 
@@ -78,7 +88,7 @@
         <section class="form-panel" style="margin-bottom: 20px; padding: 16px;">
             <h2 style="font-size: 1.1rem; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                 Scale Calibration
-                <span class="status" style="font-size: 0.75rem;">ADR-026</span>
+
             </h2>
 
             <!-- Calibration Mode Tabs -->
@@ -153,7 +163,7 @@
             <!-- NTS Form -->
             <div id="panel-nts" style="display: none;">
                 <form method="post" action="{{ url_for('plan_intelligence.mark_sheet_nts_action', project_id=project.id, sheet_id=sheet.id) }}">
-                    <p class="muted-copy" style="font-size: 0.8rem; margin-bottom: 10px;">Flag this sheet as Not To Scale (NTS). Measurement creation will fail closed.</p>
+                    <p class="muted-copy" style="font-size: 0.8rem; margin-bottom: 10px;">Flag this sheet as Not To Scale (NTS). You won’t be able to measure this sheet.</p>
                     <button type="submit" class="button-link" style="color: #dc2626; font-size: 0.85rem;">Mark as NTS</button>
                 </form>
             </div>
@@ -173,7 +183,7 @@
                             {% endif %}
                         </div>
                         <div style="display: flex; gap: 6px;">
-                            {% if not c.is_confirmed and not c.is_void %}
+                            {% if not c.is_confirmed and not c.is_void and not c.is_nts %}
                             <form method="post" action="{{ url_for('plan_intelligence.confirm_calibration_action', project_id=project.id, sheet_id=sheet.id, calibration_id=c.id) }}" style="display:inline;">
                                 <button type="submit" style="background: none; border: none; color: #059669; cursor: pointer; font-size: 0.78rem;">Confirm</button>
                             </form>
@@ -195,7 +205,7 @@
         <section class="form-panel" style="margin-bottom: 20px; padding: 16px;">
             <h2 style="font-size: 1.1rem; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                 Active Measurement
-                <span class="status" style="font-size: 0.75rem;">ADR-027</span>
+
             </h2>
 
             <div id="live-measurement-display" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; margin-bottom: 14px;">
@@ -209,6 +219,7 @@
                     <input type="hidden" name="plan_document_id" value="{{ first_map.plan_document_id }}">
                     <input type="hidden" name="page_index" value="{{ first_map.page_index }}">
                 {% endif %}
+                <input type="hidden" id="measurement-scale" name="calibration_id" value="">
                 <input type="hidden" id="meas-type-input" name="measurement_type" value="linear">
                 <input type="hidden" id="meas-geometry-input" name="geometry_data_json" value="[]">
 
@@ -234,10 +245,15 @@
                     <div>
                         <strong>{{ m.label or (m.measurement_type|title) }}</strong>
                         <div style="color: #047857; font-weight: 600; margin-top: 2px;">
+                            {% if m.id in review_ids %}
+                            <span data-check-measurement style="color: #92400e;">Check the scale and measure again before using this value.</span>
+                            <details><summary>Previous value</summary>
+                            {% endif %}
                             {{ m.computed_value }} {{ m.display_unit }}
                             {% if m.perimeter_value %}
-                            <span class="muted-copy" style="font-weight: normal; font-size: 0.78rem;">(Perimeter: {{ m.perimeter_value }} ft)</span>
+                            <span class="muted-copy" style="font-weight: normal; font-size: 0.78rem;">(Perimeter: {{ m.perimeter_value }} {{ m.display_unit|replace("sq_", "") }})</span>
                             {% endif %}
+                            {% if m.id in review_ids %}</details>{% endif %}
                         </div>
                         <span class="muted-copy" style="font-size: 0.75rem;">Type: {{ m.measurement_type }}</span>
                     </div>
@@ -262,9 +278,12 @@
         projectId: {{ project.id }},
         pdfUrl: "{% if first_map %}{{ url_for('plan_intelligence.download_plan', project_id=project.id, document_id=first_map.plan_document_id) }}{% else %}null{% endif %}",
         pageIndex: {% if first_map %}{{ first_map.page_index }}{% else %}0{% endif %},
-        activeCalRatio: {% if active_cal %}{{ active_cal.scale_ratio }}{% else %}null{% endif %},
+        detailScales: {{ detail_scales|tojson }},
+        defaultScaleId: {{ active_cal.id if active_cal else 'null' }},
+        activeCalRatio: {{ drawing_ratio|tojson }},
+        pageAspect: {{ drawing_aspect|tojson }},
         activeCalUnit: "{% if active_cal %}{{ active_cal.known_distance_unit }}{% else %}ft{% endif %}",
-        isNts: {% if sheet.scale_calibrations and sheet.scale_calibrations[0].is_nts %}true{% else %}false{% endif %}
+        isNts: {% if page_nts %}true{% else %}false{% endif %}
     };
 </script>
 <script src="{{ url_for('static', filename='js/sheet-measurement.js') }}"></script>

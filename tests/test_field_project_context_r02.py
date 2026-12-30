@@ -176,6 +176,7 @@ def test_time_get_closed_does_not_confirm_or_overwrite_active(client, app):
     assert _session_confirmed(client) == active.id
     assert closed.name in html
     assert PROJECT_LIST_CLOSED in html
+    assert 'id="field-time-form"' not in html and 'Choose another project' in html
     empty = app.test_client()
     login_office_user(empty)
     assert _session_confirmed(empty) is None
@@ -219,6 +220,7 @@ def test_extra_work_route_does_not_confirm_closed(client, app):
     confirm_html = confirm.get_data(as_text=True)
     assert "Confirm and Capture" not in confirm_html
     assert "Confirm and Time" not in confirm_html
+    assert 'name="next" value="time"' not in confirm_html
     assert PROJECT_LIST_CLOSED in confirm_html
     assert _session_confirmed(client) is None
     posted = client.post(
@@ -391,3 +393,31 @@ def test_confirm_post_closed_flashes_and_does_not_write_session(client, app):
     assert PROJECT_CLOSED_FLASH in posted.get_data(as_text=True)
     assert _session_confirmed(client) == active.id
     assert OPERATING_STATE_CLOSED == closed.operating_state
+
+def test_project_picker_returns_to_today_without_changing_job(client, app):
+    _make_owner()
+    project = _add_project("Return to Today")
+    _set_session_confirmed(client, project.id)
+    picker = client.get("/field/projects").get_data(as_text=True)
+    assert 'href="/field/today">Back to Today</a>' in picker
+    confirm = client.get(f"/field/projects/{project.id}").get_data(as_text=True)
+    assert 'value="time">Confirm and record time</button>' in confirm
+    assert client.get("/field/today").status_code == 200
+    assert _session_confirmed(client) == project.id
+
+
+def test_invalid_correction_never_becomes_new_time(client, app):
+    from app.models.time_entry import LabourTimeEntry
+    _make_owner()
+    project = _add_project("Unresolved correction")
+    activity = _activity(project)
+    url = f"/field/projects/{project.id}/time"
+    count = LabourTimeEntry.query.count()
+    for key in ["999999", "bad", "9" * 40, ""]:
+        data = {"hours": "2", "work_date": local_today().isoformat(),
+                "project_work_activity_id": str(activity.id), "returned_id": key}
+        result = client.post(url, data=data, follow_redirects=True)
+        assert LabourTimeEntry.query.count() == count
+        assert b"Open My time" in result.data
+        assert _session_confirmed(client) is None
+    assert client.get(url + "?returned_id=bad").status_code == 302

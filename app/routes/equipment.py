@@ -65,7 +65,10 @@ def detail(equipment_id):
         try:
             changed = service.update_equipment(item, current_user, service.clean_fields(request.form))
         except service.EquipmentError as exc:
-            flash(str(exc), "error")
+            # Keep the failed edit in this response only. A refresh of a successful
+            # save still follows the redirect and never submits it again.
+            return render_template("equipment/form.html", item=item, values=request.form,
+                                   categories=EQUIPMENT_CATEGORIES, edit_error=str(exc)), 400
         else:
             flash("Saved." if changed else "Nothing changed.", "success")
         return redirect(url_for("equipment.detail", equipment_id=item.id))

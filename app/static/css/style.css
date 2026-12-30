@@ -15,3 +15,7 @@
 .getting-started-tick { color: #2f7d4a; }
 .getting-started-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .getting-started-step p { overflow-wrap: anywhere; }
+.getting-started h1 { line-height: 1.2; }
+[data-adoption-day] > summary { cursor: pointer; font-weight: 600; line-height: 1.45; padding: 12px 0; }
+.getting-started-step { scroll-margin-top: 8rem; }
+.getting-started-step h3 { line-height: 1.35; }

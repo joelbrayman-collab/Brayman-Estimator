@@ -148,6 +148,19 @@ def test_the_owner_enters_employees_and_the_loaded_rates_reproduce_the_verified_
     assert OrganizationPersonCostProfile.query.filter_by(person_id=b.id).count() == 1
 
 
+def test_preview_and_validation_retain_change_reason_and_effective_date(env):
+    _app, clients, _users = env
+    owner = clients["owner"]
+    worker = _add_employee(owner, WORKER_B)
+    for wage, status in (("35", 200), ("not numeric", 400)):
+        form = dict(WORKER_B, hourly_wage=wage, action="calculate",
+                    reason="Annual review & travel", effective_from="2026-12-01")
+        html = owner.post(f"/settings/people/employees/{worker.id}", data=form, status=status).get_data(as_text=True)
+        assert 'value="Annual review &amp; travel"' in html
+        assert 'name="effective_from" value="2026-12-01"' in html
+        assert OrganizationPersonCostProfile.query.filter_by(person_id=worker.id).count() == 1
+
+
 def test_a_change_is_a_new_profile_and_the_history_is_kept(env):
     from app.models.person import OrganizationPersonWageEvent
 

@@ -67,6 +67,14 @@ def _styles():
     }
 
 
+def _contractor_name(version):
+    from app import db
+    from app.models.organization import Organization
+
+    org = db.session.get(Organization, version.estimate.project.organization_id)
+    return org.display_name if org and org.display_name else "Contractor"
+
+
 def package_rows(version) -> list:
     """One row per governed work package (and one 'Other' row for sections no package owns)."""
     from app.models.guided_estimating import GuidedEstimate
@@ -82,7 +90,7 @@ def package_rows(version) -> list:
         included = WP.is_included(package, version)
         rows.append({
             "name": package.display_name,
-            "status": ("In Brayman's price" if participates else
+            "status": ("Included" if participates else
                        ("Shared: no other work included" if included else
                         f"Excluded · {WP.responsible_label(package, version)}")),
             "participates": participates,
@@ -92,11 +100,11 @@ def package_rows(version) -> list:
             "direct": sum((Decimal(line.extended_cost or 0) for line in lines), Decimal("0")),
             "sell": sum((Decimal(line.sell_price or 0) for line in lines), Decimal("0")),
             "lines": lines,
-            "exclusion_text": None if included else WP.customer_exclusion_text(package, version),
+            "exclusion_text": None if included else WP.customer_exclusion_text(package, version, contractor_name=_contractor_name(version)),
         })
     loose = [line for section in version.sections for line in section.line_items if line.id not in owned]
     if loose:
-        rows.append({"name": "Other estimate lines", "status": "In Brayman's price", "participates": True,
+        rows.append({"name": "Other estimate lines", "status": "Included", "participates": True,
                      "shared": False, "delivery": "—",
                      "hours": sum((hours_by_line.get(line.id, Decimal("0")) for line in loose), Decimal("0")),
                      "direct": sum((Decimal(line.extended_cost or 0) for line in loose), Decimal("0")),
@@ -150,7 +158,7 @@ def build_contractor_estimate_package(version, *, generated_by: str = "") -> byt
     buffer = BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=landscape(legal), leftMargin=0.5 * inch, rightMargin=0.5 * inch,
                             topMargin=0.55 * inch, bottomMargin=0.6 * inch, title=TITLE,
-                            author="Brayman Construction")
+                            author=_contractor_name(version))
 
     def header(flag):
         meta = (f"{_esc(project.name)}"
@@ -162,9 +170,9 @@ def build_contractor_estimate_package(version, *, generated_by: str = "") -> byt
     story = header("INTERNAL — CONTRACTOR COPY. Contains cost, labour and margin. Not for the customer.")
     if approval is not None:
         story.append(Paragraph(f"Approved by {_esc(approval.approved_by_name)} on {approval.approved_at:%Y-%m-%d %H:%M} "
-                               f"UTC · fingerprint {approval.fingerprint[:16]}", s["meta"]))
+                               "UTC", s["meta"]))
     else:
-        story.append(Paragraph("Not yet approved (Gate 1). Figures may still change.", s["meta"]))
+        story.append(Paragraph("Not yet approved. Figures may still change.", s["meta"]))
     story.append(Spacer(1, 6))
 
     # 1. Work packages
@@ -232,7 +240,7 @@ def build_contractor_estimate_package(version, *, generated_by: str = "") -> byt
     if mismatch:
         story.append(Paragraph("Preview unavailable. Saved selling prices disagree with the estimate.", s["meta"]))
     else:
-        data = [["Included in Brayman Construction scope", "Selling price"]]
+        data = [["Included work", "Selling price"]]
         for row in rows:
             if row["participates"]:
                 data.append([Paragraph(_esc(row["name"]), s["cell"]), _money(row["sell"])])

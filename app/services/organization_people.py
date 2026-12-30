@@ -144,6 +144,7 @@ def create_person(
     email_address: str,
     hourly_wage,
     require_contact: bool = True,
+    commit: bool = True,
 ) -> PersonIdentity:
     """``require_contact=False`` (Joel, 14 Dec 2026, employee form only): a missing address or email is stored empty
     and listed on Needs your Attention until it is completed. Name, mobile number and wage stay mandatory, and the
@@ -166,7 +167,11 @@ def create_person(
         updated_by_user_id=actor_user.id,
     )
     db.session.add(person)
-    db.session.commit()
+    if commit:
+        db.session.commit()
+    else:
+        # The employee form commits this person together with the first cost profile.
+        db.session.flush()
     return _identity(person)
 
 

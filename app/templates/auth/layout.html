@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     {% set ds_on = config.get('DESIGN_SYSTEM_V1', True) and request.args.get('ds') != '0' %}
-    <title>{% block auth_title %}Sign in{% endblock %} — Brayman Construction Platform</title>
-    <link rel="icon" type="image/png" href="{{ url_for('static', filename='branding/brayman-construction-logo.png') }}">
+    <title>{% block auth_title %}Sign in{% endblock %} — {% block auth_brand %}{{ "CalibraytAI Training" if training_site else "Brayman Construction Platform" }}{% endblock %}</title>
+    {% block auth_icon %}<link rel="icon" type="image/png" href="{{ url_for('static', filename='branding/calibraytai-logo-v2.png' if training_site else 'branding/brayman-construction-logo.png') }}">{% endblock %}
   {% include "partials/home_screen.html" %}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,13 +23,15 @@
 <body class="login-page"{% if ds_on %} data-ds="1"{% endif %}>
     {% include "training/_site_bar.html" %}
     <main class="login-card">
+        {% block auth_logo %}
         <img
             class="login-logo"
-            src="{{ url_for('static', filename='branding/brayman-construction-logo.png') }}"
-            alt="Brayman Construction"
+            src="{{ url_for('static', filename='branding/calibraytai-logo-v2.png' if training_site else 'branding/brayman-construction-logo.png') }}"
+            alt="{{ 'CalibraytAI' if training_site else 'Brayman Construction' }}"
             width="180"
             height="72"
         >
+        {% endblock %}
         {% block auth_body %}{% endblock %}
     </main>
     {% block auth_scripts %}{% endblock %}

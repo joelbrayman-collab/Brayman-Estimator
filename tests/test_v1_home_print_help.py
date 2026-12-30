@@ -144,6 +144,8 @@ def test_fact_sheet_uses_letter_margins_and_breaks_pages():
     assert "Oak Street" in text
     assert "Board 0" in text
     assert "Board 79" in text
+    assert text.count("CalibraytAI") == len(reader.pages)
+    assert "Print" not in text.splitlines()
     assert "Page 1" in text
     assert "Page 2" in text
     source = open(render_fact_sheet.__code__.co_filename, encoding="utf-8").read()

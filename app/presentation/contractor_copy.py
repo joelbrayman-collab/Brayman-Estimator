@@ -250,6 +250,35 @@ def sentence_label(value: str | None) -> str:
     return str(value).replace("_", " ").replace("-", " ")
 
 
+COST_SOURCE_LABELS = {
+    "MANUAL_CUSTOM": "Manual entry",
+    "MANUAL_OVERRIDE": "Manually adjusted cost",
+    "MANUAL_ALLOWANCE": "Manual allowance",
+    "LIBRARY_COST_ITEM": "Cost library",
+    "LIBRARY_ASSEMBLY": "Reusable work",
+    "APPROVED_CONTRACTOR_COST": "Approved contractor cost",
+}
+
+COST_WARNING_LABELS = {
+    "MANUAL_CUSTOM": "Check the costs entered by hand.",
+    "MANUAL_ALLOWANCE": "Check the allowances entered by hand.",
+    "UNIT_MISMATCH_CONFIRMED": "The difference in units was confirmed.",
+    "NO_SUPPLIER_EVIDENCE": "No supplier price record is attached.",
+    "CANONICAL_MATERIAL_UNRESOLVED": "Match the material to the catalogue.",
+    "LABOUR_EVIDENCE_ABSENT": "No labour record is attached.",
+    "INACTIVE_LIBRARY_RETAINED": "An inactive cost library item is still in use.",
+    "SUBCONTRACT_QUOTE_AMOUNT_DIFFERS": "The cost differs from the subcontractor’s quote.",
+}
+
+
+def costing_source_label(code):
+    return COST_SOURCE_LABELS.get(code, "Other cost")
+
+
+def costing_warning_label(code):
+    return COST_WARNING_LABELS.get(code, "Review this cost before approval.")
+
+
 def costing_block_copy(code: str | None) -> str:
     if not code:
         return ""
@@ -316,14 +345,11 @@ PROJECT_ALREADY_CURRENT = "This Project is already current."
 PROJECT_CLOSED_FLASH = "This Project is closed."
 PROJECT_REOPENED_FLASH = "This Project is current."
 PROJECT_CLOSE_CONFIRM_LEDE = (
-    "Closing removes this Project from current operating work. "
-    "Historical Project information remains available. "
-    "New work cannot be added unless the Project is reopened."
+    "This project will leave your active list. You can still view its history. "
+    "Reopen it before adding new work."
 )
 PROJECT_REOPEN_CONFIRM_LEDE = (
-    "Reopening returns this Project to current operating work. "
-    "Existing Project history remains unchanged. "
-    "New operating work may again be added under existing product rules."
+    "This project will return to your active list. You can add new work and keep the full project history."
 )
 PROJECT_CLOSE_CONFIRM_TITLE = "Close this Project?"
 PROJECT_REOPEN_CONFIRM_TITLE = "Reopen this Project?"
@@ -473,7 +499,7 @@ SCHEDULE_UNSCHEDULED_HELP = "Authorized work with no dates yet. This is a schedu
 SCHEDULE_PROJECT_RANGE = "Project dates"
 SCHEDULE_MOVE_PROJECT = "Move project"
 SCHEDULE_EMPTY = "Nothing is scheduled in these dates"
-SCHEDULE_FORM_HELP = "Choose the work and the start and end dates. Drag and drop is not required."
+SCHEDULE_FORM_HELP = "Set the start and end dates for the work."
 SCHEDULE_CONFIRM_ELEMENT = "Also change the work item dates so this activity stays inside them"
 SCHEDULE_ASSIGNED = "Assigned"
 SCHEDULE_UNASSIGNED = "Unassigned"
@@ -481,7 +507,7 @@ SCHEDULE_ASSIGN = "Assign"
 SCHEDULE_REMOVE_ASSIGNMENT = "Remove"
 SCHEDULE_CREW = "Crew"
 SCHEDULE_CREWS_HEADING = "Crews"
-SCHEDULE_CREWS_LEDE = "Named crews you can put on scheduled work. An organization can work with people only and never use a crew."
+SCHEDULE_CREWS_LEDE = "Schedule a crew together or assign people individually."
 SCHEDULE_ADD_CREW = "Add crew"
 SCHEDULE_RETIRE_CREW = "Retire crew"
 SCHEDULE_ADD_CREW_MEMBER = "Add dates on this crew"
@@ -512,10 +538,10 @@ FIELD_CREW_WORK = "Crew work"
 FIELD_NOT_ASSIGNED = "Not assigned"
 FIELD_YOU_ALREADY_ELSEWHERE = "You are already scheduled elsewhere"
 FIELD_NO_WORK_TODAY = "Nothing is scheduled for you today."
-FIELD_NO_COMPANY_TODAY = "Nothing is scheduled today."
-FIELD_NO_WORK_WEEK = "Nothing is scheduled for you this week."
+FIELD_NO_COMPANY_TODAY = "No project work is scheduled today."
+FIELD_NO_WORK_WEEK = "No project work is scheduled for you this week."
 FIELD_NO_WORK_MONTH = "Nothing is scheduled for you this month."
-FIELD_NO_WORK_DAY = "No scheduled work for this day."
+FIELD_NO_WORK_DAY = "No project work is scheduled for this day."
 FIELD_DIRECTIONS = "Directions"
 FIELD_MONTH_PREV = "Previous month"
 FIELD_MONTH_NEXT = "Next month"
@@ -778,7 +804,7 @@ def stored_rate_percent(rate) -> str:
     """Show a stored 0–1 rate as a percent. Display only."""
     if rate is None:
         return ""
-    points = (Decimal(str(rate)) * Decimal("100")).quantize(Decimal("0.01"))
+    points = (Decimal(str(rate)) * Decimal("100")).quantize(Decimal("0.0001"))
     text = format(points, "f").rstrip("0").rstrip(".")
     return f"{text}%"
 
@@ -793,6 +819,53 @@ def historical_upload_outcome_label(outcome: str | None) -> str:
     if not outcome:
         return ""
     return HISTORICAL_UPLOAD_OUTCOME_LABELS.get(outcome, office_status_label(outcome))
+
+
+PERMIT_FACT_NAMES = {
+    "building_footprint_m2": "Building footprint (m²)",
+    "building_height_m": "Building height (m)",
+    "lot_area_ha": "Lot area (ha)",
+    "setback_m": "Setback (m)",
+    "building_permit_application_present": "Building permit application on file",
+    "same_lot_as_principal": "Same lot as the main dwelling",
+    "municipal_water_sewer_both": "Municipal water and sewer",
+    "private_servicing_indicated": "Private servicing indicated",
+    "additional_dwelling_count": "Additional dwelling count",
+    "oss_septic_review_present": "Septic review on file",
+    "grading_information_shown": "Grading information shown",
+    "site_plan_identity": "Site plan reference",
+    "site_plan_shows_property_lines": "Site plan shows property lines",
+    "site_plan_shows_building_location": "Site plan shows building location",
+    "site_plan_shows_driveway": "Site plan shows driveway",
+    "site_plan_shows_lot_area": "Site plan shows lot area",
+    "site_plan_shows_easements": "Site plan shows easements",
+    "site_plan_shows_overhead_services": "Site plan shows overhead services",
+    "site_plan_shows_well_septic": "Site plan shows well or septic location",
+}
+
+
+def permit_label(key):
+    if not key:
+        return "—"
+    return PERMIT_FACT_NAMES.get(key) or key.replace("_", " ").capitalize()
+
+
+def permit_evidence(text):
+    """Format saved metadata at display time without changing the source report."""
+    if not text or not text.startswith("type="):
+        return permit_office_language(text)
+    parts = []
+    for item in text.split("; "):
+        key, _, value = item.partition("=")
+        if key in ("type", "review"):
+            parts.append(permit_label(value))
+        elif key == "source":
+            parts.append("Manual entry" if value == "MANUAL_REVIEWED" else value)
+        elif key in ("value", "citation", "document"):
+            parts.append(f"{key.capitalize()}: {value}")
+        else:
+            parts.append(item)
+    return " · ".join(parts)
 
 
 def permit_office_language(text: str | None) -> str:
@@ -986,6 +1059,15 @@ def contract_selection_copy(selection) -> dict:
         "jurisdiction_code": jurisdiction_code,
         **_contract_package_fields(selection, show_package=False),
     }
+
+
+def labour_source_label(value: str | None) -> str:
+    """Explain where a rate came from without changing the approval status."""
+    return {
+        "ORG-HISTORICAL": "Past company work",
+        "ORG-ACTUAL": "Actual company records",
+        "ORG-APPROVED": "Company-approved rates",
+    }.get(value) or office_status_label(value)
 
 
 def office_status_label(value: str | None) -> str:

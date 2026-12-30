@@ -12,37 +12,10 @@
     </div>
 </div>
 
-<section class="form-panel" style="margin-bottom: 24px;">
-    <div class="form-grid">
-        <div>
-            <p class="eyebrow">Estimate</p>
-            <p>{{ form.estimate_number }}</p>
-        </div>
-        <div>
-            <p class="eyebrow">Version</p>
-            <p>v{{ form.estimate_version_number }}{% if form.estimate_version_label %} — {{ form.estimate_version_label }}{% endif %}</p>
-        </div>
-        <div>
-            <p class="eyebrow">Subtotal</p>
-            <p>${{ "%.2f"|format(form.subtotal) }}</p>
-        </div>
-        <div>
-            <p class="eyebrow">Overhead</p>
-            <p>${{ "%.2f"|format(form.overhead_amount) }}</p>
-        </div>
-        <div>
-            <p class="eyebrow">Profit</p>
-            <p>${{ "%.2f"|format(form.profit_amount) }}</p>
-        </div>
-        <div>
-            <p class="eyebrow">Tax</p>
-            <p>${{ "%.2f"|format(form.tax_amount) }}</p>
-        </div>
-        <div>
-            <p class="eyebrow">Total</p>
-            <p><strong>${{ "%.2f"|format(form.total) }}</strong></p>
-        </div>
-    </div>
+<section class="form-panel" style="margin-bottom: 16px;" aria-label="Proposal pricing">
+    <p>{{ form.estimate_number }} · v{{ form.estimate_version_number }}{% if form.estimate_version_label %} — {{ form.estimate_version_label }}{% endif %}</p>
+    <p><strong>Customer total {{ "${:,.2f}".format(form.total) }}</strong></p>
+    <p>{{ "${:,.2f}".format(form.total - form.tax_amount) }} before tax · {{ "${:,.2f}".format(form.tax_amount) }} tax</p>
 </section>
 
 <form method="post" class="form-panel">
@@ -97,15 +70,15 @@
         <label>Project address <input type="text" name="project_address" value="{{ form.project_address }}"></label>
     </div>
 
-    <h2>Proposal Text</h2>
-    <label>Intro text<textarea name="intro_text" rows="4">{{ form.intro_text }}</textarea></label>
-    <label>Scope intro<textarea name="scope_intro" rows="4">{{ form.scope_intro }}</textarea></label>
-    <label>Exclusions<textarea name="exclusions" rows="4">{{ form.exclusions }}</textarea></label>
-    <label>Clarifications<textarea name="clarifications" rows="4">{{ form.clarifications }}</textarea></label>
-    <label>Schedule text<textarea name="schedule_text" rows="3">{{ form.schedule_text }}</textarea></label>
-    <label>Payment terms<textarea name="payment_terms" rows="3">{{ form.payment_terms }}</textarea></label>
-    <label>Warranty text<textarea name="warranty_text" rows="3">{{ form.warranty_text }}</textarea></label>
-    <label>Acceptance text<textarea name="acceptance_text" rows="3">{{ form.acceptance_text }}</textarea></label>
+    <h2>Proposal wording</h2>
+    <label>Intro text<textarea name="intro_text" rows="2">{{ form.intro_text }}</textarea></label>
+    <label>Scope intro<textarea name="scope_intro" rows="2">{{ form.scope_intro }}</textarea></label>
+    <label>Exclusions<textarea name="exclusions" rows="2">{{ form.exclusions }}</textarea></label>
+    <label>Clarifications<textarea name="clarifications" rows="2">{{ form.clarifications }}</textarea></label>
+    <label>Schedule text<textarea name="schedule_text" rows="2">{{ form.schedule_text }}</textarea></label>
+    <label>Payment terms<textarea name="payment_terms" rows="2">{{ form.payment_terms }}</textarea></label>
+    <label>Warranty text<textarea name="warranty_text" rows="2">{{ form.warranty_text }}</textarea></label>
+    <label>Acceptance text<textarea name="acceptance_text" rows="2">{{ form.acceptance_text }}</textarea></label>
 
     <div class="form-grid">
         <label><input type="checkbox" name="show_detailed_pricing" {% if form.show_detailed_pricing %}checked{% endif %}> Show detailed pricing</label>

@@ -118,8 +118,8 @@ def connection_status() -> dict:
                 "message": "Connected to QuickBooks Time. Approved time is sent on approval."}
     missing = [n for n, ok in ((ENV_ENABLED + "=1", enabled), (ENV_TOKEN, token)) if not ok]
     return {"connected": False, "mode": "off", "missing": missing,
-            "message": "Not switched on. Approved time waits here and nothing is sent to QuickBooks Time. Switching "
-                       "on needs Joel's approval and a QuickBooks Time access token (see the QuickBooks Time guide)."}
+            "message": "Not switched on. Approved time waits here and nothing is sent to QuickBooks Time. Ask your "
+                       "administrator to review the QuickBooks Time setup guide."}
 
 
 def _event(org, kind, message, *, transfer=None, actor=None, detail=None):
@@ -273,7 +273,9 @@ def directory() -> dict:
         users = _paged(transport, "users", {"active": "yes"}, "users")
         jobcodes = _paged(transport, "jobcodes", {"active": "yes"}, "jobcodes")
     except (QuickBooksTimeError, TransportError) as exc:
-        return {"connected": True, "users": [], "jobcodes": [], "error": str(exc)}
+        current_app.logger.warning("QuickBooks Time directory unavailable (%s)", type(exc).__name__)
+        return {"connected": True, "users": [], "jobcodes": [],
+                "error": "We couldn’t load people and jobs from QuickBooks Time."}
     users = sorted(({"id": str(u.get("id")), "name": f"{u.get('first_name', '')} {u.get('last_name', '')}".strip()}
                     for u in users), key=lambda u: u["name"].lower())
     jobcodes = sorted(({"id": str(j.get("id")), "name": j.get("name") or "", "type": j.get("type") or ""}

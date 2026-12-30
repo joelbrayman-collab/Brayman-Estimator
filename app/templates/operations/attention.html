@@ -5,13 +5,18 @@
 {% include "operations/_style.html" %}
 {# The ONE attention list (Task-First UX, 31 Oct 2026): every item opens the task where it is decided. #}
 <section class="na-home" data-attention-page>
-  <h2 class="na-title">WHAT NEEDS MY ATTENTION? <span class="na-count">{{ view.count }}</span></h2>
-  <p class="na-purpose">Everything waiting on you, across every job. Each button opens the exact screen where it is decided.</p>
-  {% if kinds|length > 1 %}
+  <h2 class="na-title">WHAT NEEDS MY ATTENTION? {% if not view.partial %}<span class="na-count">{{ view.count }}</span>{% endif %}</h2>
+  {% if view.partial %}
+  <p role="status">{{ "Some priorities couldn’t load. You can still open the items shown." if view.count else "We couldn’t check all your priorities." }}</p>
+  <a class="button-link" href="{{ request.full_path }}" data-priority-retry>Try again</a>
+  {% else %}
+  <p class="na-purpose">Open an item to review it or take action.</p>
+  {% endif %}
+  {% if kinds|length > 1 or (kind and view.partial) %}
   <ul class="na-filters" aria-label="Show only">
     <li><a href="{{ url_for('operations.attention') }}"{% if not kind %} aria-current="page"{% endif %}>All</a></li>
     {% for key, n in kinds %}
-    <li><a href="{{ url_for('operations.attention', kind=key) }}" data-attention-filter="{{ key }}"{% if kind == key %} aria-current="page"{% endif %}>{{ kind_label(key) }} ({{ n }})</a></li>
+    <li><a href="{{ url_for('operations.attention', kind=key) }}" data-attention-filter="{{ key }}"{% if kind == key %} aria-current="page"{% endif %}>{{ kind_label(key) }}{% if not view.partial %} ({{ n }}){% endif %}</a></li>
     {% endfor %}
   </ul>
   {% endif %}

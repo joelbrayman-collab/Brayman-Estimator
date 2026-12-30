@@ -1,5 +1,9 @@
 {% extends calculator_layout | default("base.html") %}
 
+{% macro measure(label) -%}
+{% if '{len}' in label %}data-measure="length"{% elif '{area}' in label %}data-measure="area"{% elif '{thick}' in label %}data-measure="thickness"{% endif %}
+{%- endmacro %}
+
 {% macro unit_label(text) -%}
 {{ text
    | replace("{len}", '<span data-u-imperial>feet</span><span data-u-metric>metres</span>')
@@ -26,8 +30,8 @@
     <header class="cc-hero">
         <p class="cc-eyebrow">{{ page.title }}</p>
         <h1>Measure once. <span>Order what the job needs.</span></h1>
-        <p>{% if estimate %}Calculate the footings, then send the result to this estimate's review. You choose the company cost there; nothing is added until you confirm it.{% else %}{{ page.intro }}{% endif %}</p>
-        {% if estimate %}<p class="cc-hero-est">{{ estimate.estimate_number }} · {{ version.display_label }} · <a href="{{ url_for('estimates.calculation_list', id=estimate.id, version_id=version.id) }}">Back to Add from calculation</a></p>{% endif %}
+        <p>{% if estimate and (accepted or version.is_locked) %}Calculate footing quantities without changing this estimate.{% elif estimate %}Calculate the footings, then send the result to this estimate's review. You choose the company cost there; nothing is added until you confirm it.{% else %}{{ page.intro }}{% endif %}</p>
+        {% if estimate %}{% include "calculators/_estimate_link.html" %}{% endif %}
     </header>
     <div class="cc-shell">
 <section class="cc-panel cc-form" data-trade-calculator data-units="{{ values.unit_system }}">
@@ -37,23 +41,28 @@
     {% endif %}
     <form method="post" data-trade-form="{{ kind }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% for field_id, original in values.get("metric_originals", {}).items() %}
+        <input type="hidden" name="metric_{{ field_id }}" value="{{ original }}" data-original-for="{{ field_id }}">
+        {% endfor %}
         <label for="unit_system">Measurements in</label>
         <select id="unit_system" name="unit_system" data-unit-switch>
-            <option value="imperial" {% if values.unit_system != 'metric' %}selected{% endif %}>Feet and inches</option>
-            <option value="metric" {% if values.unit_system == 'metric' %}selected{% endif %}>Metres and millimetres</option>
+            <option value="imperial" {% if values.unit_system != 'metric' %}selected{% else %}disabled{% endif %}>Feet and inches</option>
+            <option value="metric" {% if values.unit_system == 'metric' %}selected{% else %}disabled{% endif %}>Metres and millimetres</option>
         </select>
 
+        <p data-conversion-error role="alert" class="cc-error" hidden></p>
+        <p data-conversion-note role="status" hidden>Measurements converted. Check them before calculating.</p>
         {% for group in page.groups %}
         <h2>{{ group.legend }}s</h2>
         <p class="muted-copy">Leave a row empty if you are not using it.</p>
         <div class="trade-rows">
         {% for row in values[group.key] %}
             {% set row_number = loop.index %}
-            <fieldset class="trade-row">
+            <fieldset class="trade-row" data-row-label="{{ group.legend }}">
                 <legend>{{ group.legend }} {{ row_number }}</legend>
                 {% for form_name, key, label in group.fields %}
                 <label for="{{ form_name }}_{{ row_number }}">{{ unit_label(label) }}
-                    <input id="{{ form_name }}_{{ row_number }}" name="{{ form_name }}" inputmode="decimal" value="{{ row[key] }}">
+                    <input id="{{ form_name }}_{{ row_number }}" name="{{ form_name }}" inputmode="decimal" value="{{ row[key] }}" {{ measure(label) }}>
                 </label>
                 {% endfor %}
             </fieldset>
@@ -61,10 +70,10 @@
         </div>
         {% endfor %}
 
-        <h2>Waste and product</h2>
+        <h2>{{ 'Waste' if kind == 'footing' else 'Waste and product' }}</h2>
         {% for name, label in page.scalars %}
         <label for="{{ name }}">{{ unit_label(label) }}</label>
-        <input id="{{ name }}" name="{{ name }}" inputmode="decimal" value="{{ values[name] }}">
+        <input id="{{ name }}" name="{{ name }}" inputmode="decimal" value="{{ values[name] }}" {{ measure(label) }}>
         {% endfor %}
         {% for name, label, options in page.get("choices", []) %}
         <label for="{{ name }}">{{ label }}</label>
@@ -72,10 +81,14 @@
             {% for value, text in options %}<option value="{{ value }}" {% if values[name] == value %}selected{% endif %}>{{ text }}</option>{% endfor %}
         </select>
         {% endfor %}
-        <p class="muted-copy">Coverage comes from the product you chose. Leave it blank and no package count is given. Waste is never assumed.</p>
+        {% if kind in ('roofing', 'siding', 'flooring') %}
+        <p class="muted-copy">Enter the coverage shown on the product to get a package count.</p>
+        {% endif %}
         <button type="submit" name="action" value="calculate">Calculate</button>
         {% if estimate %}
+        {% if not accepted and not version.is_locked %}
         <button type="submit" name="action" value="review">Calculate and send to the estimate review</button>
+        {% endif %}
         {% endif %}
     </form>
 </section>
@@ -92,23 +105,23 @@
         {% for p in result.planes %}<p data-plane>Plane {{ p.number }}: pitch {{ p.pitch }}/12, slope factor {{ p.slope_factor }}, plan {{ area(p.plan_area) }}, roof {{ area(p.area) }}</p>{% endfor %}
         <p data-roof-area><strong>Roof area {{ area(result.area) }}</strong> — {{ result.squares }} squares</p>
         <p data-order-area>With {{ result.waste_percent }}% waste: {{ area(result.order_area) }} — {{ result.order_squares }} squares</p>
-        {% if result.bundles is not none %}<p data-bundles><strong>{{ result.bundles }} shingle bundles</strong></p>{% endif %}
-        {% if result.underlayment_rolls is not none %}<p data-rolls><strong>{{ result.underlayment_rolls }} underlayment rolls</strong></p>{% endif %}
-        {% if result.ridge_length %}<p>Ridge and hip {{ result.ridge_length.ft }} ft ({{ result.ridge_length.m }} m){% if result.ridge_cap_bundles is not none %} — <strong data-ridge-bundles>{{ result.ridge_cap_bundles }} ridge cap bundles</strong>{% endif %}</p>{% endif %}
+        {% if result.bundles is not none %}<p data-bundles><strong>{{ result.bundles }} {{ "shingle bundle" if result.bundles == 1 else "shingle bundles" }}</strong></p>{% endif %}
+        {% if result.underlayment_rolls is not none %}<p data-rolls><strong>{{ result.underlayment_rolls }} {{ "underlayment roll" if result.underlayment_rolls == 1 else "underlayment rolls" }}</strong></p>{% endif %}
+        {% if result.ridge_length %}<p>Ridge and hip {{ result.ridge_length.ft }} ft ({{ result.ridge_length.m }} m){% if result.ridge_cap_bundles is not none %} — <strong data-ridge-bundles>{{ result.ridge_cap_bundles }} {{ "ridge cap bundle" if result.ridge_cap_bundles == 1 else "ridge cap bundles" }}</strong>{% endif %}</p>{% endif %}
     {% elif kind == "siding" %}
         <p>Walls and gables {{ area(result.gross_area) }}; openings {{ area(result.opening_area) }}</p>
         <p data-net-area><strong>Net siding area {{ area(result.net_area) }}</strong> — {{ result.squares }} squares</p>
         <p data-order-area>With {{ result.waste_percent }}% waste: {{ area(result.order_area) }}</p>
-        {% if result.pieces is not none %}<p data-pieces><strong>{{ result.pieces }} pieces or boxes</strong></p>{% endif %}
+        {% if result.pieces is not none %}<p data-pieces><strong>{{ result.pieces }} {{ "piece or box" if result.pieces == 1 else "pieces or boxes" }}</strong></p>{% endif %}
     {% elif kind == "drywall" %}
         <p>Walls {{ area(result.wall_area) }}; ceilings {{ area(result.ceiling_area) }}; openings {{ area(result.opening_area) }}</p>
         <p data-net-area><strong>Net board area {{ area(result.net_area) }}</strong></p>
         <p data-order-area>With {{ result.waste_percent }}% waste: {{ area(result.order_area) }}</p>
-        <p data-sheets><strong>{{ result.sheets }} sheets of {{ result.sheet_size|replace("x", " × ") }} ft</strong> ({{ result.sheet_area.sqft }} ft² each)</p>
+        <p data-sheets><strong>{{ result.sheets }} {{ "sheet" if result.sheets == 1 else "sheets" }} of {{ result.sheet_size|replace("x", " × ") }} ft</strong> ({{ result.sheet_area.sqft }} ft² each)</p>
     {% elif kind == "flooring" %}
         <p data-floor-area><strong>Floor area {{ area(result.area) }}</strong></p>
         <p data-order-area>With {{ result.waste_percent }}% waste: {{ area(result.order_area) }}</p>
-        {% if result.boxes is not none %}<p data-boxes><strong>{{ result.boxes }} boxes</strong></p>{% endif %}
+        {% if result.boxes is not none %}<p data-boxes><strong>{{ result.boxes }} {{ "box" if result.boxes == 1 else "boxes" }}</strong></p>{% endif %}
         <p data-perimeter>Room perimeter {{ result.perimeter.ft }} ft ({{ result.perimeter.m }} m)</p>
     {% elif kind == "footing" %}
         {% for f in result.footings %}<p>Footing {{ f.number }}{% if f.count > 1 %} × {{ f.count }}{% endif %}: {{ f.ft3 }} ft³ ({{ f.yd3 }} yd³)</p>{% endfor %}
@@ -116,7 +129,7 @@
         <p data-order-volume>With {{ result.waste_percent }}% waste: <strong>{{ result.order_yd3 }} yd³</strong> ({{ result.order_m3 }} m³)</p>
     {% endif %}
     {% for note in result.notes %}<p class="muted-copy">{{ note }}</p>{% endfor %}
-    <p class="muted-copy">{% if estimate %}Not on the estimate until you send it to the review and confirm it.{% else %}These quantities are not on an estimate.{% endif %}</p>
+    <p class="muted-copy">{% if estimate %}{% if accepted or version.is_locked %}These quantities do not change this estimate.{% else %}Not on the estimate until you send it to the review and confirm it.{% endif %}{% else %}These quantities are not on an estimate.{% endif %}</p>
 </div>
             {% else %}
             <div class="cc-empty"><span>01</span><h3>Your quantities will appear here.</h3><p>Fill in the form and select Calculate.</p></div>
@@ -129,11 +142,7 @@
     </div>
 </div>
 
-<script>
-  (function () {
-    var root = document.querySelector('[data-trade-calculator]');
-    var sw = document.querySelector('[data-unit-switch]');
-    if (root && sw) { sw.addEventListener('change', function () { root.setAttribute('data-units', sw.value); }); }
-  })();
-</script>
+<script src="{{ url_for('static', filename='js/trade-measurements.js') }}"
+        onerror="const msg=document.querySelector('[data-conversion-error]');msg.textContent='Unit switching is unavailable. Keep using the units shown or reload the page.';msg.hidden=false"></script>
+{% include "calculators/_measurement_rows.html" %}
 {% endblock %}

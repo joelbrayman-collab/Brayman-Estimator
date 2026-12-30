@@ -11,8 +11,9 @@
     <p>Signed in as {{ current_user.display_name or current_user.email }}. Tap a calculator. Nothing you enter is
        saved or added to a job.</p>
     {% elif kind == "office" %}
-    <p>Signed in as {{ current_user.display_name or current_user.email }}. Tap a calculator. Nothing you enter here
-       is saved or added to an estimate; to work on a job, choose it under Job calculators.</p>
+    <p>Signed in as {{ current_user.display_name or current_user.email }}.</p>
+    <p>Choose a job to work on an estimate. The calculators below won’t change it.</p>
+    <p><a class="uc-button" href="{{ url_for('useful_calculators.projects') }}" data-uc-calc="jobs" data-uc-state="choose-job">Choose a job</a></p>
     {% else %}
     <p>This account does not have the contractor calculators. The public calculators are below.</p>
     {% endif %}
@@ -61,20 +62,7 @@
 </section>
 {% endfor %}
 
-{% if kind == "office" %}
-<section class="uc-group" aria-labelledby="uc-group-jobs">
-    <h2 id="uc-group-jobs">Job calculators</h2>
-    <ul class="uc-cards">
-        <li>
-            <a class="uc-card" href="{{ url_for('useful_calculators.projects') }}" data-uc-calc="jobs" data-uc-state="choose-job">
-                <span class="uc-card-title">Choose a job</span>
-                <span class="uc-card-text">Add from calculation, labour hours, deck takeoff, construction information and drawings for one job's estimate.</span>
-                <span class="uc-chip">Office</span>
-            </a>
-        </li>
-    </ul>
-</section>
-{% elif kind == "field_only" %}
+{% if kind == "field_only" %}
 <section class="uc-group" aria-labelledby="uc-group-jobs">
     <h2 id="uc-group-jobs">Job calculators</h2>
     <ul class="uc-cards">
@@ -89,5 +77,5 @@
 </section>
 {% endif %}
 
-<p class="uc-foot">Results are the existing CalibraytAI calculators. Check measurements on site before ordering.</p>
+<p class="uc-foot">Check measurements on site before ordering.</p>
 {% endblock %}

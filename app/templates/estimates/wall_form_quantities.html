@@ -1,8 +1,16 @@
 {% extends "base.html" %}
 
-{% block title %}ICF wall quantities | Brayman Construction Platform{% endblock %}
+{% block title %}ICF wall quantities | {{ platform_name() }}{% endblock %}
 {% block page_title %}ICF wall quantities{% endblock %}
 
+{% block extra_css %}
+<style>
+#wall-measurements { display: grid; gap: 6px; }
+#wall-measurements label:not(:first-of-type), #wall-measurements button { margin-top: 8px; }
+#wall-measurements button { justify-self: start; }
+#wall-result { scroll-margin-top: 135px; }
+</style>
+{% endblock %}
 {% block content %}
 <div class="page-heading">
     <div>
@@ -10,19 +18,23 @@
         <h1>ICF wall quantities</h1>
     </div>
     <div>
-        <a class="button-link" href="{{ url_for('estimates.calculation_list', id=estimate.id, version_id=version.id) }}">Back</a>
+        <a class="button-link" href="{{ url_for('estimates.calculation_list', id=estimate.id, version_id=version.id) }}">All calculations</a>
     </div>
 </div>
 
 <section class="form-panel">
-    <p>Enter the wall the contractor measured. This page calculates 8-inch form count and concrete from the stored manufacturer profile. It does not price the wall and it does not add a line.</p>
-    <p>Labour hours, if you enter them, are an allowance. The company labour rate is the one saved under Labour rates. This page does not multiply that rate and does not create a production standard.</p>
+    <p>Calculate 8-inch forms and concrete for your wall. This does not add a line or set a price.</p>
+    {% if not read_only %}<p class="muted-copy">Enter any labour allowance separately on the estimate.</p>{% endif %}
     {% if error %}
-    <p class="form-error">{{ error }}</p>
+    <p class="form-error" role="alert" tabindex="-1" autofocus>{{ error }}</p>
     {% endif %}
-    <form method="post">
+    <form id="wall-measurements" method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="action" value="calculate">
+        {% if result %}
+        {% for key, value in values.items() %}
+        <input type="hidden" name="previous_{{ key }}" value="{{ value }}">
+        {% endfor %}
+        {% endif %}
         <label for="manufacturer_id">Manufacturer</label>
         <select id="manufacturer_id" name="manufacturer_id" required>
             <option value="">Choose</option>
@@ -39,56 +51,57 @@
         <input id="corner_45" name="corner_45" inputmode="numeric" value="{{ values.corner_45 }}" required>
         <label for="labour_hours">Labour-hour allowance (optional)</label>
         <input id="labour_hours" name="labour_hours" inputmode="numeric" value="{{ values.labour_hours }}">
-        <button type="submit">Calculate</button>
+        <button type="submit" name="action" value="calculate">Calculate</button>
     </form>
 </section>
 
 {% if result %}
-<section class="form-panel">
-    <h2>Result</h2>
+<section class="form-panel" id="wall-result" aria-labelledby="wall-result-title">
+    <h2 id="wall-result-title" tabindex="-1"{% if not error %} autofocus{% endif %}>Result</h2>
     {% if result.payload %}
-    <p>These quantities are not on the estimate until you review them and confirm a line.</p>
-    <table>
-        <thead>
-            <tr><th>Quantity</th><th>Amount</th><th>Unit</th></tr>
-        </thead>
-        <tbody>
-            {% for row in result.payload.quantities %}
-            <tr>
-                <td>{{ row.code }}</td>
-                <td>{{ row.quantity }}</td>
-                <td>{{ row.unit_code }}</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+    {% if not read_only %}<p>These quantities are not on the estimate until you review them and confirm a line.</p>{% endif %}
+    {% set labels = {"standard_forms":"Standard forms", "concrete":"Concrete", "corner_90_8_forms":"90° corner forms", "corner_45_8_forms":"45° corner forms"} %}
+    <dl class="wall-amounts">
+        {% for row in result.payload.quantities %}
+        <div><dt>{{ labels.get(row.code, "Forms") }}</dt>
+        <dd>{{ row.quantity }} {{ unit_label(row.unit_code) }}</dd></div>
+        {% endfor %}
+    </dl>
     {% else %}
-    <p>No quantity was produced. The missing fact is listed below.</p>
+    <p>Check the missing details below to calculate the quantities.</p>
     {% endif %}
     {% if result.labour_allowance_hours is defined %}
-    <p>Labour allowance entered: {{ result.labour_allowance_hours }} hours. It is not a quantity on this result.</p>
+    <p>Labour allowance entered: {{ result.labour_allowance_hours }} hours.{% if not read_only %} Add the hours separately on the estimate.{% endif %}</p>
     {% endif %}
     {% if result.inputs_required %}
     <h3>Still required</h3>
     <ul>
         {% for item in result.inputs_required %}
-        <li>{{ item.field }} — {{ item.reason }}</li>
+        <li>{% if item.field == "reinforcement_schedule" %}Use the project’s rebar schedule for reinforcement.{% elif item.field == "labour_hours" %}Confirm labour hours{% if not read_only %} on the estimate{% endif %}.{% else %}{{ item.reason }}{% endif %}</li>
         {% endfor %}
     </ul>
     {% endif %}
-    <p class="muted-copy">An unestablished package quantity is not filled in here.</p>
-    {% if result.payload and not result.blocked %}
-    <form method="post">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="action" value="review">
-        <input type="hidden" name="manufacturer_id" value="{{ values.manufacturer_id }}">
-        <input type="hidden" name="net_wall_area" value="{{ values.net_wall_area }}">
-        <input type="hidden" name="corner_90" value="{{ values.corner_90 }}">
-        <input type="hidden" name="corner_45" value="{{ values.corner_45 }}">
-        <input type="hidden" name="labour_hours" value="{{ values.labour_hours }}">
-        <button type="submit">Review on this estimate</button>
-    </form>
+    {% if not read_only and result.payload and not result.blocked %}
+    <button type="submit" form="wall-measurements" name="action" value="review">Review on this estimate</button>
+    {% elif result.blocked %}
+    <p>Check the product with your supplier before adding these quantities.</p>
     {% endif %}
 </section>
+{% endif %}
+{% if read_only %}
+<section class="form-panel">
+    {% if accepted %}
+    <p>The customer accepted this proposal. Use a change order to change the work.</p>
+    <a class="button-primary" href="{{ url_for('project_controls.create_from_estimate_version', estimate_id=estimate.id, version_id=version.id) }}">Create Change Order</a>
+    {% else %}
+    <p>This estimate is locked. Start a revision to add quantities.</p>
+    <a class="button-link" href="{{ url_for('estimates.view_estimate', id=estimate.id, _anchor='new-version') }}">Review estimate</a>
+    {% endif %}
+</section>
+{% endif %}
+{% if result and not error %}
+<script>
+  document.getElementById("wall-result").scrollIntoView({block: "start"});
+</script>
 {% endif %}
 {% endblock %}

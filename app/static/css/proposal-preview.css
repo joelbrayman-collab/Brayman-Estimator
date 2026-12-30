@@ -209,3 +209,72 @@
   font-size: 11px;
   color: #6b7280;
 }
+
+/* Client links must remain usable if the CDN stylesheet is unavailable.
+   Unlayered Bootstrap rules take precedence when available. */
+@layer proposal-fallback {
+    body.proposal-preview-page {
+        margin: 0;
+        font: 1rem/1.5 system-ui, sans-serif;
+    }
+    .proposal-preview-page *, .proposal-preview-page *::before, .proposal-preview-page *::after {
+        box-sizing: border-box;
+    }
+    .proposal-preview-toolbar .container {
+        max-width: 900px;
+        margin: auto;
+        padding-inline: 1rem;
+    }
+    .proposal-preview-page .d-flex {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .5rem;
+    }
+    .proposal-preview-page .flex-wrap { flex-wrap: wrap; }
+    .proposal-document .row { display: grid; gap: 1rem; }
+    .proposal-document .h3 { font-size: 1.35rem; margin: 0; }
+    .proposal-document .fw-semibold { font-weight: 600; }
+    .proposal-document table { width: 100%; border-collapse: collapse; }
+    .proposal-document .table-responsive { overflow-x: auto; }
+    .proposal-document form { display: grid; gap: 1rem; }
+    .proposal-document .form-control:not(.sdp-native) {
+        display: block;
+        width: 100%;
+        min-height: 44px;
+        margin-block: .25rem;
+        padding: .5rem .75rem;
+        font: inherit;
+        border: 1px solid #6c757d;
+        border-radius: .375rem;
+    }
+    .proposal-document .form-text { display: block; color: #495057; font-size: .875rem; }
+    .proposal-document .form-check-input { width: 1.125rem; height: 1.125rem; }
+    .proposal-preview-page .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: .5rem 1rem;
+        background: transparent;
+        border: 1px solid currentColor;
+        border-radius: .375rem;
+        font: inherit;
+        cursor: pointer;
+        color: inherit;
+    }
+    .proposal-document .btn-dark { background: #212529; color: white; }
+    .proposal-document .btn-outline-danger, .proposal-document .alert-danger { color: #99212d; }
+    @media (min-width: 768px) {
+        .proposal-document > .row { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+        .proposal-document .text-md-end { text-align: right; }
+    }
+}
+
+.proposal-document, .proposal-preview-toolbar { overflow-wrap: anywhere; }
+.proposal-preview-toolbar .btn, .proposal-client-acceptance .btn,
+.proposal-client-acceptance summary { min-height: 44px; }
+.proposal-client-acceptance summary { cursor: pointer; padding-block: .625rem; }
+.proposal-client-acceptance details { margin-top: 1rem; }
+@media print {
+    .proposal-preview-page .d-print-none { display: none !important; }
+}

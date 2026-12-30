@@ -1,18 +1,18 @@
 {% extends "base.html" %}
 
-{% block title %}QuickBooks-ready entry | {{ project.name }}{% endblock %}
-{% block page_title %}QuickBooks-ready entry{% endblock %}
+{% block title %}QuickBooks entry | {{ project.name }}{% endblock %}
+{% block page_title %}QuickBooks entry{% endblock %}
 
+{% block extra_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/quickbooks-entry.css') }}">{% endblock %}
 {% block content %}
+<div class="qb-entry">
 <div class="page-heading">
     <div>
-        <p class="eyebrow">PRICE · INTERNAL OFFICE</p>
-        <h1>QuickBooks-ready entry</h1>
+        <p class="eyebrow">Office</p>
+        <h1>QuickBooks entry</h1>
         <p class="muted-copy">
-            Governed internal artifacts for <strong>manual</strong> QuickBooks Estimate entry.
-            CalibraytAI did not post to QuickBooks. CalibraytAI did not verify QuickBooks.
-            Downloading does not mean entered. Confirmation does not change the estimate or Proposal.
-            Reversal changes only CalibraytAI’s recorded state. Event history is retained.
+            Review the proposal and costs, then enter the estimate manually in QuickBooks.
+            Downloading does not mean entered.
         </p>
     </div>
     <div>
@@ -20,49 +20,25 @@
     </div>
 </div>
 
-{% if preview.block_codes %}
-<div class="form-panel" style="margin-bottom: 16px;">
-    <p class="eyebrow">BLOCKED</p>
-    <p>Generation and issue are blocked until these conditions are resolved.</p>
-    <ul>
-        {% for code in preview.block_codes %}
-        <li><code>{{ code }}</code></li>
-        {% endfor %}
-    </ul>
+{% for codes, heading in [(preview.block_codes, "Before you can issue this package"), (preview.warning_codes, "Check before entering")] %}
+{% if codes %}
+<div class="form-panel qb-notice">
+    <strong>{{ heading }}</strong>
+    <ul>{% for code in codes %}<li>{{ guidance.get(code, "Check the estimate and proposal with the office.") }}</li>{% endfor %}</ul>
 </div>
 {% endif %}
-
-{% if preview.warning_codes %}
-<div class="form-panel" style="margin-bottom: 16px;">
-    <p class="eyebrow">WARN — governed human review required</p>
-    <ul>
-        {% for code in preview.warning_codes %}
-        <li><code>{{ code }}</code></li>
-        {% endfor %}
-    </ul>
-    <p class="muted-copy">Warnings do not silently become costing or pricing blocks.</p>
-</div>
+{% endfor %}
+{% if preview.header %}
+<p>Proposal {{ preview.header.proposal_number }} · {{ preview.header.proposal_status_at_freeze }}</p>
 {% endif %}
 
 {% if preview.header %}
-<p class="muted-copy">
-    Pricing consume status: <strong>{{ preview.pricing_consume_status }}</strong>
-    · Costing snapshot {{ preview.header.costing_snapshot_id }}
-    · Pricing snapshot {{ preview.header.pricing_snapshot_id }}
-    · Proposal {{ preview.header.proposal_number }} ({{ preview.header.proposal_status_at_freeze }})
-</p>
-{% endif %}
-
 <section class="form-panel" style="margin-bottom: 16px;">
     <p class="eyebrow">INTERNAL ENTRY REFERENCE</p>
-    <h2>QUICKBOOKS ESTIMATE / ENTRY SHEET</h2>
+    <h2>Sales entry</h2>
     <p class="muted-copy">
-        Artifact A — customer selling lines copied from the Proposal.
-        Unit selling rate is Proposal line unit price. Internal cost, margin, routing,
-        supplier identity, and subcontract quotes are not shown.
-        QuickBooks-ready for manual entry. Not posted. Not an import file.
+        Use the proposal’s selling prices for manual entry. This sheet excludes internal costs and margins.
     </p>
-    {% if preview.header %}
     <table class="data-table">
         <tbody>
             <tr><th>Customer</th><td>{{ preview.header.client_name }}</td></tr>
@@ -91,13 +67,13 @@
         <tbody>
             {% for line in preview.sales_lines %}
             <tr>
-                <td>{{ line.product_service_label or "—" }}</td>
-                <td>{{ line.description }}</td>
-                <td>{{ line.quantity }}</td>
-                <td>{{ line.unit }}</td>
-                <td>{{ line.unit_price }}</td>
-                <td>{{ line.amount }}</td>
-                <td>{{ line.tax_label }}</td>
+                <td data-label="Product/Service">{{ line.product_service_label or "—" }}</td>
+                <td data-label="Customer Description">{{ line.description }}</td>
+                <td data-label="Qty">{{ line.quantity }}</td>
+                <td data-label="Unit">{{ line.unit }}</td>
+                <td data-label="Rate">{{ line.unit_price }}</td>
+                <td data-label="Amount">{{ line.amount }}</td>
+                <td data-label="Tax">{{ line.tax_label }}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -108,20 +84,15 @@
         · Customer total {{ preview.header.customer_total }}
         {{ preview.header.currency }}
     </p>
-    {% else %}
-    <p class="muted-copy">Sales-estimate entry cannot be assembled until eligibility passes.</p>
-    {% endif %}
+
 </section>
 
 <section class="form-panel" style="margin-bottom: 16px;">
     <p class="eyebrow">INTERNAL / PLANNED COST-CLASSIFICATION</p>
-    <h2>Planned cost-classification companion</h2>
+    <h2>Planned costs</h2>
     <p class="muted-copy">
-        Artifact B — approved direct-cost lines from the current costing snapshot
-        with frozen routing. Separate from Artifact A. Never attached to the
-        customer Proposal or a Supplier Package. Not a second sales total.
+        Use these approved costs for internal tracking only. Keep them separate from customer sales.
     </p>
-    {% if preview.header %}
     <table class="data-table">
         <thead>
             <tr>
@@ -138,16 +109,16 @@
         <tbody>
             {% for line in preview.cost_class_lines %}
             <tr>
-                <td>{{ line.description }}</td>
-                <td>{{ line.quantity }}</td>
-                <td>{{ line.unit }}</td>
-                <td>{{ line.extended_cost }}</td>
-                <td>{{ line.material_procurement or "—" }}</td>
-                <td>{{ line.labour_delivery or "—" }}</td>
-                <td>{{ line.planned_class }}</td>
-                <td>
-                    {% if line.is_hybrid %}HYBRID unsplit{% endif %}
-                    {% if line.is_allowance %}ALLOWANCE{% endif %}
+                <td data-label="Description">{{ line.description }}</td>
+                <td data-label="Qty">{{ line.quantity }}</td>
+                <td data-label="Unit">{{ line.unit }}</td>
+                <td data-label="Approved cost">{{ line.extended_cost }}</td>
+                <td data-label="Material">{{ line.material_procurement|default("", true)|replace("_"," ")|capitalize or "—" }}</td>
+                <td data-label="Labour">{{ line.labour_delivery|default("", true)|replace("_"," ")|capitalize or "—" }}</td>
+                <td data-label="Class">{{ line.planned_class|default("", true)|replace("_"," ")|capitalize }}</td>
+                <td data-label="Flags">
+                    {% if line.is_hybrid %}Combined cost {% endif %}
+                    {% if line.is_allowance %}Allowance{% endif %}
                 </td>
             </tr>
             {% endfor %}
@@ -157,23 +128,21 @@
         Approved direct-cost total {{ preview.header.approved_direct_cost_total }}
         {{ preview.header.currency }}
     </p>
-    {% else %}
-    <p class="muted-copy">Cost-class companion cannot be assembled until eligibility passes.</p>
-    {% endif %}
+
 </section>
 
+{% endif %}
+{% if preview.eligible %}
 <section class="form-panel" style="margin-bottom: 16px;">
     <h2>Review and issue</h2>
     <p class="muted-copy">
-        Principal workflow: DRAFT → REVIEWED → ISSUED. ISSUED artifacts are immutable.
-        Correction requires a new package that explicitly supersedes the prior one.
+        Mark the package reviewed, then issue it to save both PDFs. To change an issued package, issue a replacement.
     </p>
-    {% if preview.eligible %}
     <form method="post" action="{{ url_for('estimate_quickbooks.mark_reviewed_route', project_id=project.id) }}" style="margin-bottom: 12px;">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         {% if preview.version %}<input type="hidden" name="version_id" value="{{ preview.version.id }}">{% endif %}
         <label>
-            Actor
+            Your name
             <input type="text" name="actor_display_name" value="{{ actor_display_name }}" required>
         </label>
         <button type="submit">Mark reviewed</button>
@@ -184,9 +153,9 @@
         <input type="hidden" name="actor_display_name" value="{{ actor_display_name }}">
         <button type="submit">Regenerate from current sources</button>
     </form>
-    {% endif %}
 </section>
-
+{% endif %}
+{% if packages or preview.eligible %}
 <section class="form-panel">
     <h2>Packages</h2>
     {% if packages %}
@@ -204,18 +173,17 @@
         <tbody>
             {% for package in packages %}
             <tr>
-                <td>{{ package.package_number }}</td>
-                <td><span class="status">{{ package.status }}</span></td>
-                <td>{{ package.proposal_number }}</td>
-                <td>{{ package.issued_at or "—" }}</td>
-                <td>
+                <td data-label="Package">{{ package.package_number }}</td>
+                <td data-label="Status"><span class="status">{{ package.status }}</span></td>
+                <td data-label="Proposal">{{ package.proposal_number }}</td>
+                <td data-label="Issued">{{ package.issued_at|local_time if package.issued_at else "—" }}</td>
+                <td data-label="Entry state">
                     {% set entry = entry_by_package.get(package.id, {"state": "NOT ENTERED", "events": []}) %}
                     <span class="status">{{ entry.state }}</span>
                 </td>
-                <td>
+                <td data-label="Downloads" class="qb-files">
                     {% if package.status in ('ISSUED', 'SUPERSEDED', 'VOID') and package.sales_storage_key %}
                     <a href="{{ url_for('estimate_quickbooks.download_sales_pdf', project_id=project.id, package_id=package.id) }}">Sales entry PDF</a>
-                    ·
                     <a href="{{ url_for('estimate_quickbooks.download_cost_class_pdf', project_id=project.id, package_id=package.id) }}">Cost-class PDF</a>
                     <div class="muted-copy">Separate private downloads. Neither records QuickBooks entry.</div>
                     {% elif package.status == 'REVIEWED' %}
@@ -229,7 +197,7 @@
                         <input type="hidden" name="supersede_package_id" value="{{ issued_same[0].id }}">
                         <button type="submit">Issue and supersede {{ issued_same[0].package_number }}</button>
                         {% else %}
-                        <button type="submit">Issue frozen package</button>
+                        <button type="submit">Issue package</button>
                         {% endif %}
                     </form>
                     {% else %}
@@ -248,8 +216,7 @@
 <section class="form-panel">
     <h2>Entered in QuickBooks</h2>
     <p class="muted-copy">
-        This is a human record only. CalibraytAI did not post to QuickBooks and did not
-        verify QuickBooks. Downloading does not mean entered. Confirmation does not change the estimate or Proposal.
+        CalibraytAI did not post to QuickBooks and did not verify QuickBooks. Confirmation does not change the estimate or Proposal.
         Reversal changes only CalibraytAI’s recorded state. Event history is retained.
     </p>
     {% if packages %}
@@ -258,17 +225,17 @@
                 {% set entry = entry_by_package.get(package.id, {"state": "NOT ENTERED", "events": []}) %}
                 <div class="form-panel" style="margin-top: 12px;">
                     <p class="eyebrow">{{ package.package_number }} · {{ package.status }}</p>
-                    <p>Current human-recorded entry state: <strong>{{ entry.state }}</strong></p>
+                    <p>Recorded here: <strong>{{ entry.state }}</strong></p>
                     {% if package.status == 'ISSUED' and entry.state != 'ENTERED' %}
                     <form method="post" action="{{ url_for('estimate_quickbooks.confirm_entered_route', project_id=project.id, package_id=package.id) }}" style="margin-bottom: 12px;">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         {% if preview.version %}<input type="hidden" name="version_id" value="{{ preview.version.id }}">{% endif %}
                         <label>
-                            Actor
+                            Your name
                             <input type="text" name="actor_display_name" value="{{ actor_display_name }}" required>
                         </label>
                         <p class="muted-copy">
-                            I confirm that a human typed this ISSUED package into QuickBooks.
+                            Confirm only after entering this package in QuickBooks.
                             CalibraytAI did not post or verify that entry.
                         </p>
                         <button type="submit">Entered in QuickBooks</button>
@@ -308,8 +275,8 @@
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th>Kind</th>
-                                <th>Actor</th>
+                                <th>Action</th>
+                                <th>Recorded by</th>
                                 <th>Time</th>
                                 <th>Note</th>
                             </tr>
@@ -317,10 +284,10 @@
                         <tbody>
                             {% for event in entry.events %}
                             <tr>
-                                <td>{{ event.kind }}</td>
-                                <td>{{ event.actor_display_name }}</td>
-                                <td>{{ event.occurred_at|local_time }}</td>
-                                <td>{{ event.note or "—" }}</td>
+                                <td data-label="Action">{{ event.kind }}</td>
+                                <td data-label="Recorded by">{{ event.actor_display_name }}</td>
+                                <td data-label="Time">{{ event.occurred_at|local_time }}</td>
+                                <td data-label="Note">{{ event.note or "—" }}</td>
                             </tr>
                             {% endfor %}
                         </tbody>
@@ -335,4 +302,6 @@
     <p class="muted-copy">Issue a package before recording Entered in QuickBooks.</p>
     {% endif %}
 </section>
+{% endif %}
+</div>
 {% endblock %}

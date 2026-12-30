@@ -13,6 +13,7 @@
 </div>
 
 <form method="post" class="form-panel">
+    <p class="muted-copy">Give this template a name. Check your company details and the terms customers will see.</p>
     <div class="form-grid">
         <label>
             Name *
@@ -35,15 +36,15 @@
             <input type="text" name="company_website" value="{{ form.company_website }}">
         </label>
         <label>
-            Logo path
+            Logo file location (optional)
             <input type="text" name="logo_path" value="{{ form.logo_path }}">
         </label>
         <label>
-            Primary color
+            Primary colour
             <input type="text" name="primary_color" value="{{ form.primary_color }}">
         </label>
         <label>
-            Accent color
+            Accent colour
             <input type="text" name="accent_color" value="{{ form.accent_color }}">
         </label>
     </div>
@@ -58,7 +59,7 @@
         <textarea name="description" rows="3">{{ form.description }}</textarea>
     </label>
 
-    <p class="muted-copy">Scope, exclusions, and clarifications are generated per estimate from each estimate's work items and notes, and reviewed on the proposal before issue. Templates hold only standard company terms (estimates default to 30-day validity).</p>
+    <p class="muted-copy">Each estimate supplies its own scope, exclusions and clarifications. Review these on the proposal before sending.</p>
     <label>Default payment terms<textarea name="default_payment_terms" rows="4">{{ form.default_payment_terms }}</textarea></label>
     <label>Default warranty text<textarea name="default_warranty_text" rows="4">{{ form.default_warranty_text }}</textarea></label>
     <label>Default acceptance text<textarea name="default_acceptance_text" rows="3">{{ form.default_acceptance_text }}</textarea></label>

@@ -157,12 +157,26 @@ def preliminary_schedule(project, *, crew_size: int = DEFAULT_CREW_SIZE) -> list
     return plan
 
 
-def apply_preliminary_schedule(project, *, crew_size: int = DEFAULT_CREW_SIZE) -> list:
+def preliminary_key(plan, crew_size):
+    """Identify the work and dates shown on the preview, independently of form inputs."""
+    import hashlib
+
+    rows = [(r["element"].id, r["element"].display_name, str(r["hours"]), r["start"].isoformat(),
+             r["end"].isoformat(), r["duration_days"]) for r in plan]
+    return hashlib.sha256(json.dumps([crew_size, rows]).encode()).hexdigest()
+
+
+def apply_preliminary_schedule(project, *, crew_size: int = DEFAULT_CREW_SIZE, reviewed_key=None) -> list:
     """Create ANTICIPATED windows for work items not yet scheduled. Scheduled work is never moved by this."""
     from app.services.schedule import _active_element_item, create_schedule_item
 
+    if not 1 <= crew_size <= 20:
+        raise GovernedScheduleError("Choose a crew size from 1 to 20.")
+    plan = preliminary_schedule(project, crew_size=crew_size)
+    if reviewed_key is not None and reviewed_key != preliminary_key(plan, crew_size):
+        raise GovernedScheduleError("The schedule changed. No dates were added. Review the new dates and try again.")
     created = []
-    for row in preliminary_schedule(project, crew_size=crew_size):
+    for row in plan:
         element = row["element"]
         if _active_element_item(element.id, project.organization_id) is not None:
             continue
@@ -175,13 +189,29 @@ def apply_preliminary_schedule(project, *, crew_size: int = DEFAULT_CREW_SIZE) -
     return created
 
 
-def confirm_window(item, *, actor: str) -> None:
+def confirm_window(item, *, actor: str, reviewed_dates=None) -> None:
+    from app.models import WorkScheduleItem
+    from app.services.schedule import SCHEDULE_STATUS_ACTIVE, _record_history, _require_current_operating_project
+
     if not (actor or "").strip():
         raise GovernedScheduleError("A person must confirm the window.")
+    _require_current_operating_project(item.project)
+    changed = "The dates changed. Nothing was confirmed. Review the current dates and try again."
+    if reviewed_dates is not None and reviewed_dates != (item.scheduled_start.isoformat(), item.scheduled_end.isoformat()):
+        raise GovernedScheduleError(changed)
+    if item.status != SCHEDULE_STATUS_ACTIVE:
+        raise GovernedScheduleError("This work is no longer scheduled. Check the current schedule.")
     if item.window_kind == WINDOW_CONFIRMED:
         return
-    item.window_kind = WINDOW_CONFIRMED
-    from app.services.schedule import _record_history
+    # Match the same dates at write time, including if another planner saves during this request.
+    updated = WorkScheduleItem.query.filter_by(
+        id=item.id, organization_id=item.organization_id, project_id=item.project_id,
+        status=SCHEDULE_STATUS_ACTIVE, window_kind=WINDOW_ANTICIPATED,
+        scheduled_start=item.scheduled_start, scheduled_end=item.scheduled_end,
+    ).update({WorkScheduleItem.window_kind: WINDOW_CONFIRMED}, synchronize_session=False)
+    if updated != 1:
+        raise GovernedScheduleError(changed)
+    db.session.refresh(item)
 
     # Recorded as a dated history entry (dates unchanged) so the append-only schedule evidence keeps it.
     _record_history(item, "DATES_CHANGED", prior_start=item.scheduled_start, prior_end=item.scheduled_end,

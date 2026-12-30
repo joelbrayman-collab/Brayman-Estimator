@@ -123,3 +123,12 @@ def test_reconcile_never_reads_a_decimal_comma_as_thousands(env):
     result = A.reconcile(ORG, filename="x.csv", content=report, user=facts["ben"])
     amounts = {u["number"]: u["amount"] for u in result["unknown_in_calibraytai"]}
     assert amounts == {"1043": "None", "1044": "None"}            # unreadable is shown as unreadable, never 15.00 or a crash
+
+
+
+def test_truncated_numbered_invoice_prevents_partial_import(env):
+    app, facts = env
+    report = b"Num,Amount,Open Balance\nINV-FAKE,100,100\nINV-SHORT\n"
+    with pytest.raises(A.AccountingError, match="row 3"):
+        A.reconcile(ORG, filename="check.csv", content=report, user=facts["ben"])
+    assert A.last_reconciliation(ORG) is None

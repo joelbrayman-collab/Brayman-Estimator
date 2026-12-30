@@ -6,15 +6,14 @@
 {# Task-First UX, Slice C (1 Nov 2026): the office wizards are retired as step-by-step runs. This page lists the
    Guided Tasks that do their jobs, and any wizard run started before, which can still be resumed or closed. #}
 {% import "partials/task_screen.html" as ts with context %}
-{{ ts.purpose("What do you need to do?", "Each task is one screen. Calibrayt works out everything it can and asks only what needs you.") }}
+{{ ts.purpose("What do you need to do?") }}
 <section class="wz-home" data-wizard-home aria-label="Guided Tasks">
   <div class="wz-home-grid">
     {% for t in guided_tasks_band() %}
-    <article class="wz-home-card" data-wizard-card="{{ t.key }}">
-      <h3>{{ t.name }}</h3>
+    <a class="wz-home-card wz-task-link" data-wizard-card="{{ t.key }}" href="{{ t.url }}" data-guided-task="{{ t.key }}">
+      <h3>{{ t.name }} <span aria-hidden="true">→</span></h3>
       <p>{{ t.why }}</p>
-      <div class="wz-home-actions"><a class="wz-primary" href="{{ t.url }}" data-guided-task="{{ t.key }}">{{ t.name }}</a></div>
-    </article>
+    </a>
     {% endfor %}
   </div>
   {% if summaries %}

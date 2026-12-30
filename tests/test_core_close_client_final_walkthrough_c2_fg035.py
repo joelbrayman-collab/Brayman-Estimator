@@ -261,6 +261,10 @@ def test_invalid_token_fails_safely(app, client):
     assert response.status_code == 404
     html = response.get_data(as_text=True)
     assert "This link is not available" in html
+    assert "ask them for a new link" in html
+    assert "data-walkthrough-code" not in html
+    assert "no-store" in response.headers["Cache-Control"]
+    assert response.headers["Referrer-Policy"] == "no-referrer"
     assert "Punch List" not in html
     assert "Schedule" not in html
 

@@ -41,3 +41,7 @@ Joel's decision 5: invalid entries must show a clear message instead of becoming
 The Office page now keeps the business model and regular helper choice synchronized in both directions. Selecting No removes helper payroll and productivity gains. Calculation formulas are unchanged. The recovered source and 1.1 remain archived with their original hashes.
 
 SHA-256 of `v1.1.1/index.html` is `aec86d9c3923cf39dbe7e6eee8b00eb9a53912d5f41faee02afec2ab2a7fba00`.
+
+## Version 1.1.2
+
+Compact mobile header and five visible steps. A recovery button focuses the first invalid entry across steps. The original calculation script is unchanged. SHA-256 of v1.1.2/index.html is bd54de7ddecaa055ef36682e53a444fe93c00c7e9618e6d81b2853c17fa09422.

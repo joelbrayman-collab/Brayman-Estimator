@@ -4,16 +4,41 @@
 {% block page_title %}Labour quote request{% endblock %}
 
 {% block content %}
+<style>
+@media print {
+  @page { margin: 15mm; }
+  .labour-sheet table.data-table { display:table !important; table-layout:fixed; }
+  .labour-sheet :is(th,td) { white-space:normal !important; overflow-wrap:anywhere; padding:6px; }
+  .labour-sheet th:first-child { width:25%; }
+  .labour-sheet th:nth-child(2) { width:12%; }
+  .labour-sheet th:nth-child(3) { width:8%; }
+  .labour-sheet th:last-child { width:22%; }
+  body > :not(.shell-main), .shell-main > :not(main), #main-content > :not(.labour-sheet),
+  .labour-sheet .sheet-actions, .labour-sheet .eyebrow { display:none !important; }
+  body.app-shell, .shell-main, #main-content, .labour-sheet { display:block !important; position:static !important; margin:0 !important; padding:0 !important; width:auto !important; height:auto !important; overflow:visible !important; }
+  .labour-sheet tr { break-inside:avoid; }
+  .labour-sheet td { height:3.5em; border:1px solid #888; }
+  .labour-sheet table { width:100%; border-collapse:collapse; }
+}
+@media screen and (max-width:1050px) {
+  .labour-sheet :is(table,tbody,tr) { display:block; width:100%; }
+  .labour-sheet thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+  .labour-sheet td { display:block; white-space:normal; overflow-wrap:anywhere; }
+  .labour-sheet td::before { content:attr(data-label); display:block; font-weight:600; }
+}
+</style>
+<section class="labour-sheet">
 <div class="page-heading">
     <div>
         <p class="eyebrow">PRICE</p>
         <h1 data-labour-quote-request>Labour quote request</h1>
         <p class="muted-copy">{{ project.name }}{% if project.address %} · {{ project.address }}{% endif %} · {{ issued_on }}</p>
-        <p class="muted-copy">Please quote your price for the labour on each line below. Quantities are Brayman Construction's. Quote and allowance are yours to enter.</p>
+        <p class="muted-copy">Please quote your price for the labour on each line below. Quantities are supplied by {{ company_name or "the contractor" }}. Quote and allowance are yours to enter.</p>
     </div>
-    <div>
-        <button type="button" onclick="window.print()">Print or save as PDF</button>
-        <a class="button-link" href="{{ url_for('scope_delivery.review', project_id=project.id, version_id=review.version.id, estimate_id=review.estimate.id) }}">Record a returned quote</a>
+    <div class="sheet-actions">
+        {% if rows %}<button type="button" onclick="window.print()">Print or save as PDF</button>{% endif %}
+        {% if review.version and review.estimate %}<a class="button-link" href="{{ url_for('scope_delivery.review', project_id=project.id, version_id=review.version.id, estimate_id=review.estimate.id) }}">{{ "Record a returned quote" if rows else "Review labour assignments" }}</a>
+        {% else %}<a class="button-link" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a>{% endif %}
     </div>
 </div>
 {% if rows %}
@@ -21,11 +46,12 @@
     <thead><tr><th>Scope</th><th>Quantity</th><th>Unit</th><th>Quote (CAD, before HST)</th><th>Allowance</th><th>Included / excluded</th></tr></thead>
     <tbody>
     {% for row in rows %}
-        <tr><td>{{ row.description }}<div class="muted-copy">{{ row.section }}</div></td><td>{{ row.qty }}</td><td>{{ row.unit }}</td><td></td><td></td><td></td></tr>
+        <tr><td data-label="Scope">{{ row.description }}<div class="muted-copy">{{ row.section }}</div></td><td data-label="Quantity">{{ row.qty }}</td><td data-label="Unit">{{ row.unit }}</td><td data-label="Quote (CAD, before HST)"></td><td data-label="Allowance"></td><td data-label="Included / excluded"></td></tr>
     {% endfor %}
     </tbody>
 </table>
 {% else %}
-<p class="muted-copy">No lines are routed to a subcontractor yet. Decide who performs the labour on each line on the Scope Delivery Review first.</p>
+<p class="muted-copy">Choose subcontractor labour on an estimate line to include it here.</p>
 {% endif %}
+</section>
 {% endblock %}

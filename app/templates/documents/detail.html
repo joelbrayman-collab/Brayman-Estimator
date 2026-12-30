@@ -101,10 +101,11 @@
       <div class="panel-header"><h2>New version</h2></div>
       <form method="post" enctype="multipart/form-data" action="{{ url_for('documents.add_version', public_id=document.public_id) }}" data-document-new-version>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <p><input type="file" name="file" required></p>
-        <p><input name="note" placeholder="What changed (e.g. renewed for 2027)" maxlength="500" style="width:100%"></p>
+        {% if version_error %}<p class="docs-attention" id="version-error" role="alert" tabindex="-1" autofocus>{{ version_error }}</p>{% endif %}
+        <p><label>New file<input type="file" name="file" required{% if version_error %} aria-describedby="version-error"{% endif %}></label></p>
+        <p><label>What changed? (optional)<input name="note" value="{{ version_note }}" maxlength="500" style="width:100%"></label></p>
         <button type="submit" class="button-secondary">Upload the new version</button>
-        <p class="muted-copy">The current file is kept in the history; nothing is overwritten.</p>
+        <p class="muted-copy">You can still download earlier versions.</p>
       </form>
     </section>
     {% endif %}

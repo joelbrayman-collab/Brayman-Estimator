@@ -499,3 +499,12 @@ def test_the_hidden_phone_page_list_cannot_show_a_blank_box_on_computers():
 
     css = Path("app/static/site-plans/site-plans.css").read_text()
     assert ".sp-pages[hidden] { display: none; }" in css
+
+
+def test_site_plan_retry_retains_email_but_never_password(app, facts):
+    response = app.test_client().post("/site-plans/sign-in", data={
+        "email": S.KEVIN[0], "password": "synthetic-invalid-only",
+    })
+    assert response.status_code == 200 and response.cache_control.no_store
+    assert f'value="{S.KEVIN[0]}"' in _text(response)
+    assert "synthetic-invalid-only" not in _text(response)

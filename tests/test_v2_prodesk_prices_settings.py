@@ -113,3 +113,14 @@ def test_an_older_settings_tab_cannot_put_old_tax_and_delivery_back(app, client)
     missing = store.post(path, data={"tax_label": "HST", "tax_rate_percent": "1", "validity_days": "30"}, follow_redirects=True)
     assert b"changed since you opened this page" in missing.data
     assert str(SupplierQuoteSettings.query.filter_by(supplier_id=supplier.id).one().tax_rate_percent) == "15.000"
+
+
+def test_retry_after_invalid_file_requires_explicit_price_type_in_browser(app, client):
+    supplier, store = _sign_in(app, client)
+    path = f"/supplier/{supplier.id}/pro-desk/prices"
+    bad = _upload(store, path, "sku,price\nA,1\n", _token(store, path))
+    html = store.get(bad.location).data
+    assert b'name="demo_synthetic" value="yes" required' in html
+    assert b'name="demo_synthetic" value="no" required' in html
+    assert b'Synthetic manager' not in html
+    assert b'Which prices' not in store.get(path).data

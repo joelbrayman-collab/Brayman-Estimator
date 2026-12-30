@@ -80,7 +80,7 @@ def open_subcontract_signing(commitment, *, user) -> SigningRequest:
     try:
         require_consent_usable(consent, commitment.organization_id)
     except SigningServiceError as exc:
-        raise SubcontractSigningError("This company needs its own approved signing consent.") from exc
+        raise SubcontractSigningError("This company needs its own approved signing consent. Contact your company administrator before trying again.") from exc
     pdf = subcontract_pdf(commitment)
     artifact = _store_frozen(organization_id=commitment.organization_id, document_family=DOCUMENT_FAMILY_SUBCONTRACT,
                              source_record_id=commitment.id, data=pdf, extension=".pdf", media_type=PDF_MEDIA_TYPE)

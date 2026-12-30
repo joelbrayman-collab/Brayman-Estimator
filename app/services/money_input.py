@@ -61,3 +61,14 @@ def fit(value, what: str = "That amount") -> Decimal:
         raise ServiceError(f"{what} would be larger than can be stored (the most is {STORED_MAX:,}). Nothing was saved. "
                            f"Check the hours, quantities and prices.")
     return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def library_number(raw: str, label: str, *, maximum: Decimal, places: int = 2):
+    """Validate a cost or component against the precision of its storage column."""
+    if not raw:
+        return None, f"{label} is required."
+    try:
+        return parse_decimal(raw, label, places=places, maximum=maximum, allow_zero=True), None
+    except ServiceError:
+        return None, (f"{label} must be between 0 and {maximum:,} with up to {places} decimal places. "
+                      "Nothing was saved.")

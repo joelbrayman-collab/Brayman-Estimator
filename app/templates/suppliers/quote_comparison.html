@@ -3,22 +3,34 @@
 {% block title %}Compare supplier quotes | {{ project.name }}{% endblock %}
 {% block page_title %}Compare supplier quotes{% endblock %}
 
+{% macro dollars(value) -%}
+    {{- '$' ~ ('{:,.2f}'.format(value) if value.as_tuple().exponent >= -2 else '{:,f}'.format(value)) -}}
+{%- endmacro %}
 {% block content %}
 <div class="page-heading">
     <div>
         <p class="eyebrow">PRICE</p>
         <h1 data-quote-comparison>Compare supplier quotes</h1>
-        <p class="muted-copy">{{ project.name }}. Read only: nothing is recorded or approved here. The lowest net unit cost on a line is marked.</p>
+        <p class="muted-copy">{{ project.name }}. Compare current unit prices. Expired quotes are shown for reference. No orders are placed here.</p>
     </div>
     <div><a class="button-link" href="{{ url_for('supplier_office.project_requests', project_id=project.id) }}">Back to supplier requests</a></div>
 </div>
 {% if comparison.suppliers|length < 1 %}
-<p class="muted-copy">No supplier has returned a quote yet.</p>
+<p class="muted-copy">No supplier has returned a current quote for comparison.</p>
 {% else %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/supplier-hub.css') }}">
 <style>
 [data-quote-table] td, [data-quote-table] th { overflow-wrap: anywhere; }
-@media (max-width: 640px) { [data-quote-table] td[data-label], [data-quote-table] th[data-label] { flex-wrap: wrap; align-items: baseline; }
+[data-quote-table] [data-lowest] { font-weight: 700; color: var(--ink, #182e48); }
+[data-quote-table] [data-lowest] small { display: inline-block; background: #def2e7; color: #145336; padding: 1px 6px; border-radius: 5px; }
+@media (min-width: 641px) {
+  [data-quote-table] .quote-validity { display: none; }
+}
+@media (max-width: 640px) {
+  [data-quote-table] td[data-label] + td[data-label] { border-top: 1px solid var(--line, #ddd); padding-block: 8px; }
+  [data-quote-table] td[data-label]:nth-child(n+3)::before { flex-basis: 100%; font-weight: 600; }
+  [data-quote-table] .quote-validity { font-size: .85rem; }
+  [data-quote-table] td[data-label], [data-quote-table] th[data-label] { flex-wrap: wrap; align-items: baseline; }
   [data-quote-table] th[data-label] { display: flex; justify-content: space-between; gap: 12px; }
   [data-quote-table] td[data-label]::before, [data-quote-table] th[data-label]::before { content: attr(data-label); max-width: 100%; } }
 </style>
@@ -28,10 +40,10 @@
     {% for line in comparison.lines %}
         <tr><td>{{ line.description }}{% if line.unit_mismatch %}<div class="muted-copy" data-unit-mismatch>The suppliers priced this line in different units, so no price is marked lowest. Each price below says what it is per.</div>{% endif %}</td><td data-label="Qty">{% if line.bases_differ %}<span data-bases-differ>differs by supplier</span>{% else %}{{ line.qty if line.qty is not none else 'TBD' }} {{ line.unit or '' }}{% endif %}</td>
         {% for s in comparison.suppliers %}{% set c = line.cells.get(loop.index0) %}
-            <td data-label="{{ s.label }}">{% if c and c.net is not none %}{% if s.valid_until or s.expired %}<div class="muted-copy" data-cell-validity>{% if s.expired %}expired {% else %}valid to {% endif %}{{ s.valid_until }}</div>{% endif %}<span {% if c.lowest %}data-lowest style="font-weight:600"{% endif %}>{{ c.net }}</span>{% if line.bases_differ %}<div class="muted-copy" data-cell-basis>per {{ c.unit or 'unit' }}, for {{ c.qty if c.qty is not none else 'TBD' }} {{ c.unit or '' }}{% if c.expired %} (expired){% endif %}</div>{% endif %}{% if c.total is not none %}<div class="muted-copy">total {{ c.total }}</div>{% endif %}{% if c.sku %}<div class="muted-copy">{{ c.sku }}</div>{% endif %}{% else %}—{% endif %}</td>
+            <td data-label="{{ s.label }}">{% if c and c.net is not none %}{% if s.valid_until or s.expired %}<div class="muted-copy quote-validity" data-cell-validity>{% if s.expired %}expired {% else %}valid to {% endif %}{{ s.valid_until }}</div>{% endif %}<span {% if c.lowest %}data-lowest{% endif %}>{{ dollars(c.net) }}{% if c.lowest %} <small>Lowest</small>{% endif %}</span>{% if line.bases_differ %}<div class="muted-copy" data-cell-basis>per {{ c.unit or 'unit' }}, for {{ c.qty if c.qty is not none else 'TBD' }} {{ c.unit or '' }}{% if c.expired %} (expired){% endif %}</div>{% endif %}{% if c.total is not none %}<div class="muted-copy">Total {{ dollars(c.total) }}</div>{% endif %}{% if c.sku %}<div class="muted-copy">{{ c.sku }}</div>{% endif %}{% else %}—{% endif %}</td>
         {% endfor %}</tr>
     {% endfor %}
-        <tr><th colspan="2">Priced total (lines the supplier priced)</th>{% for s in comparison.suppliers %}<th data-label="{{ s.label }} total">{{ s.total if s.total is not none else '—' }}{% if s.valid_until %}<div class="muted-copy" data-total-validity>{% if s.expired %}expired {% else %}valid to {% endif %}{{ s.valid_until }}</div>{% endif %}</th>{% endfor %}</tr>
+        <tr><th colspan="2">Total for priced items</th>{% for s in comparison.suppliers %}<th data-label="{{ s.label }} total">{{ dollars(s.total) if s.total is not none else '—' }}{% if s.valid_until %}<div class="muted-copy quote-validity" data-total-validity>{% if s.expired %}expired {% else %}valid to {% endif %}{{ s.valid_until }}</div>{% endif %}</th>{% endfor %}</tr>
     </tbody>
 </table></div>
 {% endif %}

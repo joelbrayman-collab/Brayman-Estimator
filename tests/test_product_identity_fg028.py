@@ -138,15 +138,22 @@ def test_office_sidebar_uses_approved_dark_logo():
     assert hashlib.sha256(path.read_bytes()).hexdigest() == OFFICE_LOGO_SHA256
 
 
-def test_office_login_and_favicon_keep_tenant_logo():
-    login = Path("app/templates/auth/login.html").read_text()
-    layout = Path("app/templates/auth/layout.html").read_text()
+@pytest.mark.parametrize("training", [False, True])
+@pytest.mark.no_office_auth
+def test_office_login_and_favicon_keep_tenant_logo(app, client, monkeypatch, training):
+    from lxml import html
+
+    monkeypatch.delenv("TRAINING_ENVIRONMENT", raising=False)
+    app.config["TRAINING_ENVIRONMENT"] = training
+    response = client.get("/login")
+    assert response.status_code == 200
+    page = html.fromstring(response.data)
+    expected = "/static/" + (PRODUCT_LOGO_V2 if training else TENANT_LOGO)
+    assert page.xpath("//link[@rel='icon']/@href") == [expected]
+    assert page.xpath("//img[@class='login-logo']/@src") == [expected]
+    assert page.xpath("//img[@class='login-logo']/@alt") == ["CalibraytAI" if training else "Brayman Construction"]
+    assert OFFICE_LOGO not in response.get_data(as_text=True)
     office = Path("app/templates/base.html").read_text()
-    assert TENANT_LOGO in layout
-    assert 'alt="Brayman Construction"' in layout
-    assert PRODUCT_LOGO_V2 not in login
-    assert PRODUCT_LOGO_V2 not in layout
-    assert OFFICE_LOGO not in layout
     assert TENANT_LOGO in office
     assert PRODUCT_LOGO_V2 not in office
     assert OFFICE_LOGO not in office
@@ -188,15 +195,14 @@ def test_permit_generator_remains_tenant_neutral():
     assert "brayman-construction-logo" not in pdf_src
 
 
-def test_office_and_change_order_tenant_branding_unchanged():
+@pytest.mark.no_office_auth
+def test_office_and_change_order_tenant_branding_unchanged(app, client, monkeypatch):
     shell = Path("app/shell.py").read_text()
-    login = (
-        Path("app/templates/auth/login.html").read_text()
-        + Path("app/templates/auth/layout.html").read_text()
-    )
+    monkeypatch.delenv("TRAINING_ENVIRONMENT", raising=False)
+    app.config["TRAINING_ENVIRONMENT"] = False
+    login = client.get("/login").get_data(as_text=True)
     assert 'product_name": "Brayman Construction Platform"' in shell
-    assert "{% block auth_title %}Sign in{% endblock %}" in login
-    assert "Brayman Construction Platform" in login
+    assert "<title>Sign in — Brayman Construction Platform</title>" in login
     assert 'alt="Brayman Construction"' in login
     assert PRODUCT_NAME == "Brayman Construction Co. Inc."
     assert DEFAULT_LOGO_STATIC_PATH == "branding/brayman-construction-logo.png"

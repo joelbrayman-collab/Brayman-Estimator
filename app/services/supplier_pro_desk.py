@@ -147,19 +147,19 @@ def settings_for(supplier_id: int) -> Optional[SupplierQuoteSettings]:
     return SupplierQuoteSettings.query.filter_by(supplier_id=supplier_id).first()
 
 
-def _money(raw, label, *, allow_blank=True) -> Optional[Decimal]:
-    text = (raw or "").strip().replace("$", "").replace(",", "")
-    if not text:
-        if allow_blank:
-            return None
-        raise ProDeskError(f"{label} is required.")
+def _money(raw, label, *, allow_blank=True, percent=False) -> Optional[Decimal]:
+    from app.services.money_input import parse_decimal
+    from app.services.service_work_orders import ServiceError
+
+    text = str(raw if raw is not None else "").strip()
+    if not text and allow_blank:
+        return None
     try:
-        value = Decimal(text)
-    except InvalidOperation:
-        raise ProDeskError(f"{label} must be a number.")
-    if not value.is_finite() or value < 0:
-        raise ProDeskError(f"{label} must be zero or more.")
-    return value
+        return parse_decimal(text, label, allow_zero=True, currency=not percent,
+                             places=3 if percent else 2,
+                             maximum=Decimal("999.999" if percent else "9999999999.99"))
+    except ServiceError as exc:
+        raise ProDeskError(str(exc)) from exc
 
 
 STALE_SETTINGS = ("The quote settings were changed since you opened this page, so this save was not made and the newer settings were "
@@ -176,7 +176,8 @@ def save_settings(supplier, form, *, user, seen_version: Optional[str] = None) -
     """Save the supplier's quote settings. A page opened before someone else saved (an older tab) is refused, never allowed to
     put its older tax, delivery or terms back over the newer ones: the check is made after a fresh read, inside the supplier claim."""
     actor = _actor(user)
-    rate = _money(form.get("tax_rate_percent"), "Tax rate")
+    rate = _money(form.get("tax_rate_percent"), "Tax rate", percent=True)
+    delivery = _money(form.get("default_delivery_charge"), "Default delivery charge")
     if rate is not None and rate > 30:
         raise ProDeskError("Tax rate looks wrong: enter a percentage such as 13.")
     days_text = (form.get("validity_days") or "").strip()
@@ -195,7 +196,7 @@ def save_settings(supplier, form, *, user, seen_version: Optional[str] = None) -
     row.tax_label = (form.get("tax_label") or "").strip()[:20] or None
     row.tax_rate_percent = rate
     row.validity_days = days
-    row.default_delivery_charge = _money(form.get("default_delivery_charge"), "Default delivery charge")
+    row.default_delivery_charge = delivery
     row.terms_text = (form.get("terms_text") or "").strip()[:4000] or None
     row.contact_line = (form.get("contact_line") or "").strip()[:300] or None
     row.updated_by_name = actor
@@ -330,7 +331,25 @@ def add_sketch(quote: SupplierQuote, *, filename: str, content: bytes, user) -> 
     kind = next(((mime, ext) for magic, mime, ext in SKETCH_TYPES if content.startswith(magic)), None)
     if kind is None:
         raise ProDeskError("The sketch must be a JPEG or PNG photo, or a PDF.")
-    if active_sketches(quote) and len(active_sketches(quote)) >= MAX_SKETCHES:
+    from PIL import Image
+    from pypdf import PdfReader
+    from pypdf.errors import PyPdfError
+
+    try:
+        if kind[0] == "application/pdf":
+            pdf = PdfReader(io.BytesIO(content))
+            if pdf.is_encrypted or not pdf.pages or not pdf.pages[0].mediabox:
+                raise ValueError("No readable page")
+        else:
+            formats = ["PNG", "JPEG"]
+            with Image.open(io.BytesIO(content), formats=formats) as image:
+                image.verify()
+            with Image.open(io.BytesIO(content), formats=formats) as image:
+                image.load()
+    except (PyPdfError, OSError, ValueError, SyntaxError, IndexError, KeyError, TypeError,
+            Image.DecompressionBombError) as exc:
+        raise ProDeskError("We couldn’t open this sketch. Choose another photo or an unlocked PDF.") from exc
+    if len(active_sketches(quote)) >= MAX_SKETCHES:
         raise ProDeskError(f"A quote keeps up to {MAX_SKETCHES} sketch files.")
     base = "".join(ch for ch in (filename or "sketch") if ch.isalnum() or ch in "-_ .")[:80].strip() or "sketch"
     row = SupplierQuoteFile(quote_id=quote.id, filename=base, mime=kind[0], size_bytes=len(content),
@@ -605,7 +624,9 @@ def _import_mark(record: SupplierPriceImport) -> dict:
 
 def visible_rejections(record: SupplierPriceImport) -> list:
     """The rows that were not loaded; the form mark kept beside them is not one of them."""
-    return [r for r in (record.rejections_json or []) if not (isinstance(r, dict) and r.get("form_token"))]
+    rows = [r for r in (record.rejections_json or []) if not (isinstance(r, dict) and r.get("form_token"))]
+    return [dict(r, reason="Check the pack quantity and discount. Use numbers only.")
+            if "decimal." in str(r.get("reason", "")) else r for r in rows]
 
 
 def import_price_file(supplier, *, filename: str, content: bytes, authorized_by: str, user,
@@ -644,6 +665,9 @@ def import_price_file(supplier, *, filename: str, content: bytes, authorized_by:
             if _import_mark(old).get("form_same") == fingerprint:
                 return old
             raise ReusedFormError(REUSED_FORM)
+    from app.services.money_input import parse_decimal
+    from app.services.service_work_orders import ServiceError
+
     locations = {loc.code.upper(): loc for loc in SupplierLocation.query.filter_by(supplier_id=supplier.id).all()}
     record = SupplierPriceImport(supplier_id=supplier.id, filename=(filename or "prices.csv")[:200],
                                  file_sha256=hashlib.sha256(content).hexdigest(),
@@ -667,18 +691,25 @@ def import_price_file(supplier, *, filename: str, content: bytes, authorized_by:
             unit = row.get("unit", "").upper()[:20]
             if not description or not unit:
                 raise ValueError("description and unit are required")
+            if None in raw:
+                raise ValueError("Extra columns. Put amounts with thousands separators in quotes.")
             try:
-                price = Decimal(row.get("price", "").replace("$", "").replace(",", ""))
-            except InvalidOperation:
-                raise ValueError("price is not a number")
-            if not price.is_finite() or price < 0:
-                raise ValueError("price must be zero or more")
+                price = parse_decimal(row.get("price"), "Price", places=4, currency=True,
+                                      maximum=Decimal("99999999.9999"), allow_zero=True)
+            except ServiceError as exc:
+                raise ValueError("The price is not a number we can use. Enter 12.50 or 1,250.50 with up to four decimal places.") from exc
             pack = row.get("pack_qty", "")
-            pack_qty = Decimal(pack) if pack else None
             disc = row.get("discount_percent", "")
-            discount = Decimal(disc) if disc else None
-            if discount is not None and not (0 <= discount <= 100):
-                raise ValueError("discount_percent must be between 0 and 100")
+            try:
+                pack_qty = parse_decimal(pack, "Pack quantity", places=4,
+                                         maximum=Decimal("99999999.9999")) if pack else None
+            except ServiceError as exc:
+                raise ValueError("Check the pack quantity. Use numbers only, above zero with up to four decimal places.") from exc
+            try:
+                discount = parse_decimal(disc, "Discount", places=3, maximum=Decimal("100"),
+                                         allow_zero=True) if disc else None
+            except ServiceError as exc:
+                raise ValueError("Check the discount. Use numbers only, from 0 to 100 with up to three decimal places.") from exc
             start = _date(row.get("effective_from"), "effective_from")
             if start is None:
                 raise ValueError("effective_from is required")
@@ -694,7 +725,10 @@ def import_price_file(supplier, *, filename: str, content: bytes, authorized_by:
                 location = locations.get(store)
                 if location is None:
                     raise ValueError(f"store {store} is not one of this supplier's stores")
-        except (ValueError, InvalidOperation) as exc:
+        except InvalidOperation:
+            rejected.append({"row": n, "sku": sku, "reason": "Check the pack quantity and discount. Use numbers only."})
+            continue
+        except ValueError as exc:
             rejected.append({"row": n, "sku": row.get("sku", ""), "reason": str(exc)})
             continue
         product = SupplierProduct.query.filter_by(supplier_id=supplier.id, sku=sku).first()
@@ -794,12 +828,13 @@ def match_product(supplier, line: Dict, *, product_id: int, sales_per_unit, user
     product = SupplierProduct.query.filter_by(id=product_id, supplier_id=supplier.id, status="ACTIVE").first()
     if product is None:
         raise ProDeskError("Choose one of this supplier's products.")
+    from app.services.money_input import parse_decimal
+    from app.services.service_work_orders import ServiceError
+
     try:
-        factor = Decimal(str(sales_per_unit))
-    except InvalidOperation:
-        raise ProDeskError("The conversion must be a number.")
-    if not factor.is_finite() or factor <= 0:
-        raise ProDeskError("The conversion must be more than zero.")
+        factor = parse_decimal(sales_per_unit, "Conversion", places=6, maximum=Decimal("999999.999999"))
+    except ServiceError as exc:
+        raise ProDeskError(str(exc)) from exc
     material, _created = ensure_identity(line_identity_seed(line), actor_display_name=actor)
     existing = CanonicalMaterialSupplierMap.query.filter_by(canonical_material_id=material.id,
                                                             supplier_product_id=product.id).first()
@@ -842,7 +877,7 @@ def set_commercials(quote: SupplierQuote, form, *, user):
     actor = _actor(user)
     _require_draft(quote)
     delivery = _money(form.get("delivery_charge"), "Delivery charge")
-    discount = _money(form.get("discount_percent"), "Quote discount")
+    discount = _money(form.get("discount_percent"), "Quote discount", percent=True)
     if discount is not None and discount > 50:
         raise ProDeskError("A quote discount over 50% is not accepted here.")
     quote.delivery_charge = delivery

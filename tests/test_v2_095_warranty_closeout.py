@@ -105,6 +105,7 @@ def test_screens(app, client):
     p = _job(owner)
     page = client.get(f"/projects/{p.id}/warranty")
     assert page.status_code == 200 and b"data-warranty-form" in page.data and b"data-handover-pdf" in page.data
+    assert b'type="number" name="term_months" min="1" max="600" step="1"' in page.data
     r = client.post(f"/projects/{p.id}/warranty", data={"kind": "WORKMANSHIP", "description": "Framing", "term_months": "12",
                     "starts_on": "2026-12-01", "submission_token": "t"}, follow_redirects=True)
     assert b"Warranty recorded" in r.data and b"Framing" in r.data and b"2027-12-01" in r.data
@@ -115,3 +116,26 @@ def test_screens(app, client):
     assert client.get(f"/projects/{p.id}/warranty/handover.pdf").data.startswith(b"%PDF")
     assert b"data-hub-warranty" in client.get(f"/projects/{p.id}").data
     assert client.get("/projects/999999/warranty").status_code == 404
+
+
+def test_future_warranty_is_not_active_or_due_for_reminders(app, client):
+    from io import BytesIO
+    from datetime import timedelta
+
+    from pypdf import PdfReader
+    from app.services.local_time import local_today
+
+    owner = _owner()
+    p = _job(owner)
+    today = local_today()
+    start = today + timedelta(days=2)
+    w = W.add_warranty(ORG, p.id, user=owner, kind="WORKMANSHIP", description="Window seal",
+                       term_months=1, starts_on=start)
+    assert W.status_of(w, today) == "UPCOMING" and w not in W.expiring(ORG, today=today)
+    assert W.status_of(w, start) == "EXPIRES_SOON" and w in W.expiring(ORG, today=start)
+    assert W.status_of(w, w.expires_on) == "EXPIRES_SOON"
+    assert W.status_of(w, w.expires_on + timedelta(days=1)) == "EXPIRED"
+    assert "Starts later" in client.get(f"/projects/{p.id}/warranty").text
+    pdf = client.get(f"/projects/{p.id}/warranty/handover.pdf")
+    assert pdf.cache_control.no_store and pdf.headers["X-Content-Type-Options"] == "nosniff"
+    assert "Starts later" in PdfReader(BytesIO(pdf.data)).pages[0].extract_text()

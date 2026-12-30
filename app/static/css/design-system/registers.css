@@ -78,3 +78,52 @@ body[data-ds="1"] .link-hub-grid .bi { color: var(--gold-ink); font-size: 18px; 
     body[data-ds="1"] .estimate-index-project,
     body[data-ds="1"] .estimate-index-stage { display: none; }
 }
+body[data-ds="1"] .service-register-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+body[data-ds="1"] .ds-tabs.service-status-filter { flex-wrap: wrap; }
+body[data-ds="1"] :is([data-service-calls], [data-quotes]) td { overflow-wrap: anywhere; }
+
+.service-quote-lines { min-width: 0; margin: 8px 0; padding: 0; border: 0; }
+.service-quote-lines legend { font-weight: 600; }
+.service-quote-line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px 10px;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+}
+.service-quote-line label { min-width: 0; margin: 0; }
+.service-quote-line :is(input, select) { width: 100%; min-width: 0; }
+@media (min-width: 900px) {
+    .service-quote-line { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 6rem 9rem; }
+}
+body[data-ds="1"] :is([data-new-plan], [data-new-quote], [data-new-call], [data-quote-convert], [data-quote-accept]) .form-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(16rem, 45%)), 1fr));
+    row-gap: 8px;
+    margin-bottom: 10px;
+}
+body[data-ds="1"] :is([data-new-plan], [data-new-quote], [data-new-call], [data-quote-convert], [data-quote-accept]) .form-grid label { min-width: 0; }
+.service-records { padding: 0; list-style: none; }
+.service-records .service-reminder, .service-plan-edit { margin-top: 10px; }
+.service-plan-edit {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 8px;
+    align-items: end;
+}
+.service-plan-edit label { min-width: 0; }
+
+body[data-ds="1"] :is(.people-access-list, [data-employee-list]) :is(.register-row, .register-head) {
+    padding-inline: var(--inset);
+}
+body[data-ds="1"] .people-access-status .status {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* On a phone the page itself scrolls through the customer cards. */
+@media (max-width: 640px) {
+    body[data-ds="1"] [data-client-list].ds-register-scroll { max-height: none; overflow: visible; }
+    body[data-ds="1"] [data-client-list] .register-table td.is-empty,
+    body[data-ds="1"] [data-client-list] td[data-client-sites]::before { display: none; }
+    body[data-ds="1"] [data-client-list] a { overflow-wrap: anywhere; }
+}

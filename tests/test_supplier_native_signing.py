@@ -306,3 +306,33 @@ def test_supplier_documents_never_reach_the_client_signing_link_or_office_signin
     except SigningServiceError:
         pass
     assert H.SupplierHubError  # the service raises Hub errors on screens
+
+
+def test_unreadable_supplier_copy_returns_to_the_right_workspace(app, client, monkeypatch):
+    from app.services import signing
+
+    project, account, store, order = _confirmed(app, client)
+    record = SS.order_signing(order)
+    monkeypatch.setattr(signing, "read_retained_bytes", lambda key: b"damaged")
+    for viewer, url, target in (
+        (client, f"/projects/{project.id}/supplier-signed/{record.id}.pdf", f"/projects/{project.id}/supplier-requests"),
+        (store, f"/supplier/{account.supplier_id}/signed/{record.id}.pdf", f"/supplier/{account.supplier_id}/"),
+    ):
+        response = viewer.get(url)
+        assert response.status_code == 503 and response.cache_control.no_store
+        assert f'href="{target}"' in response.text and "saved copy is unavailable" in response.text
+        assert "ARTIFACT" not in response.text and record.executed_artifact.storage_key not in response.text
+    assert record.status == "EXECUTED" and order.status == "CONFIRMED"
+
+
+def test_missing_executed_copy_never_returns_unsigned_original():
+    from types import SimpleNamespace
+
+    import pytest
+
+    from app.services.signing import BLOCK_ARTIFACT_NOT_RETAINED, SigningServiceError
+
+    record = SimpleNamespace(status="EXECUTED", executed_artifact=None)
+    with pytest.raises(SigningServiceError) as error:
+        SS.document_bytes(record)
+    assert error.value.code == BLOCK_ARTIFACT_NOT_RETAINED

@@ -831,6 +831,9 @@ def test_field_surfaces_show_address_directions_and_month_calendar(client, app):
     assert contractor_copy.FIELD_MONTH_PREV in month_html
     assert contractor_copy.FIELD_MONTH_NEXT in month_html
     assert 'class="field-calendar"' in month_html
+    assert month_html.count('aria-current="date"') == 1
+    assert f'aria-label="{day:%B} {day.day}, {day.year}, today, scheduled work"' in month_html
+    assert '#selected-day"' in month_html and 'id="selected-day"' in month_html
     assert "is-selected" in month_html
     assert "is-today" in month_html
     assert "field-calendar-dot" in month_html

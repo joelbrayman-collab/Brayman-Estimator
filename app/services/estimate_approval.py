@@ -134,10 +134,20 @@ def verify(version) -> dict:
 
 def refuse_unlock(version) -> None:
     """Decision 5: an approved estimate is never unlocked."""
+    if has_accepted_proposal(version):
+        raise EstimateApprovalError("The customer accepted this proposal. Use a change order for changes.")
     if is_approved(version):
         raise EstimateApprovalError(
             f"{version.display_label} is approved and cannot be unlocked. Create a new version to change it; "
             "the approval stays on record.")
+
+
+def has_accepted_proposal(version) -> bool:
+    """Use the same acceptance check in the revision controls and the write path."""
+    from app.models import Proposal
+
+    return (version is not None and version.id is not None
+            and Proposal.query.filter_by(estimate_version_id=version.id, status="Accepted").first() is not None)
 
 
 def create_successor_version(version, *, actor: str, reason: str):
@@ -154,9 +164,7 @@ def create_successor_version(version, *, actor: str, reason: str):
         raise EstimateApprovalError("Revise the current version of the estimate.")
     if not is_approved(version):
         raise EstimateApprovalError("This version is not approved; change it directly.")
-    from app.models import Proposal
-
-    if Proposal.query.filter_by(estimate_version_id=version.id, status="Accepted").first() is not None:
+    if has_accepted_proposal(version):
         raise EstimateApprovalError("The customer accepted this estimate. Changes now go through a change order.")
     return clone_current_version(estimate, revision_reason=f"Revision of approved {version.display_label}: "
                                                           f"{reason.strip()}"[:500])

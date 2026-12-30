@@ -873,11 +873,14 @@ def issued_pdf_bytes(package, kind: str, *, organization_id=None) -> bytes:
         kind = "cost_class"
     else:
         raise EstimateQuickBooksError("Unknown QuickBooks artifact kind.")
+    from app.services.estimate_quickbooks_storage import sha256_hex, storage_key
+
+    if not expected or key != storage_key(org_id, package.id, kind):
+        raise EstimateQuickBooksError("The saved PDF could not be verified.")
     data = read_issued_pdf(key)
-    from app.services.estimate_quickbooks_storage import sha256_hex
 
     digest = sha256_hex(data)
-    if expected and digest != expected:
+    if digest != expected:
         raise EstimateQuickBooksError("Stored QuickBooks PDF hash does not match.")
     return data
 

@@ -19,12 +19,10 @@
     <a class="button-quiet" href="{{ url_for('pricing_engine.index') }}">How we price</a>
 </div>
 
-<table class="data-table">
+<table class="data-table" data-pricing-record>
     <tbody>
         <tr><th>Method</th><td>{{ contractor_copy.pricing_method_label(policy.method) }}</td></tr>
-        <tr><th>Target gross margin</th><td>{{ contractor_copy.stored_rate_percent(policy.target_gross_margin) if policy.target_gross_margin is not none else "—" }}</td></tr>
-        <tr><th>Markup rate</th><td>{{ policy.markup_rate if policy.markup_rate is not none else "—" }}</td></tr>
-        {% if policy.method == "LABOUR_AT_RATE_MATERIAL_MARGIN" %}<tr><th>Subcontract markup</th><td data-subcontract-markup>{{ contractor_copy.stored_rate_percent(policy.subcontract_markup_rate or 0) }}</td></tr>{% endif %}
+        {% with record=policy %}{% include "pricing_engine/_record_rates.html" %}{% endwith %}
         <tr><th>Stack overhead %</th><td>{{ policy.stack_overhead_percent if policy.stack_overhead_percent is not none else "—" }}</td></tr>
         <tr><th>Stack profit %</th><td>{{ policy.stack_profit_percent if policy.stack_profit_percent is not none else "—" }}</td></tr>
         <tr><th>Overhead treatment</th><td>{{ contractor_copy.office_status_label(policy.overhead_treatment) }}</td></tr>
@@ -32,9 +30,9 @@
         <tr><th>Contingency source</th><td>{{ policy.contingency_source or "—" }}</td></tr>
         <tr><th>Contingency visibility</th><td>{{ contractor_copy.office_status_label(policy.contingency_visibility) }}</td></tr>
         <tr><th>Contingency pricing treatment</th><td>{{ contractor_copy.office_status_label(policy.contingency_pricing_treatment) if policy.contingency_pricing_treatment else "—" }}</td></tr>
-        <tr><th>Contingency rate</th><td>{{ policy.contingency_rate if policy.contingency_rate is not none else "—" }}</td></tr>
+        <tr><th>Contingency rate</th><td>{{ contractor_copy.stored_rate_percent(policy.contingency_rate) if policy.contingency_rate is not none else "—" }}</td></tr>
         <tr><th>Tax jurisdiction</th><td>{{ policy.tax_jurisdiction or "—" }}</td></tr>
-        <tr><th>Tax %</th><td>{{ policy.tax_percent if policy.tax_percent is not none else "—" }}</td></tr>
+        <tr><th>Tax %</th><td>{{ "%.2f"|format(policy.tax_percent) if policy.tax_percent is not none else "—" }}</td></tr>
         <tr><th>Effective from</th><td>{{ policy.effective_from or "—" }}</td></tr>
         <tr><th>Effective to</th><td>{{ policy.effective_to or "—" }}</td></tr>
         <tr><th>{{ contractor_copy.SOURCE_NOTES_LABEL }}</th><td>{{ policy.provenance or "—" }}</td></tr>
@@ -46,7 +44,7 @@
     {% include "partials/approver.html" %}
     <div class="form-actions">
         {% if policy.approval_status in ("DRAFT", "WITHDRAWN") %}
-        <button type="submit" formaction="{{ url_for('pricing_engine.approve_policy', policy_id=policy.id) }}">Approve (human)</button>
+        <button type="submit" formaction="{{ url_for('pricing_engine.approve_policy', policy_id=policy.id) }}">Approve pricing policy</button>
         {% endif %}
         {% if policy.approval_status == "ORG_APPROVED" %}
         <button class="button-primary" type="submit" formaction="{{ url_for('pricing_engine.set_default', policy_id=policy.id) }}">Use for this company</button>

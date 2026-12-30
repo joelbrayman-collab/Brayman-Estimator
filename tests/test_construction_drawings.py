@@ -245,3 +245,35 @@ def test_estimate_and_proposal_still_print_before_the_drawing_tables_exist(app, 
     assert client.get(f"/proposals/{proposal.id}/pdf").status_code == 200
     ConstructionDrawingSet.__table__.create(db.engine)
     ConstructionDrawingAttachment.__table__.create(db.engine)
+
+
+def test_company_title_block_is_scoped_and_changes_do_not_rewrite_prior_sets(app):
+    org = Organization(id="SYN-CEDAR", legal_name="Synthetic Cedar Ltd.",
+                       display_name="Synthetic Cedar", primary_address="45 Sample Way")
+    db.session.add(org)
+    db.session.commit()
+    project = _project("Sample deck", organization_id=org.id)
+    save_construction_model_revision(
+        organization_id=org.id, project_id=project.id, content=model(),
+        source_kind="source_document", source_reference="Fixture", actor_display_name=ACTOR,
+    )
+    args = dict(organization_id=org.id, project_id=project.id, actor=ACTOR)
+    original, created = drawings.generate_drawing_set(**args)
+    assert created and drawings.drawing_state(original).current
+    saved_pdf = original.pdf_bytes
+    for page in PdfReader(io.BytesIO(saved_pdf)).pages:
+        text = page.extract_text()
+        assert "Synthetic Cedar" in text and "45 Sample Way" in text
+        assert "Brayman" not in text and "Merrickville" not in text
+    assert b"Brayman" not in original.dxf_bytes
+    org.primary_address = "52 Test Street"
+    db.session.commit()
+    assert not drawings.drawing_state(original).current
+    changed, created = drawings.generate_drawing_set(**args)
+    assert created and changed.id != original.id
+    # PDF kerning can extract "Test" as "T est".
+    for page in PdfReader(io.BytesIO(changed.pdf_bytes)).pages:
+        text = "".join(page.extract_text().split())
+        assert "52TestStreet" in text and "45SampleWay" not in text
+    assert original.pdf_bytes == saved_pdf
+    assert not drawings.generate_drawing_set(**args)[1]

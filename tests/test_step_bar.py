@@ -32,6 +32,8 @@ def test_the_bar_is_on_project_pages_with_one_next_and_no_plan_yet_points_to_pla
     page = http.get(f"/projects/{project.id}/plans").get_data(as_text=True)
     assert 'data-step-next="price"' in page  # already on Plan: Next is the step after it
     assert 'data-step-next="plan"' in http.get(f"/projects/{project.id}/guided/scope").get_data(as_text=True)
+    assert "Continue without plans" in page
+    assert "Add plans (optional)" in http.get(f"/projects/{project.id}/guided/scope").get_data(as_text=True)
     assert re.search(r'data-step="plan"[^>]*aria-current="step"', page)
 
 
@@ -43,6 +45,7 @@ def test_with_a_plan_uploaded_plan_is_done_and_price_is_next(env):
     page = http.get(f"/projects/{project.id}").get_data(as_text=True)
     assert re.search(r'class="step-bar-item is-done"[^>]*data-step="plan"', page)
     assert 'data-step-next="price"' in page
+    assert "Continue without plans" not in http.get(f"/projects/{project.id}/plans").get_data(as_text=True)
 
 
 def test_the_landing_has_the_bar_but_no_second_next(env):
@@ -88,3 +91,17 @@ def test_build_drawings_is_under_advanced_and_opens_for_its_own_link(env):
     head, _, rest = page.partition("data-advanced")
     assert "Build Drawings" not in head and "Members" not in head
     assert "Build Drawings" in rest and 'id="build-drawings"' in rest
+
+
+def test_review_waits_for_approval_before_suggesting_quote(env, monkeypatch):
+    from flask import current_app
+    from types import SimpleNamespace
+    from app.services import project_steps
+
+    done = dict(setup=True, plan=True, price=True, review=False, quote=False)
+    monkeypatch.setattr(project_steps, "_state", lambda project: done)
+    project = SimpleNamespace(id=7, name="Synthetic")
+    with current_app.test_request_context("/"):
+        assert project_steps.build(project, "guided.pricing")["next"] is None
+        done["review"] = True
+        assert project_steps.build(project, "guided.pricing")["next"]["key"] == "quote"

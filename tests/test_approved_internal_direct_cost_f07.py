@@ -481,3 +481,13 @@ def test_create_already_approved_extra_work_processes_cost(app):
     assert change_order.approved_date is not None
     assert change_order.approved_internal_direct_cost == Decimal("15.00")
     assert linked.scope_origin == SCOPE_CHANGE_ORDER
+
+
+@pytest.mark.parametrize("amount", ["1e30", "1e3", "1000000000000", "0.001", "NaN", "-0.001"])
+def test_approval_refuses_ambiguous_or_oversized_direct_cost(app, amount):
+    project = _project()
+    co, _ = _draft_extra_co(project, _extra(project))
+    with pytest.raises(ChangeOrderServiceError):
+        update_change_order_status(co, "Approved", approved_internal_direct_cost=amount)
+    db.session.refresh(co)
+    assert co.status == "Draft" and co.approved_internal_direct_cost is None

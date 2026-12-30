@@ -36,11 +36,18 @@ def _org():
 def _changes_need_owner_or_administrator():
     """Crew Access (21 Oct 2026): every office member may view crews; only the owner or a System
     Administrator may create, retire or change them."""
-    if request.method != "GET":
+    if request.method != "GET" or request.endpoint == "organization_crew.new":
         from app.services.instance_authority import require_instance_owner_or_system_administrator
 
         return require_instance_owner_or_system_administrator()
     return None
+
+
+def _can_edit(org_id):
+    from flask_login import current_user
+    from app.services.instance_authority import is_instance_owner, is_system_administrator
+
+    return is_instance_owner(current_user, org_id) or is_system_administrator(current_user, org_id)
 
 
 @organization_crew_bp.route("")
@@ -48,6 +55,7 @@ def index():
     organization = _org()
     return render_template(
         "settings/crews/index.html",
+        can_edit=_can_edit(organization.id),
         crews=list_crews(organization.id, include_inactive=True),
     )
 
@@ -67,16 +75,23 @@ def new():
 
 @organization_crew_bp.route("/<int:crew_id>")
 def detail(crew_id):
+    return _crew_detail(crew_id)
+
+
+def _crew_detail(crew_id, draft=None):
     organization = _org()
     try:
         crew = get_crew(crew_id, organization_id=organization.id)
     except CrewNotFoundError as exc:
         flash(str(exc), "error")
         return redirect(url_for("organization_crew.index"))
+    can_edit = _can_edit(organization.id)
     return render_template(
         "settings/crews/detail.html",
+        can_edit=can_edit,
         crew=crew,
-        people=list_org_people(organization.id),
+        draft=draft or {},
+        people=list_org_people(organization.id) if can_edit else [],
         yesterday=(local_today() - timedelta(days=1)).isoformat(),
     )
 
@@ -105,15 +120,16 @@ def add_member(crew_id):
         )
         flash("Crew dates saved.", "success")
         return redirect(url_for("organization_crew.detail", crew_id=crew_id))
-    except (TypeError, ValueError):
-        flash("Choose a person and dates.", "error")
-        return redirect(url_for("organization_crew.detail", crew_id=crew_id))
     except CrewNotFoundError as exc:
         flash(str(exc), "error")
         return redirect(url_for("organization_crew.index"))
-    except CrewError as exc:
-        flash(str(exc), "error")
-        return redirect(url_for("organization_crew.detail", crew_id=crew_id))
+    except (TypeError, ValueError, CrewError) as exc:
+        from app import db
+
+        db.session.rollback()
+        flash(str(exc) if isinstance(exc, CrewError) else "Choose a person and dates.", "error")
+        return _crew_detail(crew_id, {k: request.form.get(k, "") for k in
+                                       ("user_id", "effective_from", "effective_to")})
 
 
 @organization_crew_bp.route("/<int:crew_id>/members/<int:member_id>/close", methods=["POST"])

@@ -415,6 +415,9 @@ def create_proposal_template(**fields):
 
 
 def update_proposal_template(template, **fields):
+    if fields.get("is_default", template.is_default) and not fields.get("is_active", template.is_active):
+        raise ProposalServiceError("The default template must be active.")
+
     name = fields.get("name")
     if name is not None:
         name = name.strip()
@@ -465,9 +468,6 @@ def update_proposal_template(template, **fields):
     ):
         if field in fields:
             setattr(template, field, bool(fields[field]))
-
-    if template.is_default and not template.is_active:
-        raise ProposalServiceError("The default template must be active.")
 
     if template.is_default:
         _clear_other_defaults(organization_id=template.organization_id, exclude_id=template.id)
@@ -1038,6 +1038,22 @@ def update_proposal(proposal, **fields):
     """
     ensure_proposal_mutable(proposal)
 
+    if "proposal_template_id" in fields:
+        template = ProposalTemplate.query.filter_by(
+            id=fields["proposal_template_id"], organization_id=proposal.organization_id
+        ).first()
+        if template is None:
+            raise ProposalServiceError("Choose a template from your company and try again.")
+        # Allow keeping an inactive template already linked; only block switching
+        # to a newly selected inactive template.
+        if (
+            template.id != proposal.proposal_template_id
+            and not template.is_active
+        ):
+            raise ProposalServiceError(
+                "Inactive proposal templates cannot be selected."
+            )
+
     if "title" in fields:
         title = (fields["title"] or "").strip()
         if not title:
@@ -1074,18 +1090,6 @@ def update_proposal(proposal, **fields):
         proposal.valid_until = fields["valid_until"]
 
     if "proposal_template_id" in fields:
-        template = db.session.get(ProposalTemplate, fields["proposal_template_id"])
-        if template is None:
-            raise ProposalServiceError("Proposal template is required.")
-        # Allow keeping an inactive template already linked; only block switching
-        # to a newly selected inactive template.
-        if (
-            template.id != proposal.proposal_template_id
-            and not template.is_active
-        ):
-            raise ProposalServiceError(
-                "Inactive proposal templates cannot be selected."
-            )
         proposal.proposal_template_id = template.id
 
     text_fields = (

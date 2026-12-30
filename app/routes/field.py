@@ -816,20 +816,27 @@ def time_entry(project_id):
     if project is None:
         return redirect(url_for("field.projects"), code=302)
     company_time = is_company_time_project(project)
+    # A missing or stale correction must never fall through to a new submission.
+    from app.models.time_entry import TIME_STATUS_RETURNED
+
+    keys = request.args.getlist("returned_id") + request.form.getlist("returned_id")
+    returned = None
+    returned_id = None
+    if keys or "seen_revision" in request.form:
+        if (len(set(keys)) == 1 and keys[0].isascii() and keys[0].isdigit()
+                and len(keys[0]) <= 19 and 0 < int(keys[0]) < 2**63):
+            returned_id = int(keys[0])
+            try:
+                returned = get_time_entry(returned_id, organization_id=organization.id)
+            except TimeEntryNotFoundError:
+                pass
+        if (returned is None or returned.worker_user_id != current_user.id
+                or returned.project_id != project.id or returned.status != TIME_STATUS_RETURNED):
+            flash("This correction is no longer available. Open My time to check your hours.", "error")
+            return redirect(url_for("field.my_time"), code=303 if request.method == "POST" else 302)
     if not company_time:
         # Shop time does not change which job the person is on today.
         _set_confirmed_project(organization.id, project.id)
-    returned_id = _optional_int(request.values.get("returned_id"))
-    returned = None
-    if returned_id is not None:
-        try:
-            returned = get_time_entry(returned_id, organization_id=organization.id)
-        except TimeEntryNotFoundError:
-            returned = None
-        if returned is not None and returned.worker_user_id != current_user.id:
-            returned = None
-        if returned is not None and returned.project_id != project.id:
-            returned = None
     if request.method == "POST":
         try:
             if returned is not None:
@@ -880,6 +887,12 @@ def time_entry(project_id):
     if returned is not None:
         last_element_id = returned.project_work_element_id
     work_date = returned.work_date if returned is not None else local_today()
+    # Only offer work the time service can accept for this project.
+    available = {group["element"].id: {a.id for a in group["activities"]} for group in choices}
+    # A returned entry must always display its authoritative version after a conflict.
+    draft = request.form if request.method == "POST" and returned_id is None else {}
+    if draft:
+        last_element_id = _optional_int(draft.get("project_work_element_id"))
     suggestions = [
         row
         for row in suggest_time_attribution(
@@ -887,10 +900,12 @@ def time_entry(project_id):
             current_user.id,
             work_date,
         )
-        if row["project_id"] == project.id
+        if row["project_id"] == project.id and row["element_id"] in available
+        and (not row["activity_id"] or row["activity_id"] in available[row["element_id"]])
     ]
     return render_template(
         "field/time.html",
+        draft=draft,
         project=project,
         choices=choices,
         recent_activity_ids=recent_ids,

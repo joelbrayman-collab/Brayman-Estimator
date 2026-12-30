@@ -141,7 +141,7 @@ def test_project_lead_on_the_new_project_form_the_hub_and_its_own_page(env):
     assert Project.query.filter_by(organization_id=ORG, name="Refused Home (synthetic)").count() == 0
     # The Project Lead page: change it, refuse a deactivated person, clear it.
     page = d.get(f"/projects/{existing.id}/lead")
-    assert KEVIN[2] in page and GONE[2] not in page and "gives no access" in page
+    assert KEVIN[2] in page and GONE[2] not in page and "doesn’t grant access or schedule work or appointments" in page
     d.post(f"/projects/{existing.id}/lead", data={"project_lead_user_id": str(p["kevin"].id)})
     db.session.expire_all()
     assert db.session.get(Project, existing.id).project_lead_user_id == p["kevin"].id
@@ -400,7 +400,7 @@ def test_walk_in_pickup_or_delivery_is_recorded_and_never_shown_complete(pro_des
         if row["code"].startswith("CAL-OB-TRUSS"):
             store.post(f"/supplier/{sid}/pro-desk/{quote.id}/line", data={"code": row["code"], "exclude_reason": "Truss quote to follow"})
     store.post(f"/supplier/{sid}/pro-desk/{quote.id}/issue")
-    store.post(f"/supplier/{sid}/pro-desk/{quote.id}/accept", data={"method": "in_person", "customer_name": "Pat Walk-in"})
+    store.post(f"/supplier/{sid}/pro-desk/{quote.id}/accept", data={"answer": "accept", "method": "in_person", "customer_name": "Pat Walk-in"})
     store.post(f"/supplier/{sid}/pro-desk/{quote.id}/order-ready")
     db.session.expire_all()
     assert P.supplier_quote(sid, quote.id).order_ready_at is not None, store.flashes()

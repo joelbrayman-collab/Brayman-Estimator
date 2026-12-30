@@ -14,6 +14,8 @@ HEADERS = {"Cache-Control": "no-store", "Referrer-Policy": "same-origin", "X-Con
 
 
 def _page(link, credential, status=200, **extra):
+    if extra.get("error") and len(request.form.getlist("reason")) == 1:
+        extra["typed_reason"] = request.form["reason"]
     quote = link.quote
     return render_template("service_work_orders/customer_quote.html", q=quote, snap=qq.snapshot(quote),
                            credential=credential, **extra), status, HEADERS

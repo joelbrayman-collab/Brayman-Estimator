@@ -11,13 +11,13 @@
      data-return-path="{{ request.path }}"
      data-csrf="{{ csrf_token() }}">
     <h3>What would you like to do with this result?</h3>
-    {% if carry_restored %}<p class="cc-carry-banner" data-carry-restored>Your result is back, exactly as calculated. Nothing was saved to a project.</p>{% endif %}
+    {% if carry_restored %}<p class="cc-carry-banner" data-carry-restored>Your result is back. No new project was created.</p>{% endif %}
     <div class="cc-option-grid">
         <div class="cc-option" data-option-use-only>
             <h4>Use Result Only</h4>
             <p>Keep the result here, as always. No project is created and no estimate changes.</p>
             <button type="button" data-use-result-only>Use result only</button>
-            <p data-a-status hidden>Nothing was saved. The result stays on this screen.</p>
+            <p data-a-status hidden>The result stays here. This action makes no changes to a project.</p>
         </div>
         <div class="cc-option" data-link-project
              data-calculator="{{ link_calculator }}"
@@ -31,9 +31,11 @@
             <label><span>Select Project</span>
                 <select data-link-select>
                     <option value="">Choose a project</option>
-                    {% for pr in link_projects %}<option value="{{ pr.id }}" {% if link_preselect_project and pr.id == link_preselect_project %}selected{% endif %}>{{ pr.name }}</option>{% endfor %}
+                    {% for pr in link_projects %}<option value="{{ pr.id }}" {% if link_preselect_project and pr.id == link_preselect_project %}selected{% endif %} data-project-url="{{ url_for('projects.view_project', id=pr.id, _anchor='calculations') }}">{{ pr.name }}</option>{% endfor %}
                 </select>
             </label>
+            <p role="status" data-stage-status hidden></p>
+            <button type="button" data-stage-retry hidden>Try loading stages again</button>
             <label data-stage-wrap hidden><span>Estimating stage <span class="cc-optional">optional</span></span>
                 <select data-link-stage><option value="">No stage</option></select>
             </label>
@@ -41,7 +43,7 @@
                 <input type="text" data-link-reference maxlength="160" placeholder="e.g. Garage slab">
             </label>
             <button type="button" data-link-button disabled>Add to project</button>
-            <p data-link-status hidden></p>
+            <p data-link-status role="status" hidden></p>
             {% else %}
             <p>Link to a project: there are no current projects to link to yet.</p>
             {% endif %}

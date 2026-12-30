@@ -4,18 +4,32 @@
 <section class="tc-card tc-hero">
   <p class="tc-eyebrow">Acceptance tests · {{ trainee.role_label }}</p>
   <h1>Acceptance tests</h1>
-  <p>Separate from the lessons. For each test: start where it says, do the action, and compare with the expected result. Choose Pass, Fail or Blocked. A failed or blocked test is tested again after it is fixed; your earlier results are kept.</p>
+  <p>Compare each result with what you expected. Mark it Pass, Fail or Blocked. Retest after a fix. Your earlier results are saved.</p>
   <p data-uat-counts>{{ uat.counts.PASS }} passed · {{ uat.counts.FAIL }} failed · {{ uat.counts.BLOCKED }} blocked · {{ uat.counts.NOT_TESTED }} not tested, of {{ uat.total }}</p>
   {% if uat.resume %}<a class="tc-btn tc-btn-primary" href="{{ url_for('training.uat_case', key=uat.resume) }}" data-uat-continue>Continue testing</a>{% endif %}
 </section>
-<section class="tc-card">
+<section class="tc-card" id="tests">
+  <form class="tc-choice tc-test-search" method="get" action="{{ url_for('training.uat', _anchor='tests') }}">
+    <label for="test-search">Find a test</label>
+    <input id="test-search" name="q" type="search" value="{{ query }}" maxlength="100">
+    <button class="tc-btn" type="submit">Search</button>
+    {% if query %}<a class="tc-btn" href="{{ url_for('training.uat', _anchor='tests') }}">Show all</a>{% endif %}
+  </form>
+  {% if not groups %}<p role="status">No tests match. Try a shorter word or show all tests.</p>{% else %}
+  {% for key, rows in groups.items() %}
+  {% set retries = rows|selectattr('retest')|list|length %}
+  <details class="tc-times" data-test-module{% if query or retries %} open{% endif %}>
+    <summary>{{ titles.get(key, 'Other tests') }} · {{ rows|length }} {{ "test" if rows|length == 1 else "tests" }}{% if retries %} · {{ retries }} to retest{% endif %}</summary>
   <table class="tc-table">
     <thead><tr><th>Test</th><th>Latest result</th><th>Attempts</th></tr></thead>
-    <tbody>{% for r in uat.rows %}
+    <tbody>{% for r in rows %}
       <tr data-uat-row="{{ r.case.key }}"><td><a href="{{ url_for('training.uat_case', key=r.case.key) }}">{{ r.case.title }}</a></td>
         <td>{% if r.latest %}<span class="tc-status tc-{{ r.latest.status|lower }}">{{ r.latest.status|title }}</span>{% if r.retest %} · <a href="{{ url_for('training.uat_case', key=r.case.key) }}" data-uat-retest="{{ r.case.key }}">Retest</a>{% endif %}{% else %}Not tested{% endif %}</td>
-        <td>{{ r.attempts|length }}</td></tr>
+        <td>{{ r.attempts|length }} {{ "attempt" if r.attempts|length == 1 else "attempts" }}</td></tr>
     {% endfor %}</tbody>
   </table>
+  </details>
+  {% endfor %}
+  {% endif %}
 </section>
 {% endblock %}

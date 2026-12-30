@@ -47,7 +47,9 @@ from app.models.signing import (
     SigningRequest,
 )
 from app.services.signing import (
+    BLOCK_ARTIFACT_NOT_RETAINED,
     PDF_MEDIA_TYPE,
+    SigningServiceError,
     _append_event,
     _client_ip,
     _read_verified_artifact,
@@ -414,9 +416,13 @@ def signing_summary(request: Optional[SigningRequest]) -> Optional[dict]:
 
 def document_bytes(request: SigningRequest) -> tuple[bytes, bool]:
     """The signed copy once both sides signed, else the document as frozen for signing. Returns (bytes, signed)."""
-    if request.status == STATUS_EXECUTED and request.executed_artifact is not None:
+    if request.status == STATUS_EXECUTED:
         artifact = request.executed_artifact
+        if artifact is None:
+            raise SigningServiceError(BLOCK_ARTIFACT_NOT_RETAINED)
         return _read_verified_artifact(artifact.storage_key, artifact.sha256, label="signed supplier document"), True
+    if request.frozen_artifact is None:
+        raise SigningServiceError(BLOCK_ARTIFACT_NOT_RETAINED)
     return retrieve_frozen_artifact_bytes(request.frozen_artifact), False
 
 

@@ -112,3 +112,56 @@ def test_a_correction_adds_a_difference_row_and_never_rewrites_the_audit_trail(b
     after = [(r.id, r.hours) for r in BankedHoursLedgerEntry.query.order_by(BankedHoursLedgerEntry.id)]
     assert after[:len(before)] == before and after[-1][1] == Decimal("-3.00")
     assert banked.balance(ORG, kevin.id) == Decimal("7.00")  # 47 worked: 40 regular, 7 banked
+
+
+@pytest.mark.parametrize("rate, phrase", [("1", "1 banked hour"), ("1.5", "1.5 banked hours")])
+def test_hours_policy_rate_on_the_settings_page(app, rate, phrase):
+    ben, _, _, _ = _setup()
+    banked.save_policy(ORG, ben, dict(BRAYMAN_POLICY, bank_rate=rate), today=WEEK_40)
+    page = _client(app, BEN).get("/settings/hours-policy")
+    assert page.status_code == 200
+    assert f"{phrase} for each extra hour" in page.get_data(as_text=True)
+
+
+def test_field_and_office_self_adjustments_leave_the_ledger_unchanged(app, brayman):
+    ben, kevin, _, _, _ = brayman
+    for user, account in ((kevin, KEVIN), (ben, BEN)):
+        before = banked.balance(ORG, user.id)
+        rows = BankedHoursLedgerEntry.query.count()
+        response = _client(app, account).post(
+            f"/time/banked-hours/{user.id}/adjust",
+            data={"hours": "1", "reason": "self", **ledger_rev(user.id)},
+        )
+        if account == KEVIN:
+            assert response.status_code == 403
+        else:
+            assert response.status_code == 302
+            assert response.location.endswith(f"/time/banked-hours/{user.id}")
+        assert BankedHoursLedgerEntry.query.count() == rows
+        assert banked.balance(ORG, user.id) == before
+
+
+def test_net_adjustments_explain_the_balance_on_both_screens(app, brayman):
+    ben, kevin, project, activity, _ = brayman
+    _week(project, activity, kevin, ben, WEEK_45, "9")
+    path = f"/time/banked-hours/{kevin.id}"
+    for amount, net, balance in (("1.5", "+1.50", "6.50"), ("-2", "-0.50", "4.50")):
+        office = _client(app, BEN)
+        office.post(path + "/adjust", data={"hours": amount, "reason": "Correction", **ledger_rev(kevin.id)})
+        assert banked.balance(ORG, kevin.id) == Decimal(balance)
+        for response in (office.get(path), _client(app, KEVIN).get("/field/banked-hours")):
+            assert f"Adjustments {net}" in response.get_data(as_text=True)
+            assert f'data-banked-balance="{balance}"' in response.get_data(as_text=True)
+
+
+def test_manual_balance_without_policy_is_visible_to_office_and_field(app):
+    _, kevin, _, _ = _setup()
+    office = _client(app, BEN)
+    path = f"/time/banked-hours/{kevin.id}"
+    office.post(path + "/adjust", data={"hours": "2", "reason": "Opening balance", **ledger_rev(kevin.id)})
+    for response in (office.get(path), _client(app, KEVIN).get("/field/banked-hours")):
+        html = response.get_data(as_text=True)
+        assert 'data-banked-balance="2.00"' in html
+        assert "Adjustments +2.00" in html
+        assert "Extra hours are not banked automatically." in html
+        assert "no hours are banked" not in html

@@ -18,7 +18,11 @@
             <h2>{{ contract_copy.heading }}</h2>
         </div>
         <p>{{ contract_copy.lede }}</p>
+        {% if contract_copy.block_code == 'JURISDICTION_UNRESOLVED' %}
+        <a class="button button-secondary" data-contract-location href="{{ url_for('projects.edit_project_location', id=project.id) }}">Review job location</a>
+        {% else %}
         <p>{{ contract_copy.next }}</p>
+        {% endif %}
         {% if contract_copy.show_package %}
         {% if contract_copy.ontario %}<p>Ontario</p>{% endif %}
         <p id="contract-package-title">{{ contract_copy.package_title }}</p>
@@ -27,9 +31,6 @@
         <p>Status {{ contract_copy.package_status }}</p>
         {% if contract_copy.package_code %}<p class="muted-copy">Package {{ contract_copy.package_code }}</p>{% endif %}
         {% if contract_copy.counsel_approved %}<p>Counsel approved</p>{% endif %}
-        {% endif %}
-        {% if contract_copy.blocked %}
-        <p class="muted-copy">{{ contract_copy.lede }}</p>
         {% endif %}
     </article>
 
@@ -111,7 +112,7 @@
             {% endif %}
             <pre class="contract-review-body">{{ item.object_body }}</pre>
             {% endfor %}
-            <p><a href="{{ url_for('projects.download_generated_contract', id=project.id, contract_id=contract.id) }}">Open contract</a></p>
+            <p><a class="button button-secondary" href="{{ url_for('projects.download_generated_contract', id=project.id, contract_id=contract.id) }}">Open contract</a></p>
             {% endif %}
             {% if signing_overlay and (not rev or rev.is_current or signing_overlay.request_status) %}
             {% include "projects/partials/contract_signing.html" %}

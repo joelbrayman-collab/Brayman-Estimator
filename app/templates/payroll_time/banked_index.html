@@ -3,12 +3,12 @@
 {% block page_title %}Banked hours{% endblock %}
 {% block content %}
 {% include "accounting/_style.html" %}
-<section class="page-header"><div><h2 class="page-title">Banked hours</h2>
+<section class="page-header"><div><h1 class="page-title">Banked hours</h1>
   <p class="page-purpose" data-banked-policy>{{ policy_text }}</p></div>
   {% if can_administer %}<a class="button button-secondary" href="{{ url_for('payroll_time.hours_policy') }}">Hours policy</a>{% endif %}
   <a class="button button-secondary" href="{{ url_for('time_entry.review') }}">Time review</a></section>
 {% if policy is none %}
-<div class="form-panel"><p><strong>Nothing is banked until the owner enters the company's hours policy.</strong>
+<div class="form-panel"><p><strong>Set an hours policy to bank extra hours automatically.</strong>
   {% if can_administer %}<a href="{{ url_for('payroll_time.hours_policy') }}">Enter the hours policy</a>{% else %}Ask the owner to enter it (Getting Started → Hours and banked time).{% endif %}</p></div>
 {% endif %}
 <div class="form-panel">

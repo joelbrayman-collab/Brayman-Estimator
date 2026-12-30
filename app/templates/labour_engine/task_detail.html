@@ -28,9 +28,13 @@
 </table>
 
 {% if task.status != "ARCHIVED" %}
+<details data-archive-task>
+    <summary style="cursor:pointer;padding:12px 0">Archive this task</summary>
+    <p>You can find it again under Show archived. Archived tasks cannot be edited.</p>
 <form method="post" action="{{ url_for('labour_engine.archive_task', task_id=task.id) }}" class="form-panel">
     <button type="submit">Archive task</button>
 </form>
+</details>
 {% endif %}
 
 <h2>Production rates</h2>
@@ -41,7 +45,7 @@
             <th>Version</th>
             <th>Rate</th>
             <th>Conditions</th>
-            <th>Class</th>
+            <th>Source</th>
             <th>Approval</th>
             <th></th>
         </tr>
@@ -52,7 +56,7 @@
             <td>v{{ standard.version_number }}</td>
             <td>{{ standard.production_rate }}</td>
             <td>{{ standard.applicable_conditions or "—" }}</td>
-            <td>{{ contractor_copy.office_status_label(standard.evidence_class) }}</td>
+            <td>{{ contractor_copy.labour_source_label(standard.evidence_class) }}</td>
             <td>{{ contractor_copy.office_status_label(standard.approval_status) }}</td>
             <td><a class="button-link" href="{{ url_for('labour_engine.standard_detail', standard_id=standard.id) }}">View</a></td>
         </tr>

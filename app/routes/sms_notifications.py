@@ -48,18 +48,18 @@ TEXT_LABELS = {
     "LOCAL_CAPTURED": "Recorded only (test)",
 }
 ERROR_LABELS = {
-    "TWILIO_SETTINGS_MISSING": "Twilio settings are missing",
-    "SMS_PROVIDER_OFF": "Texting is switched off (TRANSACTIONAL_SMS_PROVIDER)",
+    "TWILIO_SETTINGS_MISSING": "Ask your administrator to finish setting up texting",
+    "SMS_PROVIDER_OFF": "Texting is off. Ask your administrator to enable it",
     "NOT_ON_SMS_ALLOWLIST": "Only test numbers may get texts now",
     "TRAINING_SITE_NEVER_TEXTS": "The training site never sends texts",
-    "HTTP_400_21610": "The worker replied STOP; Twilio blocks texts to them",
-    "TWILIO_21610": "The worker replied STOP; Twilio blocks texts to them",
+    "HTTP_400_21610": "The worker opted out. Contact them another way",
+    "TWILIO_21610": "The worker opted out. Contact them another way",
     "TWILIO_30003": "Phone unreachable or off",
     "TWILIO_30005": "Unknown or inactive number",
     "TWILIO_30006": "Landline or unreachable carrier",
     "TWILIO_30007": "Blocked by the carrier as spam",
     "TWILIO_30008": "Unknown carrier error",
-    "TWILIO_30034": "Sender number not registered (A2P 10DLC)",
+    "TWILIO_30034": "Ask your administrator to register the sending number",
 }
 CHANGE_LABELS = {"MOVED": "Moved", "ADDED": "Added", "REMOVED": "Taken off", "CANCELLED": "Cancelled"}
 
@@ -254,6 +254,12 @@ def person_texts(membership_id):
 
 # ------------------------------------------------------------------ Field: the person's own setting
 
+def _schedule_text_confirmation():
+    from app.services.reminders import sms_available
+
+    return "Schedule texts are on." if sms_available() else "Consent saved. Text sending is off."
+
+
 def field_settings_view():
     """Served by the Field blueprint at /field/text-messages (endpoint field.text_messages)."""
     from app.services.text_messages import (
@@ -277,16 +283,18 @@ def field_settings_view():
                     raise TextSettingsError("Tick the box to agree to schedule texts.")
                 save_contact(current_user, mobile_phone=request.form.get("mobile_phone", ""), opt_in=True,
                              method=METHOD_SELF_FIELD, organization_id=org_id, note="Agreed on Field")
-                flash("Schedule texts are on.", "success")
+                flash(_schedule_text_confirmation(), "success")
         except TextSettingsError as exc:
             flash(str(exc), "error")
-        return redirect(url_for("field.text_messages"))
+        else:
+            return redirect(url_for("field.text_messages"))
     contact = contact_for(current_user)
     from app.services.reminders import preference, sms_available
 
     return render_template("field/text_messages.html", contact=contact, wording=CONSENT_WORDING,
                            history=consent_history(current_user.id, limit=5), nav_current="texts",
-                           reminder_pref=preference(org_id, current_user.id), texting_on=sms_available())
+                           reminder_pref=preference(org_id, current_user.id), texting_on=sms_available(),
+                           draft_phone=request.form.get("mobile_phone"))
 
 
 def field_setup_answer_view():
@@ -301,7 +309,7 @@ def field_setup_answer_view():
     except TextSettingsError as exc:
         flash(f"{exc} Or tap Not now; you can turn texts on later under Texts.", "error")
     else:
-        flash("Schedule texts are on. Change this any time under Texts." if yes else
+        flash(_schedule_text_confirmation() + " Change this any time under Texts." if yes else
               "No schedule texts. You can turn them on any time under Texts.", "success")
     return redirect(url_for("field.today"))
 

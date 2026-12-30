@@ -157,6 +157,7 @@ def test_project_page_is_truthful_about_what_can_be_opened():
         db.drop_all()
     assert "page-header" in html
     assert html.count("register-row") == 7
+    assert html.count("Open · Current office") == 2
     assert "Not yet available" in html
     assert "Current office view" in html
     assert "Current office entry" in html

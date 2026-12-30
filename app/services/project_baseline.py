@@ -37,7 +37,10 @@ class BaselineError(ValueError):
 
 
 def _money(value) -> Decimal:
-    return Decimal(str(value)).quantize(CENT, rounding=ROUND_HALF_UP)
+    amount = Decimal(str(value)).quantize(CENT, rounding=ROUND_HALF_UP)
+    if not amount.is_finite():
+        raise BaselineError("Enter a valid amount.")
+    return amount
 
 
 def _require_admin(actor, organization_id: str) -> None:

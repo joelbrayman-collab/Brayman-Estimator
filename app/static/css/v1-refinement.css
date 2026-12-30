@@ -1440,3 +1440,43 @@ form.people-access-actions:not(.form-grid) > p { margin: 0; }
     .project-pricing .pp-check { min-height: 44px; }
     .project-pricing .pp-input input, .project-pricing .pp-reason input, .project-pricing .pp-save { min-height: 44px; }
 }
+
+@media (max-width: 520px) {
+    .cal-workspace .home-month.is-scrolling { --days: repeat(7, minmax(0, 1fr)); }
+    .cal-workspace[data-days="5"] .home-month.is-scrolling { --days: repeat(5, minmax(0, 1fr)) 0 0; }
+    .cal-workspace .home-month.is-scrolling .home-dow { grid-template-columns: 0 var(--days); letter-spacing: 0; }
+    .cal-workspace .home-month.is-scrolling .home-week { grid-template-columns: 0 minmax(0, 1fr); }
+    .cal-workspace .home-month.is-scrolling :is(.home-week-grid, .home-bands) { grid-template-columns: var(--days); }
+    .cal-workspace .home-month.is-scrolling :is(.home-day, .home-dow span) { padding-inline: 1px; text-align: center; }
+}
+
+@media screen and (max-width: 820px) {
+    table.internal-breakdown-table, .internal-breakdown-table tbody, .internal-breakdown-table tr {
+        display: block; width: 100%; min-width: 0;
+    }
+    .internal-breakdown-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    .internal-breakdown-table tr { padding: 6px; border-bottom: 1px solid var(--border); }
+    .internal-breakdown-table td[data-label] {
+        display: block; padding: 4px; white-space: normal; text-align: right; overflow-wrap: anywhere;
+    }
+    .internal-breakdown-table td[data-label]::before {
+        content: attr(data-label); float: left; margin-right: 8px; font-weight: 600;
+    }
+    .internal-breakdown-table td[data-label="Description"] { text-align: left; }
+    .internal-breakdown-table td[data-label="Description"]::before { display: none; }
+}
+
+@media screen and (max-width: 820px) {
+    #costing-review td[data-label="Review"] { text-align: left; }
+}
+
+.wall-amounts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.wall-amounts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+/* Return links appear on project pages outside the wizard stylesheet. */
+[data-wizard-return] { margin: 0 0 12px; }
+[data-wizard-return] a {
+    display: block; padding: 10px 12px; min-height: 44px; font-weight: 600;
+    color: var(--ink); background: #fff7e0; border: 1px solid var(--gold, #d6a21e);
+    border-radius: 10px; overflow-wrap: anywhere;
+}

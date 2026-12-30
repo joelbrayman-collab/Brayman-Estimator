@@ -154,3 +154,11 @@ def test_a_wake_up_during_a_sync_runs_the_sync_once_more_never_two_at_once():
     assert "var again = syncAgain;" in tail and "if (again) return syncAllPending();" in tail
     assert body.count("syncing = false;") == 1  # released in one place, after success or failure, before the rerun
     assert "var syncAgain = false;" in FIELD_JS
+
+
+def test_field_cache_is_scoped_and_cold_navigation_has_a_recovery_link():
+    assert 'key.indexOf("calibrayt-field-shell-") === 0 && key !== CACHE' in SW
+    assert SW.count("caches.match(") == SW.count("cacheName: CACHE") == 2
+    assert SW.count("return offlineFieldPage();") == 2
+    assert 'ignoreSearch: request.mode !== "navigate"' in SW
+    assert '<a href="">Try again</a>' in SW and '"Cache-Control": "no-store"' in SW

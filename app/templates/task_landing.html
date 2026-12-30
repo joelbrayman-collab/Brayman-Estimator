@@ -7,7 +7,8 @@
 {% import "partials/task_screen.html" as ts with context %}
 <div class="task-screen" data-task-landing="{{ landing }}">
   {{ ts.purpose(purpose, why) }}
-  {{ ts.attention(items, heading="Waiting on you here", empty="Nothing in " ~ heading ~ " needs you right now.") }}
+  {{ ts.attention(items, heading="Waiting on you here", empty="Nothing in " ~ heading ~ " needs you right now.",
+                  retry_url=url_for('main.purchasing') if attention_partial else None) }}
   {% if jobs %}
   <section class="ts-state" aria-label="Jobs with open supplier requests" data-purchasing-jobs>
     <h2>Jobs with open supplier requests</h2>

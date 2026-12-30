@@ -65,7 +65,7 @@ def version_rate(version, *, organization_id: str, actor: str = "", override_rat
     """The rate for this estimate's labour lines: the project labour rate (Joel, 30 Oct 2026).
 
     A rate typed on the labour hours page is the project labour rate: it is set for the whole estimate (with the
-    same rule as on the estimate's Project pricing: a value different from the company default needs a reason) and
+    same rule as on the estimate's Project pricing: a reason is optional) and
     every labour line on the estimate follows it. Without one, the estimate's own rate (captured from the company
     default when it was created) applies; an older estimate with none uses the company's approved rate.
     """
@@ -128,11 +128,26 @@ def save_hours(version, *, organization_id: str, hours_by_item: Dict[int, str], 
     parsed = {int(item_id): _hours(raw) for item_id, raw in hours_by_item.items()}
     if not any(value is not None for value in parsed.values()):
         raise LabourHoursError("Enter labour hours for at least one item.")
-    rate, source = version_rate(version, organization_id=organization_id, actor=actor,
-                                override_rate=override_rate, override_reason=override_reason)
     by_id = {row["item"].id: row for row in rows(version)}
+    # Validate every submitted row before changing any rate or line.
+    crews = {}
+    for item_id, hours in parsed.items():
+        if hours is None:
+            continue
+        if item_id not in by_id:
+            raise LabourHoursError("That item is not on this estimate version.")
+        crew = (crew_by_item or {}).get(item_id)
+        if hours and crew not in (None, ""):
+            text = str(crew).strip()
+            if not text.isdecimal() or len(text) > 9 or int(text) < 1:
+                raise LabourHoursError("Enter the crew size as a whole number of people, at least 1.")
+            crews[item_id] = int(text)
+    from app import db
+
     added = updated = removed = 0
     try:
+        rate, source = version_rate(version, organization_id=organization_id, actor=actor,
+                                    override_rate=override_rate, override_reason=override_reason)
         for item_id, hours in parsed.items():
             if hours is None:
                 continue
@@ -143,32 +158,30 @@ def save_hours(version, *, organization_id: str, hours_by_item: Dict[int, str], 
             notes = f"{source}. Hours entered by {actor}."
             if hours == 0:
                 if existing is not None:
-                    delete_line_item(existing)
+                    delete_line_item(existing, commit=False)
                     removed += 1
                 continue
             if existing is None:
                 existing = add_manual_line(item.section, line_type="Custom",
                                            description=f"Labour — {item.description}"[:255], quantity=hours,
-                                           unit=LABOUR_UNIT, unit_cost=rate, code=_labour_code(item), notes=notes)
+                                           unit=LABOUR_UNIT, unit_cost=rate, code=_labour_code(item), notes=notes, commit=False)
                 added += 1
             else:
                 existing.base_quantity = None  # the entered hours are the base again; winter is applied below
-                update_line_item(existing, quantity=hours, unit_cost=rate, notes=notes)
+                update_line_item(existing, quantity=hours, unit_cost=rate, notes=notes, commit=False)
                 updated += 1
-            crew = (crew_by_item or {}).get(item_id)
-            if crew not in (None, ""):
-                try:
-                    existing.crew_size = max(1, int(str(crew).strip()))
-                except ValueError:
-                    raise LabourHoursError("Enter the crew size as a whole number of people.")
+            if item_id in crews:
+                existing.crew_size = crews[item_id]
         if getattr(version, "winter_job", False) or any(
                 (line.code or "") == "WINTER-PROPANE" for section in version.sections for line in section.line_items):
             from app.services import winter_job
 
             winter_job.apply(version, actor=actor)
-        from app import db
-
         db.session.commit()
+    except LabourHoursError:
+        db.session.rollback()
+        raise
     except EstimateServiceError as exc:
+        db.session.rollback()
         raise LabourHoursError(str(exc)) from exc
     return {"added": added, "updated": updated, "removed": removed, "rate": rate, "source": source}

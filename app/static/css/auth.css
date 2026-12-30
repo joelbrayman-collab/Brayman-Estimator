@@ -100,3 +100,17 @@ a.login-primary,
 }
 .login-notice p { margin: 0 0 6px; }
 .login-notice p:last-child { margin-bottom: 0; }
+
+/* Hidden reset controls must stay hidden until the link has been checked. */
+.login-form .button.login-primary[hidden] { display: none !important; }
+
+/* Long account addresses and setup keys must stay readable on narrow screens. */
+.login-card p, .login-card [data-mfa-secret] {
+    overflow-wrap: anywhere;
+}
+.login-card .change-password-form label {
+    margin: 0;
+}
+.login-card .change-password-form input[type="password"] {
+    margin: 0 0 4px;
+}

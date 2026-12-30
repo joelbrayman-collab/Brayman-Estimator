@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Check the amount | {{ platform_name() }}{% endblock %}
+{% block page_title %}Check the amount{% endblock %}
+{% block content %}
+<h1>{{ "Allowance" if allowance else "Pass-through" }} · {{ stage.display_name }}</h1>
+<p>{{ project.name }}</p>
+<p role="alert">{{ error }}</p>
+<form method="post" class="form-panel" {{ "data-allowance-form" if allowance else "data-passthrough-form" }}>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if not allowance %}<input type="hidden" name="stage_id" value="{{ stage.id }}">{% endif %}
+  <label>Amount ($)<input name="amount" inputmode="decimal" value="{{ request.form.get('amount', '') }}" required autofocus></label>
+  <label>Description<input name="description" maxlength="200" value="{{ request.form.get('description', '') }}" {% if not allowance %}required{% endif %}></label>
+  {% if allowance %}<label>Why an allowance<input name="reason" maxlength="300" value="{{ request.form.get('reason', '') }}" required></label>{% endif %}
+  <div class="form-actions">
+    <button type="submit">{{ "Approve the allowance" if allowance else "Add the pass-through" }}</button>
+    <a href="{{ back }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

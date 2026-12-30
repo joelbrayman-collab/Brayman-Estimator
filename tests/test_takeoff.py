@@ -711,7 +711,12 @@ def test_office_takeoff_ui(client, app):
         follow_redirects=True,
     )
     assert resp.status_code == 200
-    assert b"Candidate #" in resp.data
+    assert b"Opening #" in resp.data
+    assert b"Sample opening:" in resp.data
+    assert b"Mock detection:" not in resp.data
+    assert b"Candidate #" not in resp.data
+    assert b"office-reviewer" not in resp.data
+    assert TakeoffExtractionRun.query.one().created_by != "office-reviewer"
     assert b"HIGH" in resp.data or b"MEDIUM" in resp.data
 
 
@@ -864,3 +869,28 @@ def test_alembic_fg010_upgrade_and_downgrade_preserves_legacy(tmp_path):
                 for row in conn.execute(sa.text("PRAGMA table_info(plan_audit_events)"))
             }
             assert "extraction_run_id" not in cols
+
+def test_takeoff_review_stays_in_project(client, app):
+    seed = _seed_eligible_plan()
+    other = _seed_eligible_plan(name="Separate job")
+    run = _start_run(seed)
+    candidate = run.candidates[0]
+    base = f"/projects/{other['project_id']}/plans/takeoff"
+    assert client.post(f"{base}/candidates/{candidate.id}/review", data={"action": "accept"}).status_code == 404
+    assert client.post(f"{base}/runs/{run.id}/packages").status_code == 404
+    assert candidate.status == "suggested"
+    assert TakeoffPackage.query.count() == 0
+
+
+def test_takeoff_approval_rejects_wrong_project_and_changed_draft(client, app):
+    seed = _seed_eligible_plan()
+    other = _seed_eligible_plan(name="Another project")
+    run = _review_fixture(_start_run(seed))
+    draft = create_draft_package(organization_id=run.organization_id, run_id=run.id, created_by="Office")
+    path = f"/plans/takeoff/packages/{draft.id}/approve"
+    assert client.post(f"/projects/{other['project_id']}{path}").status_code == 404
+    review_candidate(organization_id=run.organization_id, candidate_id=run.candidates[0].id,
+                     action="reject", reviewed_by="Office")
+    response = client.post(f"/projects/{seed['project_id']}{path}", follow_redirects=True)
+    assert b"door review changed" in response.data
+    assert draft.status == "draft"

@@ -89,7 +89,14 @@ def test_office_upload_view_and_lock_after_send(app, client):
     bad = client.post(f"/project-controls/change-orders/{co.id}/attachments",
                       data={"attachment": (BytesIO(b"hello"), "x.pdf")}, content_type="multipart/form-data",
                       follow_redirects=True)
-    assert "not a PDF" in bad.get_data(as_text=True)
+    html = bad.get_data(as_text=True)
+    assert "not a PDF" in html
+    assert bad.history[0].location.endswith("#attachments")
+    assert html.index('id="attachments"') < html.index("not a PDF") < html.index('name="attachment"')
+    assert len(M.list_extra_pdfs(co)) == 1
+    stale = client.post(f"/project-controls/change-orders/{co.id}/attachments/{'0' * 32}/remove",
+                        follow_redirects=True)
+    assert b"no longer available" in stale.data and len(M.list_extra_pdfs(co)) == 1
 
 
 def test_caliSIGN_frozen_package_carries_the_attached_pdf(app):

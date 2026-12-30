@@ -1,10 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Add equipment | {{ platform_name() }}{% endblock %}
-{% block page_title %}Add equipment{% endblock %}
+{% set heading = "Change equipment details" if item else "Add equipment" %}
+{% block title %}{{ heading }} | {{ platform_name() }}{% endblock %}
+{% block page_title %}{{ heading }}{% endblock %}
 {% block content %}
-<form method="post" class="form-panel" data-equipment-form>
+<h2 class="page-title">{{ heading }}</h2>
+{% if edit_error %}<p class="alert alert-error" role="alert">{{ edit_error }} Nothing was saved.</p>{% endif %}
+<form method="post" class="form-panel" {% if item %}data-equipment-edit{% else %}data-equipment-form{% endif %}>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% include "equipment/_fields.html" %}
-  <p><button type="submit" class="button-primary">Add</button> <a href="{{ url_for('equipment.index') }}">Cancel</a></p>
+  <p><button type="submit" class="button-primary">{{ "Save" if item else "Add" }}</button>
+    <a href="{{ url_for('equipment.detail', equipment_id=item.id) if item else url_for('equipment.index') }}">Cancel</a></p>
 </form>
 {% endblock %}

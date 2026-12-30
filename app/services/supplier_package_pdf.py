@@ -6,7 +6,7 @@ from html import escape
 from io import BytesIO
 
 from reportlab.lib import colors
-from reportlab.lib.pagesizes import letter
+from reportlab.lib.pagesizes import landscape, letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
@@ -23,7 +23,7 @@ def generate_supplier_package_pdf(package) -> BytesIO:
     buffer = BytesIO()
     doc = SimpleDocTemplate(
         buffer,
-        pagesize=letter,
+        pagesize=landscape(letter),
         leftMargin=0.6 * inch,
         rightMargin=0.6 * inch,
         topMargin=0.6 * inch,
@@ -57,10 +57,10 @@ def generate_supplier_package_pdf(package) -> BytesIO:
     story = []
     story.append(Paragraph(escape(contractor["product_name"]) + " — Supplier Package", title))
     if package.demo_synthetic:
-        story.append(Paragraph("<b>DEMO / SYNTHETIC</b> — not live BMR price, inventory, or API.", small))
+        story.append(Paragraph("<b>DEMO / SYNTHETIC</b> — sample prices and availability.", small))
     story.append(
         Paragraph(
-            "Supplier-facing package. Inform-only price and availability. "
+            "Check current prices and availability with the supplier. "
             "Not a submitted purchase order. Not a customer estimate.",
             small,
         )
@@ -79,7 +79,8 @@ def generate_supplier_package_pdf(package) -> BytesIO:
         ],
         ["Issued by", package.issued_by_display_name or "—"],
     ]
-    table = Table(meta, colWidths=[1.6 * inch, 5.4 * inch])
+    table = Table([[key, Paragraph(escape(str(value)), body)] for key, value in meta],
+                  colWidths=[1.6 * inch, doc.width - 12 - 1.6 * inch])
     table.setStyle(
         TableStyle(
             [
@@ -96,15 +97,16 @@ def generate_supplier_package_pdf(package) -> BytesIO:
     header = [
         "Requirement",
         "SKU",
-        "Qty / UOM",
+        "Quantity",
         "Pick qty",
-        "Price evidence",
+        "Recorded price",
         "Availability",
-        "Map",
+        "Product match",
         "Delivery",
     ]
     data = [header]
     unresolved = []
+    matches = {"MAPPED": "Matched", "REVIEW_REQUIRED": "Review needed", "UNRESOLVED": "No match"}
     for line in package.lines:
         if line.mapping_status != "MAPPED":
             unresolved.append(line)
@@ -136,22 +138,14 @@ def generate_supplier_package_pdf(package) -> BytesIO:
                 Paragraph(escape(pick), body),
                 Paragraph(escape(price), body),
                 Paragraph(escape(str(avail)), body),
-                Paragraph(escape(line.mapping_status), body),
+                Paragraph(escape(matches.get(line.mapping_status, "Review needed")), body),
                 Paragraph(escape(line.delivery_stage or "—"), body),
             ]
         )
     lines_table = Table(
         data,
-        colWidths=[
-            1.5 * inch,
-            0.9 * inch,
-            0.8 * inch,
-            0.8 * inch,
-            1.2 * inch,
-            0.8 * inch,
-            0.8 * inch,
-            0.7 * inch,
-        ],
+        repeatRows=1,
+        colWidths=[(doc.width - 12) * pct / 100 for pct in (18, 11, 10, 10, 13, 15, 13, 10)],
     )
     lines_table.setStyle(
         TableStyle(
@@ -175,7 +169,7 @@ def generate_supplier_package_pdf(package) -> BytesIO:
                 Paragraph(
                     escape(
                         f"{line.canonical_material_code} — {line.requirement_qty} "
-                        f"{line.requirement_uom} — {line.mapping_status}"
+                        f"{line.requirement_uom} — {matches.get(line.mapping_status, 'Review needed')}"
                     ),
                     body,
                 )
@@ -185,11 +179,29 @@ def generate_supplier_package_pdf(package) -> BytesIO:
     story.append(Paragraph("Pick / load grouping", heading))
     story.append(
         Paragraph(
-            "Grouped by delivery stage, SKU, sales quantity, sales UOM, and branch. "
-            "Not fleet, routing, warehouse, or live delivery booking.",
+            "Check delivery stage, product code, quantity, unit and branch before loading. "
+            "This package does not book a delivery.",
             small,
         )
     )
-    doc.build(story)
+
+    def footer(canvas, document):
+        canvas.saveState()
+        canvas.setFont("Helvetica", 9)
+        canvas.setFillColor(colors.HexColor("#1f3a5f"))
+        left = document.leftMargin + 6
+        right = document.pagesize[0] - document.rightMargin - 6
+        for x, value in [(left, contractor["customer_facing_name"]),
+                         (left + 0.45 * document.width, project.name if project else "")]:
+            text = " ".join((value or "").split())
+            if canvas.stringWidth(text, "Helvetica", 9) > document.width * 0.40:
+                while text and canvas.stringWidth(text + "…", "Helvetica", 9) > document.width * 0.40:
+                    text = text[:-1]
+                text += "…"
+            canvas.drawString(x, 24, text)
+        canvas.drawRightString(right, 24, f"Page {document.page}")
+        canvas.restoreState()
+
+    doc.build(story, onFirstPage=footer, onLaterPages=footer)
     buffer.seek(0)
     return buffer

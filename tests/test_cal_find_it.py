@@ -85,6 +85,8 @@ def test_the_header_shows_the_exact_approved_cal_identity_and_opens_only_when_cl
     assert "Search (coming soon)" not in page and "bi-search" not in page
     assert "Notifications (coming soon)" not in page
     assert 'data-attention-bell data-attention-count-url="/attention/count"' in page
+    assert 'data-cal-login="/login"' in page
+    assert 'placeholder="Search…"' in page
     assert "Upcoming deliveries" in page
 
 

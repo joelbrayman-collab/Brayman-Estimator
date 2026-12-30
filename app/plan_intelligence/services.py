@@ -46,7 +46,7 @@ def get_max_upload_bytes():
 def _validate_pdf_magic(data: bytes):
     if not data.startswith(PDF_MAGIC):
         raise PlanIntelligenceServiceError(
-            "File is not a valid PDF (missing PDF header)."
+            "Choose a valid PDF. Open the original drawing and save it as a PDF first."
         )
 
 

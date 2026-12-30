@@ -147,3 +147,22 @@
   border-radius: 50%; vertical-align: -2px; animation: ge-spin 0.9s linear infinite; }
 @keyframes ge-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .ge-spinner { animation: none; } }
+
+[data-project-calculation] .ge-card { overflow-wrap: anywhere; }
+[data-review-inputs] summary { padding: 12px 0; min-height: 44px; font-weight: 600; cursor: pointer; }
+
+[data-guided-start] .ge-title { line-height: 1.2; }
+@media (max-width: 600px) {
+    [data-work-page] .sw-resp button { flex: 1 1 auto; white-space: normal; }
+}
+
+@media (max-width: 600px) {
+    .ge-sticky:has([data-stage-nav]) { position: static; }
+    [data-version-compare] { overflow-wrap: anywhere; }
+}
+
+/* Long sign-in addresses must fit the employee's cost profile on phones. */
+[data-employee-profile] [data-user-link] fieldset {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}

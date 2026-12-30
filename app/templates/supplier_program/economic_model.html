@@ -18,8 +18,21 @@
         </div>
         <p class="sem-kicker">Supplier program · live discussion</p>
         <h1 class="sem-title">Supplier economic model</h1>
-        <p class="sem-lede">Enter the supplier’s own operating assumptions. Results update as the numbers change. Estimated assumptions stay marked as estimates. This page does not read contractor projects, estimates, margins, or labour rates, and it does not store a supplier result.</p>
-        <p class="sem-note">Takeoff labour value, capacity value, and commercial material value stay separate. The same released hours are not counted twice. The won and unsuccessful split divides the same takeoff labour value; it is not added again.</p>
+        <p class="sem-lede">Enter your supplier assumptions to see the estimated return. Results update as you type and aren’t saved.</p>
+        <details>
+            <summary>How the model works</summary>
+            <p class="sem-note">The model uses only what you enter here. Labour savings, extra quoting capacity and material sales are shown separately. Won and unsuccessful quotes share the same labour total.</p>
+        </details>
+        <nav class="sem-jump" aria-label="Economic model">
+            <a href="#sem-form">Inputs</a>
+            <a href="#sem-output">View results</a>
+            <a href="{{ url_for('main.dashboard') }}">Home</a>
+            <div id="sem-recovery" hidden>
+                <span id="sem-message" role="alert"></span>
+                <button type="button" id="sem-retry">Try again</button>
+                <a id="sem-signin" href="{{ url_for('auth.login', next=request.path) }}" hidden>Sign in again</a>
+            </div>
+        </nav>
 
         <div class="sem-layout">
             <form id="sem-form" class="sem-panel" novalidate>
@@ -45,20 +58,21 @@
                 <div class="sem-field">
                     <label for="{{ key }}">{{ field_labels[key] }}</label>
                     <div class="sem-controls">
-                        <input id="{{ key }}" name="{{ key }}" inputmode="decimal" autocomplete="off" value="">
+                        <input id="{{ key }}" name="{{ key }}" aria-describedby="{{ key }}-help {{ key }}-error" inputmode="decimal" autocomplete="off" value="">
                         <select id="{{ key }}-class" aria-label="{{ field_labels[key] }} classification">
                             <option value="estimated" selected>Estimated</option>
                             <option value="known">Known</option>
                         </select>
                     </div>
-                    <p class="sem-help">{{ help }}</p>
+                    <p class="sem-error" id="{{ key }}-error" role="status" hidden></p>
+                    <p class="sem-help" id="{{ key }}-help">{{ help }}</p>
                 </div>
                 {% endfor %}
             </form>
 
-            <section class="sem-panel sem-results-panel" aria-live="polite">
+            <section id="sem-output" class="sem-panel sem-results-panel" aria-live="polite">
                 <h2>Results</h2>
-                <div class="sem-summary" id="sem-summary"></div>
+                <details><summary>Review input assumptions</summary><div class="sem-summary" id="sem-summary"></div></details>
                 <dl class="sem-results" id="sem-results"></dl>
                 <p class="sem-formula" id="sem-formula"></p>
                 <p class="sem-note">A result from known inputs is still a calculation, not a verified measurement. Verified and attributed results belong to later program measurement.</p>
@@ -134,6 +148,24 @@
         }
 
         function render(data) {
+            Object.keys(data.inputs).forEach(function (key) {
+                var input = document.getElementById(key);
+                var hint = document.getElementById(key + "-error");
+                var error = data.inputs[key].error;
+                hint.textContent = error || "";
+                hint.hidden = !error;
+                input.setAttribute("aria-invalid", error ? "true" : "false");
+            });
+            var active = document.activeElement;
+            if (active && form.contains(active) && active.getAttribute("aria-invalid") === "true") {
+                var note = document.getElementById(active.id + "-error");
+                var viewport = window.visualViewport;
+                var bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+                var excess = note.getBoundingClientRect().bottom + 12 - bottom;
+                if (excess > 0 && active.getBoundingClientRect().top > 0) {
+                    window.scrollBy(0, excess);
+                }
+            }
             var groups = data.summary;
             summary.innerHTML =
                 "<div><strong>Known inputs</strong>" + textList(groups.known) + "</div>" +
@@ -171,7 +203,15 @@
                 : "Commercial value is not established until material value, conversion, margin, and takeoff volume are entered.";
         }
 
+        var revision = 0;
+        var recovery = document.getElementById("sem-recovery");
+        var retry = document.getElementById("sem-retry");
+        var signin = document.getElementById("sem-signin");
+        var message = document.getElementById("sem-message");
+
         function refresh() {
+            var current = revision;
+            var needsLogin = false;
             fetch("{{ url_for('supplier_program.economic_model_calculate') }}", {
                 method: "POST",
                 headers: {
@@ -180,18 +220,38 @@
                 },
                 body: JSON.stringify(payload())
             }).then(function (response) {
+                needsLogin = response.redirected || response.status === 401 || response.status === 400;
+                if (needsLogin || !response.ok) throw new Error();
                 return response.json();
-            }).then(render);
+            }).then(function (data) {
+                if (current === revision) render(data);
+            }).catch(function () {
+                if (current !== revision) return;
+                summary.textContent = "";
+                results.textContent = "";
+                formula.textContent = "";
+                message.textContent = needsLogin
+                    ? "Your session needs refreshing. Sign in again and re-enter your figures."
+                    : "Results couldn’t update. Check your connection and try again. Your entries are still here.";
+                retry.hidden = needsLogin;
+                signin.hidden = !needsLogin;
+                recovery.hidden = false;
+            });
         }
 
-        form.addEventListener("input", function () {
+        function schedule() {
+            revision += 1;
             window.clearTimeout(timer);
+            recovery.hidden = true;
+            summary.textContent = "Updating results…";
+            results.textContent = "";
+            formula.textContent = "";
             timer = window.setTimeout(refresh, 150);
-        });
-        form.addEventListener("change", function () {
-            window.clearTimeout(timer);
-            timer = window.setTimeout(refresh, 150);
-        });
+        }
+
+        retry.addEventListener("click", schedule);
+        form.addEventListener("input", schedule);
+        form.addEventListener("change", schedule);
         refresh();
     }());
     </script>

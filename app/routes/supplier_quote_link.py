@@ -49,11 +49,20 @@ def answer(credential):
         link = P.resolve_link(credential, record_view=False)
     except P.ProDeskError as exc:
         return _unavailable(str(exc))
-    accepted = request.form.get("answer") == "accept"
-    if accepted and request.form.get("agree") != "yes":
+    answers = request.form.getlist("answer")
+    confirmations = request.form.getlist("agree")
+    accepted = answers == ["accept"]
+    error = None
+    if not accepted and answers != ["decline"]:
+        error = "Choose Accept or Decline to record your answer."
+    elif accepted and confirmations != ["yes"]:
+        error = "Tick the box to confirm you accept this quotation."
+    elif not accepted and confirmations:
+        error = "You chose Decline with the acceptance box ticked. Nothing was saved. Check your choice and try again."
+    if error:
         q = link.quote
         return render_template("supplier/pro_desk/customer.html", q=q, frozen=q.issued_json or {}, credential=credential,
-                               expired=P._expired(q), error="Tick the box to confirm you accept this quotation.",
+                               expired=P._expired(q), error=error,
                                typed_name=request.form.get("customer_name", "")), 400, HEADERS
     try:
         q = P.accept_via_link(credential, name=request.form.get("customer_name", ""), accepted=accepted)

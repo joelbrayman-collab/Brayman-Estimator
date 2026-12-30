@@ -8,13 +8,13 @@
 {% import "partials/task_screen.html" as ts with context %}
 {% macro money(v) %}{% if v is none %}—{% else %}{{ "${:,.2f}".format(v|float) }}{% endif %}{% endmacro %}
 {% macro breakdown(result, heading) %}
-<section class="ge-card" data-llr-breakdown>
+<section class="ge-card" id="loaded-cost-breakdown" tabindex="-1" data-llr-breakdown>
   <h2>{{ heading }}</h2>
   <table class="ge-table llr-table">
     <thead><tr><th>Cost</th><th>Basis</th><th class="num">Per year</th><th class="num">Per paid hour</th><th class="num">Per working hour</th></tr></thead>
     <tbody>
-    {% for r in result.rows %}<tr data-llr-row="{{ r.key }}"><td>{{ r.label }}</td><td>{{ r.basis }}</td><td class="num">{{ money(r.per_year) }}</td><td class="num">{{ money(r.per_paid_hour) }}</td><td class="num">{{ money(r.per_working_hour) }}</td></tr>{% endfor %}
-    <tr class="llr-total"><th>Loaded cost</th><th>{{ "%.0f"|format(result.working_hours|float) }} working hours of {{ "%.0f"|format(result.paid_hours|float) }} paid</th><th class="num" data-annual-cost>{{ money(result.annual_cost) }}</th><th class="num">{{ money(result.per_paid_hour) }}</th><th class="num" data-loaded-rate>{{ money(result.loaded_rate) }}</th></tr>
+    {% for r in result.rows %}<tr data-llr-row="{{ r.key }}"><td>{{ r.label }}</td><td>{{ r.basis }}</td><td class="num" data-unit="Per year">{{ money(r.per_year) }}</td><td class="num" data-unit="Per paid hour">{{ money(r.per_paid_hour) }}</td><td class="num" data-unit="Per working hour">{{ money(r.per_working_hour) }}</td></tr>{% endfor %}
+    <tr class="llr-total"><th>Loaded cost</th><th>{{ "%.0f"|format(result.working_hours|float) }} working hours of {{ "%.0f"|format(result.paid_hours|float) }} paid</th><th class="num" data-unit="Per year" data-annual-cost>{{ money(result.annual_cost) }}</th><th class="num" data-unit="Per paid hour">{{ money(result.per_paid_hour) }}</th><th class="num" data-unit="Per working hour" data-loaded-rate>{{ money(result.loaded_rate) }}</th></tr>
     </tbody>
   </table>
   <p class="muted-copy">Working hours: {{ "%.0f"|format(result.paid_hours|float) }} paid hours less {{ "%.0f"|format(result.vacation_hours|float) }} h vacation and {{ "%.0f"|format(result.holiday_hours|float) }} h public holidays. Every cost is spread over the hours actually worked, so the wage is {{ money(result.wage_per_working_hour) }} per working hour. Rates: CPP/CPP2 and EI {{ result.statutory_year }} (Canada Revenue Agency); Ontario Employer Health Tax exempt (payroll under $1 million). Not included: liability insurance, office and phone, weather downtime, overhead or profit.</p>
@@ -25,6 +25,16 @@
   {{ ts.purpose("Employee cost profile", "What one hour actually worked costs the company: the Loaded Labour Rate.", title_in_header=True) }}
   {% if person and not complete %}<p class="ge-warn" data-cost-profile-required>Cost profile required: {{ person.full_name }} cannot be put on an estimate crew until this profile is saved{% if profile %} with their current wage{% endif %}.</p>{% endif %}
 
+  {% set shown_rate = preview or current %}
+  {% if shown_rate %}
+  <div class="ge-card llr-summary" role="status">
+    <div>
+      <strong>{{ money(shown_rate.loaded_rate) }} per working hour</strong>
+      <div>{{ money(shown_rate.annual_cost) }} per year · {{ "Calculated, not saved" if preview else "Current cost profile" }}</div>
+    </div>
+    <a href="#loaded-cost-breakdown">View cost breakdown</a>
+  </div>
+  {% endif %}
   <form method="post" class="ts-form form-panel" data-cost-profile-form>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {% if not person %}
@@ -52,7 +62,7 @@
         <label>Tool allowance a year ($, taxable)<input name="tool_allowance_annual" inputmode="decimal" value="{{ values.tool_allowance_annual or '' }}" placeholder="0"></label>
         <label>Company RRSP (% of wages)<input name="rrsp_percent" inputmode="decimal" value="{{ values.rrsp_percent or '' }}" placeholder="0"></label>
         <label>Health &amp; dental premium a month ($)<input name="health_premium_monthly" inputmode="decimal" value="{{ values.health_premium_monthly or '' }}" placeholder="0"></label>
-        <label>WSIB per $100 (blank: company {{ "%.2f"|format(wsib.rate|float) }})<input name="wsib_rate_per_100" inputmode="decimal" value="{{ values.wsib_rate_per_100 or '' }}"></label>
+        <label>WSIB per $100 (blank: company {{ wsib.display }})<input name="wsib_rate_per_100" inputmode="decimal" value="{{ values.wsib_rate_per_100 or '' }}"></label>
       </div>
     </fieldset>
     <fieldset class="ts-group"><legend>Other employment cost</legend>
@@ -63,8 +73,8 @@
       </div>
     </fieldset>
     {% if person %}<div class="ts-row">
-      <label>Reason for the change (optional)<input name="reason" maxlength="300"></label>
-      <label>Applies to work from (optional, blank: today)<input type="date" name="effective_from" value=""></label>
+      <label>Reason for the change (optional)<input name="reason" maxlength="300" value="{{ request.form.get('reason', '') }}"></label>
+      <label>Applies to work from (optional, blank: today)<input type="date" name="effective_from" value="{{ request.form.get('effective_from', '') }}"></label>
     </div>{% endif %}
     <div class="ts-actions">
       <button type="submit" name="action" value="calculate" class="button-secondary" data-calculate>Calculate</button>
@@ -77,7 +87,14 @@
   <form method="post" action="{{ url_for('people_access.employee_user_link', person_id=person.id) }}" class="ts-group" data-user-link>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <fieldset class="ts-group"><legend>Sign-in user (time entry)</legend>
-      <p class="ts-hint">{% if linked_user %}Time entered by {{ linked_user.email }} is priced at this employee's loaded rate on the day worked.{% else %}Not linked. Time entered by this person is priced at the company rate until a user is linked.{% endif %}</p>
+      <p class="ts-hint">
+        {% if linked_user %}
+          Linked to {{ linked_user.email }}.
+          {% if not complete %}Complete the cost profile to set this employee’s labour rate.{% endif %}
+        {% else %}
+          Select the account this employee uses to record time.
+        {% endif %}
+      </p>
       <div class="ts-row">
         <label>User<select name="user_id"><option value="">Not linked</option>
           {% if linked_user %}<option value="{{ linked_user.id }}" selected>{{ linked_user.email }}</option>{% endif %}
@@ -95,13 +112,39 @@
   {% if history %}
   <div class="ts-details-grid">
   {% call ts.details("Cost profile history", "ts-cost-history", hint=history|length ~ " saved") %}
-    <table class="ge-table" data-cost-history>
-      <tr><th>Saved</th><th>By</th><th class="num">Wage</th><th class="num">Annual cost</th><th class="num">Loaded rate</th><th>Reason</th></tr>
-      {% for h in history %}<tr><td>{{ h.created_at|local_time("%b %d, %Y") }}</td><td>{{ h.actor_name }}</td><td class="num">{{ money(h.hourly_wage) }}</td><td class="num">{{ money(h.annual_cost) }}</td><td class="num">{{ money(h.loaded_rate) }}</td><td>{{ h.reason or "" }}</td></tr>{% endfor %}
+    <table class="ge-table" data-cost-history data-catalogue-rows>
+      <thead><tr><th>Saved</th><th>Work from</th><th>By</th><th class="num">Wage</th><th class="num">Annual cost</th><th class="num">Loaded rate</th><th>Reason</th></tr></thead>
+      <tbody>
+      {% for h in history %}
+        <tr>
+          <td data-label="Saved">{{ h.created_at|local_time("%b %d, %Y") }}</td>
+          <td data-label="Work from">{{ h.effective_from.strftime("%b %d, %Y") if h.effective_from else "Date saved" }}</td>
+          <td data-label="By">{{ h.actor_name }}</td>
+          <td data-label="Wage" class="num">{{ money(h.hourly_wage) }}</td>
+          <td data-label="Annual cost" class="num">{{ money(h.annual_cost) }}</td>
+          <td data-label="Loaded rate" class="num">{{ money(h.loaded_rate) }}</td>
+          <td data-label="Reason">{{ h.reason or "—" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
     </table>
   {% endcall %}
   </div>
   {% endif %}
 </div>
-<style>.llr-table td, .llr-table th { padding: 4px 8px; } .llr-table .num { text-align: right; white-space: nowrap; } .llr-total th { background: #FBF1D9; }</style>
+<style>.llr-table td, .llr-table th { padding: 4px 8px; } .llr-table .num { text-align: right; white-space: nowrap; } .llr-total th { background: #FBF1D9; }
+.llr-summary { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:8px; }
+.llr-summary strong { font-size:1.2rem; }
+.llr-summary a { display:inline-flex; align-items:center; min-height:44px; }
+#loaded-cost-breakdown { scroll-margin-top:9rem; }
+@media screen and (max-width: 760px) {
+  .llr-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .llr-table tbody, .llr-table tr { display:block; width:100%; }
+  .llr-table tr { padding-block:8px; border-bottom:1px solid var(--border); }
+  .llr-table tr > :is(th,td) { display:block; border:0; padding:3px 6px; overflow-wrap:anywhere; }
+  .llr-table tr > :first-child { font-weight:700; }
+  .llr-table tr > .num { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px; }
+  .llr-table .num::before { content:attr(data-unit); font-weight:500; text-align:left; }
+}
+</style>
 {% endblock %}

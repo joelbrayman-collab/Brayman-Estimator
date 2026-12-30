@@ -146,3 +146,34 @@ def test_a_job_fills_the_footer_and_leaves_price_blank():
     fields = reader.get_fields()
     assert fields["unit_price_01"].get("/V") in (None, "")
     assert fields["sku_01"].get("/V") in (None, "")
+
+
+def test_multipage_request_keeps_the_requesting_company_and_editable_fields():
+    from pypdf import PdfWriter
+
+    contractor = {"name": "Harbour Electric", "legal": "Harbour Electric Ltd", "address": "99 Harbour Street"}
+    document = job_supplier_estimate_request(
+        project_name="Synthetic panel", project_address="1 Test Road", supplier_name="Local supplier",
+        issued_on="1 December 2026", contractor=contractor,
+        lines=[{"item": f"Part {i}", "qty": "2" if i else ""} for i in range(20)],
+    )
+    reader = PdfReader(BytesIO(render_supplier_estimate_request(**document)))
+    assert len(reader.pages) > 1
+    assert reader.metadata.author == contractor["name"]
+    for page in reader.pages:
+        text = page.extract_text()
+        assert contractor["name"] in text and contractor["address"] in text
+        assert "brayman" not in text.lower() and OFFICE not in text
+    assert "return this completed estimate request to Harbour Electric" in reader.pages[0].extract_text()
+    fields = reader.get_fields()
+    assert fields["note_01"]["/V"] == "CONTRACTOR TO CONFIRM QTY"
+    assert fields["bmr_contact"]["/TU"] == "Supplier contact"
+    writer = PdfWriter(clone_from=reader)
+    for page in writer.pages:
+        writer.update_page_form_field_values(page, {"unit_price_01": "2.75", "sku_20": "FINAL"}, auto_regenerate=False)
+    saved = BytesIO()
+    writer.write(saved)
+    updated = PdfReader(saved).get_fields()
+    assert updated["unit_price_01"]["/V"] == "2.75"
+    assert updated["sku_20"]["/V"] == "FINAL"
+    assert updated["unit_price_20"].get("/V") in (None, "")

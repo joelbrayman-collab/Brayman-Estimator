@@ -25,6 +25,7 @@
 {# Compact Home (Project Creation UX, 27 Oct 2026): one greeting row with the Company Calendar; WHAT NEEDS MY ATTENTION?
    first (Magnificent Seven decision), then one band of guided starts, unfinished work one line each, Today and Coming
    days. #}
+{% set _incomplete = attention is none or (attention and attention.partial) %}
 {% set _mine = (attention.waiting_on_you if attention and not attention.hidden else []) %}
 {% set _others = (attention.waiting_on_others if attention and not attention.hidden else []) %}
 {% set _overdue = _mine|selectattr('urgency', 'equalto', 'overdue')|list|length %}
@@ -42,7 +43,7 @@
         <h1 class="home-greeting" id="company-welcome-title">{{ contractor_copy.DASHBOARD_HEADING }}</h1>
         {% endif %}
         <p class="ch-brief"><strong>Today’s briefing:</strong>
-            {% if _mine %}{{ _mine|length }} action{{ '' if _mine|length == 1 else 's' }} {{ 'needs' if _mine|length == 1 else 'need' }} you{% if _overdue %}, {{ _overdue }} overdue{% endif %}.{% else %}Nothing is waiting on you.{% endif %}
+            {% if _incomplete %}Your priorities couldn’t fully load.{% elif _mine %}{{ _mine|length }} action{{ '' if _mine|length == 1 else 's' }} {{ 'needs' if _mine|length == 1 else 'need' }} you{% if _overdue %}, {{ _overdue }} overdue{% endif %}.{% else %}Nothing is waiting on you.{% endif %}
             {% if _commit_n %}{{ _commit_n }} commitment{{ '' if _commit_n == 1 else 's' }} {{ 'is' if _commit_n == 1 else 'are' }} scheduled over the next seven days.{% else %}Nothing is scheduled in the next seven days.{% endif %}</p>
     </div>
     <div class="ch-welcome-side">
@@ -51,8 +52,8 @@
             <a class="ch-btn ch-btn-primary" href="{{ url_for('projects.create_project') }}"><i class="bi bi-plus-square" aria-hidden="true"></i> <span>New Project</span></a>
         </div>
         <dl class="ch-counters">
-            <div><dd>{{ _mine|length }}</dd><dt>Outstanding actions</dt></div>
-            <div class="{% if _overdue %}is-overdue{% endif %}"><dd>{{ _overdue }}</dd><dt>Overdue actions</dt></div>
+            <div><dd>{{ '—' if _incomplete else _mine|length }}</dd><dt>Outstanding actions</dt></div>
+            <div class="{% if _overdue %}is-overdue{% endif %}"><dd>{{ '—' if _incomplete else _overdue }}</dd><dt>Overdue actions</dt></div>
             <div><dd>{{ _commit_n }}</dd><dt>Upcoming commitments</dt></div>
         </dl>
     </div>
@@ -76,10 +77,15 @@
     <section class="ch-panel ch-priorities na-home" data-needs-attention aria-labelledby="na-title">
         <div class="ch-panel-head">
             <div><h2 class="na-title" id="na-title">Your Priorities</h2><p>Decisions and actions that need attention</p></div>
-            <span class="ch-open na-count" data-attention-count="{{ attention.count if attention and not attention.hidden else 0 }}">{{ _mine|length }} open</span>
+            {% if not _incomplete %}<span class="ch-open na-count" data-attention-count="{{ attention.count if attention and not attention.hidden else 0 }}">{{ _mine|length }} open</span>{% endif %}
             {% if attention and attention.count > attention_shown %}<a class="na-all" href="{{ url_for('operations.attention') }}" data-attention-all>Show all {{ attention.count }}</a>{% endif %}
         </div>
-        {% if attention and attention.hidden %}
+        {% if _incomplete %}
+        <p role="status">{{ "Some priorities couldn’t load. You can still open the items shown." if _mine or _others else "We couldn’t check what needs your attention." }}</p>
+        <a class="ch-btn ch-btn-plain" href="{{ request.full_path }}" data-priority-retry>Try again</a>
+        {% endif %}
+        {% if _incomplete and not _mine %}
+        {% elif attention and attention.hidden %}
         <p class="na-empty">Nothing needs your attention right now.</p>
         {% elif _mine %}
         <ol class="na-list" data-attention-list>

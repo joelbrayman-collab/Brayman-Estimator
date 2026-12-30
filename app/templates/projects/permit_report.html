@@ -8,8 +8,8 @@
 <div class="page-heading">
     <div>
         <p class="eyebrow">{{ contractor_copy.PERMIT_ADVISORY_EYEBROW }}</p>
-        <h1>{{ project.name }}</h1>
-        <p class="muted-copy">Ontario / City of Ottawa coach-house preflight. {{ contractor_copy.PERMIT_NOT_MUNICIPAL_APPROVAL }}</p>
+        <h1>Permit report · {{ project.name }}</h1>
+        <p class="muted-copy">Ottawa coach-house checks. {{ contractor_copy.PERMIT_NOT_MUNICIPAL_APPROVAL }}</p>
     </div>
     <div>
         <a class="button-link" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a>
@@ -30,114 +30,93 @@
 
 {% if pi.attention_count and pi.attention_count > 0 %}
 <div class="form-panel" style="margin-bottom: 16px;">
-    <p class="eyebrow">Commercial warning — acknowledgement only</p>
-    <p>{{ pi.attention_count }} finding(s) require attention before treating a final customer proposal or contract as unconstrained. This does not block proposals or contracts and does not generate contract language.</p>
+    <p class="eyebrow">Review before quoting</p>
+    <p>{{ pi.attention_count }} items need attention. You can still prepare a proposal or contract. Its wording will stay unchanged.</p>
 </div>
 {% endif %}
 
-<div class="form-panel" style="margin-bottom: 16px;">
-    <h3>Project / location / jurisdiction</h3>
-    {% if analysis %}
+{% if analysis %}
+<details class="form-panel" style="margin-bottom: 16px;">
+    <summary style="padding-block:.8rem;cursor:pointer">Location and report details · Version {{ analysis.version_number }}</summary>
     <p>Location: {{ analysis.street_snapshot or '—' }}{% if analysis.municipality_snapshot %}, {{ analysis.municipality_snapshot }}{% endif %} {{ analysis.province_state_snapshot or '' }} {{ analysis.country_snapshot or '' }}</p>
     <p>Jurisdiction: {{ analysis.resolved_jurisdiction_name or '—' }}</p>
     <p>Permit context: {{ analysis.permit_context_class or '—' }}</p>
-    <p>Coverage: {{ analysis.coverage_status }}</p>
+    <p>Coverage: {{ contractor_copy.permit_label(analysis.coverage_status) }}</p>
     <p>Plan / site basis: {{ analysis.plan_revision_label or analysis.plan_document_names or analysis.site_plan_identity or 'not identified' }}</p>
     <p>Report version {{ analysis.version_number }} · generated {{ analysis.generated_at|local_time("%Y-%m-%d %H:%M") }}</p>
-    {% else %}
-    <p>Location: —</p>
-    <p>Jurisdiction: unresolved</p>
-    <p>Permit context: —</p>
-    <p>Coverage: no report</p>
-    <p>Plan / site basis: not identified</p>
-    {% endif %}
-    <p class="muted-copy">{{ contractor_copy.permit_office_language(advisory) }}</p>
-</div>
+</details>
+{% endif %}
 
 <form method="post" action="{{ url_for('projects.run_permit_analysis', id=project.id) }}" class="form-panel" style="margin-bottom: 16px;">
-    <p class="eyebrow">{{ contractor_copy.PERMIT_GENERATE_HEADING }}</p>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <p class="muted-copy">{{ contractor_copy.PERMIT_GENERATE_HELP }}</p>
     <button type="submit">{{ contractor_copy.PERMIT_GENERATE_BUTTON }}</button>
 </form>
 
+<details class="form-panel" data-fact-entry{% if request.form.get('fact_type') is not none %} open{% endif %}>
+<summary style="padding-block:.8rem;cursor:pointer">Add a project fact</summary>
 <form method="post" action="{{ url_for('projects.add_permit_fact', id=project.id) }}" class="form-panel" style="margin-bottom: 16px;">
-    <h3>Record a reviewed project fact</h3>
-    <p class="muted-copy">Facts are what the plans/site show. Do not record legal conclusions (permit approved, zoning compliant).</p>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <p class="muted-copy">Use the plans or site measurements. Choose a suggested fact for the report to check. Do not enter legal conclusions.</p>
     <div class="form-grid">
         <label>
             Fact type
-            <input type="text" name="fact_type" required placeholder="e.g. building size">
+            <input type="text" name="fact_type" value="{{ request.form.get('fact_type', '') }}" required list="permit-facts" placeholder="Choose or type a fact">
+            <datalist id="permit-facts">{% for label in contractor_copy.PERMIT_FACT_NAMES.values() %}<option value="{{ label }}"></option>{% endfor %}</datalist>
         </label>
         <label>
             Numeric value
-            <input type="text" name="value_numeric" placeholder="optional">
-        </label>
-        <label>
-            Text value
-            <input type="text" name="value_text" placeholder="true / false / identity">
+            <input type="text" name="value_numeric" inputmode="decimal" value="{{ request.form.get('value_numeric', '') }}" placeholder="optional">
         </label>
         <label>
             Unit
-            <input type="text" name="unit" placeholder="m2 / m / ha">
+            <input type="text" name="unit" value="{{ request.form.get('unit', '') }}" placeholder="m2 / m / ha">
         </label>
         <label>
-            Source type
-            <input type="text" name="source_type" value="MANUAL_REVIEWED">
+            Text value
+            <input type="text" name="value_text" value="{{ request.form.get('value_text', '') }}" placeholder="true / false / identity">
+        </label>
+        <label>
+            Source type (blank for manual review)
+            <input type="text" name="source_type" value="{{ request.form.get('source_type', '') }}" placeholder="Manual review">
         </label>
         <label>
             Source / plan citation
-            <input type="text" name="page_sheet_citation" placeholder="Site plan A1">
+            <input type="text" name="page_sheet_citation" value="{{ request.form.get('page_sheet_citation', '') }}" placeholder="Site plan A1">
         </label>
         <label>
             Review status
             <select name="review_status">
-                <option value="REVIEWED">Reviewed</option>
-                <option value="AMBIGUOUS">Needs a second look</option>
-                <option value="UNREVIEWED">Not reviewed yet</option>
+                <option value="REVIEWED"{% if request.form.get("review_status") == "REVIEWED" %} selected{% endif %}>Reviewed</option>
+                <option value="AMBIGUOUS"{% if request.form.get("review_status") == "AMBIGUOUS" %} selected{% endif %}>Needs a second look</option>
+                <option value="UNREVIEWED"{% if request.form.get("review_status") == "UNREVIEWED" %} selected{% endif %}>Not reviewed yet</option>
             </select>
         </label>
         <label>
             Source label
-            <input type="text" name="source_label" placeholder="Reviewed site plan">
+            <input type="text" name="source_label" value="{{ request.form.get('source_label', '') }}" placeholder="Reviewed site plan">
         </label>
     </div>
     <button type="submit">Save fact</button>
 </form>
+</details>
 
 {% if analysis %}
 <section class="form-panel" style="margin-bottom: 16px;">
-    <h3>Checks / findings</h3>
+    <h3>Report findings</h3>
     {% for finding in analysis.findings %}
     <article style="margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #ddd;">
-        <p class="eyebrow">{{ finding.topic }} · {{ finding.status.replace('_', ' ') }}{% if finding.potential_cost_implication %} · POTENTIAL COST / SCOPE IMPLICATION{% endif %}</p>
+        <p class="eyebrow">{{ contractor_copy.permit_label(finding.topic) }} · {{ contractor_copy.permit_label(finding.status) }}{% if finding.potential_cost_implication %} · May affect cost or scope{% endif %}</p>
         {% if finding.requirement_snapshot %}
         <p><strong>{{ contractor_copy.PERMIT_REQUIREMENT_LABEL }}:</strong> {{ contractor_copy.permit_office_language(finding.requirement_snapshot) }}</p>
         {% endif %}
-        <p><strong>Project evidence:</strong> {{ contractor_copy.permit_office_language(finding.evidence_snapshot) }}</p>
+        <p><strong>Project evidence:</strong> {{ contractor_copy.permit_evidence(finding.evidence_snapshot) }}</p>
         <p>{{ contractor_copy.permit_office_language(finding.explanation) }}</p>
         <p><strong>Recommended action:</strong> {{ contractor_copy.permit_office_language(finding.recommended_action) }}</p>
         {% if finding.citation_snapshot %}
         <p class="muted-copy">{{ finding.citation_snapshot }}</p>
         {% endif %}
     </article>
-    {% endfor %}
-</section>
-
-<section class="form-panel" style="margin-bottom: 16px;">
-    <h3>Missing / verify items</h3>
-    {% for finding in analysis.findings %}
-        {% if finding.status in ['MISSING_INFORMATION', 'VERIFY'] %}
-        <p><strong>{{ finding.topic }}</strong> — {{ finding.status.replace('_', ' ') }}: {{ contractor_copy.permit_office_language(finding.explanation) }}</p>
-        {% endif %}
-    {% endfor %}
-</section>
-
-<section class="form-panel">
-    <h3>Recommended next actions</h3>
-    {% for finding in analysis.findings %}
-        {% if finding.status != 'PASS' and finding.status != 'NOT_APPLICABLE' %}
-        <p>{{ finding.topic }}: {{ contractor_copy.permit_office_language(finding.recommended_action) }}</p>
-        {% endif %}
     {% endfor %}
     <p class="muted-copy">{{ contractor_copy.permit_office_language(advisory) }}</p>
 </section>

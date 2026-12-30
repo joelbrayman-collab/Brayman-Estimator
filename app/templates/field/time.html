@@ -15,6 +15,10 @@
     {% if project.operating_state != 'ACTIVE' %}
     <p class="field-muted">{{ contractor_copy.PROJECT_LIST_CLOSED }}</p>
     {% endif %}
+    {% if project.operating_state != 'ACTIVE' and not returned %}
+    <p>You can’t add new time to this project.</p>
+    <a class="field-btn field-btn-primary" href="{{ url_for('field.projects') }}">Choose another project</a>
+    {% else %}
     {% if returned %}
     <p class="field-time-returned">Returned: {{ returned.return_reason }}</p>
     {% endif %}
@@ -33,10 +37,13 @@
                 class="field-input"
                 required
                 max="{{ today }}"
-                value="{{ returned.work_date.isoformat() if returned else today }}"
+                value="{{ returned.work_date.isoformat() if returned else draft.get('work_date', today) }}"
             >
         </div>
-        {% if suggestions %}
+        {% if not choices %}
+        <p class="field-muted" role="status">No work is set up for time on this job. Ask the office to add an activity.</p>
+        {% endif %}
+        {% if suggestions and not draft %}
         <p class="field-muted">{{ contractor_copy.FIELD_SCHEDULED_TODAY }}</p>
         {% if suggestions|length > 1 %}
         <p class="field-muted">{{ contractor_copy.FIELD_TWO_JOBS_HELP }}</p>
@@ -59,7 +66,7 @@
             {% endfor %}
         </div>
         {% endif %}
-        <div id="field-time-other-work"{% if suggestions and not returned %} hidden{% endif %}>
+        <div id="field-time-other-work"{% if suggestions and not returned and not draft %} hidden{% endif %}>
         <label class="field-label">
             Work item
             <select name="project_work_element_id" id="field-time-element" class="field-select">
@@ -81,7 +88,7 @@
                 <option
                     value="{{ activity.id }}"
                     data-element-id="{{ group.element.id }}"
-                    {% if returned and returned.project_work_activity_id == activity.id %}selected{% endif %}
+                    {% if (returned and returned.project_work_activity_id == activity.id) or draft.get("project_work_activity_id") == activity.id|string %}selected{% endif %}
                 >{{ activity.display_name }}</option>
                 {% endfor %}
                 {% endfor %}
@@ -99,38 +106,41 @@
                 max="16"
                 step="0.25"
                 required
-                value="{{ '%.2f'|format(returned.hours) if returned else '' }}"
+                value="{{ '%.2f'|format(returned.hours) if returned else draft.get('hours', '') }}"
             >
         </label>
         <label class="field-label">
             Note
-            <textarea name="worker_note" class="field-textarea" rows="2">{{ returned.worker_note if returned else '' }}</textarea>
+            <textarea name="worker_note" class="field-textarea" rows="2">{{ returned.worker_note if returned else draft.get('worker_note', '') }}</textarea>
         </label>
         {% if not returned and not company_time %}
-        <button type="button" class="field-btn field-btn-danger" id="field-time-extra-toggle" aria-expanded="false">+ {{ contractor_copy.FIELD_EXTRA_WORK_BUTTON }}</button>
-        <div class="field-panel-extra-work field-time-extra" id="field-time-extra" hidden>
+        {% set show_extra = draft.get('extra_work_description') or draft.get('extra_work_element_name') or draft.get('extra_work_element_id') %}
+        <button type="button" class="field-btn field-btn-danger" id="field-time-extra-toggle" aria-controls="field-time-extra" aria-expanded="{{ 'true' if show_extra else 'false' }}">{{ 'Cancel extra work' if show_extra else '+ ' ~ contractor_copy.FIELD_EXTRA_WORK_BUTTON }}</button>
+        <fieldset class="field-panel-extra-work field-time-extra" id="field-time-extra"{% if not show_extra %} hidden disabled{% endif %}>
+            <legend>Extra work</legend>
             <p>{{ contractor_copy.SCOPE_EXTRA_WORK_RULE }}</p>
             <label class="field-label">
                 What did the customer ask for?
-                <textarea name="extra_work_description" class="field-textarea" rows="3"></textarea>
+                <textarea name="extra_work_description" required class="field-textarea" rows="3">{{ draft.get('extra_work_description', '') }}</textarea>
             </label>
             <label class="field-label">
                 Existing work item
                 <select name="extra_work_element_id" class="field-select">
                     <option value="">New work item</option>
                     {% for group in choices %}
-                    <option value="{{ group.element.id }}">{{ group.element.display_name }}</option>
+                    <option value="{{ group.element.id }}"{% if draft.get('extra_work_element_id') == group.element.id|string %} selected{% endif %}>{{ group.element.display_name }}</option>
                     {% endfor %}
                 </select>
             </label>
             <label class="field-label">
                 New work item name
-                <input type="text" name="extra_work_element_name" class="field-input">
+                <input type="text" name="extra_work_element_name" class="field-input" value="{{ draft.get('extra_work_element_name', '') }}">
             </label>
-        </div>
+        </fieldset>
         {% endif %}
         <button type="submit" class="field-btn field-btn-primary">{{ contractor_copy.FIELD_SUBMIT_TIME }}</button>
     </form>
+    {% endif %}
     <a class="field-btn field-btn-secondary" href="{{ url_for('field.my_time') }}">{{ contractor_copy.FIELD_MY_TIME_HEADING }}</a>
     <a class="field-btn field-btn-secondary" href="{{ url_for('field.today') }}">Back to Today</a>
 </section>

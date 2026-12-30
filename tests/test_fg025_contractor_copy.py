@@ -641,3 +641,13 @@ def test_slice6_customer_document_copy_pins():
     assert "Draft" not in CUSTOMER_DOCUMENT_TITLE
     assert "Issued" not in CUSTOMER_DOCUMENT_TITLE
     assert "Accepted" not in CUSTOMER_DOCUMENT_TITLE
+
+
+def test_labour_sources_identify_company_records_separately_from_status():
+    from app.presentation.contractor_copy import labour_source_label
+
+    assert labour_source_label("ORG-ACTUAL") == "Actual company records"
+    assert labour_source_label("ORG-HISTORICAL") == "Past company work"
+    assert labour_source_label("ORG-APPROVED") == "Company-approved rates"
+    assert labour_source_label("PROVISIONAL") == "Provisional"
+    assert labour_source_label(None) == ""

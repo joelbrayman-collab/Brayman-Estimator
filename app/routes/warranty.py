@@ -11,10 +11,20 @@ from flask_login import current_user
 
 from app.models.warranty import KIND_LABELS
 from app.services import warranty as W
+from app.services.transactional_email import TransactionalEmailError
 from app.services.organizations import get_current_organization_id
 from app.services.service_work_orders import ServiceError
 
 warranty_bp = Blueprint("warranty", __name__, url_prefix="/projects")
+
+
+def _delivery_label(status):
+    return {
+        "ACCEPTED": "Accepted for delivery",
+        "LOCAL_CAPTURED": "Captured, not sent",
+        "SKIPPED_ALLOWLIST": "Sending restricted. Contact the office",
+        "FAILED_CONFIG": "Email unavailable. Contact the office",
+    }.get(status, "Delivery unconfirmed. Check with the office before resending")
 
 
 def _org():
@@ -42,7 +52,7 @@ def register(project_id):
     ws = W.warranties(org, project.id)
     return render_template("warranty/register.html", project=project, warranties=[(w, W.status_of(w)) for w in ws],
                            callbacks=W.callbacks(org, project.id), kinds=KIND_LABELS, words=W.STATUS_WORDS,
-                           handover=W.handover(org, project.id), handover_deliveries=W.handover_deliveries(project.id), token=secrets.token_urlsafe(12))
+                           delivery_label=_delivery_label, handover=W.handover(org, project.id), handover_deliveries=W.handover_deliveries(project.id), token=secrets.token_urlsafe(12))
 
 
 def _act(project_id, fn, ok):
@@ -84,10 +94,12 @@ def resolve(project_id, callback_id):
 def handover_send(project_id):
     def go(p):
         m = W.send_handover(_org(), p.id, user=current_user, to=request.form.get("to", ""))
-        flash("Handover " + ("captured, not sent." if m.status == "LOCAL_CAPTURED" else "emailed."), "success")
+        flash(_delivery_label(m.status) + ".", "success" if m.status == "ACCEPTED" else "warning")
     project = _project_or_404(project_id)
     try:
         go(project)
+    except TransactionalEmailError:
+        flash("Check the customer’s email address and try again.", "error")
     except ServiceError as exc:
         flash(str(exc), "error")
     return redirect(url_for("warranty.register", project_id=project.id))
@@ -99,7 +111,8 @@ def expiring():
     rows = []
     for w in W.expiring(org, within_days=W.SOON_DAYS):
         project = _project_or_404(w.project_id)
-        rows.append((w, project, W.reminder_sent(w)))
+        status = W.reminder_status(w)
+        rows.append((w, project, _delivery_label(status) if status else "No reminder recorded"))
     return render_template("warranty/expiring.html", rows=rows, days=W.SOON_DAYS)
 
 
@@ -110,8 +123,14 @@ def expiring_remind():
     except ServiceError as exc:
         flash(str(exc), "error")
     else:
-        flash(f"{len(r['sent'])} reminder(s) recorded (captured unless live email is on), {len(r['already'])} already reminded, "
-              f"{len(r['no_email'])} without a customer email.", "success" if not r["no_email"] else "warning")
+        summary = []
+        if r["sent"]:
+            summary.append(f"New reminder records: {len(r['sent'])}. Check delivery below.")
+        if r["already"]:
+            summary.append(f"Already recorded: {len(r['already'])}. No repeat email.")
+        if r["no_email"]:
+            summary.append(f"Check the customer email for {len(r['no_email'])} warranties.")
+        flash(" ".join(summary) or "No reminders due.", "warning" if r["no_email"] else "info")
     return redirect(url_for("warranty.expiring"))
 
 
@@ -119,4 +138,5 @@ def expiring_remind():
 def handover_pdf(project_id):
     project = _project_or_404(project_id)
     return Response(W.handover_pdf(_org(), project.id), mimetype="application/pdf",
-                    headers={"Content-Disposition": f'inline; filename="handover-{project.id}.pdf"', "Cache-Control": "no-store"})
+                    headers={"Content-Disposition": 'inline; filename="warranty-summary.pdf"',
+                             "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})

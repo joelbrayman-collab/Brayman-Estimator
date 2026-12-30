@@ -2,11 +2,13 @@
 {% block title %}Equipment | {{ platform_name() }}{% endblock %}
 {% block page_title %}Equipment{% endblock %}
 {% block content %}
+{% from "documents/_list.html" import docs_style %}
+{{ docs_style() }}
 <section class="page-header" data-equipment-register>
   <div><p class="page-purpose">Trucks, trailers, machines, tools and lifts, each with its manual, registration, inspections and warranty. Confirmed due dates appear in What needs your attention.</p></div>
   <a class="button-primary" href="{{ url_for('equipment.new') }}" data-equipment-add>Add equipment</a>
 </section>
-<p class="docs-browse">{% if show == 'all' %}<a href="{{ url_for('equipment.index') }}">In service</a> · <strong>All</strong>{% else %}<strong>In service</strong> · <a href="{{ url_for('equipment.index', show='all') }}">All (with retired)</a>{% endif %} · <a href="{{ url_for('documents.library', context='EQUIPMENT') }}">All equipment documents</a></p>
+<nav class="docs-browse" aria-label="Equipment views">{% if show == 'all' %}<a href="{{ url_for('equipment.index') }}">In service</a> <strong>All</strong>{% else %}<strong>In service</strong> <a href="{{ url_for('equipment.index', show='all') }}">All (with retired)</a>{% endif %} <a href="{{ url_for('documents.library', context='EQUIPMENT') }}">All equipment documents</a></nav>
 {% if items %}
 <div class="register-card"><table class="register-table">
   <thead><tr><th>Name</th><th>Kind</th><th>Unit #</th><th>Make / model</th><th>Status</th></tr></thead>
@@ -17,5 +19,5 @@
     <td data-label="Status">{{ 'In service' if item.status == 'ACTIVE' else 'Retired' }}</td></tr>
   {% endfor %}</tbody>
 </table></div>
-{% else %}<p class="page-purpose">No equipment yet. Add the first item.</p>{% endif %}
+{% else %}<p class="page-purpose">{% if show == "all" %}No equipment yet. Add the first item.{% else %}No equipment in service.{% endif %}</p>{% endif %}
 {% endblock %}

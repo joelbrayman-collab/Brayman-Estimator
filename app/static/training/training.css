@@ -158,7 +158,7 @@ dl dt { font-weight:700; margin-top:10px; } dl dd { margin:2px 0 0; overflow-wra
 .tc-tutor-launch:focus-visible, .tc-tutor button:focus-visible, .tc-tutor input:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
 .tc-tutor-launch img { width:36px; height:36px; object-fit:contain; flex:none; }
 .tc-js .tc-layout { grid-template-columns:minmax(0,1fr); }
-.tc-js .tc-tutor { position:fixed; top:0; right:0; bottom:0; z-index:60; width:min(400px,100vw); margin:0; border-radius:12px 0 0 12px; overflow-y:auto; overscroll-behavior:contain; box-shadow:-8px 0 28px rgba(0,0,0,.22); transform:translateX(105%); visibility:hidden; transition:transform .2s ease, visibility 0s linear .2s; }
+.tc-js .tc-tutor { position:fixed; top:0; right:0; bottom:0; z-index:60; width:min(400px,100vw); margin:0; border-radius:12px 0 0 12px; overflow-y:auto; overscroll-behavior:contain; box-shadow:-8px 0 28px rgba(0,0,0,.22); transform:translateX(105%); visibility:hidden; }
 .tc-js .tc-tutor.is-open { transform:none; visibility:visible; transition:transform .2s ease; }
 .tc-js .tc-tutor.is-min .tc-tutor-body { display:block; }
 .tc-js .tc-tutor-head { position:sticky; top:-14px; z-index:1; background:#fff; margin:-14px -14px 0; padding:14px; border-bottom:1px solid var(--border); }
@@ -189,7 +189,16 @@ dl dt { font-weight:700; margin-top:10px; } dl dd { margin:2px 0 0; overflow-wra
 .tc-pathway-menu button, .tc-pathway-menu a { display:block; text-align:left; min-height:44px; padding:10px 12px; border:1px solid var(--border); border-radius:8px; background:#fff; color:#1b1b1b; font:inherit; cursor:pointer; text-decoration:none; }
 .tc-pathway-menu button:hover, .tc-pathway-menu a:hover { border-color:var(--gold); }
 .tc-pathway-menu button[disabled] { background:#f4efe3; cursor:default; font-weight:600; }
-@media (max-width: 600px) { .tc-pathway-menu { position:fixed; left:12px; right:12px; top:auto; min-width:0; } }
+/* Let the document scroll to every role even on a short phone. */
+@media (max-width: 760px) {
+  .tc-nav, .tc-pathway { min-width:0; max-width:100%; }
+  .tc-pathway[open] { flex:1 0 100%; }
+  .tc-pathway > summary { white-space:normal; overflow-wrap:anywhere; }
+  .tc-pathway[open] .tc-pathway-menu { position:static; min-width:0; width:100%; margin-block:6px; }
+}
+.tc-times > summary { cursor:pointer; font-weight:600; padding:12px 0; border-top:1px solid var(--border); }
+.tc-test-search input { min-height:44px; min-width:0; max-width:100%; font:inherit; padding:6px; }
+.tc-test-search { align-items:center; margin-bottom:12px; }
 /* Compact headers (24 Oct 2026): the back control sits in the dark header; less space above the content. */
 .tc-top { padding:8px 16px; gap:8px 12px; }
 .tc-brand img { height:30px; }
@@ -225,4 +234,26 @@ dl dt { font-weight:700; margin-top:10px; } dl dd { margin:2px 0 0; overflow-wra
 @media (min-width: 900px) {
   .tc-top { column-gap: 8px; }
   .tc-nav { column-gap: 8px; }
+}
+
+/* Keep the next lesson open. Other modules retain their counts in the outline. */
+.tc-card.tc-module { padding-block:10px; margin-bottom:10px; }
+.tc-module-list > summary, .tc-guide-index > summary {
+  display:flex; align-items:center; gap:12px; min-height:44px;
+  cursor:pointer; list-style:none; font-weight:600;
+}
+.tc-module-list > summary::-webkit-details-marker, .tc-guide-index > summary::-webkit-details-marker { display:none; }
+.tc-module-list > summary h2 { flex:1; margin:0; min-width:0; font-size:1.05rem; }
+.tc-module-list > summary::after, .tc-guide-index > summary::after {
+  content:""; width:8px; height:8px; border:solid currentColor; border-width:0 2px 2px 0;
+  transform:rotate(45deg); margin:0 4px 4px auto; flex:none;
+}
+.tc-module-list[open] > summary::after, .tc-guide-index[open] > summary::after { transform:rotate(225deg); margin-bottom:0; }
+.tc-module-list .tc-module-time { margin-top:6px; }
+.tc-guide-index { margin-top:10px; border-top:1px solid var(--border); }
+.tc-guide-index nav { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); column-gap:16px; }
+.tc-guide-index a { display:flex; align-items:center; min-height:44px; }
+@media print {
+  .tc-module-list::details-content { display:block; content-visibility:visible; }
+  .tc-guide-index { display:none; }
 }

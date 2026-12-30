@@ -1,7 +1,10 @@
-<form method="post" class="form-grid" data-text-settings="true">
+{% set correcting = draft_choice is defined and draft_choice is not none %}
+{% set opt_in = draft_choice if correcting else (contact and contact.sms_opt_in) %}
+{% if correcting %}<p role="alert" tabindex="-1" autofocus>{{ phone_error|default("Changes not saved. Check the number and your choice below.") }}</p>{% endif %}
+<form method="post" {% if settings_action %}action="{{ settings_action }}" {% endif %}class="form-grid" data-text-settings="true">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label>Mobile number <input type="tel" name="mobile_phone" autocomplete="tel" value="{{ contact.mobile_phone if contact and contact.mobile_phone else '' }}" placeholder="613-555-0100"></label>
-    <label class="checkbox-label"><input type="checkbox" name="sms_opt_in" value="yes" {% if contact and contact.sms_opt_in %}checked{% endif %}> Text me delivery updates: new orders, confirmations and delivery changes. I can untick this at any time.</label>
+    <label>Mobile number <input type="tel" name="mobile_phone" autocomplete="tel" value="{{ draft_phone if draft_phone is defined and draft_phone is not none else (contact.mobile_phone if contact and contact.mobile_phone else '') }}" placeholder="613-555-0100"></label>
+    <label class="checkbox-label"><input type="checkbox" name="sms_opt_in" value="yes" {% if opt_in %}checked{% endif %}> Text me delivery updates: new orders, confirmations and delivery changes. I can untick this at any time.</label>
     <div class="form-actions"><button type="submit" class="button is-primary">Save</button></div>
 </form>
-{% if contact and contact.sms_opt_in %}<p class="muted-copy">Texts on since {{ contact.opted_in_at.strftime("%B %d, %Y") }}. Email notices continue as well.</p>{% endif %}
+{% if not correcting and contact and contact.sms_opt_in %}<p class="muted-copy">Consent recorded{% if contact.opted_in_at %} on {{ contact.opted_in_at.strftime("%B %d, %Y") }}{% endif %}. Email notices continue as well.</p>{% endif %}

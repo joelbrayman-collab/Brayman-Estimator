@@ -8,7 +8,7 @@
     <div>
         <p class="eyebrow">Project work</p>
         <h1>{{ contractor_copy.WORK_TYPES_HEADING }}</h1>
-        <p>Work types, elements, and activities this organization can use. CalibraytAI items cannot be changed here.</p>
+        <p>Add a work type, then its elements and activities. Your company can retire its own entries.</p>
     </div>
 </div>
 
@@ -17,7 +17,7 @@
         <div class="panel-header">
             <h2>Work types</h2>
         </div>
-        <table class="data-table">
+        <table class="data-table" data-catalogue-rows>
             <thead>
                 <tr>
                     <th>Name</th>
@@ -29,10 +29,10 @@
             <tbody>
                 {% for row in work_types %}
                 <tr>
-                    <td>{{ row.display_name }}</td>
-                    <td>{{ catalog_layer_label(row) }}</td>
-                    <td><span class="status">{{ contractor_copy.office_status_label(row.status) }}</span></td>
-                    <td>
+                    <td data-label="Name">{{ row.display_name }}</td>
+                    <td data-label="Source">{{ catalog_layer_label(row) }}</td>
+                    <td data-label="Status"><span class="status">{{ contractor_copy.office_status_label(row.status) }}</span></td>
+                    <td data-label="">
                         {% if row.organization_id and row.status == 'ACTIVE' %}
                         <form method="post" action="{{ url_for('work_structure.retire_type', type_id=row.id) }}">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -44,16 +44,17 @@
                 {% endfor %}
             </tbody>
         </table>
+        {% set draft = request.form if request.endpoint == 'work_structure.create_type' else {} %}
         <form method="post" action="{{ url_for('work_structure.create_type') }}" class="form-panel">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="form-grid">
                 <label>
                     Name
-                    <input type="text" name="display_name" required>
+                    <input type="text" name="display_name" value="{{ draft.get('display_name', '') }}" required>
                 </label>
                 <label>
                     Short code
-                    <input type="text" name="code">
+                    <input type="text" name="code" value="{{ draft.get('code', '') }}">
                 </label>
             </div>
             <div class="form-actions">
@@ -66,7 +67,7 @@
         <div class="panel-header">
             <h2>Elements</h2>
         </div>
-        <table class="data-table">
+        <table class="data-table" data-catalogue-rows>
             <thead>
                 <tr>
                     <th>Name</th>
@@ -79,11 +80,11 @@
             <tbody>
                 {% for row in element_templates %}
                 <tr>
-                    <td>{{ row.display_name }}</td>
-                    <td>{{ row.work_type.display_name }}</td>
-                    <td>{{ catalog_layer_label(row) }}</td>
-                    <td><span class="status">{{ contractor_copy.office_status_label(row.status) }}</span></td>
-                    <td>
+                    <td data-label="Name">{{ row.display_name }}</td>
+                    <td data-label="Work type">{{ row.work_type.display_name }}</td>
+                    <td data-label="Source">{{ catalog_layer_label(row) }}</td>
+                    <td data-label="Status"><span class="status">{{ contractor_copy.office_status_label(row.status) }}</span></td>
+                    <td data-label="">
                         {% if row.organization_id and row.status == 'ACTIVE' %}
                         <form method="post" action="{{ url_for('work_structure.retire_element_template', template_id=row.id) }}">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -95,6 +96,7 @@
                 {% endfor %}
             </tbody>
         </table>
+        {% set draft = request.form if request.endpoint == 'work_structure.create_element_template' else {} %}
         <form method="post" action="{{ url_for('work_structure.create_element_template') }}" class="form-panel">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="form-grid">
@@ -102,13 +104,13 @@
                     Work type
                     <select name="work_type_id" required>
                         {% for row in work_types if row.status == 'ACTIVE' %}
-                        <option value="{{ row.id }}">{{ row.display_name }}</option>
+                        <option value="{{ row.id }}" {% if draft.get('work_type_id') == row.id|string %}selected{% endif %}>{{ row.display_name }}</option>
                         {% endfor %}
                     </select>
                 </label>
                 <label>
                     Name
-                    <input type="text" name="display_name" required>
+                    <input type="text" name="display_name" value="{{ draft.get('display_name', '') }}" required>
                 </label>
             </div>
             <div class="form-actions">
@@ -121,7 +123,7 @@
         <div class="panel-header">
             <h2>Activities</h2>
         </div>
-        <table class="data-table">
+        <table class="data-table" data-catalogue-rows>
             <thead>
                 <tr>
                     <th>Name</th>
@@ -135,12 +137,12 @@
             <tbody>
                 {% for row in activity_templates %}
                 <tr>
-                    <td>{{ row.display_name }}</td>
-                    <td>{{ row.element_template.display_name }}</td>
-                    <td>{{ row.labour_task.canonical_name if row.labour_task else "—" }}</td>
-                    <td>{{ catalog_layer_label(row) }}</td>
-                    <td><span class="status">{{ contractor_copy.office_status_label(row.status) }}</span></td>
-                    <td>
+                    <td data-label="Name">{{ row.display_name }}</td>
+                    <td data-label="Element">{{ row.element_template.display_name }}</td>
+                    <td data-label="Labour rate item">{{ row.labour_task.canonical_name if row.labour_task else "—" }}</td>
+                    <td data-label="Source">{{ catalog_layer_label(row) }}</td>
+                    <td data-label="Status"><span class="status">{{ contractor_copy.office_status_label(row.status) }}</span></td>
+                    <td data-label="">
                         {% if row.organization_id and row.status == 'ACTIVE' %}
                         <form method="post" action="{{ url_for('work_structure.retire_activity_template', template_id=row.id) }}">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -152,6 +154,7 @@
                 {% endfor %}
             </tbody>
         </table>
+        {% set draft = request.form if request.endpoint == 'work_structure.create_activity_template' else {} %}
         <form method="post" action="{{ url_for('work_structure.create_activity_template') }}" class="form-panel">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="form-grid">
@@ -159,20 +162,20 @@
                     Element
                     <select name="element_template_id" required>
                         {% for row in element_templates if row.status == 'ACTIVE' %}
-                        <option value="{{ row.id }}">{{ row.display_name }}</option>
+                        <option value="{{ row.id }}" {% if draft.get('element_template_id') == row.id|string %}selected{% endif %}>{{ row.display_name }}</option>
                         {% endfor %}
                     </select>
                 </label>
                 <label>
                     Name
-                    <input type="text" name="display_name" required>
+                    <input type="text" name="display_name" value="{{ draft.get('display_name', '') }}" required>
                 </label>
                 <label>
                     Labour rate item
                     <select name="labour_task_id">
                         <option value="">None</option>
                         {% for task in labour_tasks %}
-                        <option value="{{ task.id }}">{{ task.canonical_name }}</option>
+                        <option value="{{ task.id }}" {% if draft.get('labour_task_id') == task.id|string %}selected{% endif %}>{{ task.canonical_name }}</option>
                         {% endfor %}
                     </select>
                 </label>

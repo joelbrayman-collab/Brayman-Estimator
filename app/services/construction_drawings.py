@@ -22,7 +22,8 @@ from typing import Dict, List, Optional, Tuple
 from pypdf import PdfReader, PdfWriter
 
 from app import db
-from app.models import Project
+from app.models import Organization, Project
+from app.services.organizations import DEFAULT_ORGANIZATION_ID
 from app.models.construction_drawing import (
     ATTACH_ESTIMATE_VERSION,
     ATTACH_PROPOSAL,
@@ -111,6 +112,21 @@ def _inputs(project: Project, revision, facts_record) -> Tuple[object, Dict, Dic
     return basis, takeoff, facts, lower
 
 
+def _drawing_identity(project: Project):
+    """Use only the owner of this project, including outside a web request."""
+    org = db.session.get(Organization, project.organization_id)
+    if org is None:
+        raise DrawingError("Check the company profile before creating drawings.")
+    name = " ".join(org.display_name.split())
+    legal = " ".join(org.legal_name.split())
+    address = " ".join((org.primary_address or "").split())
+    if not (name or legal):
+        raise DrawingError("Add the company name before creating drawings.")
+    branded = (org.id == DEFAULT_ORGANIZATION_ID and name == "Brayman Construction"
+               and legal == "Brayman Construction Inc.")
+    return name or legal, tuple(line for line in (legal, address) if line), branded
+
+
 def input_fingerprint(project: Project, revision, facts_record) -> str:
     payload = {
         "engine": ENGINE_VERSION,
@@ -120,6 +136,11 @@ def input_fingerprint(project: Project, revision, facts_record) -> str:
         "facts_version": (facts_record or {}).get("version"),
         "project": [project.name, project.address or ""],
     }
+    name, lines, branded = _drawing_identity(project)
+    # Only the original title block can safely reuse pre-company fingerprints.
+    if not (branded and lines == ("Brayman Construction Inc.",
+                                  "411 St. John Street, Merrickville, Ontario K0G 1N0")):
+        payload["title_block"] = [project.organization_id, name, lines, branded]
     return _sha(json.dumps(payload, sort_keys=True, default=str).encode("utf-8"))
 
 
@@ -130,7 +151,10 @@ def render_set(project: Project, revision, facts_record, *, drawing_revision: in
     from app.services.drawings.pdf import render_pdf
 
     basis, takeoff, facts, lower = _inputs(project, revision, facts_record)
+    name, lines, branded = _drawing_identity(project)
     data = DeckDrawingInput(
+        company=name,
+        company_lines=lines,
         basis=basis,
         takeoff=takeoff,
         facts=facts,
@@ -141,7 +165,7 @@ def render_set(project: Project, revision, facts_record, *, drawing_revision: in
         date=date,
         fingerprint=fingerprint[:10].upper(),
         lower_walk_in=lower,
-        logo_path=str(LOGO) if LOGO.exists() else None,
+        logo_path=str(LOGO) if branded and LOGO.exists() else None,
     )
     data.stair_results = (revision.content_json or {}).get("stair_results") or []
     try:
@@ -217,6 +241,10 @@ def drawing_state(drawing_set: ConstructionDrawingSet) -> DrawingState:
     facts = storage.current_product_facts(drawing_set.organization_id, drawing_set.project_id)
     if (facts or {}).get("version") != drawing_set.product_facts_version:
         reasons.append("The product facts have changed since these drawings were generated.")
+    if not reasons:
+        project = _project(drawing_set.organization_id, drawing_set.project_id)
+        if input_fingerprint(project, current, facts) != drawing_set.input_fingerprint:
+            reasons.append("The drawing details have changed. Generate a new set before attaching it.")
     return DrawingState(current=not reasons, reasons=reasons)
 
 

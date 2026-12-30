@@ -29,7 +29,7 @@
             <p>{{ estimate.estimate_number }}</p>
         </div>
         <div>
-            <p class="eyebrow">Status</p>
+            <p class="eyebrow">{{ "Internal status" if accepted else "Status" }}</p>
             <p><span class="status">{{ estimate.status }}</span></p>
         </div>
         <div>
@@ -84,7 +84,7 @@
         </div>
         <div>
             <span class="status status-current">Current</span>
-            {% if estimate.current_version.is_locked %}
+            {% if accepted or estimate.current_version.is_locked %}
             <span class="status status-locked">Locked</span>
             {% else %}
             <span class="status">Unlocked</span>
@@ -95,7 +95,7 @@
     <div class="form-grid">
         <div>
             <p class="eyebrow">Status</p>
-            <p>{{ estimate.current_version.status }}</p>
+            <p>{{ "Proposal accepted" if accepted else estimate.current_version.status }}</p>
         </div>
         {% if current_named_method_governs %}
         <div>
@@ -124,7 +124,7 @@
             <p>{{ "%.2f"|format(estimate.current_version.overhead_percent) }}%</p>
         </div>
         <div>
-            <p class="eyebrow">Profit</p>
+            <p class="eyebrow">Profit markup</p>
             <p>{{ "%.2f"|format(estimate.current_version.profit_percent) }}%</p>
         </div>
         <div>
@@ -148,10 +148,12 @@
 
     <div class="form-actions">
         <a class="button-link" href="{{ url_for('estimates.view_version', id=estimate.id, version_id=estimate.current_version.id) }}">View Version</a>
-        {% if estimate.current_version.is_locked %}
+        {% if accepted or estimate.current_version.is_locked %}
+        {% if not (approved or accepted) %}
         <form method="post" action="{{ url_for('estimates.unlock_estimate_version', id=estimate.id, version_id=estimate.current_version.id) }}" style="display: inline;">
-            <button type="submit" {% if estimate.current_version.signed_off_at %}disabled title="Approved: create a new version to change it"{% endif %}>Unlock</button>
+            <button type="submit">Unlock</button>
         </form>
+        {% endif %}
         {% else %}
         <form method="post" action="{{ url_for('estimates.lock_estimate_version', id=estimate.id, version_id=estimate.current_version.id) }}" style="display: inline;">
             <button type="submit">Lock</button>
@@ -178,7 +180,7 @@
             <th>Method</th>
             <th>Subtotal / Pre-tax</th>
             <th>Overhead</th>
-            <th>Profit</th>
+            <th>Profit markup</th>
             <th>Tax</th>
             <th>Total</th>
             <th>Revision Reason</th>
@@ -188,39 +190,39 @@
     </thead>
     <tbody>
         {% for version in estimate.versions %}
-        <tr class="{% if estimate.current_version_id == version.id %}version-current{% endif %}{% if version.is_locked %} version-locked{% endif %}">
-            <td>
+        <tr class="{% if estimate.current_version_id == version.id %}version-current{% endif %}{% if version.id in accepted_ids or version.is_locked %} version-locked{% endif %}">
+            <td data-version-label="Version"><div>
                 <a href="{{ url_for('estimates.view_version', id=estimate.id, version_id=version.id) }}">{{ version.display_label }}</a>
                 {% if estimate.current_version_id == version.id %}
                 <span class="status status-current">Current</span>
                 {% endif %}
-            </td>
-            <td>
-                {{ version.status }}<br>
-                {% if version.is_locked %}
+            </div></td>
+            <td data-version-label="Status"><div>
+                {{ "Proposal accepted" if version.id in accepted_ids else version.status }}<br>
+                {% if version.id in accepted_ids or version.is_locked %}
                 <span class="status status-locked">Locked</span>
                 {% else %}
                 <span class="status">Unlocked</span>
                 {% endif %}
-            </td>
+            </div></td>
             {% if named_method_governs(version.pricing_snapshot) %}
-            <td>{{ contractor_copy.pricing_method_label(version.pricing_snapshot.method) }}</td>
-            <td>${{ "%.2f"|format(version.pricing_snapshot.pre_tax_selling_price) }}</td>
-            <td>—</td>
-            <td>—</td>
-            <td>{{ "%.2f"|format(version.pricing_snapshot.tax_percent) }}%</td>
-            <td>${{ "%.2f"|format(version.pricing_snapshot.customer_total) }}</td>
+            <td data-version-label="Method">{{ contractor_copy.pricing_method_label(version.pricing_snapshot.method) }}</td>
+            <td data-version-label="Pre-tax">${{ "%.2f"|format(version.pricing_snapshot.pre_tax_selling_price) }}</td>
+            <td data-version-label="Overhead">—</td>
+            <td data-version-label="Profit markup">—</td>
+            <td data-version-label="Tax">{{ "%.2f"|format(version.pricing_snapshot.tax_percent) }}%</td>
+            <td data-version-label="Total">${{ "%.2f"|format(version.pricing_snapshot.customer_total) }}</td>
             {% else %}
-            <td>{{ contractor_copy.pricing_method_label(version.pricing_snapshot.method if version.pricing_snapshot else "COST_PLUS_MARKUP_STACK") }}</td>
-            <td>${{ "%.2f"|format(version.subtotal) }}</td>
-            <td>{{ "%.2f"|format(version.overhead_percent) }}%</td>
-            <td>{{ "%.2f"|format(version.profit_percent) }}%</td>
-            <td>{{ "%.2f"|format(version.tax_percent) }}%</td>
-            <td>${{ "%.2f"|format(version.total) }}</td>
+            <td data-version-label="Method">{{ contractor_copy.pricing_method_label(version.pricing_snapshot.method) if version.pricing_snapshot else "Cost plus markup" }}</td>
+            <td data-version-label="Pre-tax">${{ "%.2f"|format(version.subtotal) }}</td>
+            <td data-version-label="Overhead">{{ "%.2f"|format(version.overhead_percent) }}%</td>
+            <td data-version-label="Profit markup">{{ "%.2f"|format(version.profit_percent) }}%</td>
+            <td data-version-label="Tax">{{ "%.2f"|format(version.tax_percent) }}%</td>
+            <td data-version-label="Total">${{ "%.2f"|format(version.total) }}</td>
             {% endif %}
-            <td>{{ version.revision_reason or "—" }}</td>
-            <td>{{ version.created_at.strftime("%Y-%m-%d") }}</td>
-            <td>
+            <td data-version-label="Reason">{{ version.revision_reason or "—" }}</td>
+            <td data-version-label="Created">{{ version.created_at.strftime("%Y-%m-%d") }}</td>
+            <td data-version-label="Actions">
                 <div class="estimate-version-actions">
                 <a class="button-link" href="{{ url_for('estimates.view_version', id=estimate.id, version_id=version.id) }}">View</a>
                 {% if estimate.current_version_id != version.id %}
@@ -228,10 +230,12 @@
                     <button type="submit">Set as Current</button>
                 </form>
                 {% endif %}
-                {% if version.is_locked %}
+                {% if version.id in accepted_ids or version.is_locked %}
+                {% if not (version.id in accepted_ids or version.signed_off_at or (estimate.current_version_id == version.id and (approved or accepted))) %}
                 <form method="post" action="{{ url_for('estimates.unlock_estimate_version', id=estimate.id, version_id=version.id) }}" style="display: inline;">
-                    <button type="submit" {% if version.signed_off_at %}disabled title="Approved: create a new version to change it"{% endif %}>Unlock</button>
+                    <button type="submit">Unlock</button>
                 </form>
+                {% endif %}
                 {% else %}
                 <form method="post" action="{{ url_for('estimates.lock_estimate_version', id=estimate.id, version_id=version.id) }}" style="display: inline;">
                     <button type="submit">Lock</button>
@@ -246,9 +250,21 @@
 </div>
 {% endif %}
 
-<section class="form-panel">
+<section class="form-panel" id="new-version">
+    {% if accepted %}
+    {% include "estimates/partials/accepted_next.html" %}
+    {% elif approved %}
+    <h2>Revise the approved estimate</h2>
+    <p>The approved version stays on file. If the customer has accepted the proposal, use a
+       <a href="{{ url_for('project_controls.create_from_estimate_version', estimate_id=estimate.id, version_id=estimate.current_version_id) }}">change order</a>.</p>
+    <form method="post" action="{{ url_for('estimates.revise_approved_version', id=estimate.id, version_id=estimate.current_version_id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Reason for the change<input name="reason" required maxlength="300"></label>
+        <button class="button-primary" type="submit">Create New Version</button>
+    </form>
+    {% else %}
     <h2>Create New Version</h2>
-    <p class="muted-copy">Clones the current version into the next sequential version without changing earlier versions.</p>
+    <p class="muted-copy">Start with a copy of this version. Earlier versions stay unchanged.</p>
 
     <form method="post" action="{{ url_for('estimates.create_version', id=estimate.id) }}">
         <div class="form-grid">
@@ -267,5 +283,6 @@
             <button type="submit">Create New Version</button>
         </div>
     </form>
+    {% endif %}
 </section>
 {% endblock %}

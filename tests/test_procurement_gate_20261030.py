@@ -159,6 +159,10 @@ def test_commitments_page_proposes_records_exception_and_approves(app):
     http.post(url, data={"action": "propose", "subcontractor_name": "Trim Co (synthetic)", "scope_text": "Exterior trim",
                          "amount": "1900", "guided_stage_id": packages["Exterior trim"].id})
     mine = SubcontractCommitment.query.one()
+    invalid = http.post(url, data={"action": "propose", "subcontractor_name": "Second crew",
+                                   "scope_text": "Additional trim", "amount": "19.999"})
+    assert b'value="Additional trim"' in invalid.data and b'value="19.999"' in invalid.data
+    assert SubcontractCommitment.query.count() == 1
     refused = http.post(url, data={"action": "approve", "commitment_id": mine.id}, follow_redirects=True)
     assert "Early Procurement Exception" in refused.get_data(as_text=True) or "other than" in refused.get_data(as_text=True)
     http.post(url, data={"action": "reject", "commitment_id": mine.id, "note": "Proposed by the approver (synthetic)"})
@@ -167,6 +171,11 @@ def test_commitments_page_proposes_records_exception_and_approves(app):
                                        amount="1900", guided_stage_id=packages["Exterior trim"].id)
     blocked = http.post(url, data={"action": "approve", "commitment_id": commitment.id}, follow_redirects=True)
     assert "Early Procurement Exception" in blocked.get_data(as_text=True)
+    assert db.session.get(SubcontractCommitment, commitment.id).status == "PROPOSED"
+    low = http.post(url, data={"action": "early_exception", "commitment_id": commitment.id,
+                               "reason": "Crew booking", "financial_exposure": "1200",
+                               "approving_authority": "Test manager"}, follow_redirects=True)
+    assert b"$1,200.00 limit is below the $1,900.00 subcontract" in low.data
     assert db.session.get(SubcontractCommitment, commitment.id).status == "PROPOSED"
     http.post(url, data={"action": "early_exception", "commitment_id": commitment.id, "reason": "Crew booking",
                          "financial_exposure": "2000", "approving_authority": "Joel Brayman, owner"})

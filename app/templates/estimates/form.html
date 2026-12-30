@@ -48,7 +48,7 @@
         </label>
 
         <label>
-            Estimate status *
+            {{ "Internal status" if accepted else "Estimate status" }} *
             <select name="status" required>
                 {% for status in statuses %}
                 <option value="{{ status }}" {% if form.status == status %}selected{% endif %}>{{ status }}</option>
@@ -61,11 +61,17 @@
     <hr class="form-divider">
     <h2>Current Version — {{ estimate.current_version.display_label }}</h2>
 
-    {% if estimate.current_version.is_locked %}
+    {% if accepted or estimate.current_version.is_locked %}
     <p class="muted-copy">
         <span class="status status-locked">Locked</span>
-        Estimate details can still be updated, but version values cannot be changed until this version is unlocked.
+        {% if approved and not accepted %}
+        This version is approved. Its prices stay locked.
+        <a href="{{ url_for('estimates.view_estimate', id=estimate.id, _anchor='new-version') }}">Review revision options</a>
+        {% elif not accepted %}
+        Unlock this version from the estimate before changing its prices.
+        {% endif %}
     </p>
+    {% if accepted %}{% include "estimates/partials/accepted_next.html" %}{% endif %}
     {% else %}
     <div class="form-grid">
         <label>

@@ -7,6 +7,7 @@
 {# Office tidy (Joel, 24 Oct 2026): the top bar names the page; no second page heading here. #}
 <section class="page-header">
     <div>
+        <h1 class="page-title">People &amp; Access</h1>
         <details class="page-more" data-page-more><summary>More about this page</summary><div class="page-more-body"><p>Everyone who can sign in to this company's office and Field. Add a person, deactivate a sign-in, and choose what each person can see.</p></div></details>
     </div>
     <a class="button-primary" href="{{ url_for('people_access.new') }}">Add a person</a>
@@ -30,7 +31,7 @@
             <span class="projects-row-name">{{ person.display_name }}{% if person.is_self %} (you){% endif %}</span>
             <span class="muted-copy people-access-email">{{ person.email }}</span>
         </span>
-        <span class="projects-row-stage">
+        <span class="people-access-status">
             <span class="status{% if not person.can_sign_in %} status-locked{% endif %}" data-sign-in-status>{{ person.status_label }}</span>
             <span class="muted-copy">{{ person.role_label }}{% for domain in person.domains %} · {{ domain_labels.get(domain, domain).split(' (')[0] }}{% endfor %}</span>
         </span>
@@ -38,7 +39,7 @@
     {% endfor %}
 </div>
 <style>
-    .people-access-email, .people-access-list .projects-row-stage { display: block; overflow-wrap: anywhere; }
-    .people-access-list .projects-row-stage .muted-copy { display: block; margin-top: 6px; }
+    .people-access-email, .people-access-list .people-access-status { display: block; overflow-wrap: anywhere; }
+    .people-access-list .people-access-status .muted-copy { display: block; margin-top: 6px; }
 </style>
 {% endblock %}

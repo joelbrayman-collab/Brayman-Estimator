@@ -15,10 +15,17 @@
         {% endif %}
 
         {% with messages = get_flashed_messages(with_categories=true) %}
+            {# A return to sign-in must not display queued notices from a protected page. #}
+            {% set required = get_flashed_messages(category_filter=["login_required"]) %}
+            {% if recovering %}
+                {% set messages = [('error', recovering[-1])] %}
+            {% elif required and request.method == 'GET' %}
+                {% set messages = [('info', required[-1])] %}
+            {% endif %}
             {% if messages %}
             <div class="flash-stack">
                 {% for category, message in messages %}
-                <div class="alert alert-{{ 'error' if category == 'login_recovery' else category }}" role="status">{{ message }}</div>
+                <div class="alert alert-{{ category }}" role="status">{{ message }}</div>
                 {% endfor %}
             </div>
             {% endif %}

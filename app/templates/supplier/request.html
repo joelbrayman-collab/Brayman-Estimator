@@ -84,12 +84,12 @@
 <form method="post" action="{{ url_for('supplier_portal.return_quote', supplier_id=supplier.id, share_id=share.id) }}" class="form-panel form-grid" data-concrete-quote="true">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <h2>Your quote</h2>
-    <label>Your quote number <input type="text" name="quote_number"></label>
-    <label>Price per m³ * <input type="text" name="price_per_m3" inputmode="decimal" required></label>
-    {% for key, label in concrete_charges %}<label>{{ label }} <input type="text" name="{{ key }}" inputmode="decimal"></label>{% endfor %}
-    <label>Prices valid until * <input type="date" name="valid_until" required></label>
-    <label>Notes <input type="text" name="notes"></label>
-    <label>Minutes this quote took (optional) <input type="number" name="minutes_reported" min="0" max="1440"></label>
+    <label>Your quote number <input type="text" name="quote_number" value="{{ request.form.get('quote_number', '') }}"></label>
+    <label>Price per m³ * <input type="text" name="price_per_m3" value="{{ request.form.get('price_per_m3', '') }}" inputmode="decimal" required></label>
+    {% for key, label in concrete_charges %}<label>{{ label }} <input type="text" name="{{ key }}" value="{{ request.form.get(key, '') }}" inputmode="decimal"></label>{% endfor %}
+    <label>Prices valid until * <input type="date" name="valid_until" value="{{ request.form.get('valid_until', '') }}" required></label>
+    <label>Notes <input type="text" name="notes" value="{{ request.form.get('notes', '') }}"></label>
+    <label>Minutes this quote took (optional) <input type="number" name="minutes_reported" value="{{ request.form.get('minutes_reported', '') }}" min="0" max="1440"></label>
     <div class="form-actions"><button type="submit" class="button is-primary">Return quote</button></div>
     <p class="muted-copy">CalibraytAI calculates the total: volume × price per m³, plus the charges you enter. Before tax.</p>
 </form>
@@ -117,19 +117,19 @@
                 <td>{{ line.description }}{% if line.status_label %}<div class="muted-copy">{{ line.status_label }}</div>{% endif %}</td>
                 <td data-label="Qty">{{ line.qty }}</td><td data-label="Unit">{{ line.unit }}</td>
                 {% set hint = remembered.get(line.number) %}
-                <td data-label="SKU">{% if hint and hint.sku %}<input name="sku_{{ n }}" size="10" value="{{ hint.sku }}" data-sku-suggested="{{ hint.sku }}" aria-describedby="sku-hint-{{ n }}"><span class="sku-suggested" id="sku-hint-{{ n }}">Your confirmed SKU — check it</span>{% elif hint and hint.several %}<input name="sku_{{ n }}" size="10" aria-describedby="sku-hint-{{ n }}"><span class="sku-suggested is-several" id="sku-hint-{{ n }}" data-sku-several="true">On record: {{ hint.several|join(", ") }}</span>{% else %}<input name="sku_{{ n }}" size="10">{% endif %}</td>
-                <td data-label="Unit cost"><input name="unit_cost_{{ n }}" size="8" inputmode="decimal" aria-label="Unit cost, line {{ line.number }}"></td>
-                <td data-label="Discount %"><input name="discount_{{ n }}" size="5" inputmode="decimal" aria-label="Discount %, line {{ line.number }}"></td>
+                <td data-label="SKU">{% if hint and hint.sku %}<input name="sku_{{ n }}" aria-label="SKU, line {{ line.number }}" size="10" value="{{ request.form.get('sku_' ~ n, hint.sku) }}" data-sku-suggested="{{ hint.sku }}" aria-describedby="sku-hint-{{ n }}"><span class="sku-suggested" id="sku-hint-{{ n }}">Your confirmed SKU — check it</span>{% elif hint and hint.several %}<input name="sku_{{ n }}" aria-label="SKU, line {{ line.number }}" size="10" value="{{ request.form.get('sku_' ~ n, '') }}" aria-describedby="sku-hint-{{ n }}"><span class="sku-suggested is-several" id="sku-hint-{{ n }}" data-sku-several="true">On record: {{ hint.several|join(", ") }}</span>{% else %}<input name="sku_{{ n }}" aria-label="SKU, line {{ line.number }}" size="10" value="{{ request.form.get('sku_' ~ n, '') }}">{% endif %}</td>
+                <td data-label="Unit cost"><input name="unit_cost_{{ n }}" value="{{ request.form.get('unit_cost_' ~ n, '') }}" size="8" inputmode="decimal" aria-label="Unit cost, line {{ line.number }}"></td>
+                <td data-label="Discount %"><input name="discount_{{ n }}" value="{{ request.form.get('discount_' ~ n, '') }}" size="5" inputmode="decimal" aria-label="Discount %, line {{ line.number }}"></td>
             </tr>
             {% endfor %}
             </tbody>
         </table></div>
         <div class="form-grid">
-            <label>Your name (contact) <input name="bmr_contact" value="{{ current_user.display_name }}"></label>
-            <label>Quote date <input type="date" name="response_date"></label>
-            <label>Prices valid until * <input type="date" name="valid_until" required></label>
-            <label>General notes (substitutions: line number and replacement SKU) <input name="general_notes"></label>
-            <label>Minutes this quote took (optional) <input type="number" name="minutes_reported" min="0" max="1440"></label>
+            <label>Your name (contact) <input name="bmr_contact" value="{{ request.form.get('bmr_contact', current_user.display_name) }}"></label>
+            <label>Quote date <input type="date" name="response_date" value="{{ request.form.get('response_date', '') }}"></label>
+            <label>Prices valid until * <input type="date" name="valid_until" value="{{ request.form.get('valid_until', '') }}" required></label>
+            <label>General notes (substitutions: line number and replacement SKU) <input name="general_notes" value="{{ request.form.get('general_notes', '') }}"></label>
+            <label>Minutes this quote took (optional) <input type="number" name="minutes_reported" value="{{ request.form.get('minutes_reported', '') }}" min="0" max="1440"></label>
             <label>Or upload the filled request PDF <input type="file" name="response_pdf" accept="application/pdf"></label>
         </div>
         <div class="form-actions"><button type="submit" class="button is-primary">Return quote</button></div>

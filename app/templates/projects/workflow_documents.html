@@ -8,14 +8,14 @@
 <section class="page-header">
     <div>
         <h2 class="page-title">Workflow documents</h2>
-        <p class="page-purpose">The documents this job uses as the work moves from the estimate to the customer.</p>
+        <p class="page-purpose">Open available documents for this job. Check who each one is for before sharing.</p>
     </div>
 </section>
 
 {{ contextual_help(help_content.office_topic("workflow_documents")) }}
 
 {% for group in document_groups %}
-<section class="page-section">
+<section class="page-section" data-job-documents>
     <h2>{{ group.title }}</h2>
     <div class="projects-workspace">
         {% for document in group.documents %}
@@ -25,13 +25,13 @@
         <div class="register-row is-static">
         {% endif %}
             <span class="projects-row-identity">
-                <span class="projects-row-name">{{ document.name }}</span>
+                <span class="projects-row-name">{% if document.href %}<u>{{ document.name }}</u>{% else %}{{ document.name }}{% endif %}</span>
                 <span class="projects-row-client">{{ document.audience }} · {{ document.purpose }}</span>
                 {% if document.warning %}
                 <span class="document-warning">{{ document.warning }}</span>
                 {% endif %}
             </span>
-            <span class="projects-row-stage">{{ document.availability_label }}</span>
+            <span class="projects-row-stage">{% if document.href %}Open · {% endif %}{{ document.availability_label }}</span>
         {% if document.href %}
         </a>
         {% else %}

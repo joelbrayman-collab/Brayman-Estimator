@@ -8,6 +8,7 @@
 </button>
 <div class="cal-panel" id="cal-panel" role="dialog" aria-modal="false" aria-labelledby="cal-panel-title" hidden
      data-cal-find-url="{{ url_for('cal_assistant.find_it') }}"
+     data-cal-login="{{ url_for('auth.login') }}"
      data-cal-searching="{{ cal_copy.CAL_SEARCHING }}"
      data-cal-error="{{ cal_copy.CAL_ERROR }}"
      data-cal-signed-out="{{ cal_copy.CAL_SIGNED_OUT }}">

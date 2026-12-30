@@ -7,8 +7,8 @@
 <div class="page-heading">
     <div>
         <p class="eyebrow">Plans · Map to estimate</p>
-        <h1>Map package #{{ package.id }} to an estimate</h1>
-        <p class="muted-copy">{{ project.name }} · {{ package.element_type }} · Approved total {{ package.approved_total }} {{ package.approved_unit }}</p>
+        <h1>Add doors to a draft estimate</h1>
+        <p class="muted-copy">{{ project.name }} · Interior doors · Approved total {{ package.approved_total }} {{ package.approved_unit }}</p>
     </div>
     <div>
         <a class="button-link" href="{{ url_for('plan_intelligence.takeoff_package_detail', project_id=project.id, package_id=package.id) }}">Back to package</a>
@@ -16,12 +16,12 @@
     </div>
 </div>
 
-<p class="muted-copy">PLAN proposes. Estimating commits. Approval of this package did not insert a commercial line. Pricing is a later, separate action.</p>
+<p class="muted-copy">This count comes from a simulation. Check it against the drawing before adding a line. The selected library item can add costs and markup. Check the price in the draft.</p>
 
-<section class="form-panel" style="margin-bottom: 24px;">
-    <h2>Source evidence</h2>
-    <p class="muted-copy">Element grouping: <strong>{{ package.element_type }}</strong>. Suggested estimate quantity is the approved package total. Confirm quantity and unit yourself — this screen will not convert units.</p>
-    <table class="data-table">
+<details class="form-panel" style="margin-bottom: 16px;">
+    <summary>Review source doors</summary>
+    <p class="muted-copy">Element grouping: <strong>Interior doors</strong>. Suggested estimate quantity is the approved package total. Confirm quantity and unit yourself — this screen will not convert units.</p>
+    <table class="data-table" data-catalogue-rows>
         <thead>
             <tr>
                 <th>Item</th>
@@ -34,18 +34,18 @@
         <tbody>
             {% for item in source_items %}
             <tr>
-                <td>#{{ item.id }}</td>
-                <td>{{ item.sheet_number or item.plan_sheet_id or "—" }} · page {{ item.page_index }}</td>
-                <td>{{ item.review_status }}</td>
-                <td>{{ item.reviewed_quantity }}</td>
-                <td class="muted-copy">{{ item.source_evidence }} · bbox {{ item.geometry_data }}</td>
+                <td data-label="Item">#{{ item.id }}</td>
+                <td data-label="Sheet / page">{{ item.sheet_number or item.plan_sheet_id or "—" }} · page {{ item.page_index + 1 }}</td>
+                <td data-label="Review">{{ item.review_status|replace("_", " ")|capitalize }}</td>
+                <td data-label="Qty">{{ item.reviewed_quantity }}</td>
+                <td data-label="Evidence" class="muted-copy">{{ (item.source_evidence or "No drawing reference")|replace("Mock detection:", "Sample opening:") }}</td>
             </tr>
             {% else %}
             <tr><td colspan="5" class="muted-copy">No frozen source items.</td></tr>
             {% endfor %}
         </tbody>
     </table>
-</section>
+</details>
 
 {% if not draft_versions %}
 <section class="form-panel" style="margin-bottom: 24px;">
@@ -55,8 +55,8 @@
 </section>
 {% elif not assemblies and not cost_items %}
 <section class="form-panel" style="margin-bottom: 24px;">
-    <h2>No suitable commercial target</h2>
-    <p>Mapping requires an existing organization Assembly or Cost Item. If none exists, stop mapping and create the commercial target first. This workflow will not invent an Assembly, Cost Item, supplier, or SKU.</p>
+    <h2>Add an assembly or cost item first</h2>
+    <p>Create the item in your company library, then come back to choose it.</p>
     <p>
         <a class="button-link" href="{{ url_for('assemblies.create_assembly') }}">Open Assemblies</a>
         <a class="button-link" href="{{ url_for('cost_library.create_cost_item') }}">Open Cost Library</a>
@@ -66,10 +66,10 @@
 <form method="post" class="form-panel" id="takeoff-map-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="client_insertion_key" value="{{ form.client_insertion_key }}">
-    <h2>Commercial mapping</h2>
+    <h2>Choose an estimate line</h2>
     <div class="form-grid">
         <label>
-            Commercial target type
+            Line type
             <select name="target_kind" id="target_kind" required>
                 <option value="">Select…</option>
                 <option value="assembly" {% if form.target_kind == 'assembly' %}selected{% endif %}>Assembly</option>
@@ -142,10 +142,6 @@
             The selected Draft has no section yet. Add a section using the existing estimate builder. Mapping will not create a section.
         </p>
         {% endif %}
-        <label>
-            Actor
-            <input type="text" name="actor" value="{{ form_actor_value if form_actor_value is defined else '' }}" placeholder="Your name">
-        </label>
     </div>
     <div class="form-actions" style="margin-top: 16px;">
         <button type="submit" name="intent" value="preview">Preview</button>
@@ -172,11 +168,11 @@
     <p class="muted-copy" style="margin-top: 12px;">Package unit, template unit, and confirmed unit are not all the same. Mapping does not convert them.</p>
     {% endif %}
     <h3 style="margin-top: 16px;">Source citations ({{ preview.source_items|length }})</h3>
-    <table class="data-table">
+    <table class="data-table" data-catalogue-rows>
         <thead>
             <tr>
                 <th>Item</th>
-                <th>Candidate / run</th>
+                <th>Opening / count</th>
                 <th>Sheet / page</th>
                 <th>Qty</th>
             </tr>
@@ -184,10 +180,10 @@
         <tbody>
             {% for item in preview.source_items %}
             <tr>
-                <td>#{{ item.id }}</td>
-                <td>#{{ item.takeoff_candidate_id }} / run {{ item.takeoff_run_id }}</td>
-                <td>{{ item.sheet_number or "—" }} · page {{ item.page_index }}</td>
-                <td>{{ item.reviewed_quantity }}</td>
+                <td data-label="Item">#{{ item.id }}</td>
+                <td data-label="Opening / count">#{{ item.takeoff_candidate_id }} / count {{ item.takeoff_run_id }}</td>
+                <td data-label="Sheet / page">{{ item.sheet_number or "—" }} · page {{ item.page_index + 1 }}</td>
+                <td data-label="Qty">{{ item.reviewed_quantity }}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -243,6 +239,14 @@
         });
     }
 
+    var form = document.getElementById("takeoff-map-form");
+    var insert = form.querySelector('button[value="insert"]');
+    if (insert) {
+        form.addEventListener("input", function () {
+            insert.disabled = true;
+            insert.textContent = "Preview your changes first";
+        });
+    }
     kind.addEventListener("change", syncTarget);
     if (assemblySelect) assemblySelect.addEventListener("change", syncTarget);
     if (costSelect) costSelect.addEventListener("change", syncTarget);

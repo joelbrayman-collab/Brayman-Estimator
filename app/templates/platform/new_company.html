@@ -3,9 +3,13 @@
 {% block page_title %}Create a company{% endblock %}
 {% block content %}
 <section class="page-header"><div><h2 class="page-title">Create a company</h2>
-  <p class="page-purpose">Name the company, choose its trade and give its administrator's email. The administrator sets their own password from a one-time link. Nothing is sent by email from here.</p></div>
+  <p class="page-purpose">Choose the work the company does most often. Add other trades now or later. You’ll get a one-time link to share with the administrator. No email is sent.</p></div>
   <a class="button button-secondary" href="{{ url_for('platform_companies.index') }}">Companies</a></section>
 {% if result %}
+<style>
+  [data-company-created] { min-width: 0; overflow-wrap: anywhere; }
+  [data-company-created] [data-set-password-link] { white-space: normal; overflow-wrap: anywhere; }
+</style>
 <div class="form-panel" data-company-created><h3>{{ result.organization.display_name }} is ready</h3>
   <p>Company number <strong>{{ result.organization.id }}</strong>. Administrator: {{ result.admin.display_name }} ({{ result.admin.email }}).</p>
   <p>Give {{ result.admin.display_name }} this one-time link to choose a password. It works once and expires. It is shown only on this page.</p>
@@ -13,14 +17,31 @@
   <a class="button" href="{{ url_for('platform_companies.setup', org_id=result.organization.id) }}">See their setup checklist</a></div>
 {% else %}
 <form method="post" class="form-panel" data-new-company><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <p class="muted-copy">Complete all fields unless marked optional.</p>
+  <label>Main trade <select name="trade_key" required><option value="">Choose a trade</option>{% for t in trades %}<option value="{{ t.key }}" {{ 'selected' if form.get('trade_key') == t.key }}>{{ t.name }}</option>{% endfor %}</select></label>
+  <details class="trade-options" {% if form.getlist('additional_trade') %}open{% endif %}>
+    <summary>Additional trades (optional)</summary>
+    <p>Choose any other work this company does. The main trade stays the same.</p>
+    <div>{% for trade in trades %}
+      <label><input type="checkbox" name="additional_trade" value="{{ trade.key }}"
+          {% if trade.key in form.getlist('additional_trade') %}checked{% endif %}> {{ trade.name }}</label>
+    {% endfor %}</div>
+  </details>
+  <style>
+    .trade-options { margin: 12px 0; padding: 0 14px; background: #f1f6fa; border-radius: 10px; color: #17375a; }
+    .trade-options summary { cursor: pointer; padding: 14px 0; font-weight: 650; }
+    .trade-options div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 6px; padding-bottom: 12px; }
+    .trade-options div label { display: flex; gap: 10px; align-items: center; margin: 0; min-height: 46px; padding: 8px; background: white; border: 1px solid #c8d4df; border-radius: 7px; cursor: pointer; }
+    .trade-options div label:has(:checked) { border-color: #17694b; background: #e7f6ee; }
+    .trade-options input[type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: #17694b; }
+  </style>
   <label>Company legal name <input type="text" name="legal_name" maxlength="255" required value="{{ form.get('legal_name', '') }}"></label>
+  <label>Administrator's name <input type="text" name="admin_name" maxlength="150" required value="{{ form.get('admin_name', '') }}"></label>
+  <label>Administrator's email <input type="email" name="admin_email" maxlength="255" required value="{{ form.get('admin_email', '') }}"></label>
+  <label>Currency <select name="currency"><option value="CAD">Canadian dollars</option><option value="USD" {{ 'selected' if form.get('currency') == 'USD' }}>US dollars</option></select></label>
   <label>Name people see (optional) <input type="text" name="display_name" maxlength="255" value="{{ form.get('display_name', '') }}"></label>
   <label>Address (optional) <input type="text" name="address" maxlength="255" value="{{ form.get('address', '') }}"></label>
   <label>Region (optional) <input type="text" name="region" maxlength="100" value="{{ form.get('region', '') }}"></label>
-  <label>Currency <select name="currency"><option value="CAD">Canadian dollars</option><option value="USD" {{ 'selected' if form.get('currency') == 'USD' }}>US dollars</option></select></label>
-  <label>Main trade <select name="trade_key" required><option value="">Choose…</option>{% for t in trades %}<option value="{{ t.key }}" {{ 'selected' if form.get('trade_key') == t.key }}>{{ t.name }}</option>{% endfor %}</select></label>
-  <label>Administrator's name <input type="text" name="admin_name" maxlength="150" required value="{{ form.get('admin_name', '') }}"></label>
-  <label>Administrator's email <input type="email" name="admin_email" maxlength="255" required value="{{ form.get('admin_email', '') }}"></label>
   <button class="button" type="submit">Create company</button></form>
 {% endif %}
 {% endblock %}

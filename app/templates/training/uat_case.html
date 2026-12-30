@@ -21,13 +21,18 @@
     </fieldset>
     <label>Notes (optional)<textarea name="notes" rows="2" maxlength="4000">{{ request.form.get('notes', '') }}</textarea></label>
     <label>What went wrong (needed for Fail or Blocked)<textarea name="issue" rows="2" maxlength="4000">{{ request.form.get('issue', '') }}</textarea></label>
+    {% if conflict %}
+    <input type="hidden" name="review_required" value="1">
+    <a href="#earlier-results">Check earlier results</a>
+    <label class="tc-role"><input type="checkbox" name="confirm_retest" value="yes" required data-retest-confirm> Save this draft as a separate retest</label>
+    {% endif %}
     <button class="tc-btn tc-btn-primary" type="submit" data-record>Save result</button>
     <button class="tc-btn" type="submit" name="action" value="exit" data-save-exit>Save and exit</button>
     <a class="tc-btn" href="{{ url_for('training.uat') }}">Exit without saving</a>
   </form>
 </section>
 {% if attempts %}
-<section class="tc-card"><h2>Earlier results</h2>
+<section id="earlier-results" class="tc-card"><h2>Earlier results</h2>
   <ol class="tc-attempts">{% for a in attempts|reverse %}<li data-attempt="{{ a.attempt }}">Attempt {{ a.attempt }} · <span class="tc-status tc-{{ a.status|lower }}">{{ a.status|title }}</span> · {{ a.recorded_at|local_time("%d %b %Y %H:%M") }}{% if a.issue %} · Issue: {{ a.issue }}{% endif %}{% if a.notes %} · {{ a.notes }}{% endif %}</li>{% endfor %}</ol>
 </section>
 {% endif %}

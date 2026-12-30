@@ -64,7 +64,7 @@ def _actor():
 # ------------------------------------------------------------------ supplier accounts and sign-ins
 
 @supplier_office_bp.route("/suppliers")
-def suppliers(one_time_link=None):
+def suppliers(one_time_link=None, *, brand_retry=None, brand_error=None):
     org_id = get_current_organization_id()
     accounts = _accounts(org_id)
     members = {}
@@ -79,7 +79,7 @@ def suppliers(one_time_link=None):
 
     return render_template("suppliers/index.html", accounts=accounts, members=members, brands=brands,
                            brand_text=brand_text, platform_suppliers=platform_suppliers_to_add(org_id),
-                           one_time_link=one_time_link)
+                           one_time_link=one_time_link, brand_retry=brand_retry, brand_error=brand_error)
 
 
 @supplier_office_bp.route("/suppliers", methods=["POST"])
@@ -223,7 +223,7 @@ def revoke_user(membership_id):
 # ------------------------------------------------------------------ requests on a project
 
 @supplier_office_bp.route("/projects/<int:project_id>/supplier-requests")
-def project_requests(project_id):
+def project_requests(project_id, *, concrete_error=None):
     project, org_id = _project(project_id)
     shares = (SupplierRequestShare.query.filter_by(organization_id=org_id, project_id=project.id)
               .order_by(SupplierRequestShare.sent_at.desc()).all())
@@ -266,7 +266,7 @@ def project_requests(project_id):
                        if WP.package_participates(p)]
     from app.services.project_operating_lifecycle import project_is_closed
 
-    return render_template("suppliers/project_requests.html", project=project, rows=rows, concrete=concrete,
+    return render_template("suppliers/project_requests.html", concrete_error=concrete_error, project=project, rows=rows, concrete=concrete,
                            gate_2=gate_2, project_closed=project_is_closed(project), package_options=package_options,
                            concrete_deliveries=concrete_deliveries, concrete_sent=concrete_sent,
                            schedule_options=schedule_options,
@@ -306,6 +306,7 @@ def send_material(project_id, request_id):
 @supplier_office_bp.route("/projects/<int:project_id>/concrete-requests", methods=["POST"])
 def create_concrete(project_id):
     project, _org = _project(project_id)
+    concrete = None
     try:
         account_id = (request.form.get("contractor_supplier_account_id") or "").strip()
         if account_id:
@@ -318,7 +319,10 @@ def create_concrete(project_id):
         else:
             flash(f"Concrete request {concrete.number} saved. Send it to the concrete supplier when ready.", "success")
     except SupplierHubError as exc:
-        flash(str(exc), "error")
+        if concrete is None:
+            return project_requests(project_id, concrete_error=str(exc)), 400
+        # The save committed before sharing failed. Never present another create form as a retry.
+        flash(f"Request {concrete.number} was saved. Check it below before sending. {exc}", "error")
     return redirect(url_for("supplier_office.project_requests", project_id=project.id) + "#concrete")
 
 
@@ -414,7 +418,11 @@ def save_branding(supplier_id):
                             primary_color=request.form.get("primary_color", ""),
                             logo=data, remove_logo=request.form.get("remove_logo") == "yes")
     except SupplierHubError as exc:
-        flash(str(exc), "error")
+        db.session.rollback()
+        message = str(exc)
+        if upload and upload.filename:
+            message += " Choose the logo file again before saving."
+        return suppliers(brand_retry=supplier_id, brand_error=message), 400
     else:
         flash(f"Branding saved. {supplier.legal_name}'s Supplier Hub area now shows it.", "success")
     return redirect(url_for("supplier_office.suppliers") + f"#supplier-{supplier.id}")
@@ -427,7 +435,7 @@ def office_logo(supplier_id):
     if brand is None or not brand.logo_bytes:
         abort(404)
     return Response(brand.logo_bytes, mimetype=brand.logo_mime,
-                    headers={"Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff"})
+                    headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
 
 
 # ------------------------------------------------------------------ delivery schedule
@@ -543,7 +551,7 @@ def deliveries():
 
 @supplier_office_bp.route("/account/text-messages", methods=["GET", "POST"])
 def text_settings():
-    from app.services.text_messages import TextSettingsError, contact_for, save_contact, texting_configured
+    from app.services.text_messages import TextSettingsError, contact_for, save_contact, texting_live
 
     if request.method == "POST":
         try:
@@ -553,9 +561,10 @@ def text_settings():
             flash(str(exc), "error")
         else:
             flash("Text settings saved.", "success")
-        return redirect(url_for("supplier_office.text_settings"))
+            return redirect(url_for("supplier_office.text_settings"))
     return render_template("suppliers/text_settings.html", contact=contact_for(current_user),
-                           configured=texting_configured())
+                           configured=texting_live(), draft_phone=request.form.get("mobile_phone"),
+                           draft_choice=request.form.get("sms_opt_in") == "yes" if request.method == "POST" else None)
 
 
 @supplier_office_bp.route("/projects/<int:project_id>/supplier-requests/<int:share_id>/approve-quote", methods=["POST"])
@@ -584,7 +593,16 @@ def signed_document(project_id, request_id):
     from app.services.supplier_signing import document_for_contractor
 
     project, org_id = _project(project_id)
-    found = document_for_contractor(org_id, project.id, request_id)
+    from app.presentation.recovery import supplier_copy_unavailable
+    from app.services.signing import SigningServiceError
+
+    try:
+        found = document_for_contractor(org_id, project.id, request_id)
+    except SigningServiceError:
+        return supplier_copy_unavailable(
+            destination=url_for("supplier_office.project_requests", project_id=project.id),
+            action="Back to supplier requests",
+        )
     if found is None:
         abort(404)
     data, filename = found
@@ -605,6 +623,7 @@ def commitments(project_id):
 
     project, org_id = _project(project_id)
     here = url_for("supplier_office.commitments", project_id=project.id)
+    error = None
     if request.method == "POST":
         action = request.form.get("action", "")
         form = request.form
@@ -619,12 +638,17 @@ def commitments(project_id):
                 commitment = SubcontractCommitment.query.filter_by(
                     id=form.get("commitment_id", type=int), project_id=project.id, organization_id=org_id).first_or_404()
                 if action == "early_exception":
-                    PG.record_early_exception(project, user=current_user, reason=form.get("reason", ""),
+                    exception = PG.record_early_exception(project, user=current_user, reason=form.get("reason", ""),
                                               proposed_commitment=f"Subcontract: {commitment.subcontractor_name}",
                                               financial_exposure=form.get("financial_exposure", ""),
                                               approving_authority=form.get("approving_authority", ""),
                                               subcontract_commitment_id=commitment.id)
-                    flash("Early Procurement Exception recorded. The commitment can be approved.", "success")
+                    if exception.financial_exposure < commitment.amount:
+                        flash(f"Exception recorded. The ${exception.financial_exposure:,.2f} limit is below "
+                              f"the ${commitment.amount:,.2f} subcontract. Review the limit with the approving "
+                              "authority before proceeding.", "warning")
+                    else:
+                        flash("Exception recorded. The subcontract still needs approval.", "success")
                 elif action == "approve":
                     PG.approve_subcontract(commitment, user=current_user, note=form.get("note", ""))
                     flash(f"Commitment to {commitment.subcontractor_name} approved.", "success")
@@ -632,20 +656,31 @@ def commitments(project_id):
                     PG.reject_subcontract(commitment, actor_name=_actor(), note=form.get("note", ""))
                     flash(f"Commitment to {commitment.subcontractor_name} rejected.", "success")
                 elif action == "sign":
-                    signing = open_subcontract_signing(commitment, user=current_user)
-                    flash(f"Subcontract frozen as {signing.request_number} and approved for signature. It is not "
-                          "sent until you send it.", "success")
+                    open_subcontract_signing(commitment, user=current_user)
+                    flash("The subcontract is ready for signature in CaliSIGN. Nothing has been sent.", "success")
                 else:
                     abort(400)
         except (PG.ProcurementGateError, SubcontractSigningError) as exc:
             db.session.rollback()
-            flash(str(exc), "error")
-        return redirect(here)
+            if action == "sign":
+                flash(str(exc), "error")
+                return redirect(here)
+            error = str(exc)
+        else:
+            return redirect(here)
     rows = (SubcontractCommitment.query.filter_by(project_id=project.id, organization_id=org_id)
             .order_by(SubcontractCommitment.id.asc()).all())
     packages = WP.packages(G.get_guided(org_id, project.id))
     from app.services.project_operating_lifecycle import project_is_closed
+    draft = request.form if error else {}
+    failed_id = request.form.get("commitment_id", type=int) if error and action != "propose" else None
+    if error and (project_is_closed(project) or (failed_id and not any(
+            c.id == failed_id and c.status == "PROPOSED" for c in rows))
+            or (action == "early_exception" and PG.gate_2_passed(project))):
+        flash(error, "error")
+        return redirect(here)
     return render_template("suppliers/commitments.html", project=project, rows=rows,
+                           failed_id=failed_id, draft=draft, error=error,
                            project_closed=project_is_closed(project),
                            package_names={p.id: p.display_name for p in packages},
                            package_options=[(p.id, p.display_name) for p in packages if WP.package_participates(p)],

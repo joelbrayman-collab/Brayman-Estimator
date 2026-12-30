@@ -125,10 +125,15 @@ def _config_str(key: str) -> str:
 
 
 def _organization_name(organization_id: str) -> str:
+    from app.services.brand_profile import office_company_name
+
+    name = office_company_name(organization_id)
+    if name:
+        return name
     org = db.session.get(Organization, organization_id)
-    if org is None:
-        return "Brayman Construction"
-    return (org.display_name or org.legal_name or "Brayman Construction").strip() or "Brayman Construction"
+    if org and (org.legal_name or "").strip():
+        return org.legal_name.strip()
+    return "Brayman Construction" if organization_id == DEFAULT_ORGANIZATION_ID else "Contractor"
 
 
 def _is_org_member_email(organization_id: str, email: str) -> bool:
@@ -148,6 +153,13 @@ def _is_org_member_email(organization_id: str, email: str) -> bool:
     )
 
 
+def review_display_name(organization_id: str) -> str:
+    """The installation's named reviewer belongs to the default company only."""
+    if organization_id != DEFAULT_ORGANIZATION_ID:
+        return "the reviewer"
+    return _config_str("CHANGE_ORDER_REVIEWER_NAME").strip() or "Ben"
+
+
 def resolve_reviewer(
     *,
     organization_id: str = DEFAULT_ORGANIZATION_ID,
@@ -162,9 +174,9 @@ def resolve_reviewer(
     2. CHANGE_ORDER_REVIEWER_EMAIL setting (default org only, or active member of org).
     3. First non-creator address in OUTGOING_DOCUMENT_CC (default org only).
     """
-    name = (explicit_name or _config_str("CHANGE_ORDER_REVIEWER_NAME") or "Ben").strip() or "Ben"
     org_id = str(organization_id or DEFAULT_ORGANIZATION_ID)
 
+    name = (explicit_name or "").strip() or review_display_name(org_id)
     if explicit_email and explicit_email.strip():
         candidate = explicit_email.strip().lower()
         if org_id == DEFAULT_ORGANIZATION_ID or _is_org_member_email(org_id, candidate):
@@ -548,7 +560,7 @@ def change_order_review_status_summary(
     latest_msg = review_msgs[-1]
     is_resend = len(review_msgs) >= 2
     sent_by = ""
-    reviewer_name = (current_app.config.get("CHANGE_ORDER_REVIEWER_NAME") or "Ben").strip() or "Ben"
+    reviewer_name = review_display_name(organization_id)
     for entry in list_change_order_history(change_order):
         if entry.get("action") in ("sent_for_review", "resent_for_review"):
             sent_by = (entry.get("actor") or "").strip()

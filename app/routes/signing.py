@@ -506,6 +506,7 @@ def download_executed(request_id, inline=False):
         mimetype="application/pdf",
         headers={
             "Content-Disposition": f'{"inline" if inline else "attachment"}; filename="{filename}"',
+            "Cache-Control": "private, no-store",
             "X-Content-Type-Options": "nosniff",
         },
     )

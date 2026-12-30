@@ -1,9 +1,11 @@
 """Plan Intelligence routes — upload, indexing, search, archive, and Sheet Intelligence (M009)."""
 
+import json
 import uuid
 
 from flask import (
     Blueprint,
+    current_app,
     Response,
     abort,
     flash,
@@ -36,7 +38,7 @@ from app.plan_intelligence.models import (
     PlanSheetSuggestion,
     ProcessingAttempt,
 )
-from app.services.auth import form_actor
+from app.services.auth import current_actor_display_name
 from app.services.estimates import EstimateServiceError
 from app.services.organizations import get_current_organization_id
 from app.services.takeoff_estimate_mapping import (
@@ -79,6 +81,7 @@ from app.services.local_time import format_local
 from app.plan_intelligence.takeoff import (
     approve_package,
     create_draft_package,
+    get_candidate_or_404,
     get_package_or_404,
     get_run_or_404,
     list_packages_for_project,
@@ -95,6 +98,9 @@ from app.plan_intelligence.scale_measurement import (
     confirm_calibration,
     create_measurement,
     create_preset_calibration,
+    drawing_dimensions,
+    drawing_ratio,
+    measurements_to_review,
     create_two_point_calibration,
     list_calibrations_for_sheet,
     list_measurements_for_sheet,
@@ -157,7 +163,7 @@ def build_drawings(project_id):
         "success",
     )
     return redirect(
-        url_for("plan_intelligence.list_plans", project_id=project.id) + "#build-drawings"
+        url_for("plan_intelligence.list_plans", project_id=project.id) + f"#candidate-{result.candidate.id}"
     )
 
 
@@ -190,7 +196,7 @@ def use_built_drawing(project_id, candidate_id):
             abort(404)
         flash("This candidate cannot be used.", "error")
         return redirect(
-            url_for("plan_intelligence.list_plans", project_id=project.id) + "#build-drawings"
+            url_for("plan_intelligence.list_plans", project_id=project.id) + f"#candidate-{candidate_id}"
         )
     if result.created:
         flash("This sheet is now a project drawing.", "success")
@@ -238,8 +244,16 @@ def _render_plans_page(project, *, build_issues=(), build_form=None, status_code
     if build_form is None:
         build_form = empty_build_form(project.name)
     candidates = candidates_for_project(get_current_organization_id(), project.id)
+    titles = {}
+    for candidate in candidates:
+        try:
+            titles[candidate.id] = json.loads(candidate.manifest_json).get("title") or "Dimensioned plan"
+        except (ValueError, TypeError, AttributeError):
+            titles[candidate.id] = "Dimensioned plan"
     body = render_template(
         "plan_intelligence/list.html",
+        candidate_titles=titles,
+        drawing_titles={c.plan_document_id: titles[c.id] for c in candidates if c.plan_document_id},
         project=project,
         documents=documents,
         revision=revision,
@@ -285,18 +299,18 @@ def upload_plan(project_id):
 
         if document.processing_status == "failed":
             flash(
-                "PDF uploaded, but deterministic indexing failed. "
-                "You can retry processing from the document page.",
+                "Your plan was saved, but we couldn’t read the pages. "
+                "Choose Read pages again to retry.",
                 "error",
             )
         elif not document.has_text_layer:
             flash(
-                "PDF indexed, but no embedded text was detected. "
-                "Searchable PDFs are preferred for future take-off.",
+                "Your plan is saved. We couldn’t find searchable text. "
+                "You can still view and download the plan.",
                 "error",
             )
         else:
-            flash("Plan PDF uploaded and indexed.", "success")
+            flash("Your plan is ready to search.", "success")
         if document.processing_status == "failed":
             # Indexing failed: the plan's own page has the retry.
             return redirect(
@@ -361,12 +375,15 @@ def download_plan(project_id, document_id):
         return redirect(
             url_for("plan_intelligence.list_plans", project_id=project.id)
         )
-    return send_file(
+    response = send_file(
         path,
         mimetype=document.content_type or "application/pdf",
         as_attachment=True,
         download_name=document.original_filename,
     )
+    response.cache_control.private = True
+    response.cache_control.no_store = True
+    return response
 
 
 @plan_intelligence_bp.route(
@@ -381,8 +398,9 @@ def reprocess_plan(project_id, document_id):
     force = request.form.get("force") == "1"
     try:
         attempt, skipped = reprocess_plan_document(document, force=force)
-    except PlanIntelligenceServiceError as exc:
-        flash(str(exc), "error")
+    except PlanIntelligenceServiceError:
+        current_app.logger.exception("Plan page processing failed")
+        flash("We couldn’t read the pages. Check that you can open the original PDF, then try again.", "error")
         return redirect(
             url_for(
                 "plan_intelligence.view_plan",
@@ -391,9 +409,9 @@ def reprocess_plan(project_id, document_id):
             )
         )
     if skipped:
-        flash("Indexing skipped (idempotent — identical content already processed).", "success")
+        flash("This plan is already up to date.", "success")
     else:
-        flash(f"Indexing completed (attempt #{attempt.id}).", "success")
+        flash("The plan pages have been read again.", "success")
     return redirect(
         url_for(
             "plan_intelligence.view_plan",
@@ -468,6 +486,14 @@ def revision_sheets(project_id, revision_id):
     )
 
 
+def _sheet_page_index():
+    # Browser forms use PDF page numbers. Older clients still post a zero-based index.
+    if "page_number" in request.form:
+        number = request.form.get("page_number", type=int)
+        return number - 1 if number is not None else None
+    return request.form.get("page_index", type=int)
+
+
 @plan_intelligence_bp.route(
     "/projects/<int:project_id>/plans/revisions/<int:revision_id>/sheets/new",
     methods=["GET", "POST"],
@@ -487,7 +513,8 @@ def new_sheet(project_id, revision_id):
         title = request.form.get("title", "").strip()
         discipline_code = request.form.get("discipline_code", "OTHER").strip()
         doc_id_form = request.form.get("plan_document_id", type=int)
-        page_idx_form = request.form.get("page_index", type=int)
+        page_idx_form = _sheet_page_index()
+        plan_document_id, page_index = doc_id_form, page_idx_form
 
         try:
             sheet = create_sheet(
@@ -500,7 +527,7 @@ def new_sheet(project_id, revision_id):
                 plan_document_id=doc_id_form,
                 page_index=page_idx_form,
             )
-            flash(f"Sheet created (ID {sheet.id}).", "success")
+            flash("Sheet created.", "success")
             return redirect(
                 url_for(
                     "plan_intelligence.review_sheet",
@@ -582,7 +609,7 @@ def edit_sheet_action(project_id, sheet_id):
             drawing_status=drawing_status,
             review_status=review_status,
         )
-        flash("Sheet metadata saved.", "success")
+        flash("Sheet details saved.", "success")
     except PlanIntelligenceServiceError as exc:
         flash(str(exc), "error")
 
@@ -605,7 +632,7 @@ def void_sheet_action(project_id, sheet_id):
     sheet = get_sheet_or_404(project.id, sheet_id)
 
     void_sheet(sheet)
-    flash(f"Sheet {sheet.number or sheet.id} marked as void.", "success")
+    flash(f"Sheet {sheet.number or sheet.title or 'draft'} marked as void.", "success")
     return redirect(
         url_for(
             "plan_intelligence.revision_sheets",
@@ -638,7 +665,7 @@ def accept_suggestion_action(project_id, sheet_id, suggestion_id):
             title=override_title,
             discipline_code=override_disc,
         )
-        flash("Suggestion accepted as authoritative Sheet metadata.", "success")
+        flash("Suggestion applied to the sheet.", "success")
     except PlanIntelligenceServiceError as exc:
         flash(str(exc), "error")
 
@@ -694,7 +721,7 @@ def generate_sheet_suggestions_action(project_id, sheet_id):
             "success",
         )
     else:
-        flash("No metadata suggestion could be extracted from mapped pages.", "info")
+        flash("No suggestions found. Enter the sheet details yourself.", "info")
 
     return redirect(
         url_for(
@@ -770,10 +797,10 @@ def map_page_action(project_id, sheet_id):
     sheet = get_sheet_or_404(project.id, sheet_id)
 
     doc_id = request.form.get("plan_document_id", type=int)
-    page_idx = request.form.get("page_index", type=int)
+    page_idx = _sheet_page_index()
 
     if doc_id is None or page_idx is None:
-        flash("Document and page index are required.", "error")
+        flash("Choose a PDF and enter a page number.", "error")
     else:
         try:
             map_page_to_sheet(sheet, plan_document_id=doc_id, page_index=page_idx)
@@ -803,7 +830,7 @@ def unmap_page_action(project_id, sheet_id):
     page_idx = request.form.get("page_index", type=int)
 
     if doc_id is None or page_idx is None:
-        flash("Document and page index are required.", "error")
+        flash("Choose a PDF and enter a page number.", "error")
     else:
         unmap_page_from_sheet(sheet, plan_document_id=doc_id, page_index=page_idx)
         flash(f"Page mapping removed.", "success")
@@ -840,12 +867,39 @@ def measure_sheet(project_id, sheet_id):
     # Determine active confirmed calibration
     active_cal = None
     for c in calibrations:
-        if c.is_confirmed and c.calibration_type != "viewport_region":
+        if (first_map and c.is_confirmed and c.calibration_type != "viewport_region"
+                and c.plan_document_id == first_map.plan_document_id and c.page_index == first_map.page_index):
             active_cal = c
             break
 
+    page_nts = any(first_map and c.is_nts and c.plan_document_id == first_map.plan_document_id
+                   and c.page_index == first_map.page_index for c in calibrations)
+    if page_nts:
+        active_cal = None
+    sizes = {}
+    detail_scales = []
+    ratio, aspect = None, None
+    if first_map:
+        try:
+            dimensions = drawing_dimensions(sheet, first_map.plan_document_id, first_map.page_index)
+            sizes[(first_map.plan_document_id, first_map.page_index)] = dimensions
+            aspect = dimensions[1] / dimensions[0]
+            for cal in calibrations:
+                if (cal.is_confirmed and cal.calibration_type == "viewport_region" and cal.region_box
+                        and cal.plan_document_id == first_map.plan_document_id and cal.page_index == first_map.page_index):
+                    detail_scales.append(dict(id=cal.id, box=cal.region_box, ratio=drawing_ratio(cal, dimensions),
+                                              unit=cal.known_distance_unit))
+            if active_cal:
+                ratio = drawing_ratio(active_cal, dimensions)
+        except PlanIntelligenceServiceError as exc:
+            flash(str(exc), "error")
     return render_template(
         "plan_intelligence/sheet_measure.html",
+        detail_scales=detail_scales,
+        page_nts=page_nts,
+        review_ids=measurements_to_review(sheet, measurements, sizes),
+        drawing_ratio=ratio,
+        drawing_aspect=aspect,
         project=project,
         revision=revision,
         sheet=sheet,
@@ -890,9 +944,11 @@ def sheet_measurement_data(project_id, sheet_id):
         for c in calibrations
     ]
 
+    review_ids = measurements_to_review(sheet, measurements)
     meas_data = [
         {
             "id": m.id,
+            "needs_review": m.id in review_ids,
             "measurement_type": m.measurement_type,
             "label": m.label,
             "geometry_data": m.geometry_data,
@@ -957,7 +1013,9 @@ def create_two_point_calibration_action(project_id, sheet_id):
     cal_type = "viewport_region" if is_viewport else "sheet_default"
 
     try:
+        width, height = drawing_dimensions(sheet, doc_id, page_idx)
         cal = create_two_point_calibration(
+            page_aspect=height / width,
             project_id=project.id,
             sheet_id=sheet.id,
             plan_document_id=doc_id,
@@ -996,7 +1054,6 @@ def create_preset_calibration_action(project_id, sheet_id):
     doc_id = int(data.get("plan_document_id", sheet.page_mappings[0].plan_document_id if sheet.page_mappings else 0))
     page_idx = int(data.get("page_index", sheet.page_mappings[0].page_index if sheet.page_mappings else 0))
     preset_key = str(data.get("preset_key", "")).strip()
-    page_width_pts = float(data.get("page_width_points", 2592.0))
     auto_confirm = bool(data.get("auto_confirm", False) or request.form.get("auto_confirm"))
 
     try:
@@ -1006,7 +1063,7 @@ def create_preset_calibration_action(project_id, sheet_id):
             plan_document_id=doc_id,
             page_index=page_idx,
             preset_key=preset_key,
-            page_width_points=page_width_pts,
+            page_width_points=drawing_dimensions(sheet, doc_id, page_idx)[0],
             auto_confirm=auto_confirm,
         )
         if is_json:
@@ -1120,6 +1177,7 @@ def create_measurement_action(project_id, sheet_id):
 
     try:
         meas = create_measurement(
+            page_dimensions=drawing_dimensions(sheet, doc_id, page_idx),
             project_id=project.id,
             sheet_id=sheet.id,
             plan_document_id=doc_id,
@@ -1184,6 +1242,8 @@ def takeoff_index(project_id):
         revision=revision,
         runs=runs,
         packages=packages,
+        sheets=[sheet for sheet in list_sheets_for_revision(revision.id, include_void=False)
+                if sheet.discipline_code == "ARCH"],
         documents=documents,
     )
 
@@ -1196,8 +1256,8 @@ def takeoff_start_run(project_id):
     try:
         document_id = int(request.form.get("plan_document_id") or 0)
         revision_id = int(request.form.get("drawing_revision_id") or 0)
-        created_by = form_actor("created_by")
-        sheet_raw = request.form.get("sheet_ids", "").strip()
+        created_by = current_actor_display_name()
+        sheet_raw = ",".join(request.form.getlist("sheet_ids")).strip()
         sheet_ids = None
         if sheet_raw:
             sheet_ids = [int(s) for s in sheet_raw.split(",") if s.strip()]
@@ -1209,12 +1269,13 @@ def takeoff_start_run(project_id):
             created_by=created_by,
             sheet_ids=sheet_ids,
         )
-        flash(f"Take-off run #{run.id} {run.status} ({run.candidate_count} candidates).", "success")
+        if run.status == "succeeded":
+            flash(f"Demo ready. Review {run.candidate_count} sample openings.", "success")
         return redirect(
             url_for("plan_intelligence.takeoff_run_detail", project_id=project.id, run_id=run.id)
         )
     except (TypeError, ValueError):
-        flash("Invalid take-off run request.", "error")
+        flash("Choose a drawing and try the door count again.", "error")
     except PlanIntelligenceServiceError as exc:
         flash(str(exc), "error")
     return redirect(url_for("plan_intelligence.takeoff_index", project_id=project.id))
@@ -1235,6 +1296,8 @@ def takeoff_run_detail(project_id, run_id):
         project=project,
         run=run,
         candidates=run.candidates,
+        sheet_names={sheet.id: sheet.number or sheet.title
+                     for sheet in list_sheets_for_revision(run.drawing_revision_id)},
     )
 
 
@@ -1246,8 +1309,18 @@ def takeoff_review_candidate(project_id, candidate_id):
     project = _get_project_or_404(project_id)
     org_id = get_current_organization_id()
     try:
+        candidate = get_candidate_or_404(org_id, candidate_id)
+    except PlanIntelligenceServiceError:
+        abort(404)
+    if candidate.project_id != project.id:
+        abort(404)
+    try:
+        from math import isfinite
+
         reviewed_qty = request.form.get("reviewed_quantity", "").strip()
         qty = float(reviewed_qty) if reviewed_qty else None
+        if qty is not None and not isfinite(qty):
+            raise ValueError
         geom = None
         if request.form.get("x1"):
             geom = {
@@ -1261,13 +1334,13 @@ def takeoff_review_candidate(project_id, candidate_id):
             organization_id=org_id,
             candidate_id=candidate_id,
             action=request.form.get("action", ""),
-            reviewed_by=form_actor("reviewed_by"),
+            reviewed_by=current_actor_display_name(),
             review_reason=request.form.get("review_reason") or None,
             reviewed_quantity=qty,
             reviewed_geometry=geom,
             canonical_candidate_id=int(canonical) if canonical else None,
         )
-        flash(f"Candidate #{cand.id} marked {cand.status}.", "success")
+        flash(f"Opening #{cand.id} marked {cand.status.replace('_', ' ')}.", "success")
         return redirect(
             url_for(
                 "plan_intelligence.takeoff_run_detail",
@@ -1275,9 +1348,10 @@ def takeoff_review_candidate(project_id, candidate_id):
                 run_id=cand.takeoff_run_id,
             )
         )
-    except PlanIntelligenceServiceError as exc:
-        flash(str(exc), "error")
-    return redirect(url_for("plan_intelligence.takeoff_index", project_id=project.id))
+    except (ValueError, TypeError, PlanIntelligenceServiceError):
+        flash("Check the quantity, original door and reason for your review. Try again.", "error")
+        return redirect(url_for("plan_intelligence.takeoff_run_detail", project_id=project.id,
+                                    run_id=candidate.takeoff_run_id, _anchor=f"door-{candidate.id}"))
 
 
 @plan_intelligence_bp.route(
@@ -1288,10 +1362,12 @@ def takeoff_create_package(project_id, run_id):
     project = _get_project_or_404(project_id)
     org_id = get_current_organization_id()
     try:
+        if get_run_or_404(org_id, run_id).project_id != project.id:
+            abort(404)
         package = create_draft_package(
             organization_id=org_id,
             run_id=run_id,
-            created_by=form_actor("created_by"),
+            created_by=current_actor_display_name(),
             notes=request.form.get("notes") or None,
         )
         flash(f"Draft take-off package v{package.version_number} created.", "success")
@@ -1336,10 +1412,16 @@ def takeoff_approve_package(project_id, package_id):
     project = _get_project_or_404(project_id)
     org_id = get_current_organization_id()
     try:
+        draft = get_package_or_404(org_id, package_id)
+    except PlanIntelligenceServiceError:
+        abort(404)
+    if draft.project_id != project.id:
+        abort(404)
+    try:
         package = approve_package(
             organization_id=org_id,
             package_id=package_id,
-            approved_by=form_actor("approved_by"),
+            approved_by=current_actor_display_name(),
         )
         flash(
             f"Take-off package v{package.version_number} approved. Total {package.approved_total} {package.approved_unit}.",
@@ -1468,12 +1550,10 @@ def takeoff_map_to_estimate(project_id, package_id):
             confirmed_quantity=form["confirmed_quantity"],
             confirmed_unit=form["confirmed_unit"],
             client_insertion_key=form["client_insertion_key"],
-            actor_display_name=form_actor("actor"),
+            actor_display_name=current_actor_display_name(),
         )
         flash(
-            "Inserted estimate line "
-            f"#{insertion.estimate_line_item_id} from take-off package "
-            f"#{package.id}. Pricing was not applied.",
+            "Inserted estimate line from the door count. Review pricing before approval.",
             "success",
         )
         return redirect(

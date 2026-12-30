@@ -4,7 +4,8 @@
 {% block content %}
 <div class="page-heading"><div>
 <p class="muted-copy">Your supplier accounts and the store people who sign in to the Supplier Hub.</p>
-<details class="page-more" data-page-more><summary>More about this page</summary><div class="page-more-body"><p class="muted-copy">A supplier sees only the requests you send them. A concrete supplier can be its own supplier, kept apart from your material suppliers.</p></div></details></div></div>
+<details class="page-more" data-page-more><summary>More about this page</summary><div class="page-more-body"><p class="muted-copy">A supplier sees only the requests you send them. A concrete supplier can be its own supplier, kept apart from your material suppliers.</p></div></details></div>
+{% if accounts %}<a href="#add-supplier" class="button-secondary">Add a supplier</a>{% endif %}</div>
 
 {% if one_time_link %}{% include "partials/one_time_link.html" %}{% endif %}
 
@@ -35,16 +36,18 @@
         <p class="muted-copy">No one from {{ account.supplier.legal_name }} can sign in yet.</p>
         {% endif %}
         {% set brand = brands.get(account.supplier_id) %}
-        <details class="supplier-branding" data-supplier-branding="{{ account.supplier_id }}">
-            <summary>Branding in the Supplier Hub{% if brand and (brand.logo_bytes or brand.primary_color) %} — set{% endif %}</summary>
-            <div style="display: flex; gap: 14px; align-items: center; margin: 10px 0; padding: 10px 14px; border-radius: 8px; background: {{ brand.primary_color if brand and brand.primary_color else '#1f2a33' }};">
+        {% set retry = brand_retry == account.supplier_id %}
+        <details class="supplier-branding"{% if retry %} open{% endif %} data-supplier-branding="{{ account.supplier_id }}">
+            <summary style="cursor:pointer; min-height:44px; padding:10px 0"><span aria-hidden="true">✎</span> Branding in the Supplier Hub{% if brand and (brand.logo_bytes or brand.primary_color) %} — set{% endif %}</summary>
+            {% if retry %}<p role="alert" class="form-error" tabindex="-1" autofocus style="scroll-margin-top:140px">{{ brand_error }}</p>{% endif %}
+            <div style="display: flex; flex-wrap:wrap; overflow-wrap:anywhere; gap: 14px; align-items: center; margin: 10px 0; padding: 10px 14px; border-radius: 8px; background: {{ brand.primary_color if brand and brand.primary_color else '#1f2a33' }};">
                 {% if brand and brand.logo_bytes %}<img src="{{ url_for('supplier_office.office_logo', supplier_id=account.supplier_id) }}" alt="" style="height: 40px; max-width: 260px; object-fit: contain; background: #fff; border-radius: 6px; padding: 3px 6px;">{% endif %}
                 <strong style="color: {{ brand_text.get(account.supplier_id, '#fff') }};">{{ brand.display_name if brand and brand.display_name else account.supplier.legal_name }}</strong>
             </div>
             <form method="post" enctype="multipart/form-data" action="{{ url_for('supplier_office.save_branding', supplier_id=account.supplier_id) }}" class="form-grid">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <label>Name shown <input type="text" name="display_name" value="{{ brand.display_name if brand and brand.display_name else '' }}" placeholder="{{ account.supplier.legal_name }}"></label>
-                <label>Main colour <input type="text" name="primary_color" value="{{ brand.primary_color if brand and brand.primary_color else '' }}" placeholder="#1F4E8C"></label>
+                <label>Name shown <input type="text" name="display_name" value="{{ request.form.get('display_name', '') if retry else (brand.display_name if brand and brand.display_name else '') }}" placeholder="{{ account.supplier.legal_name }}"></label>
+                <label>Main colour <input type="text" name="primary_color" value="{{ request.form.get('primary_color', '') if retry else (brand.primary_color if brand and brand.primary_color else '') }}" placeholder="#1F4E8C"></label>
                 <label>Logo (PNG, JPEG or WebP, up to 2 MB; use the supplier's own file) <input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label>
                 {% if brand and brand.logo_bytes %}<label class="checkbox-label"><input type="checkbox" name="remove_logo" value="yes"> Remove the logo</label>{% endif %}
                 <div class="form-actions"><button type="submit" class="button-secondary">Save branding</button></div>
@@ -62,7 +65,7 @@
     {% endfor %}
 </section>
 
-<section class="form-panel">
+<section class="form-panel" id="add-supplier" style="scroll-margin-top:140px">
     <h2>Add a supplier</h2>
     <form method="post" action="{{ url_for('supplier_office.create_supplier_account') }}" class="form-grid" data-add-supplier="true">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -75,8 +78,8 @@
         </label>
         <p class="muted-copy">These suppliers have their own Supplier Hub sign-in. Pick yours to connect to it; nothing about other contractors is shown.</p>
         {% endif %}
-        <label>New supplier name <input type="text" name="legal_name" placeholder="BMR Winchester"{% if not platform_suppliers %} required{% endif %}></label>
-        <label>Store or location <input type="text" name="location_name" placeholder="Winchester"></label>
+        <label>New supplier name <input type="text" name="legal_name" placeholder="Supplier or business name"{% if not platform_suppliers %} required{% endif %}></label>
+        <label>Store or location <input type="text" name="location_name" placeholder="Branch or city"></label>
         <div class="form-actions"><button type="submit" class="button-secondary">Add supplier</button></div>
     </form>
     <p class="muted-copy">Store staff sign in at <a href="{{ url_for('supplier_portal.login') }}">{{ url_for('supplier_portal.login', _external=True) }}</a>.</p>

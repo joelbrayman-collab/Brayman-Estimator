@@ -21,7 +21,7 @@
         <div class="sw-head">
           <a class="sw-name" href="{{ url_for('guided.stage', project_id=project.id, stage_id=row.id) if not row.is_split else url_for('guided.stage', project_id=project.id, stage_id=row.children[0].id) }}">{{ row.display_name }}</a>
           <span class="ge-resp">{{ row.responsibility_label }}</span>
-          <span class="ge-resp" data-commercial-status="{{ row.stage_key }}">{% if row.is_included %}In Brayman's scope{% else %}Excluded · {{ WP.responsible_label(row) }}{% endif %}</span>
+          <span class="ge-resp" data-commercial-status="{{ row.stage_key }}">{% if row.is_included %}In your scope{% else %}Excluded · {{ WP.responsible_label(row) }}{% endif %}</span>
           {% if row.shared_rule %}<span class="ge-resp" data-shared="{{ row.stage_key }}">Shared general conditions</span>{% endif %}
         </div>
         {% if not row.is_split %}
@@ -54,7 +54,7 @@
           <form method="post" action="{{ url_for('guided.scope', project_id=project.id) }}{{ rt }}" class="ge-form-row" data-exclude-form="{{ row.stage_key }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="action" value="exclude"><input type="hidden" name="row_id" value="{{ row.id }}">
-            <span class="sw-label">In Brayman's scope. If excluded, by:</span>
+            <span class="sw-label">In your scope. If excluded, by:</span>
             <select name="party" aria-label="If excluded, by" {% if not can_decide %}disabled{% endif %} data-exclude-party="{{ row.stage_key }}">
               <option value="BY_OTHERS">By Others</option>
               <option value="CLIENT">Owner / Client</option>
@@ -62,14 +62,14 @@
             </select>
             <input type="text" name="party_name" maxlength="160" placeholder="Name (for a named party)" aria-label="Named party" {% if not can_decide %}disabled{% endif %} data-exclude-name="{{ row.stage_key }}">
             <input type="text" name="reason" maxlength="300" placeholder="Reason (optional)" aria-label="Reason" {% if not can_decide %}disabled{% endif %}>
-            <button type="submit" class="ge-secondary" {% if not can_decide %}disabled{% endif %} data-exclude-work="{{ row.stage_key }}">Exclude from Brayman's price</button>
+            <button type="submit" class="ge-secondary" {% if not can_decide %}disabled{% endif %} data-exclude-work="{{ row.stage_key }}">Exclude from your price</button>
           </form>
           {% else %}
           <p class="ge-muted" data-excluded-text="{{ row.stage_key }}">{{ WP.customer_exclusion_text(row) }}. Its lines are kept and not priced.</p>
           <form method="post" action="{{ url_for('guided.scope', project_id=project.id) }}{{ rt }}" class="ge-form-row">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="action" value="include"><input type="hidden" name="row_id" value="{{ row.id }}">
-            <button type="submit" class="ge-primary" {% if not can_decide %}disabled{% endif %} data-include-work="{{ row.stage_key }}">Include in Brayman's price</button>
+            <button type="submit" class="ge-primary" {% if not can_decide %}disabled{% endif %} data-include-work="{{ row.stage_key }}">Include in your price</button>
           </form>
           <form method="post" action="{{ url_for('guided.scope', project_id=project.id) }}{{ rt }}" class="ge-form-row">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -103,7 +103,7 @@
               <button type="submit" name="shared_rule" value="" class="ge-secondary" {% if not can_decide %}disabled{% endif %} data-unset-shared="{{ row.stage_key }}">Treat as ordinary work</button>
               {% else %}
               <button type="submit" name="shared_rule" value="WHILE_ANY_INCLUDED" class="ge-secondary" {% if not can_decide %}disabled{% endif %} data-set-shared="{{ row.stage_key }}">Shared general conditions</button>
-              <span class="ge-muted">Counts while any other work is in Brayman's price.</span>
+              <span class="ge-muted">Counts while any other work is in your price.</span>
               {% endif %}
             </form>
           </details>
@@ -124,7 +124,7 @@
           </form>
           {% set held = removal[row.id] %}
           {% if held %}
-          <p class="ge-muted" data-remove-blocked="{{ row.stage_key }}">{{ row.display_name }} has {{ held|join(', ') }}. To take it out of Brayman's price without losing anything, exclude it instead. Nothing is deleted without you.</p>
+          <p class="ge-muted" data-remove-blocked="{{ row.stage_key }}">{{ row.display_name }} has {{ held|join(', ') }}. To take it out of your price without losing anything, exclude it instead. Nothing is deleted without you.</p>
           {% else %}
           <form method="post" action="{{ url_for('guided.scope', project_id=project.id) }}{{ rt }}" class="ge-form-row">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

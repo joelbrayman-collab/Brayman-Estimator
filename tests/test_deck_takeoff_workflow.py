@@ -272,6 +272,13 @@ def test_full_price_chain_for_every_new_category(app, client):
     client.post(f"/projects/{project.id}/deck-takeoff/responses/{second_id}/record", data={"actor_display_name": ACTOR})
     amounts = sorted(e.amount for e in SupplierProductPriceEvidence.query.join(SupplierProduct).filter(SupplierProduct.sku == "TEST-SKU-0").all())
     assert amounts == [Decimal("9"), Decimal("9.5")]
+    # A stale form cannot decide on a more recent quote for the same material.
+    stale = client.post(
+        f"/projects/{project.id}/deck-takeoff/responses/{response_id}/approve",
+        data={"canonical_material_id": lumber.id, "status": "REJECTED"}, follow_redirects=True,
+    )
+    assert b"Open the latest quote" in stale.data
+    assert b"This price has changed" in stale.data
     assert ContractorCostApproval.query.filter_by(canonical_material_id=lumber.id).one().resolved_amount == approval.resolved_amount
 
 

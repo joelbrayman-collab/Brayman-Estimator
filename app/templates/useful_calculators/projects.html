@@ -18,6 +18,13 @@
     {% for est in row.estimates %}
     <h3>{{ est.estimate.estimate_number }} · {{ est.version.display_label }}</h3>
     <ul class="uc-job-links">
+        {% if est.accepted %}
+        <li><span>The customer accepted this proposal. Use a change order for changes.</span>
+            <a href="{{ url_for('project_controls.create_from_estimate_version', estimate_id=est.estimate.id, version_id=est.version.id) }}" target="_blank" rel="noopener" data-uc-change-order>Create Change Order</a></li>
+        {% elif est.read_only %}
+        <li><span>This estimate is locked. Review it in the office before making changes.</span>
+            <a href="{{ url_for('estimates.view_estimate', id=est.estimate.id, _anchor='new-version') }}" target="_blank" rel="noopener" data-uc-review>Review estimate</a></li>
+        {% endif %}
         {% for link in est.links %}
         <li><a href="{{ link.url }}" target="_blank" rel="noopener" data-uc-tool="{{ link.tool.key }}">{{ link.tool.title }}</a>
             <span>{{ link.tool.description }}</span></li>

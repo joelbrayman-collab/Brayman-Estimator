@@ -681,3 +681,51 @@ def test_office_ui_mapping_review(app, client):
     assert hub.status_code == 200
     assert "/supplier-package" in hub.get_data(as_text=True)
 
+
+
+def test_bad_material_quantity_and_wrong_project_review(app, client):
+    project = _project()
+    other = _project("Separate job")
+    graph = _graph()
+    path = f"/projects/{project.id}/supplier-package/requirements"
+    for qty in ("oops", "1e5", "0.00001", "10000000000"):
+        page = client.post(path, data={"canonical_material_id": graph["lumber"].id,
+                                       "quantity": qty, "note": "Preserve this"})
+        assert page.status_code == 200 and b'Preserve this' in page.data
+        assert MaterialRequirement.query.count() == 0
+    req = create_material_requirement(project_id=other.id, canonical_material_id=graph["lumber"].id,
+                                      quantity="10", canonical_uom="EA", source_kind="MANUAL",
+                                      actor_display_name="Test office", organization_id=DEFAULT_ORGANIZATION_ID)
+    assert client.post(f"{path}/{req.id}/review").status_code == 404
+    db.session.refresh(req)
+    assert req.status == "DRAFT"
+
+
+def test_invalid_supplier_selection_recovers_without_issuing(app, client):
+    project = _project()
+    _graph()
+    for action in ("maps", "generate", "issue"):
+        field = "supplier_product_id" if action == "maps" else "supplier_id"
+        page = client.post(f"/projects/{project.id}/supplier-package/{action}",
+                           data={field: "bad"}, follow_redirects=True)
+        assert page.status_code == 200
+        assert b"Choose a valid product" in page.data
+        assert b"invalid literal" not in page.data
+        assert SupplierPackage.query.count() == 0
+
+
+def test_issue_returns_to_package_branch_even_after_repeat(app, client):
+    project = _project()
+    other = _graph(supplier_code="A-YARD")
+    graph = _graph(supplier_code="Z-YARD")
+    _mapped_requirement(project, graph)
+    package = generate_supplier_package(
+        project_id=project.id, supplier_id=graph["supplier"].id,
+        supplier_location_id=graph["location"].id, actor_display_name="Test office",
+    )
+    for _ in range(2):
+        response = client.post(f"/projects/{project.id}/supplier-package/{package.id}/issue",
+                               data={"supplier_location_id": other["location"].id})
+        assert response.status_code == 302
+        assert response.location.endswith(f"?supplier_location_id={graph['location'].id}")
+    assert SupplierPackage.query.filter_by(status="ISSUED").count() == 1

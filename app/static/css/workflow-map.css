@@ -231,3 +231,28 @@ html:has(.wf-controls) { scroll-padding-bottom: 96px; }
 @media (min-width: 960px) {
   .wf-page { position: sticky; top: 12px; max-height: calc(100vh - 110px); overflow-y: auto; }
 }
+
+/* Keep the current stage within reach on phones. Native disclosure works without scripts. */
+.wf-training-group, .wf-handoffs { margin-top: 10px; }
+.wf-training-group > summary, .wf-handoffs > summary {
+  cursor: pointer;
+  padding: 12px;
+  min-height: 44px;
+  color: var(--wf-ink);
+  font-weight: 600;
+  background: var(--wf-card);
+  border: 1px solid var(--wf-line);
+  border-radius: 8px;
+}
+.wf-training-group[open] > summary, .wf-handoffs[open] > summary { margin-bottom: 8px; }
+.wf-training-group > summary:focus-visible, .wf-handoffs > summary:focus-visible {
+  outline: 2px solid var(--wf-ink);
+  outline-offset: 2px;
+}
+.wf-training-group > summary, .wf-handoffs > summary { list-style: none; }
+.wf-training-group > summary::-webkit-details-marker, .wf-handoffs > summary::-webkit-details-marker { display: none; }
+.wf-training-group > summary::before, .wf-handoffs > summary::before {
+  content: "▸ ";
+  color: var(--wf-gold-deep);
+}
+.wf-training-group[open] > summary::before, .wf-handoffs[open] > summary::before { content: "▾ "; }

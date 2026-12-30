@@ -13,14 +13,18 @@
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <input type="hidden" name="invoice_basis" value="{{ invoice_basis }}">
   <h3>From the accepted proposal</h3>
+  <div class="form-grid">
   <label>Proposal
-    <select name="proposal_id">{% for p in proposals %}<option value="{{ p.id }}">{{ p.proposal_number }} · ${{ '{:,.2f}'.format(p.total - p.tax_amount) }} before HST ({{ p.tax_percent }} %)</option>{% endfor %}</select></label>
-  <label>Kind
-    <select name="kind">{% for key, label in kinds.items() if key != 'CHANGE_ORDER' %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
-  <label>Percent of the proposal before HST <input type="text" inputmode="decimal" name="percent" placeholder="e.g. 30"></label>
-  <label>or an amount before HST ($) <input type="text" inputmode="decimal" name="amount" placeholder="e.g. 12500.00"></label>
+    <select name="proposal_id">{% for p in proposals %}<option value="{{ p.id }}"{% if draft.proposal_id == p.id|string %} selected{% endif %}>{{ p.proposal_number }} · ${{ '{:,.2f}'.format(p.total - p.tax_amount) }} before HST ({{ p.tax_percent }} %)</option>{% endfor %}</select></label>
+  <label>Invoice type
+    <select name="kind">{% for key, label in kinds.items() if key != 'CHANGE_ORDER' %}<option value="{{ key }}"{% if draft.kind == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  </div>
+  <div class="form-grid">
+  <label>Percent of the proposal before HST <input type="text" inputmode="decimal" name="percent" value="{{ draft.percent }}" placeholder="e.g. 30"></label>
+  <label>or an amount before HST ($) <input type="text" inputmode="decimal" name="amount" value="{{ draft.amount }}" placeholder="e.g. 12500.00"></label>
+  </div>
   <p class="muted-copy">For the final invoice, leave both empty to invoice what is left.</p>
-  <label>Description (optional) <input type="text" name="description" maxlength="300"></label>
+  <label>Description (optional) <input type="text" name="description" value="{{ draft.description }}" maxlength="300"></label>
   <div class="acct-actions"><button class="button-primary" type="submit">Make the invoice</button></div>
 </form>
 {% else %}

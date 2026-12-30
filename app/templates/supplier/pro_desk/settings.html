@@ -15,7 +15,8 @@
         <label>Contact line on quotations <input type="text" maxlength="300" name="contact_line" value="{{ s.contact_line if s and s.contact_line else '' }}" placeholder="Phone · email · address"></label>
     </div>
     <label style="display:block;margin-top:12px">Terms printed on quotations<br><textarea name="terms_text" rows="5" style="width:100%">{{ s.terms_text if s and s.terms_text else '' }}</textarea></label>
-    {% if s %}<p class="muted-copy">Last saved by {{ s.updated_by_name }}, {{ s.updated_at.strftime("%b %d, %Y") }}.</p>{% endif %}
+    {% set last_save = saved|default(s) %}
+    {% if last_save %}<p class="muted-copy">Last saved by {{ last_save.updated_by_name }}, {{ last_save.updated_at.strftime("%b %d, %Y") }}.</p>{% endif %}
     <p><button type="submit" class="button">Save settings</button></p>
 </form>
 {% endblock %}

@@ -7,6 +7,8 @@ Narrow login exemption via blueprint prefix.
 from __future__ import annotations
 
 from datetime import date
+from decimal import localcontext
+import re
 from app.services.local_time import local_today
 
 from flask import Blueprint, jsonify, render_template, request, send_file
@@ -49,12 +51,30 @@ def employment_vs_entrepreneurship():
     )
 
 
+def _checked_comparison(payload):
+    for key in DEFAULT_INPUTS:
+        if key in {"employment_pay_mode", "trade_profile", "scenario_name"}:
+            continue
+        raw = payload.get(key)
+        if raw in ("", None):
+            continue
+        text = str(raw).strip()
+        pattern = r"[0-9]{1,12}" if key == "helper_count" else r"(?:[0-9]{1,12}(?:\.[0-9]{1,2})?|\.[0-9]{1,2})"
+        if not re.fullmatch(pattern, text) or (key == "utilization_percent" and float(text) > 100):
+            return None
+    with localcontext() as context:
+        context.prec = 96
+        return assert_finite_payload(calculate(payload))
+
+
 @decision_tools_bp.post(f"{PAGE_PATH}/calculate")
 def calculate_assessment():
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
         payload = {}
-    result = assert_finite_payload(calculate(payload))
+    result = _checked_comparison(payload)
+    if result is None:
+        return jsonify(error="Check the amounts and percentages before continuing."), 422
     return jsonify(result)
 
 
@@ -64,7 +84,9 @@ def download_results_pdf():
     if not isinstance(payload, dict):
         payload = {}
     calc_date = _iso_date(payload.pop("calculation_date", None)) or local_today().isoformat()
-    result = assert_finite_payload(calculate(payload))
+    result = _checked_comparison(payload)
+    if result is None:
+        return jsonify(error="Check the amounts and percentages before continuing."), 422
     buffer = generate_assessment_pdf(result, calculation_date=calc_date)
     filename = assessment_pdf_filename(result["inputs"].get("scenario_name"), calc_date)
     return send_file(

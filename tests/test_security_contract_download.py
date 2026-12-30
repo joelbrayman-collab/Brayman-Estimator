@@ -63,6 +63,7 @@ def _assert_contract_unavailable_message(client, response, project_id):
     page = client.get(response.headers["Location"])
     assert page.status_code == 200
     assert b"The stored contract file could not be opened" in page.data
+    assert b"Ask your administrator to check the saved copy" in page.data
 
 
 def _url(project_id, contract_id):
@@ -86,6 +87,7 @@ def test_same_org_office_user_downloads_exact_retained_bytes(app, client):
     response = client.get(_url(project.id, contract.id))
     assert response.status_code == 200
     assert response.data == original
+    assert response.cache_control.no_store and response.cache_control.private
     assert response.mimetype == DOCX_MEDIA_TYPE
 
 

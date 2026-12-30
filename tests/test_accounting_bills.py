@@ -21,6 +21,10 @@ def _rows(content):
 def test_confirmed_order_becomes_a_draft_bill_once(app, client):
     project, _tomlinson, _darcy, user, order = _concrete_order(app, client)
     assert order.status == "CONFIRMED" and Decimal(order.total) > 0
+    bill_preview = client.get("/accounting/export/bills").get_data(as_text=True)
+    po_preview = client.get("/accounting/export/purchase_orders").get_data(as_text=True)
+    assert 'data-label="Total with tax" data-export-amount>$1,067.85<' in bill_preview
+    assert 'data-label="Before tax" data-export-amount>$945.00<' in po_preview
     _, content, outcome = svc.export(ORG, "bills", user=user)
     bill = _rows(content)[0]
     assert outcome == {"new": 1, "again": 0}

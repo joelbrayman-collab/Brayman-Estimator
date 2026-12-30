@@ -12,6 +12,10 @@
     </div>
 </div>
 
+{% if not tasks %}
+<p>Create a labour task before setting a production rate.</p>
+<a class="button-link" href="{{ url_for('labour_engine.create_task') }}">New Labour Task</a>
+{% else %}
 <form method="post" class="form-panel">
     <div class="form-grid">
         <label>
@@ -19,51 +23,52 @@
             <select name="labour_task_id" required>
                 <option value="">Select a task</option>
                 {% for task in tasks %}
-                <option value="{{ task.id }}">{{ task.task_code }} — {{ task.canonical_name }}</option>
+                <option value="{{ task.id }}" {% if request.form.get('labour_task_id') == task.id|string %}selected{% endif %}>{{ task.task_code }} — {{ task.canonical_name }}</option>
                 {% endfor %}
             </select>
         </label>
         <label>
             Production rate (man-hours per unit) *
-            <input type="number" name="production_rate" step="0.000001" min="0" required>
+            <input type="number" name="production_rate" value="{{ request.form.get('production_rate', '') }}" step="0.000001" min="0" required>
         </label>
         <label>
             Production unit
-            <input type="text" name="production_unit">
+            <input type="text" name="production_unit" value="{{ request.form.get('production_unit', '') }}">
         </label>
         <label>
             Unit of measure
-            <input type="text" name="unit_of_measure">
+            <input type="text" name="unit_of_measure" value="{{ request.form.get('unit_of_measure', '') }}">
         </label>
         <label>
             Applicable conditions
-            <input type="text" name="applicable_conditions" placeholder="Leave blank for default">
+            <input type="text" name="applicable_conditions" value="{{ request.form.get('applicable_conditions', '') }}" placeholder="Leave blank for default">
         </label>
         <label>
-            Evidence class
+            Rate source
             <select name="evidence_class">
                 {% for cls in evidence_classes %}
-                <option value="{{ cls }}" {% if cls == "PROVISIONAL" %}selected{% endif %}>{{ contractor_copy.office_status_label(cls) }}</option>
+                <option value="{{ cls }}" {% if cls == request.form.get('evidence_class', 'PROVISIONAL') %}selected{% endif %}>{{ contractor_copy.labour_source_label(cls) }}</option>
                 {% endfor %}
             </select>
         </label>
         <label>
             Crew size assumption
-            <input type="number" name="crew_size_assumption" step="0.01" min="0">
+            <input type="number" name="crew_size_assumption" value="{{ request.form.get('crew_size_assumption', '') }}" step="0.01" min="0">
         </label>
         <label>
             Hours / day assumption
-            <input type="number" name="hours_per_day_assumption" step="0.01" min="0">
+            <input type="number" name="hours_per_day_assumption" value="{{ request.form.get('hours_per_day_assumption', '') }}" step="0.01" min="0">
         </label>
-        {% include "partials/approver.html" %}
+        <p>Saving draft as <strong>{{ current_user.display_name or current_user.email }}</strong></p>
     </div>
     <label>
         {{ contractor_copy.SOURCE_NOTES_LABEL }}
-        <textarea name="provenance" rows="3"></textarea>
+        <textarea name="provenance" rows="3">{{ request.form.get('provenance', '') }}</textarea>
     </label>
     <div class="form-actions">
         <button type="submit">Save draft</button>
         <a href="{{ url_for('labour_engine.list_standards') }}">Cancel</a>
     </div>
 </form>
+{% endif %}
 {% endblock %}

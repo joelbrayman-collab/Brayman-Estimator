@@ -76,7 +76,7 @@
 <form method="post" action="{{ url_for('time_entry.approve_selected', status=filters.status, project_id=filters.project_id or '', worker_user_id=filters.worker_user_id or '', **{'from': filters.from, 'to': filters.to}) }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <p class="muted-copy">Extra work is highlighted. Check the work and notes before approving a group.</p>
-    <table class="data-table">
+    <table class="data-table" data-catalogue-rows style="overflow-wrap:anywhere">
         <thead>
             <tr>
                 <th>Select</th>
@@ -93,26 +93,26 @@
         <tbody>
             {% for row in rows %}
             <tr class="{% if row.is_extra_work %}scope-extra-work-row{% endif %}">
-                <td>
+                <td data-label="Select">
                     {% if row.needs_approval %}
                     <input type="checkbox" name="time_entry_id" value="{{ row.entry.id }}" aria-label="Select {{ row.entry.worker_display_name }} {{ row.entry.work_date }}">
                     <input type="hidden" name="seen_{{ row.entry.id }}" value="{{ row.revision }}">
                     {% endif %}
                 </td>
-                <td><a href="{{ url_for('time_entry.detail', time_entry_id=row.entry.id) }}" data-time-entry="{{ row.entry.id }}">{{ row.entry.work_date.isoformat() }}</a></td>
-                <td>{{ row.entry.worker_display_name }}</td>
-                <td>{{ row.entry.project_name }}</td>
-                <td>
+                <td data-label="Date"><a href="{{ url_for('time_entry.detail', time_entry_id=row.entry.id) }}" data-time-entry="{{ row.entry.id }}">{{ row.entry.work_date.isoformat() }}</a></td>
+                <td data-label="Worker">{{ row.entry.worker_display_name }}</td>
+                <td data-label="Project">{{ row.entry.project_name }}</td>
+                <td data-label="Work">
                     {{ row.entry.element_display_name }} — {{ row.entry.activity_display_name }}
                     {% if row.entry.worker_note %}<div class="muted-copy">{{ row.entry.worker_note }}</div>{% endif %}
                 </td>
-                <td>{{ "%.2f"|format(row.entry.hours) }}</td>
-                <td>
+                <td data-label="Hours">{{ "%.2f"|format(row.entry.hours) }}</td>
+                <td data-label="Kind">
                     {{ row.scope_label }}
                     {% if row.change_order_label %} · {{ row.change_order_label }}{% endif %}
                 </td>
-                <td><span class="status">{{ row.status_label }}</span></td>
-                <td data-qbt-label>{{ row.qbt_label or "—" }}</td>
+                <td data-label="Status"><span class="status">{{ row.status_label }}</span></td>
+                <td data-label="QuickBooks Time" data-qbt-label>{{ row.qbt_label or "—" }}</td>
             </tr>
             {% endfor %}
         </tbody>

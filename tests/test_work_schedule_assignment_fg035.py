@@ -338,6 +338,9 @@ def test_office_surfaces_and_crew_settings(client, app):
     assert "INACTIVE" not in created.get_data(as_text=True)
     from app.models.organization_crew import OrganizationCrew
 
+    duplicate = client.post("/settings/crews/new", data={"name": "Concrete"}).get_data(as_text=True)
+    assert 'value="Concrete"' in duplicate and "already exists" in duplicate
+    assert "retired crew" not in duplicate.lower()
     crew_row = OrganizationCrew.query.filter_by(name="Concrete").one()
     assigned = client.post(
         f"/schedule/items/{item.id}/assignments",

@@ -14781,3 +14781,13 @@ Administrators and owners (any active company where they administer people) must
 ### 25 December 2026 · V2 M3-A service work orders
 
 Added `service_work_orders` and `service_work_order_events` (Alembic `k0c3d6f9a2b4`, new empty tables, authorized by V2-004), the service layer, `/service` screens and tests. See `docs/modules/service-work-orders.md`. Tests: `python -m pytest -q tests/test_v2_m3a_service_work_orders.py tests/test_v2_m3a_service_routes.py` → 7 passed; with migration, M2-A and route-sweep selections 32 + 245 passed (1 browser test fails only because this sandbox has no Playwright browsers). No deployment.
+
+
+### 29 Dec 2026 · Time & Money · local UI audit only
+
+Owner requested adapting the Figma workspace to the existing Flask route without deploying.
+Local 2d10b34ad preserves Office access, the sidebar, Record time and all existing destinations.
+Time and receipt counts represent attention tasks, including grouped submissions. Invoices show
+drafts and Accounting’s outstanding balances, excluding unreleased holdback from amounts due.
+QuickBooks issues remain under QuickBooks. Review links open the original workflows.
+The focused tests and desktop/mobile checks passed locally. Independent review is pending.

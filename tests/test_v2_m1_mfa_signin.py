@@ -72,6 +72,8 @@ def test_enrolled_admin_needs_a_fresh_code_and_cannot_skip_the_step(app, client,
     r = _sign_in(client)
     assert "/login/code" in r.headers["Location"]
     assert "/login/code" in client.get("/").headers["Location"]  # signed in by password only is not enough
+    challenge = client.get("/login/code")
+    assert b'inputmode="text"' in challenge.data  # Recovery codes contain letters and hyphens.
     assert b"did not work" in client.post("/login/code", data={"code": "123456"}).data
     import time
     # the enrolment code was just used, so the next valid step is one window later
@@ -108,3 +110,24 @@ def test_non_administrator_is_not_asked(app, client, monkeypatch):
     r = _sign_in(client)
     assert "/login/code" not in r.headers["Location"] and "two-factor" not in r.headers["Location"]
     assert client.get("/").status_code == 200
+
+
+@pytest.mark.parametrize("portal", ["useful-calculators", "site-plans"])
+def test_phone_sign_out_ends_second_factor_session(app, client, admin, portal):
+    from app.services.mfa_enforcement import SESSION_OK, SESSION_PENDING
+
+    with app.app_context():
+        start = mfa.begin_enrollment(admin, "a@example.com")
+        codes = mfa.confirm_enrollment(admin, mfa.totp_at(mfa._decode(start["secret"]), __import__("time").time()))
+        db.session.commit()
+    _sign_in(client)
+    assert client.post("/login/code", data={"code": codes[0]}).status_code == 302
+    with client.session_transaction() as state:
+        assert state.get(SESSION_OK) == admin
+    assert client.post(f"/{portal}/sign-out").status_code == 302
+    with client.session_transaction() as state:
+        assert SESSION_OK not in state and SESSION_PENDING not in state
+    response = client.post(f"/{portal}/sign-in", data={
+        "email": DEFAULT_OFFICE_EMAIL, "password": DEFAULT_OFFICE_PASSWORD,
+    }, follow_redirects=True)
+    assert response.request.path == "/login/code"

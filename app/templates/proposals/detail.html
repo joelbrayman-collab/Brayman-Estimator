@@ -4,6 +4,7 @@
 
 {% block page_title %}Proposal{% endblock %}
 
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/proposal-workspace.css') }}">{% endblock %}
 {% block content %}
 {% set _ds = config.get('DESIGN_SYSTEM_V1', True) and request.args.get('ds') != '0' %}
 {# Sent (Joel, 21 Dec 2026): once the proposal is out, Edit, Send for Review and Send to Client leave the header; the status line says what happened. #}
@@ -107,7 +108,7 @@
     <div><dt>Template</dt><dd>{{ proposal.proposal_template.name }}</dd></div>
     <div><dt>Created</dt><dd>{{ proposal.created_at.strftime("%b %d, %Y") }}</dd></div>
     {% set _pj2 = proposal.estimate.project if proposal.estimate else none %}{% if _pj2 %}<div data-proposal-job-site><dt>Job site</dt><dd><span data-project-site>{{ project_site_label(_pj2) or "None chosen" }}</span> · <a href="{{ url_for('projects.edit_project_site', id=_pj2.id, next=url_for('proposals.view_proposal', id=proposal.id)) }}">{{ "Change" if _pj2.client_location_id else "Choose" }}</a></dd></div>{% endif %}
-    <div><dt>Estimate copy sent for approval</dt><dd>{% if customer_issue_revisions %}{{ customer_issue_revisions[-1].revision.display_name }}{% else %}—{% endif %}</dd></div>
+    <div><dt>Latest saved copy</dt><dd>{% if customer_issue_revisions %}{{ customer_issue_revisions[-1].revision.display_name }}{% else %}—{% endif %}</dd></div>
     <div><dt>Valid until</dt><dd>{{ proposal.valid_until.strftime("%b %d, %Y") if proposal.valid_until else "—" }}</dd></div>
     <div><dt>Issued</dt><dd>{{ proposal.issued_at.strftime("%b %d, %Y") if proposal.issued_at else "Not issued" }}</dd></div>
 </dl>
@@ -160,13 +161,13 @@
 <section class="form-panel prop-revisions" data-prop-tab="revisions" data-prop-revisions>
     <h2>Revision History</h2>
     {% if customer_issue_revisions %}
-    <table class="data-table">
+    <table class="data-table proposal-register">
         <thead><tr><th>Saved copy</th><th>Status</th><th>Frozen</th></tr></thead>
         <tbody>
         {% for row in customer_issue_revisions %}
-        <tr><td>{{ row.revision.display_name }}</td>
-            <td>{{ row.status.label }}{% if row.status.signed_by %} — {{ row.status.signed_by }}{% endif %}</td>
-            <td>{{ row.revision.created_at|local_time("%B %d, %Y %H:%M") }} by {{ row.revision.created_by_name }}</td></tr>
+        <tr><td data-label="Saved copy">{{ row.revision.display_name }}</td>
+            <td data-label="Status">{{ row.status.label }}{% if row.status.signed_by %} — {{ row.status.signed_by }}{% endif %}</td>
+            <td data-label="Frozen">{{ row.revision.created_at|local_time("%B %d, %Y %H:%M") }} by {{ row.revision.created_by_name }}</td></tr>
         {% endfor %}
         </tbody>
     </table>
@@ -248,7 +249,7 @@
     </div>
 
     {% if section.line_items %}
-    <table class="data-table">
+    <table class="data-table proposal-register">
         <thead>
             <tr>
                 <th>Type</th>
@@ -286,15 +287,15 @@
                     </form>
                 </td>
                 {% else %}
-                <td>{{ item.item_type }}</td>
-                <td>{{ item.description }}</td>
-                <td>{{ item.quantity }}</td>
-                <td>{{ item.unit }}</td>
-                <td>${{ "%.2f"|format(item.unit_cost) }}</td>
-                <td>${{ "%.2f"|format(item.unit_price) }}</td>
-                <td>{{ "%.2f"|format(item.markup_percent) }}</td>
-                <td>${{ "%.2f"|format(item.extended_cost) }}</td>
-                <td>${{ "%.2f"|format(item.extended_price) }}</td>
+                <td data-label="Type">{{ item.item_type }}</td>
+                <td data-label="Description">{{ item.description }}</td>
+                <td data-label="Quantity">{{ item.quantity }}</td>
+                <td data-label="Unit">{{ item.unit }}</td>
+                <td data-label="Unit cost">${{ "%.2f"|format(item.unit_cost) }}</td>
+                <td data-label="Unit price">${{ "%.2f"|format(item.unit_price) }}</td>
+                <td data-label="Markup %">{{ "%.2f"|format(item.markup_percent) }}</td>
+                <td data-label="Extended cost">${{ "%.2f"|format(item.extended_cost) }}</td>
+                <td data-label="Extended price">${{ "%.2f"|format(item.extended_price) }}</td>
                 {% if not proposal_immutable %}
                 <td>
                     <a class="button-link" href="{{ url_for('proposals.view_proposal', id=proposal.id, edit_item=item.id) }}">Edit</a>

@@ -5,21 +5,24 @@
 {% include "accounting/_style.html" %}
 <section class="page-header"><div><h2 class="page-title">Invoice {{ invoice.number }}</h2>
   <p class="page-purpose">{{ invoice.kind_label }} · {{ invoice.client.name }} · Job: {{ job }}{% if invoice.project and invoice.project.client_project_number %} · Client Project # {{ invoice.project.client_project_number }}{% endif %}</p></div>
-  <a class="button button-secondary" href="{{ url_for('accounting.index') }}">Accounting</a></section>
+  <div class="acct-actions">
+    <a class="button button-secondary" href="{{ url_for('accounting.invoices') }}">All invoices</a>
+    <a class="button button-secondary" href="{{ url_for('accounting.index') }}">Accounting</a>
+  </div></section>
 <div class="form-panel" data-invoice-detail>
   <p>{{ invoice.description }}</p>
   <table class="acct-table">
-    <tr><td data-label="Invoice date">Invoice date</td><td class="num">{{ invoice.invoice_date.strftime('%d %b %Y') }}</td></tr>
-    <tr><td data-label="Due">Due</td><td class="num">{{ invoice.due_date.strftime('%d %b %Y') }}</td></tr>
-    <tr><td data-label="Before HST">Before HST</td><td class="num" data-subtotal>${{ '{:,.2f}'.format(invoice.subtotal) }}</td></tr>
-    <tr><td data-label="HST">HST {{ invoice.tax_percent }} % ({{ invoice.tax_code }})</td><td class="num" data-tax>${{ '{:,.2f}'.format(invoice.tax_amount) }}</td></tr>
-    <tr><td data-label="Total"><strong>Total</strong></td><td class="num" data-total><strong>${{ '{:,.2f}'.format(invoice.total) }}</strong></td></tr>
-    <tr><td data-label="Paid">Paid</td><td class="num">${{ '{:,.2f}'.format(invoice.amount_paid) }}</td></tr>
-    <tr><td data-label="Balance due">Balance due</td><td class="num" data-balance>${{ '{:,.2f}'.format(invoice.balance_due) }}</td></tr>
-    {% if holdback > 0 %}<tr><td data-label="Holdback">Holdback kept until release</td><td class="num" data-holdback>${{ '{:,.2f}'.format(holdback) }}</td></tr>
-    <tr><td data-label="Due now">Due now (balance less holdback)</td><td class="num" data-due-now>${{ '{:,.2f}'.format(due_now) }}</td></tr>{% endif %}
-    {% if released and base_holdback > 0 %}<tr><td data-label="Holdback">Holdback released</td><td class="num" data-holdback-released>${{ '{:,.2f}'.format(base_holdback) }} released by {{ release_event.actor_name }} on {{ release_event.occurred_at.strftime('%d %b %Y') }}</td></tr>{% endif %}
-    <tr><td data-label="Status">Status</td><td class="num" data-status>{{ invoice.status_label }}</td></tr>
+    <tr><th scope="row">Invoice date</th><td class="num">{{ invoice.invoice_date.strftime('%d %b %Y') }}</td></tr>
+    <tr><th scope="row">Due</th><td class="num">{{ invoice.due_date.strftime('%d %b %Y') }}</td></tr>
+    <tr><th scope="row">Before HST</th><td class="num" data-subtotal>${{ '{:,.2f}'.format(invoice.subtotal) }}</td></tr>
+    <tr><th scope="row">HST {{ invoice.tax_percent }} % ({{ invoice.tax_code }})</th><td class="num" data-tax>${{ '{:,.2f}'.format(invoice.tax_amount) }}</td></tr>
+    <tr><th scope="row"><strong>Total</strong></th><td class="num" data-total><strong>${{ '{:,.2f}'.format(invoice.total) }}</strong></td></tr>
+    <tr><th scope="row">Paid</th><td class="num">${{ '{:,.2f}'.format(invoice.amount_paid) }}</td></tr>
+    <tr><th scope="row">Balance due</th><td class="num" data-balance>${{ '{:,.2f}'.format(invoice.balance_due) }}</td></tr>
+    {% if holdback > 0 %}<tr><th scope="row">Holdback kept until release</th><td class="num" data-holdback>${{ '{:,.2f}'.format(holdback) }}</td></tr>
+    <tr><th scope="row">Due now (balance less holdback)</th><td class="num" data-due-now>${{ '{:,.2f}'.format(due_now) }}</td></tr>{% endif %}
+    {% if released and base_holdback > 0 %}<tr><th scope="row">Holdback released</th><td class="num" data-holdback-released>${{ '{:,.2f}'.format(base_holdback) }} released by {{ release_event.actor_name }} on {{ release_event.occurred_at.strftime('%d %b %Y') }}</td></tr>{% endif %}
+    <tr><th scope="row">Status</th><td class="num" data-status>{{ invoice.status_label }}</td></tr>
   </table>
   {% if invoice.void_reason %}<p><strong>Void:</strong> {{ invoice.void_reason }}</p>{% endif %}
 </div>
@@ -83,11 +86,12 @@
     <input type="hidden" name="after_payment_id" value="{{ last_payment_id }}">
     <input type="hidden" name="paid_basis" value="{{ paid_basis }}">
     <h4>Record a payment</h4>
+    {% if payment_error %}<p class="ops-note" role="alert" tabindex="-1" autofocus data-payment-error>No payment added. {{ payment_error }}</p>{% endif %}
     <div class="acct-actions">
-      <label>Amount <input type="text" name="amount" inputmode="decimal" required value="{{ '%.2f'|format(due_now if due_now > 0 else invoice.balance_due) }}"></label>
-      <label>How paid <select name="method" required>{% for k, v in methods.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
-      <label>Date received <input type="date" name="received_on"></label>
-      <label>Cheque or reference # <input type="text" name="reference" maxlength="120"></label>
+      <label>Amount <input type="text" name="amount" inputmode="decimal" required value="{{ payment_draft.amount if payment_draft else '%.2f'|format(due_now if due_now > 0 else invoice.balance_due) }}"></label>
+      <label>How paid <select name="method" required>{% for k, v in methods.items() %}<option value="{{ k }}"{% if payment_draft.method == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+      <label>Date received <input type="date" name="received_on" value="{{ payment_draft.received_on }}"></label>
+      <label>Cheque or reference # <input type="text" name="reference" maxlength="120" value="{{ payment_draft.reference }}"></label>
       <label><input type="checkbox" name="confirm_duplicate" value="1"> This is a second, separate payment of the same amount</label>
       <button class="button" type="submit">Record payment</button>
     </div>

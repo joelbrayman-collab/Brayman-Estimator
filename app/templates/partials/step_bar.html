@@ -14,5 +14,8 @@
     {% if project_actions.spreadsheet_url %}<a class="button-secondary" href="{{ project_actions.spreadsheet_url }}" data-update-estimate-spreadsheet>Update Estimate with Excel Calcs</a>{% endif %}
   </div>
   {% endif %}
-  {% if step_bar.next %}<a class="step-bar-next" href="{{ step_bar.next.url }}" data-step-next="{{ step_bar.next.key }}">{{ step_bar.next.label }} &rarr;</a>{% endif %}
+  {# Keep navigation available without sending an approved or closed job back to planning. #}
+  {% set has_project_decision = request.endpoint == 'projects.view_project' and next_step and next_step.key in
+      ('approve', 'proposal', 'customer', 'contract', 'buy', 'schedule', 'change', 'close', 'work', 'closed') %}
+  {% if step_bar.next and not has_project_decision and request.endpoint not in ('projects.close_project', 'projects.reopen_project', 'guided.calculation', 'estimates.calculation_review') %}<a class="step-bar-next" href="{{ step_bar.next.url }}" data-step-next="{{ step_bar.next.key }}">{{ step_bar.next.label }} &rarr;</a>{% endif %}
 </nav>

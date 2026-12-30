@@ -1,17 +1,31 @@
 {% extends "training/base.html" %}
-{% block title %}Ben's Operating Guide{% endblock %}
+{% block title %}{% if brayman_guide %}Ben's {% endif %}Operating Guide{% endblock %}
 {% block content %}
 <div class="tc-layout"><div>
 
 <section class="tc-card tc-hero">
-  <p class="tc-eyebrow">Brayman Construction · V2 field testing</p>
-  <h1>Ben's Practical Onboarding &amp; Daily Operations Guide</h1>
+  <p class="tc-eyebrow">{% if brayman_guide %}Brayman Construction{% else %}Office{% endif %} · V2 field testing</p>
+  <h1>{% if brayman_guide %}Ben's {% endif %}Practical Onboarding &amp; Daily Operations Guide</h1>
   <p>Use the isolated test site and fictional jobs, customers and amounts for every exercise. Check the site before opening a project or a checklist link. Keep invitations, payments and signatures inside the test site. Leave live customer records unchanged.</p>
   <div class="tc-actions">
     <a class="tc-btn tc-btn-primary" href="{{ url_for('training.home') }}">Back to My training</a>
     <a class="tc-btn" href="{{ url_for('getting_started.index') }}">Open 5-Day Checklist</a>
     <a class="tc-btn" href="{{ url_for('training.workflow_map') }}">Workflow map</a>
   </div>
+  <details class="tc-guide-index">
+    <summary>Jump to a topic</summary>
+    <nav aria-label="Guide topics">
+      <a href="#daily-checklist">Daily checklist</a>
+      <a href="#five-day-pathway">First five days</a>
+      <a href="#ready-vs-dev">What you can practise</a>
+      <a href="#estimate-review">Review an estimate and profit</a>
+      <a href="#time-and-fixes">Time and corrections</a>
+      <a href="#site-corrections">Correct a delivery site</a>
+      <a href="#reminders-and-practice">Reminders and safe practice</a>
+      <a href="#existing-projects">Existing projects</a>
+      <a href="#report-defect">Report a problem</a>
+    </nav>
+  </details>
 </section>
 
 <section class="tc-card" id="ready-vs-dev">
@@ -21,7 +35,7 @@
     <tbody>
       <tr><td><strong>Office &amp; Projects</strong></td><td>Home dashboard, Customers, Projects, Drawings/Documents, Punch List, Final Walkthrough, Close/Reopen</td><td>—</td></tr>
       <tr><td><strong>Estimates &amp; Proposals</strong></td><td>Guided &amp; manual estimates, Calculators, Costing &amp; Pricing, <strong>View Estimate</strong> (the detailed estimate, opened in a new tab before you approve), the <strong>Live P&amp;L</strong> with margin on the estimate review, <strong>Email &lt;name&gt; for approval</strong> on the estimate version page, Branded Proposal PDF &amp; client acceptance</td><td>—</td></tr>
-      <tr><td><strong>Contracts &amp; CaliSIGN</strong></td><td>Brayman V1 Contract PDF, CaliSIGN customer signature &amp; countersignature, automatic retention in Project Documents; verified external SMTP delivery from <strong>Brayman Construction</strong> (<code>joel@braymanconstruction.ca</code>) with automatic CC to Ben &amp; Joel</td><td>—</td></tr>
+      <tr><td><strong>Contracts &amp; CaliSIGN</strong></td><td>{% if brayman_guide %}Brayman V1 Contract PDF, CaliSIGN customer signature &amp; countersignature, automatic retention in Project Documents; verified external SMTP delivery from <strong>Brayman Construction</strong> (<code>joel@braymanconstruction.ca</code>) with automatic CC to Ben &amp; Joel{% else %}Review the contract PDF, collect the customer signature and countersign in CaliSIGN. Find the signed copy in Project Documents.{% endif %}</td><td>—</td></tr>
       <tr><td><strong>Change Orders</strong></td><td>Office &amp; iPhone passwordless review link (<code>/co-review/…</code>), inline editing, per-CO receipts toggle, CaliSIGN, History audit trail</td><td>—</td></tr>
       <tr><td><strong>Scheduling &amp; Field</strong></td><td>Company/Personal Calendar, phone calendar feed, Crew Scheduling, Field iPhone app (Today/Week/Month, Drawings, offline Capture photos &amp; Receipts, online Time &amp; Extra Work; Field-only crew never see money)</td><td>Automated SMS schedule texts (Twilio off on Production)</td></tr>
       <tr><td><strong>Purchasing</strong></td><td>Suppliers, Quote Requests, Purchase Orders, Delivery Confirmations, Receipts Inbox</td><td>—</td></tr>
@@ -90,7 +104,7 @@
   <ol>
     <li><strong>Confirm Customer &amp; Project:</strong> Verify customer name, email and job address under <strong>Customers</strong> and <strong>Projects</strong> (Status: Active).</li>
     <li><strong>Preserve Original Contract Value:</strong> Confirm the accepted estimate / original contract total matches the agreed commercial terms — never alter agreed pricing.</li>
-    <li><strong>Complete Contract Documentation (Never Backdate):</strong> If already signed on paper/PDF, upload the signed copy under <strong>Project → Documents</strong>. If unsigned, generate the Brayman V1 contract for Joel's review, then send via <strong>CaliSIGN</strong> using current dates only and countersign once the customer signs. Signed PDFs are retained automatically in <strong>Documents</strong>.</li>
+    <li><strong>Complete Contract Documentation (Never Backdate):</strong> If already signed on paper/PDF, upload the signed copy under <strong>Project → Documents</strong>. If unsigned, generate {% if brayman_guide %}the Brayman V1 contract for Joel's review{% else %}the contract for review{% endif %}, then send via <strong>CaliSIGN</strong> using current dates only and countersign once the customer signs. Signed PDFs are retained automatically in <strong>Documents</strong>.</li>
     <li><strong>Verify Approved Change Orders:</strong> Confirm every approved Change Order is recorded once with no duplicates.</li>
     <li><strong>Record Historical Invoices &amp; Drawings:</strong> Confirm historical invoice/payment records under <strong>Time &amp; Money → Invoices</strong> and upload current plan PDFs under <strong>Project → Documents</strong> so the crew see them in Field.</li>
   </ol>
@@ -108,11 +122,11 @@
 
 <section class="tc-card" id="report-defect">
   <h2>Report a Defect or Suggest an Improvement</h2>
-  <p>Hit a bug, confusing button, or missing workflow? Note the project name and what happened below — Joel and Devin review every note directly.</p>
+  <p>Hit a bug, confusing button, or missing workflow? Note the project name and what happened below.{% if brayman_guide %} Joel and Devin review every note directly.{% endif %}</p>
   <form method="post" action="{{ url_for('training.ben_guide_feedback') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <textarea name="body" rows="3" placeholder="Example: On Allen Jacques project, clicking X did Y..." required style="width:100%;"></textarea>
-    <p><button type="submit" class="tc-btn tc-btn-primary">Save note for Joel &amp; Devin</button></p>
+    <p><button type="submit" class="tc-btn tc-btn-primary">Save note{% if brayman_guide %} for Joel &amp; Devin{% endif %}</button></p>
   </form>
   {% if notes %}
   <h3>Recent notes</h3>

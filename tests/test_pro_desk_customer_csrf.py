@@ -80,3 +80,21 @@ def test_the_customer_declines_with_csrf_on(app, client):  # noqa: F811
     finally:
         app.config["WTF_CSRF_ENABLED"] = False
     assert db.session.get(SupplierQuote, quote_id).status == "DECLINED"
+
+
+def test_customer_answer_cannot_default_to_decline_or_conflict_with_acceptance(app, client):
+    quote_id, link = _issued_link(app, client)
+    app.config["WTF_CSRF_ENABLED"] = True
+    try:
+        customer = app.test_client()
+        token = _token(customer.get(link).get_data(as_text=True))
+        for fields in ({}, {"answer": "other"}, {"answer": ["accept", "decline"]},
+                       {"answer": "decline", "agree": "yes"}, {"answer": "accept", "agree": ["yes", "no"]}):
+            response = customer.post(link + "/answer", data=dict(fields, csrf_token=token, customer_name="Sample visitor"))
+            assert response.status_code == 400 and b"Sample visitor" in response.data
+            assert response.headers["Cache-Control"] == "no-store"
+            assert db.session.get(SupplierQuote, quote_id).status == "ISSUED"
+        invalid = customer.get("/quote/invalid")
+        assert invalid.status_code == 410 and b"CalibraytAI" in invalid.data and b"most recent link" in invalid.data
+    finally:
+        app.config["WTF_CSRF_ENABLED"] = False

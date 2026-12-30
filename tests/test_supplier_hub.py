@@ -267,7 +267,8 @@ def test_the_supplier_cannot_return_a_closed_request_or_change_identity(app, cli
     assert b"closed or already returned" in again.data
 
 
-PNG = (b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89"
+PNG = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc``h\x00\x00\x00\x84\x00\x81\xc9u\xee\x92\x00\x00\x00\x00IEND\xaeB`\x82'
+BROKEN_PNG = (b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89"
        b"\x00\x00\x00\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82")
 
 
@@ -287,12 +288,20 @@ def test_each_supplier_area_carries_that_suppliers_own_branding(app, client):
                         data={"display_name": "BMR Winchester", "primary_color": "#e2231a", "logo": (BytesIO(PNG), "bmr.png")},
                         content_type="multipart/form-data", follow_redirects=True)
     assert b"Branding saved" in saved.data
+    for damaged in (b"", BROKEN_PNG, PNG[:25]):
+        retry = client.post(f"/suppliers/{bmr.supplier_id}/branding",
+                            data={"display_name": "Retry", "logo": (BytesIO(damaged), "bad.png")})
+        assert retry.status_code == 400 and b"Choose the logo file again" in retry.data
+        assert b'value="Retry"' in retry.data
+    existing = client.get(f"/suppliers/{bmr.supplier_id}/logo")
+    assert existing.data == PNG and existing.cache_control.no_store
     darcy = _supplier_client(app)
     page = darcy.get(f"/supplier/{bmr.supplier_id}/").get_data(as_text=True)
     assert "--supplier-brand: #E2231A" in page and f"/supplier/{bmr.supplier_id}/logo" in page
     assert 'class="supplier-location">Winchester<small>' in page  # the store location beside the supplier's logo
     assert "Powered by" in page
     logo = darcy.get(f"/supplier/{bmr.supplier_id}/logo")
+    assert logo.cache_control.no_store
     assert logo.data == PNG and logo.mimetype == "image/png" and logo.headers["X-Content-Type-Options"] == "nosniff"
     other = darcy.get(f"/supplier/{tomlinson.supplier_id}/").get_data(as_text=True)
     assert "#E2231A" not in other and "Tomlinson concrete (synthetic)<small>" in other  # its own area, not BMR's
@@ -986,3 +995,111 @@ def test_suppliers_page_offers_platform_suppliers_by_public_name_only(app, clien
     # Typing a new supplier still works.
     typed = client.post("/suppliers", data={"legal_name": "Brand New Supply (synthetic)"}, follow_redirects=True)
     assert b"Brand New Supply (synthetic) added" in typed.data
+
+
+def test_shared_supplier_header_uses_product_identity_and_contrasting_text(app, client):
+    from app.services.supplier_hub import readable_text_color
+
+    _, _, supplier = _setup()
+    _give_sign_in(client, supplier)
+    account = _supplier_client(app).get("/supplier/account")
+    assert account.status_code == 200
+    assert b"calibraytai-app-icon-192.png" in account.data
+    assert b"brayman-construction-logo" not in account.data
+    assert readable_text_color("#C79A2B") == "#000000"
+    assert readable_text_color("#173754") == "#ffffff"
+
+
+def test_supplier_correction_keeps_prices_and_notes_on_invalid_minutes(app, client):
+    project, _other, account = _setup()
+    _give_sign_in(client, account)
+    _pdf, fields, keys = _issue(client, project, account)
+    client.post(f"/projects/{project.id}/deck-takeoff/requests/{fields['request_id']['/V']}/send-to-supplier")
+    share = SupplierRequestShare.query.one()
+    store = _supplier_client(app)
+    path = f"/supplier/{account.supplier_id}/requests/{share.id}/quote"
+    first = next(iter(keys.values()))
+    values = {f"sku_{first}": "TEST-721", f"unit_cost_{first}": "21.35", f"discount_{first}": "5",
+              "general_notes": "Check <size>", "minutes_reported": "1441", "valid_until": VALID_UNTIL}
+    error = store.post(path, data=values, follow_redirects=True)
+    assert b'value="21.35"' in error.data and b'value="TEST-721"' in error.data
+    assert b'Check &lt;size&gt;' in error.data and not share.response_ref
+    store.post(path, data=dict(values, minutes_reported="10"))
+    assert db.session.get(SupplierRequestShare, share.id).status == "RETURNED"
+
+
+@pytest.mark.parametrize("saved_choice", [True, False])
+def test_invalid_mobile_keeps_unsaved_choice_separate_from_saved_consent(app, client, saved_choice):
+    from lxml import html
+    from app.services.text_messages import contact_for, save_contact
+    from tests.auth_fixtures import ensure_office_user
+
+    user = ensure_office_user()
+    save_contact(user, mobile_phone="6135550100", opt_in=saved_choice)
+    url = "/account/text-messages"
+    data = {"mobile_phone": "613-555-01"}
+    if not saved_choice:
+        data["sms_opt_in"] = "yes"
+
+    def checked(response):
+        return bool(html.fromstring(response.data).xpath('//input[@name="sms_opt_in" and @checked]'))
+
+    rejected = client.post(url, data=data)
+    assert b"Changes not saved" in rejected.data
+    assert checked(rejected) != saved_choice
+    assert contact_for(user).sms_opt_in == saved_choice
+    assert checked(client.get(url)) == saved_choice
+    data["mobile_phone"] = "613-555-0101"
+    assert client.post(url, data=data).status_code == 302
+    assert contact_for(user).sms_opt_in != saved_choice
+
+
+def test_supplier_mobile_corrections_keep_escaped_entries_without_saving_consent(app, client):
+    from app.services.supplier_hub import supplier_extra_numbers
+    from app.services.text_messages import contact_for
+
+    _, _, store = _setup()
+    user = _give_sign_in(client, store)
+    supplier = _supplier_client(app)
+    own = supplier.post("/supplier/account", data={"mobile_phone": "123", "sms_opt_in": "yes"})
+    assert own.status_code == 422
+    assert b'value="123"' in own.data and b'role="alert"' in own.data
+    assert not contact_for(user) or not contact_for(user).sms_opt_in
+    path = f"/supplier/{store.supplier_id}/text-numbers"
+    extra = supplier.post(path, data={"name": "Desk <team>", "mobile_phone": "123", "consent": "yes"})
+    assert extra.status_code == 422
+    assert b'Desk &lt;team&gt;' in extra.data and b'Desk <team>' not in extra.data
+    assert b'action="/supplier/account"' in extra.data
+    assert b'value="123"' in extra.data
+    assert not supplier_extra_numbers(store.supplier_id)
+    denied = supplier.post(path, data={"name": "Desk", "mobile_phone": "6135550106"})
+    assert denied.status_code == 422
+    assert not supplier_extra_numbers(store.supplier_id)
+    assert supplier.post(path, data={"name": "Desk", "mobile_phone": "6135550106", "consent": "yes"}).status_code == 302
+    assert len(supplier_extra_numbers(store.supplier_id)) == 1
+
+
+def test_supplier_invalid_dates_never_display_a_different_reporting_period(app, client):
+    _, _, store = _setup()
+    _give_sign_in(client, store)
+    supplier = _supplier_client(app)
+    for report in ("dashboard", "demand"):
+        url = f"/supplier/{store.supplier_id}/{report}?period=custom&from=2026-10-12&to="
+        for end in ("", "2026-10-01", "9999-12-31", "bad"):
+            invalid = supplier.get(url + end)
+            assert invalid.status_code == 422
+            assert b'role="alert"' in invalid.data and b'value="2026-10-12"' in invalid.data
+            assert b'class="supplier-tiles"' not in invalid.data
+        valid = supplier.get(url + "2026-10-12")
+        assert valid.status_code == 200 and b'class="supplier-tiles"' in valid.data
+
+
+def test_invalid_concrete_volume_preserves_unsaved_request(app, client):
+    from app.models.supplier_portal import ConcreteRequest
+    project, _, _ = _setup()
+    response = client.post(f"/projects/{project.id}/concrete-requests", data={
+        "volume_m3": "bad", "strength_mpa": "40", "notes": "Keep <draft>", "placement": "Chute"})
+    assert response.status_code == 400
+    assert b"Request not saved" in response.data and b"Keep &lt;draft&gt;" in response.data
+    assert b'value="40"' in response.data
+    assert ConcreteRequest.query.count() == 0 and SupplierRequestShare.query.count() == 0

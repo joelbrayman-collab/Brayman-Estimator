@@ -7,7 +7,7 @@
 <section class="page-header" data-documents-context="{{ context.kind }}" data-context-id="{{ context.target_id or '' }}" data-documents-finder-page>
   <div>
     <p class="eyebrow">{{ context.kind_label }}</p>
-    <h2 class="docs-context-name">{{ project.name if project else "Brayman Construction" }}</h2>
+    <h2 class="docs-context-name">{{ project.name if project else (company_name or "Company documents") }}</h2>
     <p class="page-purpose" data-finder-crumb></p>
   </div>
   <div class="docs-header-actions">
@@ -19,9 +19,10 @@
   </div>
 </section>
 {% if connected and connected.registered %}<p class="muted-copy" data-documents-connected="{{ connected.registered }}">{{ connected.registered }} existing file{{ "s" if connected.registered != 1 }} from this project now listed here (not copied).</p>{% endif %}
+<button type="button" class="button-secondary" data-finder-up hidden>Back one folder</button>
 <div class="finder" data-finder><div class="finder-columns" data-finder-columns></div></div>
 <script type="application/json" id="finder-data">{{ tree|tojson }}</script>
-<script src="{{ url_for('static', filename='js/finder.js') }}"></script>
+<script src="{{ url_for('static', filename='js/finder.js', v='recovery804') }}"></script>
 <style>
 .finder{border:1px solid #d9dde3;border-radius:10px;background:#fff;overflow:hidden;margin:12px 0}
 .finder-columns{display:flex;min-height:420px;max-height:70vh;overflow-x:auto}
@@ -33,5 +34,16 @@
 .finder-count{font-size:.8rem;opacity:.7}.finder-chev{font-size:.8rem;opacity:.6}
 .finder-empty{color:#6b7280;padding:10px}.finder-preview{flex:0 0 340px;padding:16px}
 .finder-meta{margin:4px 0}.finder-actions{display:flex;gap:8px;margin-top:14px}
+.finder-row{min-height:44px}
+.finder-col{min-width:0;overflow-wrap:anywhere}
+.finder-actions{flex-wrap:wrap}
+[data-finder-up][hidden]{display:none}
+[data-finder-crumb]{overflow-wrap:anywhere}
+@media(max-width:640px){
+  .finder-col,.finder-preview{box-sizing:border-box;flex:0 0 100%}
+  .finder-col:not(:last-child){display:none}
+  .finder-name{white-space:normal;overflow-wrap:anywhere}
+  .finder-columns{min-height:160px}
+}
 </style>
 {% endblock %}

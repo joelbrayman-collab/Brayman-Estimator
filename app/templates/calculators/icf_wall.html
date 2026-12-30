@@ -6,17 +6,20 @@
 
 {% block content %}
 <div class="cc-page">
-    <header class="cc-hero">
-        <p class="cc-eyebrow">ICF wall calculator</p>
-        <h1>Forms and concrete <span>for the wall.</span></h1>
-        <p>8-inch ICF wall from the stored manufacturer profile: standard forms, corners and core concrete. No project is required. Nothing is added to an estimate.</p>
+    <header class="cc-hero cc-quick">
+        <h1>ICF wall calculator</h1>
+        <p>No project is required. Nothing is added to an estimate.</p>
+        <details>
+            <summary>What this calculates</summary>
+            <p>8-inch ICF wall from the stored manufacturer profile: standard forms, corners and core concrete.</p>
+        </details>
     </header>
 
     <div class="cc-shell">
         <section class="cc-panel cc-form">
             <div class="cc-heading">
                 <p class="cc-eyebrow">The wall</p>
-                <h2>Enter the wall the contractor measured</h2>
+                <h2>Wall measurements</h2>
                 <p>Core size: 8 inches. A missing manufacturer fact is shown, never filled in.</p>
             </div>
             {% if error %}
@@ -51,7 +54,7 @@
             <div class="cc-result" data-icf-result>
                 <p>Core size: 8 inches.</p>
                 {% if result.payload %}
-                <p><strong>{{ result.payload.product_specification.system_name }}</strong> · {{ result.payload.product_specification.manufacturer_id }}</p>
+                <p><strong>{{ result.payload.product_specification.system_name }}</strong></p>
                 <table>
                     <thead><tr><th>Quantity</th><th>Amount</th><th>Unit</th></tr></thead>
                     <tbody>
@@ -80,4 +83,5 @@
         </section>
     </div>
 </div>
+{% include "calculators/_measurement_rows.html" %}
 {% endblock %}

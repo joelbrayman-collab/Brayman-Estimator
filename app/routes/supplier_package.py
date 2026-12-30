@@ -1,6 +1,7 @@
 """Project Hub PRICE — Supplier Package / mapping review (FG-029)."""
 
 from datetime import datetime
+from decimal import Decimal
 from app.services.local_time import local_now
 from io import BytesIO
 
@@ -27,6 +28,7 @@ from app.services.supplier_catalogue import (
     upsert_supplier_requirement_map,
 )
 from app.services.brayman_supplier_estimate import (
+    supplier_request_identity,
     job_supplier_estimate_request,
     lines_from_material_requirements,
     render_supplier_estimate_request,
@@ -55,10 +57,10 @@ def _delivery_stages_from_form():
 
 
 @supplier_package_bp.route("/<int:project_id>/supplier-package")
-def mapping_review(project_id):
+def mapping_review(project_id, *, draft=None):
     project, org_id = _project(project_id)
     supplier_id = request.args.get("supplier_id", type=int)
-    location_id = request.args.get("supplier_location_id", type=int)
+    location_id = (request.form if draft is not None else request.args).get("supplier_location_id", type=int)
     review = assemble_mapping_review(
         project_id=project.id,
         supplier_id=supplier_id,
@@ -70,6 +72,7 @@ def mapping_review(project_id):
         "projects/supplier_package.html",
         project=project,
         review=review,
+        draft=draft or {},
         materials=materials,
         mapping_statuses=("UNRESOLVED", "REVIEW_REQUIRED", "MAPPED"),
         source_kinds=("MANUAL", "DEMO_SYNTHETIC", "ESTIMATE_LINE_CITE", "TAKEOFF_CITE"),
@@ -83,21 +86,31 @@ def mapping_review(project_id):
 )
 def create_requirement_route(project_id):
     project, org_id = _project(project_id)
+    from app.services.money_input import parse_decimal
+    from app.services.service_work_orders import ServiceError
+
     try:
+        quantity = parse_decimal(request.form.get("quantity"), "Quantity", places=4,
+                                 maximum=Decimal("9999999999.9999"))
         create_material_requirement(
             project_id=project.id,
             organization_id=org_id,
             canonical_material_id=int(request.form.get("canonical_material_id") or 0),
-            quantity=request.form.get("quantity") or "0",
+            quantity=quantity,
             canonical_uom=request.form.get("canonical_uom") or "EA",
             source_kind=request.form.get("source_kind") or "MANUAL",
             note=request.form.get("note"),
             actor_display_name=form_actor("actor_display_name"),
         )
         flash("Material requirement saved.", "success")
-    except (MaterialRequirementError, ValueError, TypeError) as exc:
+    except (MaterialRequirementError, ServiceError) as exc:
         flash(str(exc), "error")
-    return redirect(url_for("supplier_package.mapping_review", project_id=project.id))
+        return mapping_review(project.id, draft=request.form)
+    except (ValueError, TypeError):
+        flash("Choose a material and enter a valid quantity.", "error")
+        return mapping_review(project.id, draft=request.form)
+    return redirect(url_for("supplier_package.mapping_review", project_id=project.id,
+                            supplier_location_id=request.form.get("supplier_location_id", type=int)))
 
 
 @supplier_package_bp.route(
@@ -106,6 +119,8 @@ def create_requirement_route(project_id):
 )
 def review_requirement_route(project_id, requirement_id):
     project, org_id = _project(project_id)
+    from app.models.material_requirement import MaterialRequirement
+    MaterialRequirement.query.filter_by(id=requirement_id, project_id=project.id, organization_id=org_id).first_or_404()
     try:
         review_material_requirement(
             requirement_id=requirement_id,
@@ -115,15 +130,16 @@ def review_requirement_route(project_id, requirement_id):
         flash("Material requirement reviewed.", "success")
     except MaterialRequirementError as exc:
         flash(str(exc), "error")
-    return redirect(url_for("supplier_package.mapping_review", project_id=project.id))
+    return redirect(url_for("supplier_package.mapping_review", project_id=project.id,
+                            supplier_location_id=request.form.get("supplier_location_id", type=int)))
 
 
 @supplier_package_bp.route("/<int:project_id>/supplier-package/maps", methods=["POST"])
 def upsert_map_route(project_id):
     project, org_id = _project(project_id)
     product_raw = (request.form.get("supplier_product_id") or "").strip()
-    product_id = int(product_raw) if product_raw else None
     try:
+        product_id = int(product_raw) if product_raw else None
         upsert_supplier_requirement_map(
             project_id=project.id,
             organization_id=org_id,
@@ -136,8 +152,10 @@ def upsert_map_route(project_id):
             actor_display_name=form_actor("actor_display_name"),
         )
         flash("Mapping review saved.", "success")
-    except (SupplierCatalogueError, ValueError, TypeError) as exc:
+    except SupplierCatalogueError as exc:
         flash(str(exc), "error")
+    except (ValueError, TypeError, OverflowError):
+        flash("Choose a valid product and supplier branch, then try again.", "error")
     return redirect(
         url_for(
             "supplier_package.mapping_review",
@@ -164,9 +182,12 @@ def generate_package_route(project_id):
             actor_display_name=form_actor("actor_display_name"),
         )
         flash("Supplier Package generated (draft).", "success")
-    except (SupplierCatalogueError, ValueError, TypeError) as exc:
+    except SupplierCatalogueError as exc:
         flash(str(exc), "error")
-    return redirect(url_for("supplier_package.mapping_review", project_id=project.id))
+    except (ValueError, TypeError, OverflowError):
+        flash("Choose a valid product and supplier branch, then try again.", "error")
+    return redirect(url_for("supplier_package.mapping_review", project_id=project.id,
+                            supplier_location_id=request.form.get("supplier_location_id", type=int)))
 
 
 @supplier_package_bp.route(
@@ -184,10 +205,13 @@ def issue_package_route(project_id):
             delivery_stages=_delivery_stages_from_form(),
             actor_display_name=form_actor("actor_display_name"),
         )
-        flash("Supplier Package issued. Order-ready / review-ready — not submitted.", "success")
-    except (SupplierCatalogueError, ValueError, TypeError) as exc:
+        flash("Package issued. No order was sent.", "success")
+    except SupplierCatalogueError as exc:
         flash(str(exc), "error")
-    return redirect(url_for("supplier_package.mapping_review", project_id=project.id))
+    except (ValueError, TypeError, OverflowError):
+        flash("Choose a valid product and supplier branch, then try again.", "error")
+    return redirect(url_for("supplier_package.mapping_review", project_id=project.id,
+                            supplier_location_id=request.form.get("supplier_location_id", type=int)))
 
 
 @supplier_package_bp.route(
@@ -197,15 +221,18 @@ def issue_package_route(project_id):
 def issue_existing_package_route(project_id, package_id):
     project, org_id = _project(project_id)
     try:
-        issue_supplier_package(
+        package = issue_supplier_package(
             package_id=package_id,
             organization_id=org_id,
             project_id=project.id,
             actor_display_name=form_actor("actor_display_name"),
         )
-        flash("Supplier Package issued. Order-ready / review-ready — not submitted.", "success")
+        flash("Package issued. No order was sent.", "success")
     except SupplierCatalogueError as exc:
         flash(str(exc), "error")
+    else:
+        return redirect(url_for("supplier_package.mapping_review", project_id=project.id,
+                                supplier_location_id=package.supplier_location_id))
     return redirect(url_for("supplier_package.mapping_review", project_id=project.id))
 
 
@@ -246,7 +273,9 @@ def download_estimate_request(project_id):
         flash("Add a material requirement before the estimate request.", "error")
         return redirect(url_for("supplier_package.mapping_review", project_id=project.id))
     issued_on = local_now().strftime("%d %B %Y").lstrip("0")
+    contractor = supplier_request_identity(org_id)
     document = job_supplier_estimate_request(
+        contractor=contractor,
         project_name=project.name,
         project_address=project.address or "",
         supplier_name=account.supplier.legal_name,

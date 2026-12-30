@@ -32,6 +32,13 @@ from app.services.project_final_walkthrough import (
 walkthrough_bp = Blueprint("walkthrough", __name__, url_prefix="/walkthrough")
 
 
+@walkthrough_bp.after_request
+def protect_walkthrough_response(response):
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
 def _client_ip():
     return request.remote_addr or "unknown"
 
@@ -50,7 +57,7 @@ def _fail_closed(code: str, *, status_code=None):
     return (
         render_template(
             "walkthrough/unavailable.html",
-            code=code,
+            responded=code == BLOCK_TOKEN_CONSUMED,
             rate_limited=code == BLOCK_TOKEN_RATE_LIMITED,
         ),
         status,

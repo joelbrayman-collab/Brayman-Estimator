@@ -382,6 +382,15 @@ def test_mobile_inline_editing_audit_history_and_lock_after_send(app, client, tm
     )
     mobile = app.test_client()
 
+    refused = mobile.post(
+        f"/co-review/{token}/details",
+        data={"title": "  ", "description": "New scope", "reason": "Site visit", "notes": "Keep <draft>"},
+    )
+    assert refused.status_code == 400
+    assert b"Keep &lt;draft&gt;" in refused.data and b"Your edits have not been saved" in refused.data
+    db.session.refresh(co)
+    assert co.title == "Original CO Title" and co.notes == "Original note"
+
     # 1. Edit details on Draft CO via mobile review link
     resp = mobile.post(
         f"/co-review/{token}/details",
@@ -431,6 +440,17 @@ def test_mobile_inline_editing_audit_history_and_lock_after_send(app, client, tm
     assert float(co.subtotal) == pytest.approx(400.00)
     assert float(co.tax) == pytest.approx(52.00)
     assert float(co.total) == pytest.approx(452.00)
+
+    for path in ("add", f"{co.items[0].id}/edit"):
+        invalid = mobile.post(
+            f"/co-review/{token}/items/{path}",
+            data={"description": " ", "quantity": "3", "unit": "box", "unit_price": "12.75", "entry_type": "credit"},
+        )
+        assert invalid.status_code == 400
+        assert invalid.data.count(b'id="correct-line"') == 1
+        assert invalid.data.count(b'value="12.75"') == 1
+        db.session.refresh(co)
+        assert len(co.items) == 2 and float(co.total) == pytest.approx(452.00)
 
     # 3. Edit first item and delete second item
     first_id = co.items[0].id
@@ -514,6 +534,22 @@ def test_mobile_inline_editing_audit_history_and_lock_after_send(app, client, tm
     office_pdf = client.get(f"/project-controls/change-orders/{co.id}/pdf")
     assert mobile_pdf.data == frozen_bytes
     assert office_pdf.data == frozen_bytes
+    assert mobile_pdf.cache_control.no_store and office_pdf.cache_control.no_store
+
+    # Simulate a missing signed copy with a valid original still on file.
+    req.status = "EXECUTED"
+    db.session.commit()
+    unavailable = client.get(f"/project-controls/change-orders/{co.id}/pdf")
+    assert unavailable.status_code == 503 and unavailable.cache_control.no_store
+    assert b"Back to the change order" in unavailable.data
+    assert mobile.get(f"/co-review/{token}/pdf").data == frozen_bytes
+
+    # A corrupted original must not be regenerated for the bearer of a review link.
+    req.frozen_artifact.sha256 = "0" * 64
+    db.session.commit()
+    damaged = mobile.get(f"/co-review/{token}/pdf")
+    assert damaged.status_code == 503 and damaged.cache_control.no_store
+    assert b"Back to the change order" in damaged.data and b"SHA" not in damaged.data
 
 
 def test_include_receipts_and_invoices_toggle_warning_and_pdf_calisign_package(app, client, tmp_path):
@@ -760,3 +796,32 @@ def test_persistent_review_status_history_entries_and_fixed_back_link(app, clien
     assert 'data-co-review-status="send_failed"' in after_blocked
     assert "Customer email not sent to Bart Geleynse" in after_blocked
     assert "Sent to Bart Geleynse by Ben on " not in after_blocked
+
+
+def test_other_company_does_not_inherit_installation_reviewer_name(app):
+    from app.services.change_order_review import resolve_reviewer
+
+    with app.app_context():
+        app.config.update(CHANGE_ORDER_REVIEWER_NAME="Default reviewer", CHANGE_ORDER_REVIEWER_EMAIL="")
+        assert resolve_reviewer(organization_id="ORG-002") == (None, "the reviewer")
+        assert resolve_reviewer(organization_id="ORG-002", explicit_name="Sam") == (None, "Sam")
+        assert resolve_reviewer()[1] == "Default reviewer"
+
+
+def test_change_order_pdf_uses_only_the_issuing_company(app):
+    from app.models.organization import Organization
+    from app.project_controls.pdf import generate_change_order_pdf
+    from app.services.change_order_review import _organization_name
+
+    org = "ORG-CEDAR"
+    db.session.add(Organization(id=org, display_name="Cedar & Pine", legal_name="Cedar Ltd."))
+    db.session.commit()
+    _, project = _make_client_and_project(org)
+    order = create_change_order(project=project, title="Synthetic work", organization_id=org)
+    reader = PdfReader(generate_change_order_pdf(order))
+    assert reader.metadata.author == "Cedar & Pine"
+    assert _organization_name(org) == "Cedar & Pine"
+    assert _organization_name("ORG-MISSING") == "Contractor"
+    for page in reader.pages:
+        assert "Cedar & Pine" in page.extract_text()
+        assert "Brayman" not in page.extract_text() and not page.images

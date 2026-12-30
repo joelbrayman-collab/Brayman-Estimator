@@ -9,10 +9,10 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from app.models.permit_intelligence import ADVISORY_AUTHORITY_LANGUAGE, PermitAnalysis
-from app.presentation.contractor_copy import PERMIT_PDF_BANNER, permit_office_language
+from app.presentation.contractor_copy import PERMIT_PDF_BANNER, permit_evidence, permit_label, permit_office_language
 from app.services.local_time import format_local
 
 
@@ -57,7 +57,7 @@ def generate_permit_report_pdf(analysis: PermitAnalysis) -> BytesIO:
     story.append(Paragraph(escape(PERMIT_PDF_BANNER), small))
     story.append(Spacer(1, 8))
     meta = [
-        ["Project", str(analysis.project.name if analysis.project else analysis.project_id)],
+        ["Project", str(analysis.project.name if analysis.project else "Project unavailable")],
         ["Report version", str(analysis.version_number)],
         ["Generated", format_local(analysis.generated_at, empty="")],
         [
@@ -76,7 +76,7 @@ def generate_permit_report_pdf(analysis: PermitAnalysis) -> BytesIO:
         ],
         ["Jurisdiction", analysis.resolved_jurisdiction_name or "unresolved"],
         ["Permit context", analysis.permit_context_class or "—"],
-        ["Coverage", analysis.coverage_status],
+        ["Coverage", permit_label(analysis.coverage_status)],
         [
             "Plan / site basis",
             analysis.plan_revision_label
@@ -85,7 +85,7 @@ def generate_permit_report_pdf(analysis: PermitAnalysis) -> BytesIO:
             or "not identified",
         ],
     ]
-    table = Table(meta, colWidths=[1.6 * inch, 5.2 * inch])
+    table = Table([[label, Paragraph(escape(value), small)] for label, value in meta], colWidths=[1.6 * inch, 5.2 * inch])
     table.setStyle(
         TableStyle(
             [
@@ -102,7 +102,8 @@ def generate_permit_report_pdf(analysis: PermitAnalysis) -> BytesIO:
     story.append(Paragraph(escape(permit_office_language(ADVISORY_AUTHORITY_LANGUAGE)), body))
     story.append(Paragraph("Checks / findings", heading))
     for finding in analysis.findings:
-        topic = escape(finding.topic or "")
+        start = len(story)
+        topic = escape(permit_label(finding.topic))
         status = escape((finding.status or "").replace("_", " "))
         story.append(Paragraph(f"<b>{topic}</b> — {status}", body))
         if finding.requirement_snapshot:
@@ -115,7 +116,7 @@ def generate_permit_report_pdf(analysis: PermitAnalysis) -> BytesIO:
         if finding.evidence_snapshot:
             story.append(
                 Paragraph(
-                    f"Evidence: {escape(permit_office_language(finding.evidence_snapshot))}",
+                    f"Evidence: {escape(permit_evidence(finding.evidence_snapshot))}",
                     small,
                 )
             )
@@ -129,8 +130,19 @@ def generate_permit_report_pdf(analysis: PermitAnalysis) -> BytesIO:
         if finding.citation_snapshot:
             story.append(Paragraph(f"Source: {escape(finding.citation_snapshot)}", small))
         story.append(Spacer(1, 6))
+        story[start:] = [KeepTogether(story[start:])]
     story.append(Paragraph("Disclaimer", heading))
     story.append(Paragraph(escape(permit_office_language(ADVISORY_AUTHORITY_LANGUAGE)), small))
-    doc.build(story)
+
+    def footer(canvas, document):
+        canvas.saveState()
+        canvas.setFillColor(colors.HexColor("#1f3a5f"))
+        canvas.setFont("Helvetica", 8)
+        canvas.drawString(document.leftMargin, 28, "CalibraytAI · Permit report · Advisory only")
+        canvas.drawRightString(letter[0] - document.rightMargin, 28,
+                               f"Version {analysis.version_number} · Page {document.page}")
+        canvas.restoreState()
+
+    doc.build(story, onFirstPage=footer, onLaterPages=footer)
     buffer.seek(0)
     return buffer

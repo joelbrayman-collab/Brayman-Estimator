@@ -77,7 +77,7 @@ def register_shell_context(app):
                 pass
 
         company_name = ""
-        is_first_company = True
+        is_first_company = False
         sidebar_logo_url = None
         sidebar_logo_is_uploaded = False
         if authenticated:

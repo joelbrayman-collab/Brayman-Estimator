@@ -4,7 +4,7 @@
 {% block page_title %}Create Sheet{% endblock %}
 
 {% block content %}
-<div class="page-heading">
+<div class="page-heading" data-drawing-sheet>
     <div>
         <p class="eyebrow">Plans · Revision {{ revision.label }}</p>
         <h1>Create Drawing Sheet</h1>
@@ -16,27 +16,27 @@
 </div>
 
 <section class="form-panel" style="max-width: 650px;">
-    <h2>Sheet Metadata</h2>
-    <p class="muted-copy" style="margin-bottom: 20px;">Manual sheet creation allows creating a Sheet without requiring an automated suggestion (ADR-017).</p>
+    <h2>Sheet details</h2>
+    <p class="muted-copy" style="margin-bottom: 20px;">Enter the drawing number and title. You can link a PDF page now or later.</p>
 
     <form method="post" class="form-grid">
         <label>
             Sheet Number
-            <input type="text" name="number" placeholder="e.g. A-101">
+            <input type="text" name="number" value="{{ request.form.get('number', '') }}" placeholder="e.g. A-101">
         </label>
 
         <label>
             Discipline Code
             <select name="discipline_code" required>
                 {% for code in discipline_codes %}
-                <option value="{{ code }}" {% if code == 'ARCH' %}selected{% endif %}>{{ code }}</option>
+                <option value="{{ code }}" {% if code == request.form.get('discipline_code', 'ARCH') %}selected{% endif %}>{{ code }}</option>
                 {% endfor %}
             </select>
         </label>
 
-        <label style="grid-column: span 2;">
+        <label style="grid-column: 1 / -1;">
             Sheet Title
-            <input type="text" name="title" placeholder="e.g. Architectural Floor Plan">
+            <input type="text" name="title" value="{{ request.form.get('title', '') }}" placeholder="e.g. Architectural Floor Plan">
         </label>
 
         {% if documents %}
@@ -51,12 +51,12 @@
         </label>
 
         <label>
-            Initial Page Index (0-based)
-            <input type="number" name="page_index" min="0" value="{{ pre_page_index if pre_page_index is not none else 0 }}">
+            PDF page number
+            <input type="number" name="page_number" min="1" value="{{ pre_page_index + 1 if pre_page_index is not none else 1 }}">
         </label>
         {% endif %}
 
-        <div class="form-actions" style="grid-column: span 2;">
+        <div class="form-actions" style="grid-column: 1 / -1;">
             <button type="submit">Create Sheet</button>
             <a class="button-link" href="{{ url_for('plan_intelligence.revision_sheets', project_id=project.id, revision_id=revision.id) }}">Cancel</a>
         </div>

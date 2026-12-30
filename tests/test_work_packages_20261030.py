@@ -155,6 +155,10 @@ def test_excluding_each_package_matches_rev2_and_keeps_everything(app, name):
     WP.exclude_work(package, actor=JOEL)
     assert package.commercial_status == COMMERCIAL_EXCLUDED and package.responsible_party == PARTY_BY_OTHERS
     assert figures(version) == EXCLUDED_ALONE[name]
+    from app.services.estimate_output import assemble_internal_cost_breakdown
+    view = assemble_internal_cost_breakdown(version.estimate, version)
+    assert any(not section["included"] for section in view["sections"])
+    assert sum(section["direct_cost"] for section in view["sections"] if section["included"]) == view["direct_cost"]
     lines_after = [(line.id, line.quantity, line.unit_cost, line.extended_cost)
                    for line in WP.package_lines(package, version)]
     assert lines_after == lines_before  # construction intelligence untouched
@@ -528,7 +532,8 @@ def test_project_pricing_form_sets_the_winter_job(app):
     url = f"/estimates/{version.estimate_id}/versions/{version.id}"
     page = http.get(url).get_data(as_text=True)
     assert "data-winter-toggle" in page and 'value="20"' in page and 'value="35.00"' in page  # defaults visible when off
-    http.post(url + "/project-pricing", data={"labour_rate": "75.00", "margin_percent": "15.00", "winter_form": "1",
+    from app.services.estimate_economics import project_values
+    http.post(url + "/project-pricing", data={"seen_pricing": project_values(version)["pricing_form_state"], "labour_rate": "75.00", "margin_percent": "15.00", "winter_form": "1",
                                               "winter_job": "1", "winter_time_increase_percent": "20",
                                               "propane_per_crew_day": "35.00"})
     db.session.expire_all()
@@ -547,7 +552,8 @@ def test_pricing_and_winter_changes_are_atomic(app, field):
     login_office_user(http)
     url = f"/estimates/{version.estimate_id}/versions/{version.id}/project-pricing"
     original = (version.labour_rate, version.target_gross_margin, figures(version))
-    form = dict(labour_rate="83", margin_percent="17", reason="Synthetic change", winter_form="1",
+    from app.services.estimate_economics import project_values
+    form = dict(seen_pricing=project_values(version)["pricing_form_state"], labour_rate="83", margin_percent="17", reason="Synthetic change", winter_form="1",
                 winter_job="1", winter_time_increase_percent="15", propane_per_crew_day="37")
     response = http.post(url, data={**form, field: "-1"}, follow_redirects=True)
     assert "out of range" in response.get_data(as_text=True)
@@ -558,3 +564,15 @@ def test_pricing_and_winter_changes_are_atomic(app, field):
     db.session.expire_all()
     assert version.winter_job and version.labour_rate == 83 and version.winter_time_increase_percent == 15
     assert version.propane_per_crew_day == 37 and str(version.target_gross_margin) == "0.170000"
+
+
+def test_winter_inputs_distinguish_money_and_percent():
+    from app.services.winter_job import _parse, WinterJobError
+
+    assert _parse("$1,000.50", "propane") == Decimal("1000.50")
+    assert _parse("15.50%", "increase", percent=True) == Decimal("15.5")
+    for raw in ("2,5", "2%5", "2$5", "1.005", "1e2"):
+        with pytest.raises(WinterJobError):
+            _parse(raw, "propane")
+        with pytest.raises(WinterJobError):
+            _parse(raw, "increase", percent=True)

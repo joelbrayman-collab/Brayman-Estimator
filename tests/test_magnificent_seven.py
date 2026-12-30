@@ -164,6 +164,12 @@ def test_receipt_capture_to_inbox_review_quickbooks_confirmed_and_reconciliation
     assert "is not the total" in _review(suzanne, receipt.id, total="120.00")
     _review(suzanne, receipt.id)
     assert _fresh(FieldReceipt, receipt.id).status == "REVIEWED"
+    for key, edit in (("total", "213.00"), ("vendor_name", "Edited vendor"), ("project_id", "9999999")):
+        refused = suzanne.post(f"/accounting/receipts/{receipt.id}", {"action": "approve", key: edit},
+                               status=200).get_data(as_text=True)
+        assert "Nothing was approved" in refused and "data-approve-receipt disabled" in refused
+        assert _fresh(FieldReceipt, receipt.id).status == "REVIEWED"
+        assert _fresh(FieldReceipt, receipt.id).qbo_transfer is None
     out = suzanne.flash_after(f"/accounting/receipts/{receipt.id}", {"action": "approve"})
     assert "In QuickBooks: entered as a new expense" in out
     receipt = _fresh(FieldReceipt, receipt.id)
@@ -344,6 +350,10 @@ def test_failures_say_why_retry_works_and_nothing_is_called_synced_without_quick
     receipt = _fresh(FieldReceipt, receipt.id)
     assert receipt.status == "SYNC_FAILED" and receipt.qbo_transfer.status == "FAILED"
     assert "QuickBooks" in receipt.attention_reason and "data-retry-transfer" in suzanne.get(f"/accounting/receipts/{receipt.id}")
+    failed = suzanne.get(f"/accounting/receipts/{receipt.id}")
+    assert "Synthetic failure" in receipt.qbo_transfer.last_error
+    assert "Synthetic failure" not in failed and receipt.qbo_transfer.sync_id not in failed
+    assert "Check the receipt" in failed and 'href="#receipt-retry"' in failed
     # The access token expired: refreshed (rotated refresh token kept encrypted), then sent.
     fake.expire_access_tokens()
     suzanne.flash_after(f"/accounting/receipts/{receipt.id}", {"action": "retry"})
@@ -399,7 +409,9 @@ def test_production_sync_is_off_unless_activated(env, monkeypatch):
     assert qbo.get_transport() is None and qbo.activation()["mode"] == "off"
     ben = Person(app, "ben")
     page = ben.get("/accounting/quickbooks-online")
-    assert "Not switched on" in page and "QBO_SYNC_ENABLED=1: not set" in page and "data-qbo-connect>" not in page
+    assert ("QBO_SYNC_ENABLED=1", False) in qbo.activation()["items"]
+    assert "Not switched on" in page and "Ask your administrator" in page and "data-qbo-connect>" not in page
+    assert "QBO_SYNC_ENABLED" not in page and "QBO_CLIENT_SECRET" not in page and "data-qbo-mapping" not in page
     assert "not switched on" in ben.flash_after("/accounting/quickbooks-online/connect")
     # With every setting present it would build the real transport (no call is made here).
     for name, value in (("QBO_SYNC_ENABLED", "1"), ("QBO_CLIENT_ID", "id"), ("QBO_CLIENT_SECRET", "secret"),
@@ -641,8 +653,11 @@ def test_delivery_received_short_and_damaged_with_exception_resolution_and_order
     assert "2x8 PT 12 ft" in form_page and "18.50" not in form_page and "1250" not in form_page
     assert "Choose Short or Damaged" in kevin.flash_after(f"/field/projects/{project.id}/deliveries/{order.id}", {
         "outcome": "RECEIVED", "received_1": "35"})
-    assert "Add a short note" in kevin.flash_after(f"/field/projects/{project.id}/deliveries/{order.id}", {
+    retry = kevin.flash_after(f"/field/projects/{project.id}/deliveries/{order.id}", {
         "outcome": "SHORT", "received_1": "35"})
+    assert "Add a short note" in retry
+    assert 'data-outcome="SHORT" checked' in retry
+    assert 'name="received_1" value="35"' in retry
     kevin.post(f"/field/projects/{project.id}/deliveries/{order.id}", data={
         "outcome": "SHORT", "received_1": "35", "received_2": "60", "note": "5 boards short",
         "photos": (io.BytesIO(receipt_jpeg()), "pile.jpg")}, content_type="multipart/form-data")
@@ -655,7 +670,13 @@ def test_delivery_received_short_and_damaged_with_exception_resolution_and_order
 
     assert [l["outstanding"] for l in outstanding(order)] == [Decimal("5")]
     ben = Person(app, "ben")
+    inbox = ben.get("/operations/deliveries")
+    assert f'aria-label="Review delivery {order.number}"' in inbox
+    assert f'href="/operations/deliveries/{short.id}"' in inbox
     ben.post(f"/operations/deliveries/{short.id}", data={"resolution": "REST_COMING", "note": "Friday"})
+    history = ben.get("/operations/deliveries")
+    assert "data-delivery-exceptions-empty" in history and "Review delivery" not in history
+    assert f'href="/operations/deliveries/{short.id}"' in history and "(resolved)" in history
     # The rest arrives, one damaged: Damaged exception; the office accepts and closes with a note.
     kevin.post(f"/field/projects/{project.id}/deliveries/{order.id}", data={
         "outcome": "DAMAGED", "received_1": "5", "damaged_1": "1", "received_2": "0", "note": "1 board split"})
@@ -942,3 +963,97 @@ def test_the_migration_adds_exactly_the_fourteen_tables(tmp_path):
     command.downgrade(cfg, "w2z9r4d7k1m6")
     assert not set(NEW_TABLES) & set(sa.inspect(sa.create_engine(uri)).get_table_names())
     ctx.pop()
+
+
+def test_extra_work_and_material_list_toggles_keep_the_selected_project(env):
+    from html import unescape
+    from urllib.parse import parse_qs, urlsplit
+    import re
+
+    app, facts = env
+    ben = Person(app, "ben")
+    project_id = str(facts["project"].id)
+    for path in ("/operations/extra-work", "/operations/material-requests"):
+        for show_all in (False, True):
+            page = ben.get(f"{path}?project_id={project_id}" + ("&show=all" if show_all else ""))
+            label = "Show open only" if show_all else "Show all"
+            href = re.search(r'href="([^"]+)">' + label + '</a>', page).group(1)
+            target = urlsplit(unescape(href))
+            assert target.path == path
+            assert parse_qs(target.query) == {"project_id": [project_id], **({} if show_all else {"show": ["all"]})}
+
+
+def test_invalid_reminder_edit_retains_unsaved_choices_only_in_the_response(env):
+    app, facts = env
+    ben = Person(app, "ben")
+    path = "/operations/reminders"
+    page = ben.post(path, data={"action": "settings", "reminder_time": "17:35", "latest_time": "16:15",
+                               "working_days": ["2", "4"], "owner_summary": "1"}, status=200).get_data(as_text=True)
+    assert "Changes have not been saved" in page
+    assert 'value="17:35"' in page and 'value="16:15"' in page
+    assert 'name="working_days" value="2" checked' in page
+    assert 'name="working_days" value="0" checked' not in page
+    assert 'name="crew_reminders" value="1" checked' not in page
+    assert 'value="17:35"' not in ben.get(path)
+
+
+def test_receipt_inbox_status_counts_follow_selected_job(env):
+    from app.services import receipts
+    app, facts = env
+    project = facts["project"]
+    _capture_receipt(Person(app, "kevin"), project.id, supplier="Demo", amount="113.00")
+    assert receipts.counts(ORG)["NEW"] == 1
+    assert receipts.counts(ORG, project_id=project.id)["NEW"] == 1
+    assert receipts.counts(ORG, project_id=project.id + 1)["NEW"] == 0
+
+
+def test_receipt_review_keeps_unsaved_details_without_changing_receipt(env):
+    app, facts = env
+    _capture_receipt(Person(app, "kevin"), facts["project"].id, supplier="Demo", amount="113.00")
+    receipt = FieldReceipt.query.one()
+    office = Person(app, "suzanne")
+    error = _review(office, receipt.id, vendor_name="<test>", total="115.00")
+    assert 'value="&lt;test&gt;"' in error and 'value="115.00"' in error
+    assert "data-review-unsaved" in error and "data-approve-receipt disabled" in error
+    for key in ("project_id", "purchase_order_id"):
+        assert "Choose a valid" in _review(office, receipt.id, **{key: "99999999999999999999"})
+    db.session.refresh(receipt)
+    assert receipt.status == "NEW" and receipt.vendor_name is None and receipt.total is None
+
+
+def test_qbo_list_outage_preserves_accounts_and_keeps_diagnostics_internal(env, monkeypatch):
+    from app.services import quickbooks_online as qbo
+    app, facts = env
+    office = _connected(app, facts)
+    prior = qbo.connection(ORG).expense_account_id
+    assert prior
+    qbo._event(ORG, "FAILED", "DiagnosticOnly 502")
+    db.session.commit()
+    monkeypatch.setattr(qbo, "lists", lambda org: dict(accounts=[], tax_codes=[], classes=[]))
+    response = office.flash_after("/accounting/quickbooks-online", {"action": "mapping"})
+    assert "Try again" in response and "Nothing was saved" in response
+    assert "DiagnosticOnly" not in response and "Transfer failed" in response
+    assert qbo.connection(ORG).expense_account_id == prior
+    assert any(event.message == "DiagnosticOnly 502" for event in qbo.events(ORG))
+
+
+def test_stale_receipt_tabs_cannot_replace_or_approve_a_new_review(env):
+    app, facts = env
+    _capture_receipt(Person(app, "kevin"), facts["project"].id, supplier="Demo", amount="113.00")
+    receipt = FieldReceipt.query.one()
+    office = Person(app, "suzanne")
+    version = receipt.updated_at.isoformat()
+    _review(office, receipt.id, subtotal="200.00", total="213.00")
+    for action in ("review", "approve", "flag"):
+        page = office.flash_after(f"/accounting/receipts/{receipt.id}", {
+            "action": action, "receipt_version": version, "reason": "Old note",
+            "vendor_name": "Old vendor", "subtotal": "100.00", "total": "113.00", "tax_amount": "13.00",
+        })
+        assert "This receipt changed" in page
+        if action == "flag":
+            assert 'value="Old note"' in page and "data-latest-receipt" in page
+        else:
+            assert "data-latest-receipt" in page and "data-save-review disabled" in page
+            assert 'value="Old vendor"' in page
+        db.session.refresh(receipt)
+        assert receipt.status == "REVIEWED" and receipt.total == 213 and receipt.qbo_transfer is None

@@ -5,5 +5,5 @@
 {% block content %}
 {{ workflow_map(wf) }}
 <details class="tc-map-intro tc-small" data-review-map="{{ map_key }}"><summary>How owner review works</summary><p>Each stage lists its lessons and acceptance tests. They open read-only and bring you back to the same stage here.</p></details>
-<script src="{{ url_for('static', filename='js/workflow-map.js', v=wf.version) }}" defer></script>
+<script src="{{ url_for('static', filename='js/workflow-map.js', v=wf.version ~ '-focus') }}" defer></script>
 {% endblock %}

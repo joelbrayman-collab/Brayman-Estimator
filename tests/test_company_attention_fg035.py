@@ -264,6 +264,7 @@ def test_granted_user_can_access_company_attention(app, client):
     assert response.status_code == 200
     assert contractor_copy.COMPANY_ATTENTION_QUESTION in html
     assert contractor_copy.LABOUR_NOTHING_NEEDS_ATTENTION in html
+    assert 'data-open-priorities href="/operations/attention"' in html
 
 
 def test_active_user_without_b_receives_403(app, client):
@@ -383,6 +384,7 @@ def test_quiet_positive_exact_copy(app, client):
     assert view["positive_title"] == contractor_copy.LABOUR_NOTHING_NEEDS_ATTENTION
     html = client.get("/company-attention").get_data(as_text=True)
     assert contractor_copy.LABOUR_NOTHING_NEEDS_ATTENTION in html
+    assert 'data-open-priorities href="/operations/attention"' in html
     assert "score 100" not in html.lower()
     assert "health" not in html.lower()
     assert "EXTRA_WORK_NEEDS_REVIEW" not in html

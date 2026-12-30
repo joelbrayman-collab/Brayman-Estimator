@@ -40,7 +40,7 @@ _TOKEN = re.compile(r"^[a-f0-9]{8}$")
 _GROUP_ID = re.compile(r"^g([a-f0-9]{8})-([1-9][0-9]*)$")
 
 DOCUMENT_STATUS_CHOICES = (
-    (DOCUMENT_STATUS_PRELIMINARY, "Preliminary construction drawing"),
+    (DOCUMENT_STATUS_PRELIMINARY, "Preliminary drawing"),
     (DOCUMENT_STATUS_ISSUED_FOR_PERMIT, "Issued for permit"),
 )
 MEASUREMENT_CHOICES = (
@@ -452,14 +452,14 @@ def _members(rows, system, provenance):
     errors = []
     seen_tokens = set()
     allowed_units = IMPERIAL_UNITS if system == "imperial" else METRIC_UNITS
-    for row in rows:
+    for position, row in enumerate(rows, 1):
         if not _member_row_used(row):
             continue
         role = _text(row.get("role"))
         if role not in MEMBER_ROLES:
             errors.append("Choose a member role.")
             continue
-        count, count_error = _count(row.get("count"), "Enter the member count.")
+        count, count_error = _count(row.get("count"), f"Enter the member count for group {position} as a whole number from 1 to {MAX_GROUP_COUNT}.")
         if count_error:
             errors.append(count_error)
             continue
@@ -573,14 +573,14 @@ def _supports(rows, provenance):
     built = []
     errors = []
     sequence = 0
-    for row in rows:
+    for position, row in enumerate(rows, 1):
         if not _support_row_used(row):
             continue
         kind = _text(row.get("kind"))
         if kind not in SUPPORT_KINDS:
             errors.append("Choose a pier or a footing.")
             continue
-        count, count_error = _count(row.get("count"), "Enter the support count.")
+        count, count_error = _count(row.get("count"), f"Enter the count for support {position} as a whole number from 1 to {MAX_GROUP_COUNT}.")
         if count_error:
             errors.append(count_error)
             continue
@@ -615,7 +615,7 @@ def _count(value, message):
     text = _text(value)
     if not text:
         return None, message
-    if not text.isdigit() or text.startswith("0"):
+    if len(text) > len(str(MAX_GROUP_COUNT)) or not text.isdecimal() or text.startswith("0"):
         return None, message
     number = int(text)
     if number < 1 or number > MAX_GROUP_COUNT:

@@ -38,6 +38,7 @@ def new():
             result = cp.provision_company(
                 current_user, legal_name=form.get("legal_name"), display_name=form.get("display_name"),
                 admin_email=form.get("admin_email"), admin_name=form.get("admin_name"), trade_key=form.get("trade_key"),
+                additional_trades=form.getlist("additional_trade"),
                 region=form.get("region"), currency=form.get("currency") or "CAD", address=form.get("address"))
         except cp.ProvisioningError as exc:
             flash(str(exc), "error")

@@ -17,25 +17,28 @@
 
 <section class="form-panel" id="company-defaults" data-company-defaults style="margin-bottom: 20px;">
     <h2>Company defaults for new estimates</h2>
-    <p>Each new estimate starts with these two values; the estimator can change either one for a project (Project pricing on the estimate). Changing a default never reprices an existing estimate.</p>
+    <p>These settings apply to new estimates. Change them for one job in Project pricing. Existing estimates keep their prices.</p>
     <dl class="pp-defaults">
         <dt>Labour rate</dt>
         <dd data-default-labour-rate>{% if company_defaults.labour_rate is not none %}${{ "%.2f"|format(company_defaults.labour_rate) }} / hr{% else %}none approved{% endif %} · <a href="{{ url_for('labour_engine.list_cost_rates') }}#company-labour-rate">change</a></dd>
         <dt>{% if company_defaults.pricing_method == "LABOUR_AT_RATE_MATERIAL_MARGIN" %}Margin on materials{% else %}Target gross margin{% endif %}</dt>
-        <dd data-default-margin>{% if company_defaults.target_gross_margin is not none %}{{ "%.2f"|format(company_defaults.target_gross_margin * 100) }}%{% else %}none approved{% endif %}</dd>
+        <dd data-default-margin>{% if company_defaults.target_gross_margin is not none %}{{ percent(company_defaults.target_gross_margin) }}%{% else %}none approved{% endif %}</dd>
         <dt>Pricing method</dt>
         <dd data-default-pricing-method>{{ contractor_copy.pricing_method_label(company_defaults.pricing_method) or "none approved" }}</dd>
         {% if company_defaults.pricing_method == "LABOUR_AT_RATE_MATERIAL_MARGIN" %}
         <dt>Subcontract markup</dt>
-        <dd data-default-subcontract-markup>{{ "%.2f"|format(company_defaults.subcontract_markup_rate * 100) }}% · equipment {{ "%.2f"|format(company_defaults.pricing_rules.equipment_markup * 100) }}%, delivery {{ "%.2f"|format(company_defaults.pricing_rules.delivery_markup * 100) }}%, other {{ "%.2f"|format(company_defaults.pricing_rules.other_markup * 100) }}%; labour at the labour rate with no margin</dd>
+        <dd data-default-subcontract-markup>{{ percent(company_defaults.subcontract_markup_rate) }}% · equipment {{ percent(company_defaults.pricing_rules.equipment_markup) }}%, delivery {{ percent(company_defaults.pricing_rules.delivery_markup) }}%, other {{ percent(company_defaults.pricing_rules.other_markup) }}%; labour at the labour rate with no margin</dd>
         {% endif %}
     </dl>
+    {% set margin_form = request.form if request.endpoint == 'pricing_engine.set_default_margin' else {} %}
+    {% set rules_form = request.form if request.endpoint == 'pricing_engine.set_pricing_rules' else {} %}
     {% if company_defaults.target_gross_margin is not none %}
     <form method="post" action="{{ url_for('pricing_engine.set_default_margin') }}" class="pricing-form">
+        <input type="hidden" name="seen_policy" value="{{ request.form.get('seen_policy', company_defaults.pricing_policy.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="form-grid">
-            <label>New default target gross margin (%)<input name="margin_percent" inputmode="decimal" required data-default-margin-input></label>
-            <label>Reason<input name="reason" required maxlength="300" data-default-margin-reason></label>
+            <label>New default {{ "margin on materials" if company_defaults.pricing_method == "LABOUR_AT_RATE_MATERIAL_MARGIN" else "target gross margin" }} (%)<input name="margin_percent" inputmode="decimal" value="{{ margin_form.get('margin_percent', '') }}" required data-default-margin-input></label>
+            <label>Reason<input name="reason" required maxlength="300" value="{{ margin_form.get('reason', '') }}" data-default-margin-reason></label>
         </div>
         <button type="submit" data-save-default-margin>Approve as the company default</button>
     </form>
@@ -43,15 +46,16 @@
     {% if company_defaults.pricing_method == "LABOUR_AT_RATE_MATERIAL_MARGIN" %}
     {% set r = company_defaults.pricing_rules %}
     <form method="post" action="{{ url_for('pricing_engine.set_pricing_rules') }}" class="pricing-form" data-pricing-rules-form>
+        <input type="hidden" name="seen_policy" value="{{ request.form.get('seen_policy', company_defaults.pricing_policy.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <p>Pricing rules by cost type. Labour is charged at the labour rate with no margin; materials take the margin above.</p>
         <div class="form-grid">
-            <label>Subcontract markup (%)<input name="subcontract_markup" inputmode="decimal" required value="{{ '%.2f'|format(r.subcontract_markup * 100) }}" data-rule="subcontract_markup"></label>
-            <label>Equipment markup (%)<input name="equipment_markup" inputmode="decimal" required value="{{ '%.2f'|format(r.equipment_markup * 100) }}" data-rule="equipment_markup"></label>
-            <label>Delivery markup (%)<input name="delivery_markup" inputmode="decimal" required value="{{ '%.2f'|format(r.delivery_markup * 100) }}" data-rule="delivery_markup"></label>
-            <label>Other direct cost markup (%)<input name="other_markup" inputmode="decimal" required value="{{ '%.2f'|format(r.other_markup * 100) }}" data-rule="other_markup"></label>
-            <label>Unclassified change-order item markup (%, blank = the material margin)<input name="unclassified_markup" inputmode="decimal" value="{{ '%.2f'|format(r.unclassified_markup * 100) if r.unclassified_markup is not none else '' }}" data-rule="unclassified_markup"></label>
-            <label>Reason<input name="reason" required maxlength="300"></label>
+            <label>Subcontract markup (%)<input name="subcontract_markup" inputmode="decimal" required value="{{ rules_form.get('subcontract_markup', percent(r.subcontract_markup)) }}" data-rule="subcontract_markup"></label>
+            <label>Equipment markup (%)<input name="equipment_markup" inputmode="decimal" required value="{{ rules_form.get('equipment_markup', percent(r.equipment_markup)) }}" data-rule="equipment_markup"></label>
+            <label>Delivery markup (%)<input name="delivery_markup" inputmode="decimal" required value="{{ rules_form.get('delivery_markup', percent(r.delivery_markup)) }}" data-rule="delivery_markup"></label>
+            <label>Other direct cost markup (%)<input name="other_markup" inputmode="decimal" required value="{{ rules_form.get('other_markup', percent(r.other_markup)) }}" data-rule="other_markup"></label>
+            <label>Unclassified change-order item markup (%, blank = the material margin)<input name="unclassified_markup" inputmode="decimal" value="{{ rules_form.get('unclassified_markup', percent(r.unclassified_markup) if r.unclassified_markup is not none else '') }}" data-rule="unclassified_markup"></label>
+            <label>Reason<input name="reason" required maxlength="300" value="{{ rules_form.get('reason', '') }}"></label>
         </div>
         <button type="submit" data-save-pricing-rules>Approve the pricing rules</button>
     </form>

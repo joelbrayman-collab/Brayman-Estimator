@@ -132,7 +132,8 @@
         {% if wf.training and (s.lessons or s.uat) %}
         <div class="wf-training" data-wf-training-panel>
           {% if s.lessons %}
-          <h3 class="wf-sub">Lessons for this stage</h3>
+          <details class="wf-training-group">
+          <summary>Lessons for this stage ({{ s.lessons|length }})</summary>
           <ul class="wf-lessons">
             {% for l in s.lessons %}
             <li class="wf-lesson is-{{ l.state or 'new' }}" data-wf-lesson="{{ l.key }}">
@@ -142,9 +143,11 @@
             </li>
             {% endfor %}
           </ul>
+          </details>
           {% endif %}
           {% if s.uat %}
-          <h3 class="wf-sub">Acceptance tests (UAT)</h3>
+          <details class="wf-training-group">
+          <summary>Acceptance tests (UAT) ({{ s.uat|length }})</summary>
           <ul class="wf-lessons">
             {% for u in s.uat %}
             <li class="wf-lesson is-uat-{{ (u.status or 'NOT_TESTED')|lower }}" data-wf-uat-case="{{ u.key }}">
@@ -154,6 +157,7 @@
             </li>
             {% endfor %}
           </ul>
+          </details>
           {% endif %}
         </div>
         {% endif %}
@@ -179,6 +183,8 @@
     <p class="wf-eyebrow">Contractor and supplier</p>
     <h2 id="wf-connection-title">One transaction, two sides</h2>
     <p class="wf-intro">The same request and order, as each side sees it. {{ wf.privacy_note }}</p>
+    <details class="wf-handoffs">
+      <summary>Compare all {{ wf.handoffs|length }} steps</summary>
     <ol class="wf-lanes">
       <li class="wf-lane-head" aria-hidden="true"><span></span><span>You</span><span>The {{ wf.other_side }}</span></li>
       {% for h in wf.handoffs %}
@@ -191,6 +197,7 @@
       </li>
       {% endfor %}
     </ol>
+    </details>
   </section>
   {% endif %}
 

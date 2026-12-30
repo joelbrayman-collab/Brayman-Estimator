@@ -92,7 +92,7 @@ def test_the_warning_appears_and_stay_signed_in_keeps_the_session(page):
     warning = page.locator("[data-session-timeout=warning]")
     warning.wait_for(state="visible", timeout=(TIMEOUT - WARNING + 6) * 1000)
     assert "Still there?" in warning.inner_text()
-    assert "Anything you have typed will be kept" in warning.inner_text()
+    assert "Passwords and files are not saved." in warning.inner_text()
     box = warning.bounding_box()
     assert box["x"] >= 0 and box["x"] + box["width"] <= page.width + 1
     stay = page.get_by_role("button", name="Stay signed in")
@@ -150,8 +150,51 @@ def test_a_draft_is_never_restored_for_someone_else(page):
     page.goto(f"{page.base}/clients/new")
     page.evaluate(
         "sessionStorage.setItem('calibraytai:draft:/clients/new', JSON.stringify("
-        "{user: '999', at: Date.now(), forms: [{index: 0, action: '', fields: [{name: 'name', value: 'Other person'}]}]}))"
+        "{user: '999', scope: document.querySelector('[data-draft-scope]').dataset.draftScope, at: Date.now(), forms: [{index: 0, action: '', fields: [{name: 'name', value: 'Other person'}]}]}))"
     )
+    page.reload()
+    assert page.input_value("input[name=name]") == ""
+    assert not page.locator("[data-session-timeout=restored]").count()
+    assert page.evaluate("sessionStorage.getItem('calibraytai:draft:/clients/new')") is None
+
+
+def test_interrupted_stay_signed_in_reports_failure_and_allows_manual_retry(page):
+    page.goto(f"{page.base}/clients/new")
+    page.fill("input[name=name]", "Unsent synthetic client")
+    warning = page.locator("[data-session-timeout=warning]")
+    warning.wait_for(state="visible", timeout=(TIMEOUT - WARNING + 6) * 1000)
+    attempts = []
+
+    def interrupt(route):
+        attempts.append(route.request.method)
+        route.abort("connectionreset")
+
+    page.route("**/session/keepalive", interrupt)
+    stay = warning.get_by_role("button", name="Stay signed in")
+    stay.click()
+    warning.get_by_text("Check your connection", exact=False).wait_for(timeout=2500)
+    assert attempts == ["POST"]
+    assert page.input_value("input[name=name]") == "Unsent synthetic client"
+    assert stay.bounding_box()["y"] + stay.bounding_box()["height"] <= page.viewport_size["height"]
+    page.unroute("**/session/keepalive", interrupt)
+    stay.click()
+    warning.wait_for(state="hidden", timeout=2500)
+    assert page.input_value("input[name=name]") == "Unsent synthetic client"
+    assert page.errors == []
+
+
+def test_same_user_cannot_restore_another_company_draft(page):
+    page.goto(f"{page.base}/clients/new")
+    page.evaluate('''() => {
+      const cfg = document.querySelector('[data-draft-scope]').dataset;
+      const field = document.querySelector('input[name=name]');
+      const form = field.form;
+      sessionStorage.setItem('calibraytai:draft:/clients/new', JSON.stringify({
+        user: cfg.user, scope: 'office:other-company', at: Date.now(),
+        forms: [{index: Array.from(document.forms).indexOf(form), action: form.getAttribute('action') || '',
+                 fields: [{name: 'name', value: 'Other company'}]}]
+      }));
+    }''')
     page.reload()
     assert page.input_value("input[name=name]") == ""
     assert not page.locator("[data-session-timeout=restored]").count()

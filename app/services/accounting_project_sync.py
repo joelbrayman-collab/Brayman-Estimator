@@ -501,7 +501,7 @@ def retry(link: AccountingProjectLink, actor) -> AccountingProjectLink:
     _event(link.organization_id, link.project_id, "PROJECT_RETRY", "Retry pressed.", actor=actor)
     db.session.commit()
     if not enabled():
-        raise ProjectSyncError("Project sync to QuickBooks is not switched on (QBO_PROJECT_SYNC_ENABLED).")
+        raise ProjectSyncError("Project sync is not switched on. Ask your administrator to arrange setup.")
     return sync_project(link.project, actor=actor)
 
 

@@ -164,3 +164,14 @@ def test_owner_adds_secondary_trade_once_without_changing_primary(app, owner):
         assert [t.key for t in trade_profiles.enabled_profiles(ORG)] == before
     app.config["WTF_CSRF_ENABLED"] = True
     assert c.post(url, data={"trade_key": "general_contractor"}).status_code == 400
+
+
+def test_optional_trades_validate_before_creation_and_preserve_primary(app, owner):
+    with pytest.raises(cp.ProvisioningError):
+        cp.provision_company(owner, **NEW, additional_trades=["electrical", "invalid-trade"])
+    assert not User.query.filter_by(email=NEW["admin_email"]).first()
+    assert not Organization.query.filter_by(legal_name=NEW["legal_name"]).first()
+    result = cp.provision_company(owner, **NEW, additional_trades=["electrical", "plumbing", "electrical"])
+    org = result["organization"].id
+    assert trade_profiles.primary_profile(org).key == "plumbing"
+    assert [t.key for t in trade_profiles.enabled_profiles(org)] == ["plumbing", "electrical"]

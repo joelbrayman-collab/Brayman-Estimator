@@ -193,3 +193,47 @@ body[data-ds="1"] .project-task-screen .na-stage .status, body[data-ds="1"] .doc
 body[data-ds="1"] .project-task-screen .na-item.na-row .na-link .na-what a, body[data-ds="1"] .project-task-screen .na-link { text-decoration: none; }
 body[data-ds="1"] .project-task-screen .na-item.na-row .na-go { text-decoration: underline; text-underline-offset: 3px; }
 body[data-ds="1"] .project-task-screen .na-item.na-row:hover, body[data-ds="1"] .docs-row:hover { background: var(--row-hover); }
+
+/* Keep all five steps inside the phone bar, including the end of the Quote link. */
+@media (max-width: 700px) {
+  body[data-ds="1"] .step-bar-item a {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 1px;
+    gap: 3px;
+  }
+  body[data-ds="1"] .step-bar-label { font-size: 13px; text-align: center; }
+  body[data-ds="1"] .step-bar-next { align-self: stretch; width: auto; }
+}
+
+@media (max-width: 560px) {
+  body[data-ds="1"] .projects-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 6px;
+  }
+  body[data-ds="1"] .projects-tabs .ds-tab {
+    justify-content: center;
+    min-height: 44px;
+    padding-inline: 3px;
+  }
+}
+
+/* Keep every permitted project section visible when the workspace narrows. */
+@media screen {
+  body[data-ds="1"] .ds-hubtabs[data-hub-tabs] { flex-wrap: wrap; }
+  body[data-ds="1"] [data-hub-tabs] [data-hub-tab] {
+    min-height: 44px;
+    margin-bottom: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media screen and (max-width: 720px) {
+  body[data-ds="1"] [data-hub-tabs] [data-hub-tab] {
+    flex: 1 0 auto;
+    padding: 4px 8px;
+    max-width: 100%;
+  }
+}

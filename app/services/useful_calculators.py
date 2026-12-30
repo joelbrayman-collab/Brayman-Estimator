@@ -178,6 +178,7 @@ def project_tool_links(organization_id: str):
     from flask import url_for
 
     from app.models.estimate import Estimate, EstimateVersion
+    from app.services.estimate_approval import has_accepted_proposal, is_approved
     from app.services.shared_api import list_current_operating_projects
 
     rows = []
@@ -196,9 +197,12 @@ def project_tool_links(organization_id: str):
                            .order_by(EstimateVersion.version_number.desc()).first())
             if version is None:
                 continue
+            accepted = has_accepted_proposal(version)
+            read_only = accepted or version.is_locked or is_approved(version)
             estimates.append({
+                "accepted": accepted, "read_only": read_only,
                 "estimate": estimate, "version": version,
-                "links": [{"tool": t, "url": url_for(t.endpoint, id=estimate.id, version_id=version.id)}
+                "links": [] if read_only else [{"tool": t, "url": url_for(t.endpoint, id=estimate.id, version_id=version.id)}
                           for t in PROJECT_TOOLS if t.scope == "estimate"],
             })
         rows.append({"project": project, "links": project_links, "estimates": estimates})

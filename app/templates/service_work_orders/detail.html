@@ -13,16 +13,18 @@
 {% if order.status in ('OPEN', 'SCHEDULED') %}
 <form method="post" action="{{ url_for('service_work_orders.assign', order_id=order.id) }}" class="form-panel" data-assign>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="seen_assignee" value="{{ order.assigned_user_id or '' }}"><h3>{{ 'Reschedule' if order.status == 'SCHEDULED' else 'Send someone' }}</h3>
+  <div class="form-grid">
   <label>Who <select name="assign_to" required>{% for p in people %}<option value="{{ p.id }}" {{ 'selected' if (form.get('assign_to') == p.id|string if form.get('assign_to') else p.id == order.assigned_user_id) }}>{{ p.display_name or p.email }}</option>{% endfor %}</select></label>
   <label>When <input type="datetime-local" name="start" required value="{{ form.get('start', '') }}"></label>
-  <label><input type="checkbox" name="confirm_conflict" value="1" {{ 'checked' if form.get('confirm_conflict') == '1' }}> Book them even if they are already booked then</label>
-  <button type="submit" class="button">Save</button></form>{% endif %}
+  </div>
+  <label><input type="checkbox" name="confirm_conflict" value="1" {{ 'checked' if form.get('confirm_conflict') == '1' }}> Allow a double booking at this time</label>
+  <button type="submit" class="button">Save assignment</button></form>{% endif %}
 {% if order.status == 'IN_PROGRESS' %}
 <form method="post" action="{{ url_for('service_work_orders.assign', order_id=order.id) }}" class="form-panel" data-handover>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="seen_assignee" value="{{ order.assigned_user_id or '' }}"><input type="hidden" name="seen_cycle" value="{{ cycle }}"><h3>Hand this call to someone else</h3>
   <p>The work already entered stays with {{ order.assigned_name or 'the person who did it' }}. The call stays in progress.</p>
   <label>Who <select name="assign_to" required>{% for p in people %}{% if p.id != order.assigned_user_id %}<option value="{{ p.id }}" {{ 'selected' if form.get('assign_to') == p.id|string }}>{{ p.display_name or p.email }}</option>{% endif %}{% endfor %}</select></label>
-  <label><input type="checkbox" name="confirm_conflict" value="1" {{ 'checked' if form.get('confirm_conflict') == '1' }}> Hand it over even if they are already booked near now</label>
+  <label><input type="checkbox" name="confirm_conflict" value="1" {{ 'checked' if form.get('confirm_conflict') == '1' }}> Allow a double booking for this handover</label>
   <button type="submit" class="button">Hand over</button></form>{% endif %}
 {% if order.status == 'AWAITING_APPROVAL' %}
 <form method="post" action="{{ url_for('service_work_orders.send_back', order_id=order.id) }}" class="form-panel" data-send-back>
@@ -37,12 +39,15 @@
 {% if order.status not in ('COMPLETED', 'CANCELLED') %}
 <form method="post" action="{{ url_for('service_work_orders.pricing', order_id=order.id) }}" class="form-panel">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="seen_pricing" value="{{ pricing_version }}"><input type="hidden" name="seen_status" value="{{ order.status }}"><h3>Pricing</h3>
-  <label>How is it priced? <select name="mode"><option value="FLAT_RATE">Flat rate</option><option value="TIME_MATERIALS">Time and materials</option></select></label>
-  <label>Flat rate before HST <input type="text" name="flat_rate" inputmode="decimal"></label><button type="submit" class="button">Save pricing</button></form>{% endif %}
+  <div class="form-grid">
+  <label>How is it priced? <select name="mode"><option value="FLAT_RATE">Flat rate</option><option value="TIME_MATERIALS"{% if order.pricing_mode == 'TIME_MATERIALS' %} selected{% endif %}>Time and materials</option></select></label>
+  <label>Flat rate before HST <input type="text" name="flat_rate" inputmode="decimal" value="{{ order.flat_rate_amount if order.pricing_mode == 'FLAT_RATE' and order.flat_rate_amount is not none else '' }}"></label>
+  </div>
+  <button type="submit" class="button">Save pricing</button></form>{% endif %}
 {% if order.status in ('OPEN', 'SCHEDULED', 'IN_PROGRESS', 'AWAITING_APPROVAL') %}
 <form method="post" action="{{ url_for('service_work_orders.cancel', order_id=order.id) }}" class="form-panel">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="seen_status" value="{{ order.status }}"><input type="hidden" name="seen_cycle" value="{{ cycle }}"><h3>Cancel this call</h3>
-  <label>Why <input type="text" name="reason" maxlength="500" required></label><button type="submit" class="button button-secondary">Cancel call</button></form>{% endif %}
+  <label>Why <input type="text" name="reason" maxlength="500" required></label><button type="submit" class="button button-destructive">Cancel call</button></form>{% endif %}
 {% if entries or order.status in ('IN_PROGRESS', 'AWAITING_APPROVAL', 'CONFIRMED', 'COMPLETED') %}
 <div class="form-panel" data-job-entries><h3>Work on this call</h3>
 {% if not entries %}<p>Nothing entered from the field yet.</p>{% endif %}
@@ -86,7 +91,7 @@
   <pre>{{ invoice.description }}</pre>
   <p><a class="button button-secondary" href="{{ url_for('service_work_orders.invoice_pdf', order_id=order.id) }}" data-invoice-pdf>Open the invoice PDF</a></p>
   {% if invoice.status != 'VOID' %}<form method="post" action="{{ url_for('service_work_orders.invoice_send', order_id=order.id) }}" data-invoice-send><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="invoice_id" value="{{ invoice_ref.id }}"><input type="hidden" name="basis" value="{{ invoice_ref.send_basis }}"><button type="submit" class="button">{% if invoice.billed_to_email %}Send to {{ invoice.billed_to_email }}{% else %}No email address on the invoice{% endif %}</button></form>{% endif %}
-  {% if deliveries %}<ul data-deliveries>{% for d in deliveries %}<li>{{ d.created_at|local_time('%d %b %H:%M') }} · {{ d.to_email }} · {{ 'Captured, not sent' if d.status == 'LOCAL_CAPTURED' else d.status|lower|replace('_', ' ') }}</li>{% endfor %}</ul>{% endif %}
+  {% if deliveries %}<ul data-deliveries>{% for d in deliveries %}<li>{{ d.created_at|local_time('%d %b %H:%M') }} · {{ d.to_email }} · {{ invoice_email_label(d.status) }}</li>{% endfor %}</ul>{% endif %}
   <ul data-payments>{% for p in payments %}<li>${{ p.amount }} {{ p.method }} on {{ p.received_on }} · {{ p.status|lower }}
     {% if p.status == 'RECEIVED' %}<form method="post" action="{{ url_for('service_work_orders.reverse_payment', order_id=order.id, payment_id=p.id) }}" style="display:inline">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="invoice_id" value="{{ invoice_ref.id }}"><input type="text" name="reason" placeholder="Why" required>
@@ -121,5 +126,5 @@
 <form method="post" action="{{ url_for('service_work_orders.closeout', order_id=order.id) }}" class="form-panel" data-closeout><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="closeout_basis" value="{{ closeout_basis }}"><h3>Close out this call</h3>
   {% if closeout.blockers %}<ul>{% for b in closeout.blockers %}<li>{{ b }}</li>{% endfor %}</ul>{% elif closeout.owing and closeout.owing > 0 %}<p>${{ closeout.owing }} is still owing.</p><label><input type="checkbox" name="accept_owing" value="1"> Close it anyway; the balance stays on the invoice</label>{% else %}<p>Paid in full.</p>{% endif %}
   <button type="submit" class="button" {{ 'disabled' if closeout.blockers }}>Close out</button></form>{% endif %}
-<div class="form-panel"><h3>History</h3><ul data-history>{% for e in events %}<li>{{ e.occurred_at|local_time('%d %b %H:%M') }} · {{ e.actor_name }} · {{ e.action }}{% if e.note %} · {{ e.note }}{% endif %}</li>{% endfor %}</ul></div>
+<div class="form-panel"><h3>History</h3><ul data-history>{% for e in events %}<li>{{ e.occurred_at|local_time('%d %b %H:%M') }} · {{ e.actor_name }} · {{ history_action(e.action) }}{% if e.note %} · {{ e.note }}{% endif %}</li>{% endfor %}</ul></div>
 {% endblock %}

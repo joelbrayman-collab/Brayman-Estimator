@@ -9,8 +9,8 @@
     <header class="cc-hero">
         <p class="cc-eyebrow">Wall framing calculator</p>
         <h1>Every stud and plate, <span>counted.</span></h1>
-        <p>Straight wood-framed wall: studs, plates, openings, corners and extra members, with an elevation drawing. No waste is added and no stock length is chosen unless you enter them. No project is required. Nothing is added to an estimate.</p>
-        {% if estimate %}<p class="cc-hero-est">{{ estimate.estimate_number }} · {{ version.display_label }} · <a href="{{ url_for('estimates.calculation_list', id=estimate.id, version_id=version.id) }}">Back to Add from calculation</a></p>{% endif %}
+        <p>Straight wood-framed wall: studs, plates, openings, corners and extra members, with an elevation drawing. No waste is added and no stock length is chosen unless you enter them. {% if not estimate %}No project is required. Nothing is added to an estimate.{% endif %}</p>
+        {% if estimate %}{% include "calculators/_estimate_link.html" %}{% endif %}
     </header>
     <div class="cc-shell">
 <section class="cc-panel cc-form">
@@ -34,7 +34,7 @@
         <input id="bottom_plate_count" name="bottom_plate_count" inputmode="numeric" value="{{ values.bottom_plate_count }}">
         <p>A door starts at the bottom of the wall. A window needs a sill height. Leave a row empty if you are not using it.</p>
         {% for opening in values.openings %}
-        <fieldset>
+        <fieldset data-row-label="Opening">
             <legend>Opening {{ loop.index }}</legend>
             <label for="opening_type_{{ loop.index }}">Opening type</label>
             <select id="opening_type_{{ loop.index }}" name="opening_type">
@@ -53,7 +53,7 @@
         </fieldset>
         {% endfor %}
         {% for corner in values.corners %}
-        <fieldset>
+        <fieldset data-row-label="Corner">
             <legend>Corner {{ loop.index }}</legend>
             <label for="corner_end_{{ loop.index }}">Corner</label>
             <select id="corner_end_{{ loop.index }}" name="corner_end">
@@ -70,7 +70,7 @@
         </fieldset>
         {% endfor %}
         {% for member in values.extra_members %}
-        <fieldset>
+        <fieldset data-row-label="Extra member">
             <legend>Extra member {{ loop.index }}</legend>
             <label for="member_kind_{{ loop.index }}">Member</label>
             <select id="member_kind_{{ loop.index }}" name="member_kind">
@@ -114,7 +114,9 @@
             {% endif %}
         </fieldset>
         <button type="submit" name="action" value="calculate">Calculate</button>
+        {% if not accepted and not version.is_locked %}
         <button type="submit" name="action" value="review">Calculate and send to the estimate review</button>
+        {% endif %}
         {% if accounts %}<button type="submit" name="action" value="request" data-request-framing-quote>Calculate and request framing quote</button>{% endif %}
         {% else %}
         <button type="submit">Calculate</button>
@@ -166,10 +168,7 @@
     <p data-buy-studs><strong>{{ bought.displays.studs }}</strong></p>
     <p data-buy-plates><strong>{{ bought.displays.plates }}</strong></p>
     {% for m in bought.members %}<p data-buy-member>{{ m.count }} × {{ m.label }} at {{ m.length_ft }} ft</p>{% endfor %}
-    <p>Not on the estimate until you send it to the review and confirm it.</p>
-    {% if sent %}
-    <p data-framing-request-sent><strong>Request {{ sent.share.number }} sent to {{ sent.supplier }}.</strong> It is in their Supplier Hub inbox now. <a href="{{ url_for('supplier_office.project_requests', project_id=estimate.project_id) }}">See the request</a> · <a href="{{ url_for('deck_takeoff.download_request', project_id=estimate.project_id, request_id=sent.request_id) }}">Download the PDF</a></p>
-    {% endif %}
+    <p>{% if accepted or version.is_locked %}These quantities do not change this estimate.{% else %}Not on the estimate until you send it to the review and confirm it.{% endif %}</p>
     {% else %}
     <p>This is a quantity layout, not a purchasing takeoff.</p>
     <p>These quantities are not on an estimate.</p>
@@ -178,6 +177,9 @@
             {% else %}
             <div class="cc-empty"><span>01</span><h3>Your framing count will appear here.</h3><p>Fill in the form and select Calculate.</p></div>
             {% endif %}
+    {% if sent %}
+    <p data-framing-request-sent><strong>Request {{ sent.share.number }} sent to {{ sent.supplier }}.</strong> It is in their Supplier Hub inbox now. <a href="{{ url_for('supplier_office.project_requests', project_id=estimate.project_id) }}">See the request</a> · <a href="{{ url_for('deck_takeoff.download_request', project_id=estimate.project_id, request_id=sent.request_id) }}">Download the PDF</a></p>
+    {% endif %}
             {% set link_calculator = "wall_framing" %}
             {% set link_result_selector = ".cc-summary .cc-result" %}
             {% set link_form_selector = "[data-wall-framing-calculator]" %}
@@ -185,4 +187,5 @@
         </section>
     </div>
 </div>
+{% include "calculators/_measurement_rows.html" %}
 {% endblock %}

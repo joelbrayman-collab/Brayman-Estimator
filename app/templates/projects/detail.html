@@ -3,6 +3,22 @@
 {% block title %}{{ project.client.name }} — {{ project.name }} | {{ platform_name() }}{% endblock %}
 {% block page_title %}Project Home{% endblock %}
 
+{% block extra_css %}
+<style>
+@media (max-width: 760px) {
+    #calculations .data-table, #calculations tbody, #calculations tr, #calculations td {
+        display: block; width: 100%; min-width: 0; box-sizing: border-box;
+    }
+    #calculations thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    #calculations tr + tr { border-top: 2px solid var(--border); }
+    #calculations td { white-space: normal; overflow-wrap: anywhere; padding: 8px 10px; }
+    #calculations td::before { content: attr(data-title) " "; font-weight: 700; }
+    #calculations summary { min-height: 44px; line-height: 44px; cursor: pointer; }
+    #calculations [data-calculation-review-link] { display: flex; align-items: center; min-height: 44px; }
+}
+</style>
+{% endblock %}
+
 {% block content %}
 {% set _ds = config.get('DESIGN_SYSTEM_V1', True) and request.args.get('ds') != '0' %}
 {% from "partials/contextual_help.html" import contextual_help with context %}
@@ -391,21 +407,21 @@
             <tbody>
                 {% for calc in project_calculations %}
                 <tr data-project-calculation="{{ calc.id }}">
-                    <td>{{ calc.created_at.strftime("%Y-%m-%d") }}</td>
-                    <td>{{ calc.calculator_label }}{% if calc.reference %}<br><span class="muted-copy">{{ calc.reference }}</span>{% endif %}</td>
-                    <td>{{ calc.summary }}
+                    <td data-title="Date">{{ calc.created_at.strftime("%Y-%m-%d") }}</td>
+                    <td data-title="Calculator">{{ calc.calculator_label }}{% if calc.reference %}<br><span class="muted-copy">{{ calc.reference }}</span>{% endif %}</td>
+                    <td data-title="Result">{{ calc.summary }}
                         <details><summary>Details</summary>
                             {% if calc.entered %}<p><strong>Entered</strong></p><ul>{% for row in calc.entered %}<li>{{ row.label }}: {{ row.value }}</li>{% endfor %}</ul>{% endif %}
                             <p><strong>Calculated</strong></p><pre style="white-space: pre-wrap; font: inherit;">{{ calc.result_text }}</pre>
                         </details>
                     </td>
-                    <td>{{ calc.actor_display_name }}{% if calc.payload %}<br><a href="{{ url_for('guided.calculation', project_id=project.id, calculation_id=calc.id) }}" data-calculation-review-link>{% if calc.review_status == 'IN_REVIEW' %}In the estimate review{% else %}Review it for the estimate{% endif %}</a>{% endif %}</td>
+                    <td data-title="By">{{ calc.actor_display_name }}{% if calc.payload %}<br><a href="{{ url_for('guided.calculation', project_id=project.id, calculation_id=calc.id) }}" data-calculation-review-link>{% if calc.review_status == 'IN_REVIEW' %}In the estimate review{% else %}Review it for the estimate{% endif %}</a>{% endif %}</td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
         {% else %}
-        <p class="muted-copy">No calculations linked yet. On any calculator, calculate, choose this project under Link to a project, and select Link to project.</p>
+        <p class="muted-copy">No calculations linked yet. Calculate a result, choose this project and select Add to project.</p>
         {% endif %}
     </article>
 </section>

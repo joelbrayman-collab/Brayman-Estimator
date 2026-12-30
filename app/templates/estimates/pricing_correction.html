@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "estimates/_project_pricing.html" import project_pricing %}
+{% block title %}Check project pricing | {{ platform_name() }}{% endblock %}
+{% block page_title %}Check project pricing{% endblock %}
+{% block content %}
+<a href="{{ back }}">Discard edits and return to the estimate</a>
+<p>{{ estimate.project.name }} · {{ estimate.estimate_number }}</p>
+<div class="ge-warn" role="alert" data-pricing-correction>
+  <strong>Pricing wasn’t saved.</strong> {{ error }} Check your entries and save again.
+</div>
+{{ project_pricing(econ, version, return_to, true, request.form) }}
+{% endblock %}

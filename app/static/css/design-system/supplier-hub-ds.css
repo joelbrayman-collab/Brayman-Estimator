@@ -52,3 +52,50 @@ body.supplier-hub[data-ds="1"] :where(a, button, input, select, textarea, summar
     outline: 2px solid #78561C;
     outline-offset: 2px;
 }
+/* Keep the supplier's chosen colours and the same readable ink for every action. */
+body.supplier-hub[data-ds="1"] .supplier-header.is-branded {
+    background: var(--supplier-brand, var(--sidebar));
+    color: var(--supplier-brand-text, #fff);
+}
+body.supplier-hub[data-ds="1"] .supplier-header.is-branded .button-secondary {
+    color: inherit;
+    border-color: currentColor;
+}
+body.supplier-hub[data-ds="1"] .supplier-header .button-secondary {
+    flex: none;
+    white-space: nowrap;
+}
+body.supplier-hub[data-ds="1"] .supplier-brand .supplier-product-icon {
+    width: 34px;
+    padding: 0;
+}
+@media (max-width: 640px) {
+    body.supplier-hub[data-ds="1"] .supplier-header-inner {
+        padding: 6px 12px;
+        gap: 4px;
+    }
+    body.supplier-hub[data-ds="1"] .supplier-header .supplier-brand {
+        flex: 1 0 100%;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    body.supplier-hub[data-ds="1"] .supplier-brand span,
+    body.supplier-hub[data-ds="1"] .supplier-header .supplier-user {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    body.supplier-hub[data-ds="1"] .supplier-brand .supplier-brand-logo { max-width: 100%; }
+    body.supplier-hub[data-ds="1"] .supplier-header form {
+        flex: 1 1 100%;
+        justify-content: space-between;
+        gap: 6px;
+    }
+}
+
+body.supplier-hub[data-ds="1"] .period-form :is(label, select, input, button) {
+    margin-block: 0;
+    max-width: 100%;
+}
+body.supplier-hub[data-ds="1"] .supplier-header :is(a, button):focus-visible {
+    outline-color: currentColor;
+}

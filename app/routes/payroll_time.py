@@ -13,7 +13,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from app.services.local_time import local_today
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 
 from app import db
@@ -160,10 +160,14 @@ def quickbooks_time_check():
     result = None
     if request.method == "POST":
         try:
-            result = qbt.reconcile(org, start=start, end=end, actor=current_user)
+            if end < start:
+                flash("The end date is before the start date. Check both dates and try again.", "error")
+            else:
+                result = qbt.reconcile(org, start=start, end=end, actor=current_user)
         except (qbt.QuickBooksTimeError, qbt.TransportError) as exc:
             db.session.rollback()
-            flash(str(exc), "error")
+            current_app.logger.warning("QuickBooks Time check unavailable (%s)", type(exc).__name__)
+            flash("We couldn’t check QuickBooks Time. Your dates are saved on this page. Try Check again in a moment.", "error")
     return render_template("payroll_time/check.html", result=result, start=start, end=end,
                            connection=qbt.connection_status())
 
@@ -183,15 +187,24 @@ def banked_hours_index():
 @payroll_time_bp.route("/time/banked-hours/<int:user_id>")
 def banked_hours_worker(user_id):
     """Office: one person's banked-hours ledger, time off and adjustments."""
+    return _worker_page(user_id)
+
+
+def _worker_page(user_id, correction=None):
     from app.models.user import User, UserMembership
 
     org = _org()
     worker = db.session.get(User, user_id)
     if worker is None or UserMembership.query.filter_by(user_id=user_id, organization_id=org).first() is None:
         abort(404)
-    return render_template("payroll_time/banked_worker.html", worker=worker,
-                           summary=banked.worker_summary(org, user_id), today=local_today(),
-                           is_self=worker.id == current_user.id)
+    summary = banked.worker_summary(org, user_id)
+    # Never put an old submission on a fresh ledger version. Show the saved rows first.
+    if correction and (worker.id == current_user.id or request.form.get("seen_ledger") != summary["ledger_version"]):
+        return redirect(url_for("payroll_time.banked_hours_worker", user_id=user_id))
+    return render_template("payroll_time/banked_worker.html", worker=worker, summary=summary,
+                           today=local_today(), is_self=worker.id == current_user.id,
+                           off=request.form if correction == "off" else {},
+                           adjustment=request.form if correction == "adjust" else {}), 400 if correction else 200
 
 
 @payroll_time_bp.route("/time/banked-hours/<int:user_id>/time-off", methods=["POST"])
@@ -205,6 +218,7 @@ def banked_hours_time_off(user_id):
     except banked.BankedHoursError as exc:
         db.session.rollback()
         flash(str(exc), "error")
+        return _worker_page(user_id, correction="off")
     return redirect(url_for("payroll_time.banked_hours_worker", user_id=user_id))
 
 
@@ -218,6 +232,7 @@ def banked_hours_adjust(user_id):
     except banked.BankedHoursError as exc:
         db.session.rollback()
         flash(str(exc), "error")
+        return _worker_page(user_id, correction="adjust")
     return redirect(url_for("payroll_time.banked_hours_worker", user_id=user_id))
 
 

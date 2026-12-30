@@ -35,7 +35,8 @@ def test_work_page_excludes_and_includes_without_deleting(env):
     _app, d, _ben = env
     project, version = _setup(d, "Work package page (synthetic)")
     page = d.get(f"/projects/{project.id}/guided/scope")
-    assert 'data-exclude-work="work_siding"' in page and "In Brayman's scope" in page
+    assert 'data-exclude-work="work_siding"' in page and "In your scope" in page
+    assert "Brayman's scope" not in page and "Brayman's price" not in page
     siding = _row(project, "Siding")
     lines = EstimateLineItem.query.count()
     _post(d, project, action="exclude", row_id=siding.id, party="NAMED", party_name="Lockwood",

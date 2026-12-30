@@ -3,38 +3,39 @@
 {% block title %}Labour Cost Rates | {{ platform_name() }}{% endblock %}
 {% block page_title %}Labour Cost Rates{% endblock %}
 
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/labour-list.css') }}">{% endblock %}
 {% block content %}
 <div class="page-heading">
     <div>
         <p class="eyebrow">{{ contractor_copy.LABOUR_RATES_HEADING }}</p>
         <h1>Labour cost rates</h1>
-        <p>Currency per hour. Separate from production rate. Each rate here is this company's own policy, not a platform default. The newest approved version prices new work; earlier versions stay for history.</p>
+        <p>Set the hourly labour cost for new estimates. Existing estimates keep their rates.</p>
     </div>
     <a class="button-link" href="{{ url_for('labour_engine.index') }}">{{ contractor_copy.LABOUR_RATES_HEADING }} home</a>
 </div>
 
 <section class="form-panel" id="company-labour-rate" data-company-labour-rate style="margin-bottom: 20px;">
     <h2>Company labour rate</h2>
-    <p>What one hour of your crew's labour costs an estimate. New estimates start with it; each estimate can use its own (Project pricing). Changing it never reprices an existing estimate.</p>
+    <p>For a single estimate, change the rate in Project pricing.</p>
     <p>Current: <strong data-current-company-rate>{% if company_rate is not none %}${{ "%.2f"|format(company_rate) }} / hr{% else %}none approved{% endif %}</strong></p>
     <form method="post" action="{{ url_for('labour_engine.set_company_rate') }}" class="pricing-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="form-grid">
-            <label>New rate ($ per hour)<input name="rate" inputmode="decimal" required data-company-rate-input></label>
-            <label>Reason<input name="reason" required maxlength="300" placeholder="e.g. 2027 wage increase" data-company-rate-reason></label>
+            <label>New rate ($ per hour)<input name="rate" inputmode="decimal" required data-company-rate-input value="{{ request.form.get('rate', '') }}"></label>
+            <label>Reason<input name="reason" required maxlength="300" placeholder="e.g. 2027 wage increase" data-company-rate-reason value="{{ request.form.get('reason', '') }}"></label>
         </div>
-        <button type="submit" data-save-company-rate>Approve as the company labour rate</button>
+        <button type="submit" data-save-company-rate>Approve company rate</button>
     </form>
 </section>
 
 {% if cost_rates %}
-<table class="data-table">
+<table class="data-table labour-list">
     <thead>
         <tr>
             <th>Version</th>
             <th>Rate</th>
             <th>Currency</th>
-            <th>Class</th>
+            <th>Source</th>
             <th>Approval</th>
             <th></th>
         </tr>
@@ -42,11 +43,11 @@
     <tbody>
         {% for standard in cost_rates %}
         <tr>
-            <td>v{{ standard.version_number }}</td>
-            <td>{{ standard.rate_per_man_hour }}</td>
-            <td>{{ standard.currency }}</td>
-            <td>{{ contractor_copy.office_status_label(standard.evidence_class) }}</td>
-            <td>{{ contractor_copy.office_status_label(standard.approval_status) }}</td>
+            <td data-title="Version">v{{ standard.version_number }}</td>
+            <td data-title="Rate">{{ standard.rate_per_man_hour }}</td>
+            <td data-title="Currency">{{ standard.currency }}</td>
+            <td data-title="Source">{{ contractor_copy.labour_source_label(standard.evidence_class) }}</td>
+            <td data-title="Approval">{{ contractor_copy.office_status_label(standard.approval_status) }}</td>
             <td><a class="button-link" href="{{ url_for('labour_engine.cost_rate_detail', rate_id=standard.id) }}">View</a></td>
         </tr>
         {% endfor %}
@@ -54,8 +55,8 @@
 </table>
 {% else %}
 <div class="empty-state">
-    <h2>No direct labour cost rate for this organization</h2>
-    <p>Approve a suggested rate update to create an organization-approved rate. Other organizations do not inherit this organization's rate.</p>
+    <h2>No company rate yet</h2>
+    <p>Enter your hourly cost and a reason above to approve your first rate.</p>
 </div>
 {% endif %}
 {% endblock %}

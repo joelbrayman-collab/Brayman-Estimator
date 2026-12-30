@@ -33,9 +33,13 @@ def test_name_queue_idempotence_never_overwrite_and_mac_roundtrip(env, monkeypat
     http = c["public"].http
     assert http.get("/sync-export/pending").status_code == 401
     h = {"Authorization": "Bearer t0ken"}
-    listing = http.get("/sync-export/pending", headers=h).get_json()
+    pending = http.get("/sync-export/pending", headers=h)
+    assert pending.cache_control.private and pending.cache_control.no_store
+    listing = pending.get_json()
     assert [i["id"] for i in listing] == [row.id] and listing[0]["folder"] == "05 - Customer Quotations"
-    blob = http.get(f"/sync-export/{row.id}/file", headers=h).data
+    download = http.get(f"/sync-export/{row.id}/file", headers=h)
+    assert download.cache_control.private and download.cache_control.no_store
+    blob = download.data
     assert hashlib.sha256(blob).hexdigest() == row.sha256
     assert http.post(f"/sync-export/{row.id}/done", headers=h, json={"sha256": "bad"}).status_code == 409
     assert db.session.get(ProjectExport, row.id).status == "FAILED"

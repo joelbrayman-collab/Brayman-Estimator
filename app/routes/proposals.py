@@ -3,7 +3,8 @@ from datetime import datetime
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, send_file, session, url_for
 
 from app import db
-from app.models.estimate import Estimate
+from app.models.estimate import Estimate, EstimateVersion
+from app.models.brand_profile import ProposalBrandSnapshot
 from app.models.project import Project
 from app.models.proposal import (
     PROPOSAL_STATUSES,
@@ -67,7 +68,10 @@ def _parse_date(value):
     value = (value or "").strip()
     if not value:
         return None
-    return datetime.strptime(value, "%Y-%m-%d").date()
+    try:
+        return datetime.strptime(value, "%Y-%m-%d").date()
+    except ValueError:
+        raise ProposalServiceError("Choose a valid expiry date and try again.") from None
 
 
 def _bool_field(name, default=False):
@@ -266,34 +270,34 @@ def _flow_context(proposal):
     }
 
 
-def _get_scoped_proposal_or_404(id):
+def _office_proposals():
+    """Use the same company boundary for the register, documents and actions."""
     org_id = get_current_organization_id()
-    proposal = Proposal.query.get_or_404(id)
-    if proposal.estimate and proposal.estimate.project:
-        if proposal.estimate.project.organization_id != org_id:
-            abort(404)
-    elif proposal.proposal_template and proposal.proposal_template.organization_id != org_id:
-        abort(404)
-    return proposal
+    return (
+        Proposal.query.join(ProposalTemplate, Proposal.proposal_template_id == ProposalTemplate.id)
+        .outerjoin(Estimate, Proposal.estimate_id == Estimate.id)
+        .outerjoin(EstimateVersion, Proposal.estimate_version_id == EstimateVersion.id)
+        .outerjoin(Project, Estimate.project_id == Project.id)
+        .outerjoin(ProposalBrandSnapshot, ProposalBrandSnapshot.proposal_id == Proposal.id)
+        .filter(
+            Proposal.organization_id == org_id,
+            ProposalTemplate.organization_id == org_id,
+            db.or_(Proposal.estimate_id.is_(None),
+                   db.and_(Estimate.organization_id == org_id, Project.organization_id == org_id)),
+            db.or_(Proposal.estimate_version_id.is_(None), EstimateVersion.estimate_id == Proposal.estimate_id),
+            db.or_(ProposalBrandSnapshot.id.is_(None), ProposalBrandSnapshot.organization_id == org_id),
+        )
+    )
+
+
+def _get_scoped_proposal_or_404(id):
+    return _office_proposals().filter(Proposal.id == id).first_or_404()
 
 
 @proposals_bp.route("/proposals/")
 @proposals_bp.route("/proposals")
 def list_proposals():
-    org_id = get_current_organization_id()
-    proposals = (
-        Proposal.query.outerjoin(Estimate, Proposal.estimate_id == Estimate.id)
-        .outerjoin(Project, Estimate.project_id == Project.id)
-        .outerjoin(ProposalTemplate, Proposal.proposal_template_id == ProposalTemplate.id)
-        .filter(
-            db.or_(
-                Project.organization_id == org_id,
-                ProposalTemplate.organization_id == org_id,
-            )
-        )
-        .order_by(Proposal.created_at.desc())
-        .all()
-    )
+    proposals = _office_proposals().order_by(Proposal.created_at.desc()).all()
     return render_template("proposals/list.html", proposals=proposals)
 
 
@@ -318,6 +322,7 @@ def create_proposal_route(estimate_id, version_id):
         template_id = request.form.get("proposal_template_id", type=int)
         template = ProposalTemplate.query.filter_by(
             id=template_id,
+            organization_id=get_current_organization_id(),
             is_active=True,
         ).first()
 
@@ -620,6 +625,7 @@ def edit_proposal(id):
                 show_tax=form["show_tax"],
             )
         except (ProposalServiceError, ValueError) as exc:
+            db.session.rollback()
             flash(str(exc), "error")
             form.update(
                 {

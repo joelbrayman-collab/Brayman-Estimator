@@ -934,3 +934,57 @@ def test_alembic_fg008_upgrade_and_downgrade_preserves_historical(tmp_path):
             ).fetchone()
             assert leftover[0] == "ICF Labour"
             assert Decimal(str(leftover[1])) == Decimal("0.13")
+
+
+def test_production_draft_correction_preserves_task_and_inputs(client, app):
+    task = _task()
+    for rate in ("0", "NaN", "Infinity"):
+        response = client.post("/labour-engine/standards/new", data={
+            "labour_task_id": str(task.id), "production_rate": rate,
+            "applicable_conditions": "Winter work", "provenance": "Synthetic trial",
+        })
+        assert response.status_code == 200
+        assert f'value="{task.id}" selected'.encode() in response.data
+        assert b"Production rate must be a positive number" in response.data
+        assert b"Winter work" in response.data and b"Synthetic trial" in response.data
+
+
+def test_suggested_rate_draft_recovery(client, app):
+    task = _task()
+    for task_id, rate in (("", "0.24"), ("bad", "0.24"), (str(task.id), "NaN"), (str(task.id), "0")):
+        response = client.post("/labour-engine/candidates/new", data={
+            "standard_kind": "PRODUCTION_RATE", "labour_task_id": task_id,
+            "analysis_summary": "Winter <trial>", "proposed_production_rate": rate,
+        })
+        assert response.status_code == 200
+        assert b"Winter &lt;trial&gt;" in response.data
+        assert b"Choose a task" in response.data or b"greater than zero" in response.data
+        assert b"invalid literal" not in response.data
+    assert LabourCalibrationCandidate.query.count() == 0
+
+
+def test_invalid_company_rate_preserves_reason_without_new_standard(client, app):
+    count = DirectLabourCostRateStandard.query.count()
+    response = client.post("/labour-engine/cost-rates/company", data={
+        "rate": "-2", "reason": "Winter <trial>",
+    })
+    assert response.status_code == 200
+    assert b'Winter &lt;trial&gt;' in response.data and b'value="-2"' in response.data
+    assert DirectLabourCostRateStandard.query.count() == count
+
+
+def test_task_match_recovery_keeps_notes_and_zero_values(client, app):
+    item = _historical_labour_item(hours="0", hourly_rate="0")
+    page = client.get("/labour-engine/mappings")
+    assert b'data-title="Hours">0.00' in page.data
+    assert b'data-title="Hourly rate">0.00' in page.data
+    client.post("/labour-engine/mappings/suggest", data={"historical_labour_item_id": item.id})
+    match = LabourTaskMapping.query.one()
+    for bad in ("", "bad"):
+        response = client.post(f"/labour-engine/mappings/{match.id}/accept", data={
+            "labour_task_id": bad, "review_notes": "Check <task>",
+        })
+        assert response.status_code == 200 and b"Check &lt;task&gt;" in response.data
+        assert b"Choose an active task" in response.data
+        db.session.refresh(match)
+        assert match.review_status == "SUGGESTED"

@@ -9,10 +9,15 @@ Construction if anything changes; if an earlier date was already sent it says th
 from __future__ import annotations
 
 import logging
-from datetime import date
+from datetime import date, datetime, timedelta
 from typing import Optional
 
 from app import db
+from app.models.transactional_message import (
+    STATUS_ACCEPTED, STATUS_FAILED_CONFIG, STATUS_LOCAL_CAPTURED, STATUS_SKIPPED_ALLOWLIST, STATUS_SENDING,
+)
+
+SUCCESSFUL_CONFIRMATIONS = (STATUS_ACCEPTED, STATUS_LOCAL_CAPTURED)
 
 RELATED_TYPE = "project_start_date"
 _log = logging.getLogger(__name__)
@@ -45,12 +50,12 @@ def display_date(day: date) -> str:
     return f"{day:%A}, {day:%B} {day.day}, {day.year}"
 
 
-def _sent_dates(project_id: int):
+def _date_attempts(project_id: int):
     from app.models.transactional_message import TEMPLATE_START_DATE_CONFIRMATION, TransactionalMessage
 
     return (TransactionalMessage.query.filter_by(template_id=TEMPLATE_START_DATE_CONFIRMATION,
                                                  related_type=RELATED_TYPE)
-            .filter(TransactionalMessage.related_id.like(f"{project_id}:%")).all())
+            .filter(TransactionalMessage.related_id.like(f"{project_id}:%")).order_by(TransactionalMessage.id.desc()).all())
 
 
 def pending_start_date(project_id: int, organization_id: str) -> Optional[dict]:
@@ -62,25 +67,66 @@ def pending_start_date(project_id: int, organization_id: str) -> Optional[dict]:
     email = ((getattr(acceptance, "accepted_email", None) or "").strip().lower()) if acceptance else ""
     if not email:
         return None
-    previous = _sent_dates(project_id)
+    attempts = _date_attempts(project_id)
+    previous = [m for m in attempts if m.status in SUCCESSFUL_CONFIRMATIONS]
     key = f"{project_id}:{start.isoformat()}"
-    if any(m.related_id == key for m in previous):
+    confirmed = [m for m in previous if m.related_id == key]
+    if any(m.to_email.strip().lower() == email for m in confirmed):
         return None
-    return {"start": start, "start_display": display_date(start), "email": email, "key": key,
+    last = next((m for m in attempts if m.related_id == key and m.to_email.strip().lower() == email), None)
+    recovery = "The recipient changed. Check the new email address before confirming this date." if confirmed else ""
+    sending = bool(last and last.status == STATUS_SENDING and last.created_at > datetime.utcnow() - timedelta(minutes=5))
+    if sending:
+        recovery = "This start date is being sent. Check the status again in a moment."
+    elif last is not None:
+        if last.status == STATUS_SKIPPED_ALLOWLIST:
+            recovery = "No email was sent. This site restricts who can receive email. Ask your administrator to check the recipient."
+        elif last.status == STATUS_FAILED_CONFIG:
+            recovery = "No email was sent. Ask your administrator to check the email setup before trying again."
+        else:
+            recovery = "We could not confirm delivery. Check with the client before sending again to avoid a duplicate."
+    return {"sending": sending, "last_attempt": (last.id, last.status) if last else None, "recovery": recovery, "start": start, "start_display": display_date(start), "email": email, "key": key,
             "client_name": (acceptance.accepted_name or proposal.client_name or "").strip(),
-            "project_name": (proposal.project_name or "").strip(), "changed": bool(previous)}
+            "project_name": (proposal.project_name or "").strip(), "changed": bool(previous) and not confirmed}
 
 
-def send_start_date_to_client(project_id: int, organization_id: str):
+def review_key(pending, copies):
+    """Identify exactly the date and recipients displayed on the confirmation page."""
+    import hashlib
+    import json
+
+    values = [pending["key"], pending["email"], pending["client_name"], pending["project_name"], copies, pending.get("last_attempt")]
+    return hashlib.sha256(json.dumps(values).encode()).hexdigest()
+
+
+class StartDateChanged(ValueError):
+    pass
+
+
+def send_start_date_to_client(project_id: int, organization_id: str, *, reviewed_key=None):
     """Ben has confirmed: send the branded start-date email for the date now on the schedule. Returns the message or None."""
     from app.models.organization import Organization
     from app.models.transactional_message import TEMPLATE_START_DATE_CONFIRMATION
     from app.services.signing_mail import public_signing_url
     from app.services.transactional_email import send_transactional_message
 
-    pending = pending_start_date(project_id, organization_id)
-    if pending is None:
+    from app.models import Project
+
+    # Serialize the final review and attempt reservation by company and project.
+    if Project.query.filter_by(id=project_id, organization_id=organization_id).update(
+        {Project.id: Project.id}, synchronize_session=False
+    ) != 1:
+        db.session.rollback()
         return None
+    db.session.expire_all()
+    pending = pending_start_date(project_id, organization_id)
+    if pending is None or pending.get("sending"):
+        db.session.rollback()
+        return None
+    if reviewed_key is not None and reviewed_key != review_key(
+            pending, copied_addresses(organization_id, pending["email"])):
+        db.session.rollback()
+        raise StartDateChanged()
     org = db.session.get(Organization, organization_id)
     variables = {
         "organization_id": organization_id,

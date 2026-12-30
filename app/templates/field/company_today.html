@@ -10,7 +10,7 @@
     <h1>{{ contractor_copy.FIELD_COMPANY_TODAY }}</h1>
     <p class="field-muted">{{ contractor_copy.FIELD_COMPANY_TODAY_HELP }}</p>
     {% if not view.cards %}
-    <p>{{ contractor_copy.FIELD_NO_COMPANY_TODAY }}</p>
+    <p>{{ contractor_copy.FIELD_NO_COMPANY_TODAY }} <a href="{{ url_for('field.today') }}">Check today’s service calls</a></p>
     {% else %}
     {% set groups = view.groups %}
     {% set show_time = false %}

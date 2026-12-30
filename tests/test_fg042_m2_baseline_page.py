@@ -100,7 +100,7 @@ def test_owner_runs_the_whole_flow_through_the_page(app, world):
     frozen = db.session.get(ProjectBaseline, baseline.id)
     assert frozen.status == "FROZEN" and frozen.frozen_by_user_id == owner.id
     page = client.get(f"/projects/{project.id}/baseline?baseline={baseline.id}").get_data(as_text=True)
-    assert "verified" in page and frozen.content_sha256 in page
+    assert "Saved copy verified" in page and frozen.content_sha256 not in page
     client.post(base_url + "/lines", data={"category": "MATERIAL", "description": "Late", "net_cost": "1",
                                            "markup_rate": "0.1"})
     assert ProjectBaselineLine.query.filter_by(description="Late").count() == 0
@@ -128,3 +128,11 @@ def test_owner_sees_the_baseline_link_and_other_projects_are_not_reachable(app, 
     client = _client(app, world["owner"])
     assert "data-baseline-link" in client.get(f"/projects/{world['project'].id}").get_data(as_text=True)
     assert client.get("/projects/999999/baseline").status_code == 404
+
+
+def test_invalid_hourly_rate_keeps_the_draft_and_creates_nothing(app, world):
+    client = _client(app, world["owner"])
+    result = client.post(f"/projects/{world['project'].id}/baseline/create", data={
+        "estimate_version_id": world["version"].id, "option_label": "Roof option", "labour_selling_rate": "NaN"})
+    assert result.status_code == 400 and b'Roof option' in result.data
+    assert b"not a valid number" in result.data and ProjectBaseline.query.count() == 0

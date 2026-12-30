@@ -32,6 +32,8 @@
         {% else %}<a class="button button-secondary" href="{{ url_for('supplier_pro_desk.sketch', supplier_id=supplier.id, quote_id=q.id, file_id=f.id) }}" target="_blank" rel="noopener">Open {{ f.filename }}</a>{% endif %}
         <figcaption class="muted-copy">{{ f.filename }}{% if draft %} <form method="post" action="{{ url_for('supplier_pro_desk.remove_sketch', supplier_id=supplier.id, quote_id=q.id, file_id=f.id) }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button-quiet" type="submit">Remove</button></form>{% endif %}</figcaption></figure>{% endfor %}</div>{% endif %}
     {% if draft %}
+    {% set sketch_error = sketch_error or get_flashed_messages(category_filter=['sketch_retry_' ~ q.id])|first %}
+    {% if sketch_error %}<p class="flash flash-error" tabindex="-1" autofocus role="alert" style="scroll-margin-top:120px">{{ sketch_error }}</p>{% endif %}
     <form method="post" enctype="multipart/form-data" action="{{ url_for('supplier_pro_desk.add_sketch', supplier_id=supplier.id, quote_id=q.id) }}" class="pd-inline">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="file" name="sketch" accept="image/jpeg,image/png,application/pdf" capture="environment" required>
@@ -166,7 +168,7 @@
         {% if p.blockers %}<div class="pd-blockers" data-blockers="{{ p.blockers|length }}"><strong>Before it can be issued</strong><ul>{% for b in p.blockers %}<li>{{ b }}</li>{% endfor %}</ul></div>
         {% else %}<form method="post" action="{{ url_for('supplier_pro_desk.issue', supplier_id=supplier.id, quote_id=q.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><p><button type="submit" class="button" data-issue="true">Issue the quotation</button> <span class="muted-copy">Freezes the building, quantities, products and prices.</span></p></form>{% endif %}
     {% else %}
-        <p>Issued {{ q.issued_at|local_time("%b %d, %Y %H:%M") }} by {{ q.issued_by_name }} · valid until <strong>{{ q.valid_until.strftime("%b %d, %Y") }}</strong> · record {{ q.issued_sha256[:12] }}</p>
+        <p>Issued {{ q.issued_at|local_time("%b %d, %Y %H:%M") }} by {{ q.issued_by_name }} · valid until <strong>{{ q.valid_until.strftime("%b %d, %Y") }}</strong></p>
         <p><a class="button" href="{{ url_for('supplier_pro_desk.quote_pdf', supplier_id=supplier.id, quote_id=q.id) }}" target="_blank" rel="noopener" data-quote-pdf="true">Quotation PDF</a></p>
         {% if q.status == "ISSUED" %}<form method="post" action="{{ url_for('supplier_pro_desk.revise', supplier_id=supplier.id, quote_id=q.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="button-quiet">Start a revision</button></form>{% endif %}
     {% endif %}
@@ -182,12 +184,12 @@
         <h3 class="pd-group">Or record the customer's answer at the counter</h3>
         <form method="post" action="{{ url_for('supplier_pro_desk.accept', supplier_id=supplier.id, quote_id=q.id) }}" class="pd-grid" data-record-acceptance="true"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <label>Customer's full name <input type="text" name="customer_name" maxlength="160" required value="{{ q.customer.display_name }}"></label>
-            <label>How <select name="method"><option value="in_person">In person, signed the printed quotation</option><option value="phone">By phone</option><option value="email">By email reply</option></select></label>
-            <label>Answer <select name="answer"><option value="accept">Accepts the quotation</option><option value="decline">Declines</option></select></label>
+            <label>How <select name="method" required><option value="">Choose how</option><option value="in_person">Signed in person</option><option value="phone">By phone</option><option value="email">By email reply</option></select></label>
+            <label>Answer <select name="answer" required><option value="">Choose an answer</option><option value="accept">Accepts the quotation</option><option value="decline">Declines</option></select></label>
             <label>&nbsp;<button type="submit" class="button">Record the answer</button></label>
         </form>
     {% elif q.status in ("ACCEPTED", "DECLINED") %}
-        <p data-answer="{{ q.status }}"><strong>{{ "Accepted" if q.status == "ACCEPTED" else "Declined" }}</strong> by {{ q.accepted_by_name }} on {{ q.accepted_at|local_time("%b %d, %Y %H:%M") }} ({{ {"CUSTOMER_LINK": "approval link", "IN_PERSON": "in person", "PHONE": "phone", "EMAIL": "email"}[q.acceptance_method] }}{% if q.acceptance_recorded_by_name and q.acceptance_method != "CUSTOMER_LINK" %}, recorded by {{ q.acceptance_recorded_by_name }}{% endif %}). The accepted quotation is record {{ (q.accepted_sha256 or "")[:12] }}.</p>
+        <p data-answer="{{ q.status }}"><strong>{{ "Accepted" if q.status == "ACCEPTED" else "Declined" }}</strong> by {{ q.accepted_by_name }} on {{ q.accepted_at|local_time("%b %d, %Y %H:%M") }} ({{ {"CUSTOMER_LINK": "approval link", "IN_PERSON": "in person", "PHONE": "phone", "EMAIL": "email"}[q.acceptance_method] }}{% if q.acceptance_recorded_by_name and q.acceptance_method != "CUSTOMER_LINK" %}, recorded by {{ q.acceptance_recorded_by_name }}{% endif %}).</p>
     {% else %}<p class="muted-copy">Issue the quotation first.</p>{% endif %}
 </section>
 

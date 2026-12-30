@@ -10,7 +10,7 @@
     <div><a class="button-link" href="{{ url_for('estimates.view_version', id=estimate.id, version_id=version.id) }}">Back to the estimate version</a></div>
 </div>
 <section class="form-panel" style="margin-bottom: 24px;">
-    <p>Type the labour hours for each item. Each item's labour becomes one line: hours × the labour rate. It is costed and priced like every other line.</p>
+    <p>Enter total hours for each item. Labour cost is hours × the hourly rate.</p>
     {% if rate_source %}<p data-rate-source><strong>{{ rate_source }}</strong></p>{% endif %}
     {% if rate_error %}<p class="form-error" role="alert">{{ rate_error }}</p>{% endif %}
     <p class="muted-copy">Leave an item blank to leave it alone. Enter 0 to remove its labour.</p>
@@ -22,17 +22,17 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {% if rows %}
     <div class="table-wrap">
-    <table>
+    <table data-catalogue-rows>
         <thead><tr><th>Item</th><th>Quantity</th><th>Labour hours</th><th>Crew</th></tr></thead>
         <tbody>
         {% for row in rows %}
         <tr>
-            <td>{{ row.item.description }}</td>
-            <td>{{ row.item.quantity }} {{ row.item.unit }}</td>
-            <td><label class="visually-hidden" for="hours_{{ row.item.id }}">Labour hours for {{ row.item.description }}</label>
+            <td data-label="Item">{{ row.item.description }}</td>
+            <td data-label="Quantity">{{ row.item.quantity }} {{ row.item.unit }}</td>
+            <td data-label="Labour hours"><label class="visually-hidden" for="hours_{{ row.item.id }}">Labour hours for {{ row.item.description }}</label>
                 <input id="hours_{{ row.item.id }}" name="hours_{{ row.item.id }}" inputmode="decimal" style="max-width: 9em"
                        value="{{ form.get('hours_' ~ row.item.id, row.hours if row.hours is not none else '') }}"></td>
-            <td><label class="visually-hidden" for="crew_{{ row.item.id }}">Crew size for {{ row.item.description }}</label>
+            <td data-label="Crew"><label class="visually-hidden" for="crew_{{ row.item.id }}">Crew size for {{ row.item.description }}</label>
                 <input id="crew_{{ row.item.id }}" name="crew_{{ row.item.id }}" inputmode="numeric" style="max-width: 5em"
                        value="{{ form.get('crew_' ~ row.item.id, row.crew if row.crew is not none else '') }}" placeholder="{{ version.default_crew_size }}"></td>
         </tr>
@@ -42,10 +42,10 @@
     </div>
     {% if version.winter_job %}<p class="muted-copy" data-winter-note>Winter job: the hours you enter are increased by {{ '%g'|format(version.winter_time_increase_percent|float) }}% on the estimate (set under Project pricing).</p>{% endif %}
     <h2>Project labour rate (optional)</h2>
-    <p class="muted-copy">Changes the labour rate for this whole estimate (the same as Project pricing on the estimate): every labour line follows it. A rate different from the company rate needs a reason.</p>
+    <p class="muted-copy">This rate applies to every labour line on the estimate. Leave it blank to keep the current rate.</p>
     <label for="override_rate">Project rate per hour</label>
     <input id="override_rate" name="override_rate" inputmode="decimal" value="{{ form.get('override_rate', '') }}">
-    <label for="override_reason">Reason for the project rate</label>
+    <label for="override_reason">Reason for the project rate (optional)</label>
     <input id="override_reason" name="override_reason" value="{{ form.get('override_reason', '') }}">
     <div class="form-actions"><button type="submit">Save labour hours</button></div>
     {% else %}

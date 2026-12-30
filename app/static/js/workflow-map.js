@@ -32,6 +32,11 @@
     });
   }
 
+  function reveal(el, block) {
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ block: block, behavior: reduced ? "instant" : "smooth" });
+  }
+
   function show(id, opts) {
     var target = page(id);
     if (!target) return false;
@@ -80,8 +85,8 @@
     if (opts.focus !== false) {
       var h = target.querySelector("h2");
       if (h) h.focus({ preventScroll: true });
-      var narrow = window.matchMedia("(max-width: 959px)").matches;
-      if (narrow || opts.scroll) target.scrollIntoView({ block: "start", behavior: "smooth" });
+      // The sticky controls can change stages while the heading is off screen.
+      reveal(target, "start");
     }
     return true;
   }
@@ -128,8 +133,12 @@
       ev.preventDefault();
       var card = root.querySelector('[data-wf-card="' + current() + '"]') || root.querySelector("[data-wf-card]");
       var map = document.getElementById("wf-overview");
-      if (map) map.scrollIntoView({ block: "start", behavior: "smooth" });
-      if (card) card.focus({ preventScroll: true });
+      if (card) {
+        card.focus({ preventScroll: true });
+        reveal(card, "center");
+      } else if (map) {
+        reveal(map, "start");
+      }
       return;
     }
     if (ev.target.closest("[data-wf-open-cal]")) {

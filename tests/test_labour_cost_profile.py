@@ -106,3 +106,22 @@ def test_parse_inputs_uses_defaults_and_the_company_wsib():
 def test_an_unknown_statutory_year_refuses():
     with pytest.raises(StatutoryYearError):
         rates(1999)
+
+
+@pytest.mark.parametrize("field,value", [
+    ("rrsp_percent", "2,5"), ("wsib_rate_per_100", "0,025"), ("hourly_wage", "32,5"),
+    ("fuel_monthly", "1$2"), ("rrsp_percent", "2%5"), ("paid_holidays", "1,2"),
+    ("truck_monthly", "1e99"), ("tool_allowance_annual", "NaN"), ("fuel_monthly", "9"*40),
+    ("paid_hours_per_year", "2000.005"), ("rrsp_percent", "2.5001"), ("vacation_weeks", "2%"),
+])
+def test_reject_malformed_employee_costs(field, value):
+    with pytest.raises(CostProfileError):
+        parse_inputs({"hourly_wage": "32", field: value}, company_wsib=D("3.55"))
+
+
+def test_employee_costs_allow_grouping_and_explicit_units():
+    inputs = parse_inputs(dict(hourly_wage="$32.50", paid_hours_per_year="2,080",
+                               truck_monthly="$1,100.50", rrsp_percent="2.5%", wsib_rate_per_100=".5"),
+                          company_wsib=D("3.55"))
+    assert (inputs.hourly_wage, inputs.paid_hours_per_year, inputs.truck_monthly,
+            inputs.rrsp_percent, inputs.wsib_rate_per_100) == tuple(map(D, ["32.50", "2080", "1100.50", "2.5", ".5"]))

@@ -53,6 +53,8 @@ def assemble_internal_cost_breakdown(estimate, version, organization_id=None):
     direct_cost = version_direct_cost(version)
     method = snapshot.method if snapshot is not None else LEGACY_STACK_METHOD
 
+    from app.services.work_packages import package_of_section, package_participates
+
     sections = []
     for section in version.sections:
         lines = []
@@ -80,6 +82,7 @@ def assemble_internal_cost_breakdown(estimate, version, organization_id=None):
         sections.append(
             {
                 "id": section.id,
+                "included": package_participates(package_of_section(section), version),
                 "name": section.name,
                 "description": section.description,
                 "lines": lines,

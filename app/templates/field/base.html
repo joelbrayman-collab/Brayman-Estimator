@@ -26,6 +26,9 @@
                 width="120"
                 height="48"
             >
+            {% if company_name and not sidebar_logo_url and default_sidebar_logo != 'branding/brayman-construction-logo-dark.png' %}
+            <span class="field-company" aria-hidden="true">{{ company_name }}</span>
+            {% endif %}
         </a>
         <a class="field-logout-btn field-password-link field-guide-link" href="{{ url_for('field.workflow') }}" data-field-workflow aria-label="Workflow guide: your day on Field">Guide</a>
         <a class="field-logout-btn field-password-link" href="{{ url_for('field.text_messages') }}" data-field-texts-link aria-label="Schedule texts: your mobile number and consent">Texts</a>
@@ -55,7 +58,7 @@
         {% endif %}
         {% block content %}{% endblock %}
     </main>
-    <script src="{{ url_for('static', filename='js/field.js', v='mag7-1') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/field.js', v='scope-798') }}" defer></script>
     <script src="{{ url_for('static', filename='js/contextual_help.js', v='d5-voice') }}" defer></script>
     {% include "partials/session_timeout.html" %}
 </body>

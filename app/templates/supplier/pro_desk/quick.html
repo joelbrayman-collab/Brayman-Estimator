@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-heading"><div><p class="eyebrow">PRO Desk · Quick Quote</p><h1>Quick Quote</h1>
 <p class="muted-copy">For one of {{ brand_for(supplier).name }}'s standard buildings: the customer, the size, the doors and the floor. The framing, panels and fastening come from the standard you choose. Anything that needs technical review is still shown before you issue.</p></div>
-<div class="pd-actions"><a class="button-quiet" href="{{ url_for('supplier_pro_desk.new_quote', supplier_id=supplier.id) }}">Detailed quotation instead</a></div></div>
+<div class="pd-actions"><a class="button button-secondary" href="{{ url_for('supplier_pro_desk.index', supplier_id=supplier.id) }}">Back to quotations</a> <a class="button-quiet" href="{{ url_for('supplier_pro_desk.new_quote', supplier_id=supplier.id) }}">Detailed quotation instead</a></div></div>
 
 {% if errors %}<div class="pd-blockers" data-quick-errors="true" role="alert"><strong>Not started yet: please fix</strong><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
 {% if settings_blockers %}<div class="pd-blockers"><strong>Before issuing any quotation:</strong> <a href="{{ url_for('supplier_pro_desk.settings', supplier_id=supplier.id) }}">{{ settings_blockers|join(" ") }}</a></div>{% endif %}

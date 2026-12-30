@@ -15,37 +15,37 @@
     <div class="form-grid">
         <label>
             Task code *
-            <input type="text" name="task_code" value="{{ task.task_code if task else '' }}" {% if task %}readonly{% else %}required{% endif %}>
+            <input type="text" name="task_code" value="{{ task.task_code if task else request.form.get("task_code", "") }}" {% if task %}readonly{% else %}required{% endif %}>
         </label>
         <label>
             Task name *
-            <input type="text" name="canonical_name" value="{{ task.canonical_name if task else '' }}" required>
+            <input type="text" name="canonical_name" value="{{ request.form.get('canonical_name', (task.canonical_name or '') if task else '') }}" required>
         </label>
         <label>
             Trade
-            <input type="text" name="trade" value="{{ task.trade if task and task.trade else '' }}">
+            <input type="text" name="trade" value="{{ request.form.get('trade', (task.trade or '') if task else '') }}">
         </label>
         <label>
             Category
-            <input type="text" name="category" value="{{ task.category if task and task.category else '' }}">
+            <input type="text" name="category" value="{{ request.form.get('category', (task.category or '') if task else '') }}">
         </label>
         <label>
             Production unit *
-            <input type="text" name="production_unit" value="{{ task.production_unit if task else '' }}" required>
+            <input type="text" name="production_unit" value="{{ request.form.get('production_unit', (task.production_unit or '') if task else '') }}" required>
         </label>
         <label>
             Unit of measure *
-            <input type="text" name="unit_of_measure" value="{{ task.unit_of_measure if task else '' }}" required>
+            <input type="text" name="unit_of_measure" value="{{ request.form.get('unit_of_measure', (task.unit_of_measure or '') if task else '') }}" required>
         </label>
-        {% include "partials/approver.html" %}
+        <p>Saving as <strong>{{ current_user.display_name or current_user.email }}</strong></p>
     </div>
     <label>
         Description
-        <textarea name="description" rows="3">{{ task.description if task and task.description else '' }}</textarea>
+        <textarea name="description" rows="3">{{ request.form.get('description', (task.description or '') if task else '') }}</textarea>
     </label>
     <label>
         {{ contractor_copy.SOURCE_NOTES_LABEL }}
-        <textarea name="provenance" rows="3">{{ task.provenance if task and task.provenance else '' }}</textarea>
+        <textarea name="provenance" rows="3">{{ request.form.get('provenance', (task.provenance or '') if task else '') }}</textarea>
     </label>
     <div class="form-actions">
         <button type="submit">{{ "Update Labour Task" if task else "Save Labour Task" }}</button>

@@ -13,18 +13,41 @@
         <label>Price file (CSV) <input type="file" name="price_file" accept=".csv,text/csv" required></label>
         <label>Authorized by <input type="text" name="authorized_by" maxlength="160" required placeholder="Name and role at {{ brand_for(supplier).name }}"></label>
     </div>
+    {% if request.args.get("retry") == "1" %}
+    <fieldset>
+        <legend>Which prices are in the replacement file?</legend>
+        <label class="pd-inline"><input type="radio" name="demo_synthetic" value="yes" required> Synthetic test prices</label>
+        <label class="pd-inline"><input type="radio" name="demo_synthetic" value="no" required> Real store prices</label>
+    </fieldset>
+    {% else %}
     <label class="pd-inline"><input type="checkbox" name="demo_synthetic" value="yes"> These are synthetic test prices, not real store prices.</label>
+    {% endif %}
     <p><button type="submit" class="button">Load prices</button></p>
 </form>
 <section class="form-panel">
     <h2>Loaded files</h2>
     {% if imports %}
-    <div class="pd-table-wrap"><table class="data-table">
+    <div class="pd-table-wrap"><table class="data-table pd-stack pd-imports">
         <thead><tr><th>When</th><th>File</th><th>Authorized by</th><th>Loaded by</th><th class="num">Loaded</th><th class="num">Not loaded</th></tr></thead>
         <tbody>{% for i in imports %}
-        <tr data-price-import="{{ i.id }}"><td>{{ i.imported_at|local_time("%b %d, %Y %H:%M") }}</td><td>{{ i.filename }}{% if i.source == "DEMO_SYNTHETIC" %} <span class="demand-flag">synthetic</span>{% endif %}<br><span class="muted-copy">{{ i.file_sha256[:12] }}</span></td>
-        <td>{{ i.authorized_by_name }}</td><td>{{ i.imported_by_name }}</td><td class="num">{{ i.rows_loaded }}</td><td class="num">{{ i.rows_rejected }}</td></tr>
-        {% set rej = visible_rejections(i) %}{% if rej %}<tr><td colspan="6"><ul class="supplier-history">{% for r in rej[:50] %}<li>Row {{ r.row }}{% if r.sku %} ({{ r.sku }}){% endif %}: {{ r.reason }}</li>{% endfor %}</ul></td></tr>{% endif %}
+        <tr data-price-import="{{ i.id }}">
+            <td>{{ i.imported_at|local_time("%b %d, %Y %H:%M") }}</td>
+            <td data-label="File"><span>{{ i.filename }}{% if i.source == "DEMO_SYNTHETIC" %} <span class="demand-flag">synthetic</span>{% endif %}</span></td>
+            <td data-label="Authorized by">{{ i.authorized_by_name }}</td>
+            <td data-label="Loaded by">{{ i.imported_by_name }}</td>
+            <td data-label="Loaded" class="num">{{ i.rows_loaded }}</td>
+            <td data-label="Not loaded" class="num">{{ i.rows_rejected }}</td>
+        </tr>
+        {% set rej = visible_rejections(i) %}
+        {% if rej %}
+        <tr><td colspan="6">
+            <details>
+                <summary>Review rows that did not load ({{ i.rows_rejected }})</summary>
+                {% if i.rows_rejected > rej|length %}<p>Showing the first {{ rej|length }} issues. Check the remaining rows in your original file too.</p>{% endif %}
+                <ul class="supplier-history">{% for r in rej %}<li>Row {{ r.row }}{% if r.sku %} ({{ r.sku }}){% endif %}: {{ r.reason }}</li>{% endfor %}</ul>
+            </details>
+        </td></tr>
+        {% endif %}
         {% endfor %}</tbody>
     </table></div>
     {% else %}<p class="muted-copy">No price file loaded yet.</p>{% endif %}

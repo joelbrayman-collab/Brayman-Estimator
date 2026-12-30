@@ -8,7 +8,7 @@
     <div>
         <p class="eyebrow">Estimating</p>
         <h1>{{ contractor_copy.LABOUR_RATES_HEADING }}</h1>
-        <p>Direct labour cost rates and production rates for this organization. These rates do not change selling price by themselves.</p>
+        <p>Manage the cost and time you allow for work. Changes here do not automatically change selling prices.</p>
     </div>
 </div>
 
@@ -27,18 +27,18 @@
             <td><a class="button-link" href="{{ url_for('labour_engine.list_tasks') }}">Open</a></td>
         </tr>
         <tr>
-            <td>Mappings</td>
-            <td>{{ mappings|length }} listed</td>
+            <td>Task matches</td>
+            <td>{{ mappings|length }}</td>
             <td><a class="button-link" href="{{ url_for('labour_engine.list_mappings') }}">Review</a></td>
         </tr>
         <tr>
-            <td>Unmapped historical labour rows</td>
+            <td>Past work to match</td>
             <td>{{ unmapped_count }}</td>
-            <td><a class="button-link" href="{{ url_for('labour_engine.list_mappings') }}">Map</a></td>
+            <td><a class="button-link" href="{{ url_for('labour_engine.list_mappings') }}">Match</a></td>
         </tr>
         <tr>
             <td>Production rates</td>
-            <td>{{ standards|length }} listed</td>
+            <td>{{ standards|length }}</td>
             <td><a class="button-link" href="{{ url_for('labour_engine.list_standards') }}">Open</a></td>
         </tr>
         <tr>
@@ -48,7 +48,7 @@
         </tr>
         <tr>
             <td>Suggested rate updates</td>
-            <td>{{ candidates|length }} listed</td>
+            <td>{{ candidates|length }}</td>
             <td><a class="button-link" href="{{ url_for('labour_engine.list_candidates') }}">Review</a></td>
         </tr>
     </tbody>

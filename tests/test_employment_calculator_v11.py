@@ -11,7 +11,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1] / "calculation-engines" / "employment-vs-entrepreneurship"
 ORIGINAL = ROOT / "website-source" / "public" / "employment-vs-entrepreneurship" / "index.html"
-V11 = ROOT / "v1.1.1" / "index.html"
+V11 = ROOT / "v1.1.2" / "index.html"
 OUTPUTS = ["lBill", "lAnnual", "lRev", "lOwner", "lCost", "lPayroll", "lTotalCost", "lCostRev", "cur", "biz", "delta",
            "curHr", "bizHr", "hourDelta", "cash", "benefits", "curHours", "revenue", "allCosts", "bizHours", "beRate",
            "tBill", "tWeeks", "tUtil", "rateMsg", "sum1", "sum2"]
@@ -124,4 +124,17 @@ def test_changing_regular_helper_updates_business_choice_and_payroll(browser):
         page.select_option('#helper', choice)
         assert page.locator('[data-m].sel').get_attribute('data-m') == model
         assert float(page.text_content('#lPayroll').replace('$', '').replace(',', '')) == pay
+    page.close()
+
+
+def test_mobile_correction_across_steps(browser):
+    page = _open(browser, V11)
+    page.set_viewport_size({"width": 320, "height": 800})
+    assert page.locator(".nav").evaluate("el => el.scrollWidth <= el.clientWidth")
+    page.fill("#wage", "")
+    page.click("[data-p=results]")
+    page.click("#fix-entry")
+    assert page.locator("#wage").evaluate("el => el === document.activeElement")
+    page.fill("#wage", "52")
+    assert page.locator("#fix-entry").is_hidden()
     page.close()

@@ -77,6 +77,10 @@ def new_invoice(project_id):
     if request.method == "POST":
         form = request.form
         try:
+            for key in ("proposal_id", "change_order_id"):
+                source = form.get(key)
+                if source and not (source.isascii() and source.isdigit() and len(source) <= 19):
+                    raise svc.AccountingError("Choose an accepted proposal or approved change order on this project.")
             inv = svc.create_invoice(org, project, user=current_user,
                                      proposal_id=form.get("proposal_id") or None,
                                      change_order_id=form.get("change_order_id") or None,
@@ -94,26 +98,45 @@ def new_invoice(project_id):
                 flash(f"Invoice {inv.number} made: ${inv.total:,.2f} with HST. Export it on the Accounting page.", "success")
             return redirect(url_for("accounting.invoice", invoice_id=inv.id))
     approved = svc.approved_change_orders(org, project.id)
+    proposals = list(svc.accepted_proposals(org, project.id))
+    basis = svc.invoice_form_basis(org, project.id)
+    draft = {}
+    if (request.method == "POST" and form.get("invoice_basis") == basis
+            and not form.get("change_order_id")
+            and any(str(p.id) == form.get("proposal_id") for p in proposals)
+            and form.get("kind") in INVOICE_KIND_LABELS and form.get("kind") != "CHANGE_ORDER"):
+        draft = {key: form.get(key, "") for key in ("proposal_id", "kind", "amount", "percent", "description")}
     return render_template("accounting/new_invoice.html", project=project, kinds=INVOICE_KIND_LABELS,
-                           proposals=svc.accepted_proposals(org, project.id),
+                           proposals=proposals, draft=draft,
                            change_orders=[c for c in approved if svc._change_order_amounts(c)[0] > 0],
                            over_billed=svc.billed_over_contract(org, project.id),
                            credit_orders=[c for c in approved if svc._change_order_amounts(c)[0] <= 0],
-                           existing=svc.invoices(org, project.id), invoice_basis=svc.invoice_form_basis(org, project.id),
+                           existing=svc.invoices(org, project.id), invoice_basis=basis,
                            co_basis={c.id: svc.change_order_invoice_basis(c) for c in approved})
 
 
 @accounting_bp.route("/invoices/<int:invoice_id>")
-def invoice(invoice_id):
+def invoice(invoice_id, *, payment_error=None):
     inv = _invoice_or_404(invoice_id)
     from uuid import uuid4
     events = svc.invoice_history(_org(), inv.number)
     from app.models.customer_payment import PAYMENT_METHOD_LABELS
     from app.services import customer_payments as cps
     org = _org()
-    return render_template("accounting/invoice.html", invoice=inv, correction_token=uuid4().hex, events=events, job=svc.job_reference(inv.project),
-                           payments=cps.payments_for(org, inv), last_payment_id=max([p.id for p in cps.payments_for(org, inv)] or [0]),
-                           paid_basis="%.2f" % inv.amount_paid,
+    payments = cps.payments_for(org, inv)
+    newest = max([p.id for p in payments] or [0])
+    paid = f"{inv.amount_paid:.2f}"
+    draft = {}
+    if payment_error:
+        # Never carry a stale payment onto a changed ledger or reselect duplicate confirmation.
+        if (request.form.get("after_payment_id") != str(newest)
+                or request.form.get("paid_basis") != paid
+                or inv.status not in ("SENT", "PARTLY_PAID") or inv.balance_due <= 0):
+            flash(payment_error, "error")
+            return redirect(url_for("accounting.invoice", invoice_id=inv.id))
+        draft = {key: request.form.get(key, "") for key in ("amount", "method", "received_on", "reference")}
+    return render_template("accounting/invoice.html", invoice=inv, payment_draft=draft, payment_error=payment_error, correction_token=uuid4().hex, events=events, job=svc.job_reference(inv.project),
+                           payments=payments, last_payment_id=newest, paid_basis=paid,
                            methods=PAYMENT_METHOD_LABELS,
                            holdback=cps.holdback_amount(org, inv), due_now=cps.due_now(org, inv),
                            base_holdback=cps.base_holdback(org, inv), released=cps.holdback_released(org, inv),
@@ -149,6 +172,7 @@ def payment_schedule(project_id, proposal_id):
     rows = cps.milestones(org, proposal.id)
     cancelled = cps.cancelled_steps(org, rows)
     version = _schedule_version(org, project, proposal, contract, tax, rows) + ":" + ",".join(map(str, sorted(cancelled)))
+    draft = {}
     if request.method == "POST":
         action = request.form.get("action", "plan")
         try:
@@ -172,10 +196,14 @@ def payment_schedule(project_id, proposal_id):
             flash("Payment schedule saved.", "success")
         except (svc.AccountingError, IndexError) as exc:
             flash(str(exc) if isinstance(exc, svc.AccountingError) else "Check each step has a name, an amount and a type.", "error")
-        return redirect(url_for("accounting.payment_schedule", project_id=project.id, proposal_id=proposal.id))
+            # Only redisplay this request's editable plan. Never carry stale terms or invoice actions forward.
+            if action == "plan" and request.form.get("schedule_version") == version:
+                draft = {key: request.form.getlist(key)[:6] for key in ("label", "basis", "value", "holdback_percent")}
+        if not draft:
+            return redirect(url_for("accounting.payment_schedule", project_id=project.id, proposal_id=proposal.id))
     planned = sum(((contract * m.value / 100) if m.basis == "PERCENT" else m.value for m in rows if m.id not in cancelled), 0)
     return render_template("accounting/payment_schedule.html", project=project, proposal=proposal, contract=contract,
-                           rows=rows, planned=planned, cancelled=cancelled, schedule_version=version, job=svc.job_reference(project))
+                           rows=rows, draft=draft, planned=planned, cancelled=cancelled, schedule_version=version, job=svc.job_reference(project))
 
 
 @accounting_bp.route("/invoices/<int:invoice_id>/payments", methods=["POST"])
@@ -199,7 +227,7 @@ def record_payment(invoice_id):
             raise svc.AccountingError("That payment was already entered and has since been reversed. Nothing new was "
                                       "recorded. To record it again, reload the page and enter it as a new payment.")
     except svc.AccountingError as exc:
-        flash(str(exc), "error")
+        return invoice(invoice_id, payment_error=str(exc))
     else:
         flash("Payment recorded.", "success")
     return redirect(url_for("accounting.invoice", invoice_id=inv.id))
@@ -313,7 +341,7 @@ def export(kind):
                                               reason=request.form.get("reason", ""))
         except svc.AccountingError as exc:
             flash(str(exc), "error")
-            return redirect(url_for("accounting.export", kind=kind))
+            return redirect(url_for("accounting.export", kind=kind, include_exported=1 if include else None))
         return Response(content, mimetype="text/csv",
                         headers={"Content-Disposition": f'attachment; filename="{filename}"'})
     return render_template("accounting/export.html", kind=kind, label=EXPORTS[kind], include=include,

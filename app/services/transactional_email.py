@@ -29,6 +29,7 @@ from app.models.transactional_message import (
     STATUS_FAILED_CONFIG,
     STATUS_LOCAL_CAPTURED,
     STATUS_SKIPPED_ALLOWLIST,
+    STATUS_SENDING,
     TEMPLATE_CO_REVIEW_NOTICE,
     TEMPLATE_SIGNING_ALERT,
     TEMPLATE_PROPOSAL_ACCEPTED_ALERT,
@@ -199,6 +200,20 @@ def office_copy_addresses(template_id: str, recipient: str, organization_id=None
     return tuple(out)
 
 
+def _uses_default_brand(variables: Mapping[str, Any]) -> bool:
+    """Use the message's company even outside a request. Preserve unscoped legacy mail."""
+    from app.services.organizations import DEFAULT_ORGANIZATION_ID
+
+    org_id = str(variables.get("organization_id") or "").strip()
+    return not org_id or org_id == DEFAULT_ORGANIZATION_ID
+
+
+def _display_company(variables: Mapping[str, Any]) -> str:
+    return str(variables.get("organization_name") or "").strip() or (
+        "Brayman Construction" if _uses_default_brand(variables) else "Your contractor"
+    )
+
+
 def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
     expires = str(variables.get("expires_minutes") or "60")
     if template_id == TEMPLATE_PASSWORD_RESET:
@@ -313,7 +328,7 @@ def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
         return subject, body
     if template_id == TEMPLATE_PROPOSAL_INVITATION:
         url = str(variables.get("invitation_url") or "")
-        org = str(variables.get("organization_name") or "Brayman Construction")
+        org = _display_company(variables)
         document = str(variables.get("document_label") or "your proposal")
         expiry = str(variables.get("expires_display") or "").strip()
         expiry_line = f"The link is valid until {expiry}.\n" if expiry else ""
@@ -380,7 +395,7 @@ def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
         )
         return subject, body
     if template_id == TEMPLATE_SIGNING_ALERT:
-        org = str(variables.get("organization_name") or "Brayman Construction")
+        org = _display_company(variables)
         document = str(variables.get("document_label") or "the document")
         signer = str(variables.get("signer_name") or "The customer").strip() or "The customer"
         project = str(variables.get("project_name") or "").strip()
@@ -394,7 +409,7 @@ def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
         elif needs_countersign:
             subject = f"{org}: {signer} signed {document} - your countersignature is needed"
             lead = f"{signer} signed {document}."
-            nxt = "It is not final until Brayman countersigns. Open it and press Countersign & Execute."
+            nxt = f"It is not final until {org} countersigns. Open it and press Countersign & Execute."
         else:
             subject = f"{org}: {signer} signed {document}"
             lead = f"{signer} signed {document}, and it is complete."
@@ -407,7 +422,7 @@ def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
         )
         return subject, body
     if template_id == TEMPLATE_START_DATE_CONFIRMATION:
-        org = str(variables.get("organization_name") or "Brayman Construction")
+        org = _display_company(variables)
         first = str(variables.get("client_name") or "").strip().split(" ")[0]
         project = str(variables.get("project_name") or "").strip()
         date_text = str(variables.get("start_date_display") or "").strip()
@@ -424,7 +439,7 @@ def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
         )
         return subject, body
     if template_id == TEMPLATE_START_REMINDER:
-        org = str(variables.get("organization_name") or "Brayman Construction")
+        org = _display_company(variables)
         first = str(variables.get("client_name") or "").strip().split(" ")[0]
         project = str(variables.get("project_name") or "").strip()
         date_text = str(variables.get("start_date_display") or "").strip()
@@ -439,7 +454,7 @@ def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
         )
         return subject, body
     if template_id == TEMPLATE_PROPOSAL_ACCEPTED_ALERT:
-        org = str(variables.get("organization_name") or "Brayman Construction")
+        org = _display_company(variables)
         client = str(variables.get("client_name") or "The customer").strip() or "The customer"
         project = str(variables.get("project_name") or "").strip()
         number = str(variables.get("proposal_number") or "the proposal").strip()
@@ -457,7 +472,7 @@ def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
         )
         return subject, body
     if template_id == TEMPLATE_PROPOSAL_AWAITING_APPROVAL:
-        org = str(variables.get("organization_name") or "Brayman Construction")
+        org = _display_company(variables)
         approver = str(variables.get("approver_name") or "The owner").strip() or "The owner"
         project = str(variables.get("project_name") or "").strip()
         number = str(variables.get("proposal_number") or "The proposal").strip()
@@ -472,8 +487,9 @@ def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
         return subject, body
     if template_id == TEMPLATE_CO_REVIEW_NOTICE:
         url = str(variables.get("review_url") or "")
-        org = str(variables.get("organization_name") or "Brayman Construction")
-        reviewer = str(variables.get("reviewer_name") or "Ben").strip() or "Ben"
+        org = _display_company(variables)
+        reviewer = str(variables.get("reviewer_name") or "").strip()
+        greeting = f"Hi {reviewer}," if reviewer and reviewer.lower() != "the reviewer" else "Hello,"
         co_number = str(variables.get("co_number") or "Change Order").strip()
         co_title = str(variables.get("co_title") or "").strip()
         project = str(variables.get("project_name") or "").strip()
@@ -484,22 +500,22 @@ def _render(template_id: str, variables: Mapping[str, Any]) -> tuple[str, str]:
         if reminder_days is not None:
             subject = f"Reminder: {subject}"
         body = (
-            f"Hi {reviewer},\n\n"
+            f"{greeting}\n\n"
             + (f"Reminder: this Change Order has been waiting {int(reminder_days)} day(s) for your review and approval. "
                "You will get this reminder every 2 days until it is approved and sent.\n\n"
                if reminder_days is not None else "")
-            + f"A new Change Order is ready for you to check on your iPhone and send to {client}:\n"
+            + f"A new Change Order is ready for you to check and send to {client}:\n"
             f"- Change Order: {co_number}" + (f" — {co_title}" if co_title else "") + "\n"
             + (f"- Project: {project}\n" if project else "")
             + f"- Customer: {client}\n"
             + (f"- Total: {total}\n" if total else "")
             + "\nHow to review and send it (4 easy steps):\n"
-            "1. Tap the link below on your iPhone. No password is needed.\n"
+            "1. Open the link below. No password is needed.\n"
             "2. Read the scope, line items, and total (tap View PDF if you want to see the full PDF).\n"
             "3. Check the customer's name and email address.\n"
             f"4. Tick \"Confirm this is ready to send to {client}\" and tap Approve & Send to Customer.\n\n"
-            "CaliSIGN will email the Change Order to the customer to sign, and both you and Joel will be copied (CC'd).\n\n"
-            f"Open Change Order on iPhone: {url}\n"
+            "CaliSIGN will email the Change Order to the customer to sign.\n\n"
+            f"Open Change Order: {url}\n"
         )
         return subject, body
     if template_id == TEMPLATE_SIGNING_COMPLETE:
@@ -554,16 +570,19 @@ def _safe_color(value: Optional[str], default: str) -> str:
 
 def _brand_context(variables: Mapping[str, Any], *, include_contact: bool = True) -> dict:
     """Resolve current OrganizationBrandProfile styling & contact details for branded client emails."""
-    org_name = str(variables.get("organization_name") or _config_str("TRANSACTIONAL_FROM_NAME", "Brayman Construction")).strip()
+    default_brand = _uses_default_brand(variables)
+    org_name = _display_company(variables)
+    if default_brand and not variables.get("organization_name"):
+        org_name = _config_str("TRANSACTIONAL_FROM_NAME", org_name).strip() or org_name
     org_id = str(variables.get("organization_id") or "").strip()
-    is_brayman = org_id == "org-001" or "brayman" in org_name.lower()
+    is_brayman = default_brand and "brayman" in org_name.lower()
     ctx = {
         "name": org_name or "Brayman Construction",
         "tagline": "Built on Trust. Defined by Quality." if is_brayman else "",
         "primary_color": "#1f3a5f",
         "accent_color": "#c79a2b",
         "phone": "",
-        "email": (_config_str("TRANSACTIONAL_REPLY_TO") or _config_str("TRANSACTIONAL_FROM_EMAIL") or "") if include_contact else "",
+        "email": (_config_str("TRANSACTIONAL_REPLY_TO") or _config_str("TRANSACTIONAL_FROM_EMAIL") or "") if include_contact and default_brand else "",
         "address": "",
         "website": "",
         "asset_base": str(variables.get("asset_base") or "").strip() or (
@@ -653,7 +672,7 @@ def _brand_logo_inline(brand: dict, variables: Mapping[str, Any]) -> Optional[In
                     content_type = brand_logo_mimetype(brand_ctx) or "image/png"
         except Exception:  # noqa: BLE001
             logo_path = None
-    if logo_path is None and (org_id == "org-001" or "brayman" in (brand.get("name") or "").lower()):
+    if logo_path is None and _uses_default_brand(variables) and "brayman" in (brand.get("name") or "").lower():
         static_logo = os.path.join(current_app.root_path, "static", "branding", "brayman-construction-logo.png")
         if os.path.isfile(static_logo):
             logo_path = static_logo
@@ -681,6 +700,8 @@ def _brand_logo_inline(brand: dict, variables: Mapping[str, Any]) -> Optional[In
 
 def _render_html(template_id: str, variables: Mapping[str, Any], subject: str) -> tuple[Optional[str], tuple]:
     """Render HTML via Jinja environment directly (works both inside and outside HTTP request context)."""
+    if not _uses_default_brand(variables):
+        variables = dict(variables, organization_name=_display_company(variables))
     if template_id == TEMPLATE_CO_REVIEW_NOTICE:
         try:
             tmpl = current_app.jinja_env.get_template("emails/co_review_notice.html")
@@ -1065,6 +1086,18 @@ def send_transactional_message(
         db.session.commit()
         return row
     transport = _resolve_transport()
+    # The start-date service holds the project claim. Persist the attempt before
+    # the network call so a second tab sees it without locking SQLite during delivery.
+    reserved = None
+    if template_id == TEMPLATE_START_DATE_CONFIRMATION:
+        reserved = TransactionalMessage(
+            template_id=template_id, to_email=recipient, from_email=from_email or "noreply@localhost",
+            provider=provider_name or PROVIDER_LOCAL, status=STATUS_SENDING,
+            related_type=(related_type or "")[:40] or None,
+            related_id=None if related_id is None else str(related_id)[:80],
+        )
+        db.session.add(reserved)
+        db.session.commit()
     try:
         result = transport.send(payload)
     except Exception:
@@ -1073,6 +1106,13 @@ def send_transactional_message(
             provider=provider_name or PROVIDER_LOCAL,
             error_code="TRANSPORT_ERROR",
         )
+    if reserved is not None:
+        reserved.status = result.status
+        reserved.provider = result.provider or provider_name or PROVIDER_LOCAL
+        reserved.provider_message_id = result.provider_message_id
+        reserved.error_code = result.error_code
+        db.session.commit()
+        return reserved
     row = TransactionalMessage(
         template_id=template_id,
         to_email=recipient,

@@ -99,7 +99,7 @@ test("the contractor calculates a straight wall and sees the elevation", async (
     await page.fill("#stud_size", "2x4");
     await page.fill("#top_plate_count", "2");
     await page.fill("#bottom_plate_count", "1");
-    await page.getByRole("button", { name: "Calculate" }).click();
+    await page.getByRole("button", { name: "Calculate", exact: true }).click();
     await page.locator("[data-stud-count]").waitFor();
     assert.equal(await page.locator("[data-stud-count]").innerText(), "9 studs");
     // Updated deliberately (Joel, 21 Oct 2026 authorized): a stud is the wall height less the plates,
@@ -114,19 +114,19 @@ test("the contractor calculates a straight wall and sees the elevation", async (
     assert.equal(await page.locator(".stud").count(), 9);
 
     await page.fill("#stud_size", "2x6");
-    await page.getByRole("button", { name: "Calculate" }).click();
+    await page.getByRole("button", { name: "Calculate", exact: true }).click();
     await page.locator("[data-stud-count]").waitFor();
     assert.equal(await page.locator("[data-stud-count]").innerText(), "9 studs");
     assert.match(await page.locator("[data-wall-elevation]").innerText(), /2x6/);
 
     await page.fill("#spacing_in", "24");
-    await page.getByRole("button", { name: "Calculate" }).click();
+    await page.getByRole("button", { name: "Calculate", exact: true }).click();
     await page.locator("[data-stud-count]").waitFor();
     assert.equal(await page.locator("[data-stud-count]").innerText(), "6 studs");
     assert.equal(await page.locator("[data-short-spacing]").count(), 0);
 
     await page.fill("#length_ft", "abc");
-    await page.getByRole("button", { name: "Calculate" }).click();
+    await page.getByRole("button", { name: "Calculate", exact: true }).click();
     await page.locator("[role='alert']").waitFor();
     assert.match(await page.locator("[role='alert']").innerText(), /greater than zero/);
     assert.equal(await page.locator("[data-wall-framing-result]").count(), 0);
@@ -134,7 +134,7 @@ test("the contractor calculates a straight wall and sees the elevation", async (
     await page.fill("#length_ft", "10");
     await page.fill("#spacing_in", "16");
     await page.fill("#top_plate_count", "3");
-    await page.getByRole("button", { name: "Calculate" }).click();
+    await page.getByRole("button", { name: "Calculate", exact: true }).click();
     await page.locator("[data-stud-count]").waitFor();
     assert.equal(await page.locator("[data-stud-count]").innerText(), "9 studs");
     assert.equal(await page.locator("[data-top-plate-lineal]").innerText(), "30 lineal feet of top plates");
@@ -165,7 +165,7 @@ test("the contractor calculates a straight wall and sees the elevation", async (
     await page.fill("#opening_height_ft_1", "7");
     await page.fill("#opening_position_in_1", "40");
     await page.fill("#opening_sill_ft_1", "");
-    await page.getByRole("button", { name: "Calculate" }).click();
+    await page.getByRole("button", { name: "Calculate", exact: true }).click();
     await page.locator("[data-remaining-count]").waitFor();
     assert.equal(await page.locator("[data-stud-count]").innerText(), "9 original layout studs");
     assert.equal(await page.locator("[data-remaining-count]").innerText(), "7 full-height studs");
@@ -184,18 +184,20 @@ test("the contractor calculates a straight wall and sees the elevation", async (
     assert.equal(await page.locator(".stud").count(), 9);
     assert.equal(await page.locator(".opening-station").count(), 2);
 
+    await page.getByRole("button", { name: "Add opening", exact: true }).click();
+    assert.equal(await page.locator("#opening_type_2").isVisible(), true);
     await page.selectOption("#opening_type_2", "window");
     await page.fill("#opening_width_in_2", "16");
     await page.fill("#opening_height_ft_2", "2");
     await page.fill("#opening_position_in_2", "48");
     await page.fill("#opening_sill_ft_2", "3");
-    await page.getByRole("button", { name: "Calculate" }).click();
+    await page.getByRole("button", { name: "Calculate", exact: true }).click();
     await page.locator("[role='alert']").waitFor();
     assert.match(await page.locator("[role='alert']").innerText(), /overlap/);
     assert.equal(await page.locator("[data-wall-framing-result]").count(), 0);
 
     await page.fill("#opening_position_in_2", "72");
-    await page.getByRole("button", { name: "Calculate" }).click();
+    await page.getByRole("button", { name: "Calculate", exact: true }).click();
     await page.locator("p[data-opening-positions]").waitFor();
     assert.match(await page.locator("p[data-opening-positions]").innerText(), /48 in, 64 in, 80 in/);
 
@@ -209,7 +211,7 @@ test("the contractor calculates a straight wall and sees the elevation", async (
     await page.fill("#opening_height_ft_1", "3");
     await page.fill("#opening_position_in_1", "16");
     await page.fill("#opening_sill_ft_1", "3");
-    await page.getByRole("button", { name: "Calculate" }).click();
+    await page.getByRole("button", { name: "Calculate", exact: true }).click();
     await page.locator("[data-remaining-count]").waitFor();
     assert.equal(await page.locator("[data-remaining-count]").innerText(), "8 full-height studs");
     assert.equal(await page.locator("p[data-opening-positions]").innerText(), "Opening positions 32 in");
@@ -217,19 +219,19 @@ test("the contractor calculates a straight wall and sees the elevation", async (
     assert.match(await page.locator("[data-wall-framing-result]").innerText(), /unless you enter it/);
 
     await page.fill("#opening_height_ft_1", "5");
-    await page.getByRole("button", { name: "Calculate" }).click();
+    await page.getByRole("button", { name: "Calculate", exact: true }).click();
     await page.locator("[data-opening-type='window']").waitFor();
     assert.equal(await page.locator("[data-opening-type='window']").getAttribute("data-height"), "5");
     assert.equal(await page.locator("[data-opening-type='window']").getAttribute("data-sill"), "3");
 
     await page.fill("#opening_height_ft_1", "6");
-    await page.getByRole("button", { name: "Calculate" }).click();
+    await page.getByRole("button", { name: "Calculate", exact: true }).click();
     await page.locator("[role='alert']").waitFor();
     assert.match(await page.locator("[role='alert']").innerText(), /wall height/);
     assert.equal(await page.locator("[data-wall-framing-result]").count(), 0);
 
     await page.fill("#opening_height_ft_1", "3");
-    await page.getByRole("button", { name: "Calculate" }).click();
+    await page.getByRole("button", { name: "Calculate", exact: true }).click();
     await page.locator("[data-remaining-count]").waitFor();
     assert.equal(await page.locator("[data-remaining-count]").innerText(), "8 full-height studs");
 
@@ -245,10 +247,12 @@ test("the contractor calculates a straight wall and sees the elevation", async (
     await page.selectOption("#member_kind_1", "king");
     await page.fill("#member_count_1", "2");
     await page.fill("#member_length_ft_1", "8");
+    await page.getByRole("button", { name: "Add extra member", exact: true }).click();
+    assert.equal(await page.locator("#member_kind_2").isVisible(), true);
     await page.selectOption("#member_kind_2", "header");
     await page.fill("#member_count_2", "1");
     await page.fill("#member_length_ft_2", "3");
-    await page.getByRole("button", { name: "Calculate" }).click();
+    await page.getByRole("button", { name: "Calculate", exact: true }).click();
     await page.locator("[data-stud-count]").waitFor();
     assert.equal(await page.locator("[data-stud-count]").innerText(), "9 studs");
     // Updated deliberately (Joel, 21 Oct 2026 authorized): 68.625 studs + 30 plates + 16 corners

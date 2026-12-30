@@ -11,11 +11,12 @@ from io import BytesIO
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, send_file, url_for
 
-from app.models import Project
+from app import db
+from app.models import Organization, Project
 from app.models.canonical_material import CanonicalMaterial
 from app.models.supplier_catalogue import ContractorSupplierAccount
-from app.services.auth import form_actor, signed_in_approver
-from app.services.brayman_supplier_estimate import render_supplier_response_request
+from app.services.auth import current_actor_display_name, signed_in_approver
+from app.services.brayman_supplier_estimate import COMPANY, LEGAL, OFFICE, render_supplier_response_request
 from app.services.contractor_cost_approval import (
     ContractorCostApprovalError,
     record_contractor_cost_approval,
@@ -99,7 +100,7 @@ def save_facts(project_id):
     except ProductFactError as exc:
         flash(str(exc), "error")
         return redirect(url_for("deck_takeoff.review", project_id=project.id))
-    actor = form_actor("actor_display_name")
+    actor = current_actor_display_name()
     if not actor:
         flash("The person entering the product facts is required.", "error")
         return redirect(url_for("deck_takeoff.review", project_id=project.id))
@@ -119,8 +120,20 @@ def save_facts(project_id):
 
 def _issued_request(project, org_id, state, account):
     """Build the supplier request and keep it once. Returns the manifest and the PDF."""
-    actor = form_actor("actor_display_name")
+    actor = current_actor_display_name()
+    org = db.session.get(Organization, org_id)
+    if org is None or project.organization_id != org.id:
+        abort(404)
+    contractor = {
+        "name": " ".join((org.display_name or org.legal_name).split()),
+        "legal": " ".join(org.legal_name.split()),
+        "address": " ".join((org.primary_address or "").split()),
+    }
+    # Preserve the original request identity only for the original printed header.
+    if org.id == "ORG-001" and contractor == {"name": COMPANY, "legal": LEGAL, "address": OFFICE}:
+        contractor = None
     built = build_request(
+        contractor=contractor,
         takeoff=state["takeoff"],
         project_id=project.id,
         organization_id=org_id,
@@ -256,9 +269,16 @@ def import_response(project_id):
         return redirect(url_for("deck_takeoff.review", project_id=project.id))
     if reconciliation.get("no_prices_found"):
         # Nothing to price: most often a PDF viewer that did not save the typed values. Keep manual entry open.
+        if source == "entered by hand":
+            flash("Enter at least one price or discount, then check the response again.", "error")
+            return render_template(
+                "projects/deck_takeoff_enter.html", project=project, manifest=manifest,
+                fields=[f for f in response_fields(manifest) if f != "line_total"],
+                form_version=response_form(manifest), entered=request.form,
+            )
         flash(NO_PRICES_WARNING, "error")
         return redirect(url_for("deck_takeoff.enter_response", project_id=project.id, request_id=reconciliation["request_id"]))
-    actor = form_actor("actor_display_name") or "Office"
+    actor = current_actor_display_name() or "Office"
     record = {
         **reconciliation,
         "stage": "IMPORTED",
@@ -299,6 +319,7 @@ def view_response(project_id, response_id):
                     organization_id=org_id,
                     canonical_material_id=material_id,
                     supplier_id=record["supplier_id"],
+                    supplier_product_price_evidence_id=result["price_evidence_id"],
                 )
                 .order_by(ContractorCostApproval.id.desc())
                 .first()
@@ -324,7 +345,7 @@ def record_response(project_id, response_id):
     if any(r.get("records_response") == response_id and r.get("stage") == "RECORDED" for r in storage.list_responses(org_id, project.id)):
         flash("This response has already been recorded.", "error")
         return redirect(url_for("deck_takeoff.view_response", project_id=project.id, response_id=response_id))
-    actor = form_actor("actor_display_name")
+    actor = current_actor_display_name()
     try:
         notes_reviewed = request.form.get("notes_reviewed") == "yes"
         results = record_ready_lines(
@@ -353,7 +374,7 @@ def record_response(project_id, response_id):
         None,
     )
     done = sum(1 for r in results if r.get("recorded"))
-    flash(f"{done} supplier prices recorded as evidence. No estimate line was created. Costs still need Brayman approval.", "success")
+    flash(f"{done} supplier prices recorded as evidence. No estimate line was created. Costs still need approval.", "success")
     return redirect(url_for("deck_takeoff.view_response", project_id=project.id, response_id=response_id))
 
 
@@ -369,8 +390,19 @@ def approve_cost(project_id, response_id):
     if material_id is None or len(request.form.getlist("canonical_material_id")) != 1 or len(request.form.getlist("status")) > 1:
         flash("Choose the material to approve. Nothing was approved.", "error")
         return redirect(url_for("deck_takeoff.view_response", project_id=project.id, response_id=response_id))
+    evidence_ids = [
+        row.get("price_evidence_id")
+        for follow in storage.list_responses(org_id, project.id)
+        if follow.get("stage") == "RECORDED" and follow.get("records_response") == response_id
+        for row in follow.get("results", [])
+        if row.get("recorded") and row.get("canonical_material_id") == material_id
+    ]
+    if len(evidence_ids) != 1 or not evidence_ids[0]:
+        flash("Choose a recorded price from this response. Nothing was approved.", "error")
+        return redirect(url_for("deck_takeoff.view_response", project_id=project.id, response_id=response_id))
     try:
         approval = record_contractor_cost_approval(
+            expected_evidence_id=evidence_ids[0],
             organization_id=org_id,
             canonical_material_id=material_id,
             contractor_supplier_account_id=record["contractor_supplier_account_id"],

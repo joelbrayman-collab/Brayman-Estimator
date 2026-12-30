@@ -207,19 +207,19 @@ _EMPLOYMENT_PAGE = (
 
 # Version 1.1 (14 Oct 2026): the preserved page with invalid entries refused instead of read as zero.
 # The recovered original above stays the immutable reference; valid results are identical.
-_EMPLOYMENT_PAGE_V111 = (
+_EMPLOYMENT_PAGE_V112 = (
     Path(__file__).resolve().parents[2]
     / "calculation-engines"
     / "employment-vs-entrepreneurship"
-    / "v1.1.1"
+    / "v1.1.2"
     / "index.html"
 )
 
 
 @calculators_bp.get("/employment-vs-entrepreneurship")
 def employment_vs_entrepreneurship():
-    """Send the versioned page (1.1.1). Do not recalculate it in Python."""
-    return send_file(_EMPLOYMENT_PAGE_V111, mimetype="text/html")
+    """Send the versioned page (1.1.2). Do not recalculate it in Python."""
+    return send_file(_EMPLOYMENT_PAGE_V112, mimetype="text/html")
 
 
 def _whole_number(text):
@@ -499,13 +499,51 @@ def _trade_values(page):
     return values
 
 
+def _trade_compute_values(page, values):
+    """Retain full precision only for a verified, unchanged metric-to-imperial conversion."""
+    from copy import deepcopy
+    from decimal import ROUND_HALF_UP, localcontext
+    import re
+
+    if values["unit_system"] != "imperial":
+        return values
+    exact = deepcopy(values)
+    originals = {}
+    factors = {"{len}": Decimal("0.3048"), "{area}": Decimal("0.09290304"), "{thick}": Decimal("25.4")}
+
+    def restore(row, key, field_id, label):
+        factor = next((v for k, v in factors.items() if k in label), None)
+        text = request.form.get("metric_" + field_id, "")
+        if factor is None or not re.fullmatch(r"[0-9]{1,12}(?:[.][0-9]{1,18})?", text):
+            return
+        # Match the displayed value exactly. Stale hints never override edited fields.
+        places = 12 + len(text.partition(".")[2])
+        with localcontext() as context:
+            context.prec = 64
+            shown = (Decimal(text) / factor).quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
+            if format(shown, "f").rstrip("0").rstrip(".") != row[key]:
+                return
+        row[key] = format(Decimal(text) / factor, "f")
+        originals[field_id] = text
+
+    for group in page["groups"]:
+        for index, row in enumerate(exact[group["key"]], 1):
+            for name, key, label in group["fields"]:
+                restore(row, key, f"{name}_{index}", label)
+    for name, label in page["scalars"]:
+        restore(exact, name, name, label)
+    values["metric_originals"] = originals
+    return exact
+
+
 def _trade_page(kind):
     page = TRADE_PAGES[kind]
     values = _trade_values(page)
+    compute_values = _trade_compute_values(page, values)
     error = result = None
     if request.method == "POST":
         try:
-            result = page["compute"](values)
+            result = page["compute"](compute_values)
         except trade_area.TradeAreaInputError as exc:
             error = str(exc)
     system = values["unit_system"] if values["unit_system"] in _LEN else "imperial"
@@ -515,7 +553,7 @@ def _trade_page(kind):
 
     return render_template("calculators/trade_area.html", kind=kind, page=page, values=values,
                            error=error, result=result, words=words,
-                           calculator_contract=contract_for_trade_page(kind, values, result, page))
+                           calculator_contract=contract_for_trade_page(kind, compute_values, result, page))
 
 
 @calculators_bp.route("/roofing", methods=["GET", "POST"])

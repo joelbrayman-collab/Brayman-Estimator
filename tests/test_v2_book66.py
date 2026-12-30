@@ -170,6 +170,7 @@ def test_the_receivables_screens_are_office_only_and_a_press_twice_sends_one_ema
         result = admin.post(f"/service/receivables/{iid}/remind", follow_redirects=True)
         assert b"No email was sent." in result.data
         assert b"Reminder sent to the customer" not in result.data
+        assert b"Last reminder attempt" in result.data and b"Captured, not sent" in result.data
     assert TransactionalMessage.query.filter_by(related_type=sr.REMINDER_TYPE).count() == 1
     admin_other = _add(admin, "Phone Tech", "phone.tech@example.invalid", True)
     _fresh()

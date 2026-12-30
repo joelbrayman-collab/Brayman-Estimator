@@ -53,6 +53,13 @@
         {% if start %}<button type="button" class="button cal-print-now" data-print-now="true" onclick="window.print()">Print</button>{% endif %}
     </div>
 
+    {% if invalid_project %}
+    <section class="form-panel" role="alert">
+        <h1 class="page-title">Project unavailable</h1>
+        <p>We couldn’t find that project in your calendar. Choose a project before printing.</p>
+        <a class="button" href="{{ back_url }}">Choose a project</a>
+    </section>
+    {% else %}
     <form method="get" class="cal-print-form" data-print-form="true" action="{{ url_for('schedule.print_calendar') }}">
         <input type="hidden" name="scope" value="{{ scope }}">
         {% if project_id %}<input type="hidden" name="project_id" value="{{ project_id }}">{% endif %}
@@ -62,6 +69,7 @@
         {% if message %}<p class="alert alert-error" role="alert" data-print-message="true">{{ message }}</p>
         {% else %}<p class="muted-copy">{{ scope_label }}{% if project_name %} · {{ project_name }}{% endif %}. Up to {{ max_days }} days at a time.</p>{% endif %}
     </form>
+    {% endif %}
 
     {% if start %}
     {% set nonempty = days | selectattr("entries") | list %}

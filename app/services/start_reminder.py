@@ -27,12 +27,13 @@ def _already(project_id: int, key: str) -> bool:
                                                 related_id=key).first() is not None
 
 
-def _client_was_told(project_id: int, start: date) -> bool:
+def _client_was_told(project_id: int, start: date, recipient: str) -> bool:
     from app.models.transactional_message import TEMPLATE_START_DATE_CONFIRMATION, TransactionalMessage
-    from app.services.start_date_confirmation import RELATED_TYPE as CONFIRM_TYPE
+    from app.services.start_date_confirmation import RELATED_TYPE as CONFIRM_TYPE, SUCCESSFUL_CONFIRMATIONS
 
     return TransactionalMessage.query.filter_by(template_id=TEMPLATE_START_DATE_CONFIRMATION, related_type=CONFIRM_TYPE,
-                                                related_id=f"{project_id}:{start.isoformat()}").first() is not None
+                                                related_id=f"{project_id}:{start.isoformat()}", to_email=recipient).filter(
+        TransactionalMessage.status.in_(SUCCESSFUL_CONFIRMATIONS)).first() is not None
 
 
 def send_due_start_reminders(today: Optional[date] = None) -> list:
@@ -58,11 +59,11 @@ def send_due_start_reminders(today: Optional[date] = None) -> list:
                 if not (CATCH_UP_DAYS <= days_out <= REMINDER_DAYS):
                     continue
                 key = f"{project.id}:{start.isoformat()}"
-                if _already(project.id, key) or not _client_was_told(project.id, start):
+                if _already(project.id, key):
                     continue
                 proposal, acceptance = _accepted(project.id, org_id)
                 email = ((getattr(acceptance, "accepted_email", None) or "").strip().lower()) if acceptance else ""
-                if not email:
+                if not email or not _client_was_told(project.id, start, email):
                     continue
                 org = db.session.get(Organization, org_id)
                 variables = {

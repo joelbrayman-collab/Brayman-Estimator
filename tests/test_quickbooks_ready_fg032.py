@@ -1645,3 +1645,39 @@ def test_entry_cross_org_http_404_no_residue(client, app):
     assert derived_entry_state(package, organization_id=DEFAULT_ORGANIZATION_ID) == (
         ENTRY_STATE_NOT_ENTERED
     )
+
+
+def test_package_download_unavailable_returns_to_same_version_without_entry(client, app, monkeypatch):
+    from app.services import estimate_quickbooks as service
+
+    seeded = _seed()
+    package = _issued_package(seeded)
+    base = f"/projects/{seeded['project'].id}/quickbooks-packages/{package.id}"
+    for kind in ("sales", "cost-class"):
+        pdf = client.get(f"{base}/{kind}.pdf")
+        assert pdf.status_code == 200 and pdf.cache_control.no_store
+        assert pdf.headers["X-Content-Type-Options"] == "nosniff"
+
+    def missing(key):
+        raise FileNotFoundError("private path")
+
+    for read in (missing, lambda key: b"corrupt"):
+        monkeypatch.setattr(service, "read_issued_pdf", read)
+        for kind in ("sales", "cost-class"):
+            result = client.get(f"{base}/{kind}.pdf")
+            assert result.status_code == 503 and result.cache_control.no_store
+            assert f"quickbooks-entry?version_id={seeded['version'].id}" in result.text
+            assert "private path" not in result.text and "sha256" not in result.text
+    assert EstimateQuickBooksEntryEvent.query.count() == 0
+
+
+def test_entry_review_describes_next_step_without_internal_codes(client, app):
+    project = _project(name="No estimate", project_number="EMPTY")
+    page = client.get(f"/projects/{project.id}/quickbooks-entry")
+    assert "Open an estimate for this project" in page.text
+    assert "INVALID_RELATIONSHIP" not in page.text and "Mark reviewed" not in page.text
+    seeded = _seed()
+    ready = client.get(f"/projects/{seeded['project'].id}/quickbooks-entry")
+    assert "Choose a QuickBooks product or service" in ready.text
+    assert "MISSING_PRODUCT_SERVICE_MAPPING" not in ready.text
+    assert "Costing snapshot" not in ready.text and 'data-label="Approved cost"' in ready.text

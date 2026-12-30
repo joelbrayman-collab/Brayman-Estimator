@@ -104,7 +104,10 @@ def test_a_send_that_failed_can_be_tried_again_from_a_fresh_screen(app, world, m
         return msg
 
     monkeypatch.setattr(tx, "send_transactional_message", failing)
-    office.post(f"/service/{oid}/invoice/send", data=_form(office, oid), follow_redirects=True)
+    response = office.post(f"/service/{oid}/invoice/send", data=_form(office, oid), follow_redirects=True)
+    assert b"Check with the customer before sending again" in response.data
+    assert b"Invoice delivery recorded" not in response.data
+    assert b"Captured, not sent" not in response.data
     monkeypatch.setattr(tx, "send_transactional_message", real)
     _fresh()
     office.post(f"/service/{oid}/invoice/send", data=_form(office, oid), follow_redirects=True)

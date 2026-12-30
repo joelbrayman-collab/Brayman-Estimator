@@ -279,3 +279,18 @@ def test_office_phone_acceptance_racing_a_public_decline_leaves_one_coherent_ans
         assert d.accepted_method == "OFFICE" and d.decline_reason is None
     else:
         assert d.accepted_by_name is None and d.accepted_sha256 is None
+
+
+def test_refused_answer_preserves_reason_and_focus_without_recording_it(week):
+    app = week[2]
+    q, cred = _sent(week, "Correction")
+    reason = 'Timing & "scope" <details>'
+    response = _press(app, cred, "decline", name="  ", agree=False, reason=reason)
+    assert response.status_code == 400
+    page = lxml_html.fromstring(response.data)
+    assert page.xpath("//*[@data-error and @role='alert' and @autofocus]")
+    assert page.xpath("//input[@name='reason']/@value") == [reason]
+    _untouched(q.id)
+    denied = app.test_client().get("/service-quote/invalid/quotation.pdf")
+    assert denied.status_code == 410 and denied.cache_control.no_store
+    assert b"CalibraytAI" in denied.data and b"reply to your contractor" in denied.data

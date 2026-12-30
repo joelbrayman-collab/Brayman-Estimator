@@ -3,7 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ proposal.proposal_number }} Preview | {{ platform_name() }}</title>
+    {% set issuer = brand.customer_facing_name|trim or brand.legal_name|trim or "Your contractor" %}
+    <title>{{ proposal.proposal_number }} Preview | {{ issuer if client_view else platform_name() }}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/proposal-preview.css') }}">
     <style>
@@ -18,7 +19,7 @@
     {% if client_view %}
     <div class="proposal-preview-toolbar d-print-none">
         <div class="container d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <div><span class="text-white-50">Proposal from {{ brand.customer_facing_name or "Brayman Construction" }}</span></div>
+            <div><span class="text-white-50">Proposal from {{ issuer }}</span></div>
             <div class="d-flex gap-2">
                 <a class="btn btn-sm btn-outline-light" href="{{ client_pdf_url }}">Download PDF</a>
                 <button type="button" class="btn btn-sm btn-outline-light" onclick="window.print()">Print</button>
@@ -45,10 +46,10 @@
         <header class="row g-4 align-items-start mb-2">
             <div class="col-md-7">
                 {% if logo_url %}
-                <img class="proposal-logo mb-3" src="{{ logo_url }}" alt="{{ brand.customer_facing_name or 'Company logo' }}">
+                <img class="proposal-logo mb-3" src="{{ logo_url }}" alt="{{ issuer }}">
                 {% endif %}
-                {% if brand.customer_facing_name %}
-                <p class="proposal-company-name">{{ brand.customer_facing_name }}</p>
+                {% if issuer %}
+                <p class="proposal-company-name">{{ issuer }}</p>
                 {% endif %}
                 <div class="small text-muted mt-2">
                     {% if brand.address %}<div>{{ brand.address }}</div>{% endif %}

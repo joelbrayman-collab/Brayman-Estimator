@@ -72,7 +72,8 @@ def _paulusse(d):
 
 
 def _scenario(d, project, rows, reason="Client counter-offer (synthetic)"):
-    data = {"reason": reason}
+    guided = G.get_guided(ORG, project.id)
+    data = {"reason": reason, "seen_scenario": PS.scenario_state(G.current_version(guided), guided)}
     for stage, by_others, budget, label in rows:
         data[f"present_{stage.id}"] = "1"
         if by_others:
@@ -230,3 +231,37 @@ def test_unsavable_crew_share_rejected_before_replacing_crew(raw):
 def test_crew_share_keeps_full_storage_precision(raw):
     from app.services.estimate_crew import _share
     assert _share(raw) == D(raw)
+
+
+@pytest.mark.parametrize("raw", ["12,50", "1$2", "12.501", "NaN", "1e3"])
+def test_guided_amounts_never_guess_decimal_separators(raw):
+    with pytest.raises(PS.PackageScenarioError):
+        PS.parse_budget(raw)
+    with pytest.raises(G.GuidedAmountError):
+        G.guided_amount(raw, "Allowance")
+    assert PS.parse_budget("$1,250.00") == G.guided_amount("1,250", "Pass-through") == D("1250")
+
+
+def test_scenario_failure_rolls_back_exclusion_and_stale_form_cannot_overwrite(env):
+    from app.services import work_packages as WP
+
+    _, c, _ = env
+    d = c["owner"]
+    project, guided, hardie, aluminum, stone = _paulusse(d)
+    version = G.current_version(guided)
+    url = f"/projects/{project.id}/guided/scenario"
+    state = PS.scenario_state(version, guided)
+    data = {"seen_scenario": state, f"present_{hardie.id}": "1", f"by_others_{hardie.id}": "1",
+            f"budget_{hardie.id}": "550"}
+    version.pricing_method = "TRUE_GROSS_MARGIN"
+    db.session.commit()
+    d.post(url, data=data)
+    db.session.expire_all()
+    assert WP.is_included(hardie, version) and not PS.budgets(version)
+    version.pricing_method = "LABOUR_AT_RATE_MATERIAL_MARGIN"
+    db.session.commit()
+    _scenario(d, project, [(aluminum, False, "1350.25", "fixed")])
+    d.post(url, data=data)
+    db.session.expire_all()
+    assert WP.is_included(hardie, version)
+    assert PS.budgets(version) == {f"stage:{aluminum.id}": D("1350.25")}

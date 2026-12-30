@@ -10,5 +10,11 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css', v='ds-1') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/supplier-hub-ds.css', v='ds-2') }}">
 </head>
-<body class="supplier-hub" data-ds="1"><main class="supplier-main"><section class="form-panel"><h1>Quotation unavailable</h1><p>{{ message }}</p></section></main></body>
+<body class="supplier-hub" data-ds="1"><main class="supplier-main"><section class="form-panel">
+    <img src="{{ url_for('static', filename='branding/calibraytai-app-icon-192.png') }}" width="44" height="44" alt="">
+    <p class="eyebrow">CalibraytAI</p>
+    <h1>Quotation unavailable</h1>
+    <p data-gone>{{ message }}</p>
+    {% block recovery %}<p>Open the most recent link from the store or reply to the sender for help.</p>{% endblock %}
+</section></main></body>
 </html>

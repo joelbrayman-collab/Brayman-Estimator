@@ -5,9 +5,10 @@
 {# The signed-in person's own number and consent only (Joel, 22 Oct 2026). Nothing about anyone else. #}
 <section class="field-panel field-panel-texts" data-field-texts="{{ 'on' if contact and contact.sms_opt_in else 'off' }}">
     <h1>Schedule texts</h1>
+    {% if not texting_on %}<p class="field-muted">Text sending is off. Check Field for schedule changes.</p>{% endif %}
     <p class="field-muted">Get a text when the office moves your work, puts you on a job, or takes you off one. One text after they finish editing, with the old and new dates and a link back here. Nothing about money or the customer. Field always shows the latest schedule, texts or not.</p>
     {% if contact and contact.sms_opt_in %}
-    <p class="field-texts-status" data-field-texts-status><strong>Texts are on</strong> for {{ contact.mobile_phone }}{% if contact.opted_in_at %} since {{ contact.opted_in_at|local_time("%b %d, %Y") }}{% endif %}.</p>
+    <p class="field-texts-status" data-field-texts-status><strong>{{ "Texts are on" if texting_on else "Consent recorded" }}</strong> for {{ contact.mobile_phone }}{% if contact.opted_in_at %} since {{ contact.opted_in_at|local_time("%b %d, %Y") }}{% endif %}.</p>
     <form method="post" action="{{ url_for('field.text_messages') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="action" value="stop">
@@ -18,17 +19,18 @@
     {% else %}
     <p class="field-texts-status" data-field-texts-status><strong>Texts are off.</strong></p>
     {% endif %}
+    {% if draft_phone is defined and draft_phone is not none %}<p role="alert">Number not saved. Check the number and confirm your consent again.</p>{% endif %}
     <form method="post" action="{{ url_for('field.text_messages') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label class="field-label">
             Mobile number
-            <input type="tel" name="mobile_phone" class="field-input" autocomplete="tel" inputmode="tel" placeholder="613-555-0100" value="{{ contact.mobile_phone if contact and contact.mobile_phone else '' }}" required>
+            <input type="tel" name="mobile_phone" class="field-input" autocomplete="tel" inputmode="tel" placeholder="613-555-0100" value="{{ draft_phone if draft_phone is defined and draft_phone is not none else (contact.mobile_phone if contact and contact.mobile_phone else '') }}" required>
         </label>
         <label class="field-label field-texts-consent">
             <input type="checkbox" name="consent" value="yes" required>
             <span>{{ wording }}</span>
         </label>
-        <button type="submit" class="field-btn field-btn-primary" data-field-texts-save>{{ "Save number" if contact and contact.sms_opt_in else "Turn on schedule texts" }}</button>
+        <button type="submit" class="field-btn field-btn-primary" data-field-texts-save>{{ "Save number" if contact and contact.sms_opt_in else ("Turn on schedule texts" if texting_on else "Save consent") }}</button>
     </form>
     {% if reminder_pref is defined %}
     <h2 class="field-texts-subhead">End-of-day reminder</h2>

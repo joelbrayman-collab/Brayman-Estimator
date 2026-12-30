@@ -9,17 +9,23 @@
 
 <section class="form-panel" data-confirm-start-date="true">
     {% if pending %}
+    {% if pending.recovery %}<p class="form-error" role="alert" data-start-date-recovery>{{ pending.recovery }}</p>{% endif %}
     <h2>{{ pending.project_name or project.name }}</h2>
     <p>{% if pending.changed %}The start date has changed to{% else %}The project is scheduled to start on{% endif %}</p>
-    <p style="font-size:1.6rem;font-weight:700;color:#1f3a5f;">{{ pending.start_display }}</p>
-    <p>{{ pending.client_name or "The client" }} ({{ pending.email }}) has not been told yet. Nothing is sent until you press the button. The email gives the date and asks them to tell {{ company_name }} if anything changes.{% if copied %} Also copied: {{ copied|join(', ') }}.{% endif %}</p>
-    <p class="muted-copy">If the date on the schedule is not right, fix the schedule first; this page then shows the new date.</p>
+    <p style="font-size:1.35rem;line-height:1.25;font-weight:700;color:#1f3a5f;">{{ pending.start_display }}</p>
+    <p style="overflow-wrap:anywhere">To {{ pending.client_name or "the client" }} ({{ pending.email }}){% if copied %}<br>Also copied: {{ copied|join(', ') }}{% endif %}</p>
+    <p class="muted-copy">The email asks the client to tell {{ company_name }} if anything changes. Check the date before sending.</p>
     <div class="form-actions">
-        <form method="post">
+        {% if pending.sending %}
+        <a class="button secondary" href="{{ url_for('schedule.confirm_start_date', project_id=project.id) }}">Check email status</a>
+        {% else %}
+        <form method="post" style="display:flex;flex-wrap:wrap;gap:8px">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="button" data-send-start-date="true">Confirm and send the start date to {{ pending.client_name or "the client" }}</button>
+            <input type="hidden" name="reviewed_start" value="{{ reviewed_start }}">
+            <button type="submit" class="button" data-send-start-date="true">Confirm and send start date</button>
             <a class="button secondary" href="{{ url_for('schedule.planning', project_id=project.id) }}">Not yet</a>
         </form>
+        {% endif %}
     </div>
     {% else %}
     <h2>{{ project.name }}</h2>

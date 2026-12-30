@@ -205,6 +205,7 @@ def test_start_a_new_project_end_to_end_creates_the_project_once(env):
     assert response.headers["Location"].endswith(f"/wizards/run/{run_id}/created")
     created = d.get(f"/wizards/run/{run_id}/created")
     assert "Project Created Successfully" in created and "Wizard New Home (synthetic)" in created
+    assert "Brayman Project #" not in created and project.project_number in created
     assert f'href="/projects/{project.id}" data-open-project' in created
     assert "data-start-estimating" in created and "data-create-another" in created
     assert Project.query.filter_by(organization_id=ORG).count() == 1
@@ -729,14 +730,20 @@ def test_supplier_pro_desk_wizard_quick_quote_to_order_package(pro_desk):
     run_id = int(re.search(r"/wizards/run/(\d+)", r.headers["Location"]).group(1))
     state, page = _sstate(store, sid, run_id, "open")
     assert state == "todo" and 'data-wizard-action="quick-quote"' in page
+    assert "data-step-missing" not in page and "data-next-blocked" not in page
+    assert "data-wizard-next" not in page and "data-wizard-save-exit" in page
+    assert 'class="wz-next-text"' not in page
     made = store.post(f"/supplier/{sid}/pro-desk/quick", data={
         "customer_name": "Pat Walk-in (synthetic)", "customer_phone": "613-555-0100", "customer_town": "Winchester",
         "demo_synthetic": "yes", "assembly_id": str(store_facts["standard_id"]), **QUICK_FORM})
     assert made.status_code == 302
     quote = SupplierQuote.query.filter_by(supplier_id=sid).order_by(SupplierQuote.id.desc()).first()
-    assert quote.number in store.get(f"/supplier/{sid}/wizards/run/{run_id}/step/open")
+    _, choices = _sstate(store, sid, run_id, "open")
+    assert quote.number in choices and "data-use-record" in choices
     store.post(f"/supplier/{sid}/wizards/run/{run_id}/step/open", data={"wizard_action": "submit", "record": f"quote:{quote.id}"})
     assert db.session.get(WizardRun, run_id).supplier_quote_id == quote.id
+    _, selected = _sstate(store, sid, run_id, "open")
+    assert "data-wizard-next" in selected and "<strong>Next:</strong> who it is for." in selected
     state, page = _sstate(store, sid, run_id, "availability")
     # From the price file's availability column (decision 3): the supplier's own statement, never a quantity.
     assert "priced lines have availability from your price file" in page
@@ -750,7 +757,7 @@ def test_supplier_pro_desk_wizard_quick_quote_to_order_package(pro_desk):
     store.post(f"/supplier/{sid}/pro-desk/{quote.id}/issue")
     assert _sstate(store, sid, run_id, "send")[0] == "done"
     assert _sstate(store, sid, run_id, "responses")[0] == "waiting"
-    store.post(f"/supplier/{sid}/pro-desk/{quote.id}/accept", data={"method": "in_person", "customer_name": "Pat Walk-in"})
+    store.post(f"/supplier/{sid}/pro-desk/{quote.id}/accept", data={"answer": "accept", "method": "in_person", "customer_name": "Pat Walk-in"})
     assert _sstate(store, sid, run_id, "responses")[0] == "done"
     state, page = _sstate(store, sid, run_id, "order")
     assert state == "todo" and 'data-wizard-action="order-ready"' in page

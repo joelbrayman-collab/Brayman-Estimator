@@ -27,10 +27,14 @@
     <section class="wz-main">
       <h2 class="wz-title">{{ row.number }}. {{ step.title }}{% if not step.required %} <span class="wz-optional">optional</span>{% endif %}</h2>
       <div class="wz-status s-{{ view.state }}" data-step-headline><span class="wz-badge">{{ state_labels[view.state] }}</span> {{ view.headline }}</div>
+      {% set choosing_record = view.form == "supplier_choose.html" %}
+      {% if not choosing_record %}
       <p class="wz-do"><strong>What to do:</strong> {{ step.do }}</p>
 
       {% if view.missing and step.required %}
       <div class="wz-missing" data-step-missing><strong>Still needed</strong><ul>{% for m in view.missing %}<li>{{ m }}</li>{% endfor %}</ul></div>
+      {% endif %}
+
       {% endif %}
 
       {% if view.actions %}
@@ -50,7 +54,7 @@
       </div>
       {% endif %}
 
-      {% if view.form and not step.draft and not step.continue_form %}
+      {% if view.form and not step.draft and not step.continue_form and (not choosing_record or view.form_ctx.shares or view.form_ctx.quotes) %}
       <form method="post" action="{{ ctx.step_url(step.key) }}" class="wz-card wz-form" data-step-form>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="wizard_action" value="submit">
@@ -83,13 +87,17 @@
           {% with f = view.form_ctx %}{% include "wizards/forms/" ~ view.form %}{% endwith %}
         </div>
         {% endif %}
-        <p class="wz-next-text"><strong>Next:</strong> {{ step.next }}</p>
+        {% if not choosing_record %}
+        <p class="wz-next-text"><strong>Next:</strong> {{ step.next[6:] if step.next.startswith('Next, ') else step.next }}</p>
+        {% endif %}
         <div class="wz-nav">
           {% if previous %}<button type="submit" name="wizard_action" value="back" class="wz-secondary" data-wizard-back>Back</button>{% endif %}
           {% if run.is_active %}
           <button type="submit" name="wizard_action" value="save_exit" class="wz-secondary" data-wizard-save-exit>Save &amp; Exit</button>
           {% if following %}
+          {% if not choosing_record %}
           <button type="submit" name="wizard_action" value="next" class="wz-primary" data-wizard-next>Next</button>
+          {% endif %}
           {% else %}
           <button type="submit" name="wizard_action" value="finish" class="wz-primary" data-wizard-finish>{{ wizard.finish_label }}</button>
           {% endif %}
@@ -97,7 +105,7 @@
           <button type="submit" name="wizard_action" value="next" class="wz-secondary" data-wizard-next>Next</button>
           {% endif %}
         </div>
-        {% if blockers and run.is_active and following %}<p class="wz-blocked" data-next-blocked>Next waits for: {{ blockers|join(' · ') }}</p>{% endif %}
+        {% if blockers and run.is_active and following and not choosing_record %}<p class="wz-blocked" data-next-blocked>Next waits for: {{ blockers|join(' · ') }}</p>{% endif %}
       </form>
 
       <div class="wz-manual">

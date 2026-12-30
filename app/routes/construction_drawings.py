@@ -18,7 +18,7 @@ from app.models.construction_drawing import (
 from app.models.estimate import Estimate, EstimateVersion
 from app.models.proposal import Proposal
 from app.services import construction_drawings as drawings
-from app.services.auth import form_actor
+from app.services.auth import current_actor_display_name
 from app.services.deck_takeoff import storage
 from app.services.organizations import get_current_organization_id
 
@@ -72,14 +72,15 @@ def index(project_id):
         proposals=proposals,
         requests=requests,
         attachable_statuses=drawings.ATTACHABLE_PROPOSAL_STATUSES,
-        engine_version=drawings.ENGINE_VERSION,
+        estimate_labels={v.id: f"{est.estimate_number} · {v.display_label}" for est, v in versions},
+        proposal_labels={p.id: p.proposal_number for p in proposals},
     )
 
 
 @construction_drawings_bp.route("/<int:project_id>/drawings/generate", methods=["POST"])
 def generate(project_id):
     project, org_id = _project(project_id)
-    actor = form_actor("actor_display_name")
+    actor = current_actor_display_name()
     try:
         record, created = drawings.generate_drawing_set(
             organization_id=org_id,
@@ -132,11 +133,11 @@ def save_to_plans(project_id, set_id):
     project, org_id = _project(project_id)
     record = _set_or_404(org_id, project.id, set_id)
     try:
-        plan_id, created = drawings.save_to_plans(record)
+        _plan_id, created = drawings.save_to_plans(record)
     except drawings.DrawingError as exc:
         flash(str(exc), "error")
         return redirect(url_for("construction_drawings.index", project_id=project.id))
-    flash(f"Drawing revision {record.label} {'saved to' if created else 'is already in'} Project Plans (plan {plan_id}).", "success")
+    flash(f"Drawing revision {record.label} {'saved to' if created else 'is already in'} Project Plans.", "success")
     return redirect(url_for("construction_drawings.index", project_id=project.id))
 
 
@@ -153,11 +154,14 @@ def attach(project_id, set_id):
     if not target:
         flash("Choose where to attach the drawings.", "error")
         return redirect(url_for("construction_drawings.index", project_id=project.id))
-    actor = form_actor("actor_display_name")
+    actor = current_actor_display_name()
     try:
         _row, created = drawings.attach(record, kind, target, actor or "")
-    except (drawings.DrawingError, ValueError) as exc:
+    except drawings.DrawingError as exc:
         flash(str(exc), "error")
+        return redirect(url_for("construction_drawings.index", project_id=project.id))
+    except ValueError:
+        flash("Choose an available document on this project and try again.", "error")
         return redirect(url_for("construction_drawings.index", project_id=project.id))
     label = {ATTACH_ESTIMATE_VERSION: "the estimate version", ATTACH_PROPOSAL: "the proposal", ATTACH_SUPPLIER_REQUEST: "the supplier request"}[kind]
     flash(f"Drawing revision {record.label} {'attached to' if created else 'is already attached to'} {label}.", "success")

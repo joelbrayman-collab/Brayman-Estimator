@@ -137,3 +137,28 @@ def test_a_focus_value_is_only_a_plain_field_name(app):
     ben = _client(app, "ben", "OWNER")
     page = _get(ben, "/calculators/concrete?tc_focus=%22%3E%3Cscript%3Ex%3C%2Fscript%3E").get_data(as_text=True)
     assert "data-tc-focus" not in page and "<script>x</script>" not in page
+
+
+def test_training_crew_can_record_scheduled_time_without_creating_extra_work(app):
+    from app.models.time_entry import LabourTimeEntry
+    from app.models.work_structure import ProjectWorkElement, SCOPE_ORIGINAL
+    from app.services.local_time import local_today
+    from app.services.time_entry import list_time_work_choices
+
+    element = ProjectWorkElement.query.filter_by(display_name=environment.FIELD_WORK_ELEMENT).one()
+    groups = list_time_work_choices(element.project_id, organization_id=element.organization_id)
+    activities = next(group["activities"] for group in groups if group["element"].id == element.id)
+    assert len(activities) == 1 and activities[0].scope_origin == SCOPE_ORIGINAL
+    client = app.test_client()
+    client.post("/login", data={"email": _email("kevin"), "password": PW["kevin"]})
+    path = f"/field/projects/{element.project_id}/time"
+    assert environment.FIELD_WORK_ELEMENT in _get(client, path).get_data(as_text=True)
+    before = LabourTimeEntry.query.count()
+    response = client.post(path, data={"project_work_element_id": element.id,
+                                        "hours": "2", "work_date": local_today().isoformat(),
+                                        "worker_note": "Practice framing"})
+    assert response.status_code == 302 and response.headers["Location"].endswith("/field/time")
+    assert LabourTimeEntry.query.count() == before + 1
+    entry = LabourTimeEntry.query.filter_by(worker_note="Practice framing").one()
+    assert entry.project_work_activity_id == activities[0].id
+    assert entry.scope_origin == SCOPE_ORIGINAL

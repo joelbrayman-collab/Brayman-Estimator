@@ -126,6 +126,9 @@ def test_zero_target_review_and_approval(env):
     review = d.get(base + "/pricing")
     values = _approve_form(review)
     assert "at 0.00% margin" not in review and "Approval locks" not in review
+    assert "Profit already included in quotes" in review
+    assert "Difference as % of selling price" in review
+    assert "Price above basis (%)" not in review
     sub = review.split('data-profit-row="sub"')[1].split("</tr>")[0]
     assert all(v in sub for v in ["$22,880.00", "$20,880.00", "$2,000.00", "8.74%"])
     assert D(values["expected_total"]) == D("25854.40")

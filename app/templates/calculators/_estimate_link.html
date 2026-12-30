@@ -1,0 +1,12 @@
+<p class="cc-hero-est">
+    {{ estimate.estimate_number }} · {{ version.display_label }}<br>
+    {% if accepted %}
+        The customer accepted this proposal. To change the work,
+        <a href="{{ url_for('project_controls.create_from_estimate_version', estimate_id=estimate.id, version_id=version.id) }}">Create Change Order</a>.
+    {% elif version.is_locked %}
+        This estimate is locked.
+        <a href="{{ url_for('estimates.view_estimate', id=estimate.id, _anchor='new-version') }}">Review estimate</a>
+    {% else %}
+        <a href="{{ url_for('estimates.calculation_list', id=estimate.id, version_id=version.id) }}">Back to Add from calculation</a>
+    {% endif %}
+</p>

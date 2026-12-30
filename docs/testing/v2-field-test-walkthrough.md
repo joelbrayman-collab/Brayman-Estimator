@@ -100,7 +100,7 @@ local part of Scenario G; the hosted backup age, restore on managed Postgres, di
 
 The seed's technician already has a call in progress. On `/service/quotes/<quote>` (after the customer accepts) choose the technician
 and the SAME time as that call. "Make the call" is refused with "already booked near then" and makes nothing; the quote stays
-Accepted. Tick "Book them even if they are already booked then" and press again: exactly one call is made, and pressing once more says
+Accepted. Tick "Allow a double booking at this time" and press again: exactly one call is made, and pressing once more says
 "Nothing was made twice". (Before this change the quote page had no way to confirm a double-booking.)
 
 Repeatable launch, from the repository folder (Mac Terminal):

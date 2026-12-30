@@ -34,10 +34,15 @@
     if (!bell || !window.fetch) return;
     var url = bell.getAttribute("data-attention-count-url");
     if (!url) return;
+    function unavailable() {
+      var label = "Count unavailable. Open your priorities";
+      bell.setAttribute("aria-label", label);
+      bell.setAttribute("title", label);
+    }
     fetch(url, { credentials: "same-origin", headers: { Accept: "application/json" } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
-        if (!data || typeof data.count !== "number") return;
+        if (!data || typeof data.count !== "number") return unavailable();
         var label = data.count === 1 ? "1 item needs your attention" : data.count + " items need your attention";
         bell.setAttribute("aria-label", data.count ? label : "What needs your attention");
         bell.setAttribute("title", data.count ? label : "What needs your attention");
@@ -46,7 +51,7 @@
           badge.hidden = !data.count;
         });
       })
-      .catch(function () {});
+      .catch(unavailable);
   }
   document.addEventListener("DOMContentLoaded", fill);
 })();

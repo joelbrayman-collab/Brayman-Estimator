@@ -612,6 +612,16 @@ def approve_package(
     run = package.run
     _assert_run_review_complete(run)
     total = compute_run_reviewed_total(run)
+    saved = {item.takeoff_candidate_id: (item.review_status, item.reviewed_quantity,
+                                         item.geometry_data, item.reviewed_by, item.review_reason)
+             for item in package.items}
+    current = {c.id: (c.status, included_quantity_for_candidate(c),
+                      c.reviewed_geometry or c.geometry_data, c.reviewed_by, c.review_reason)
+               for c in run.candidates if c.status in INCLUDED_PACKAGE_STATUSES}
+    if saved != current:
+        raise PlanIntelligenceServiceError(
+            "The door review changed. Open the source review and create a new draft before approval."
+        )
     # Re-freeze so approval snapshot matches current reviewed state
     for item in list(package.items):
         db.session.delete(item)

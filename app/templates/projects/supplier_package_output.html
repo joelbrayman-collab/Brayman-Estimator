@@ -9,12 +9,12 @@
         <p class="eyebrow">{{ contractor.product_name }}</p>
         <h1>Supplier Package #{{ package.id }}</h1>
         <p class="muted-copy">
-            Supplier copy. Inform-only price and availability.
+            Check prices and availability with the supplier.
             Not a customer estimate. Not a submitted purchase order.
         </p>
     </div>
     <div>
-        <a class="button-link" href="{{ url_for('supplier_package.mapping_review', project_id=project.id) }}">Mapping Review</a>
+        <a class="button-link" href="{{ url_for('supplier_package.mapping_review', project_id=project.id, supplier_location_id=package.supplier_location_id) }}">Mapping Review</a>
         <a class="button-link" href="{{ url_for('supplier_package.download_package_pdf', project_id=project.id, package_id=package.id) }}">Download PDF</a>
     </div>
 </div>
@@ -36,6 +36,7 @@
     <p>Issued: {% if package.issued_at %}{{ package.issued_at|local_time("%Y-%m-%d %H:%M") }} · {{ package.issued_by_display_name }}{% else %}—{% endif %}</p>
 </div>
 
+<div data-material-review>
 <table class="data-table">
     <thead>
         <tr>
@@ -52,13 +53,13 @@
     <tbody>
         {% for line in package.lines %}
         <tr>
-            <td>
+            <td data-label="Material">
                 {{ line.canonical_material_code }}
                 <div class="muted-copy">{{ line.canonical_material_name }}</div>
                 {% if line.demo_synthetic %}<div class="muted-copy">DEMO / SYNTHETIC</div>{% endif %}
             </td>
-            <td>{{ line.requirement_qty }} {{ line.requirement_uom }}</td>
-            <td>
+            <td data-label="Needed">{{ line.requirement_qty }} {{ line.requirement_uom }}</td>
+            <td data-label="Product">
                 {% if line.supplier_sku %}
                 {{ line.supplier_sku }}
                 <div class="muted-copy">{{ line.supplier_product_description }}</div>
@@ -66,14 +67,14 @@
                 —
                 {% endif %}
             </td>
-            <td>
+            <td data-label="Pick / load">
                 {% if line.sales_qty is not none %}
                 {{ line.sales_qty }} {{ line.sales_uom }}
                 {% else %}
                 —
                 {% endif %}
             </td>
-            <td>
+            <td data-label="Price">
                 {% if line.price_amount is not none %}
                 {{ line.price_currency }} {{ line.price_amount }}
                 <div class="muted-copy">{{ line.price_captured_at.strftime("%Y-%m-%d") if line.price_captured_at else "" }} · inform only</div>
@@ -81,18 +82,19 @@
                 —
                 {% endif %}
             </td>
-            <td>
+            <td data-label="Availability">
                 <span data-availability>{{ line.availability_status|availability_label }}</span>
                 {% if line.availability_status|availability_label != "Availability not confirmed" %}
                 <div class="muted-copy">{{ line.availability_captured_at.strftime("%Y-%m-%d") if line.availability_captured_at else "" }} · not live inventory</div>
                 {% endif %}
             </td>
-            <td>{{ contractor_copy.office_status_label(line.mapping_status) }}</td>
-            <td>{{ line.delivery_stage or "—" }}</td>
+            <td data-label="Mapping">{{ contractor_copy.office_status_label(line.mapping_status) }}</td>
+            <td data-label="Delivery group">{{ line.delivery_stage or "—" }}</td>
         </tr>
         {% endfor %}
     </tbody>
 </table>
+</div>
 
 <section class="form-panel" style="margin-top: 16px;">
     <h2>Unresolved items</h2>

@@ -69,7 +69,7 @@ def test_crew_see_only_their_assigned_jobs(app):
     assert "Synthetic Assigned Job" in office and "Synthetic Other Customer Job" in office
 
 
-def test_crew_open_drawings_and_plans_only_for_assigned_jobs(app):
+def test_crew_open_drawings_and_plans_only_for_assigned_jobs(app, tmp_path, monkeypatch):
     from flask import g
 
     owner = ensure_office_user()
@@ -91,3 +91,27 @@ def test_crew_open_drawings_and_plans_only_for_assigned_jobs(app):
     assert k.get(f"/field/projects/{other.id}/drawings").status_code == 302
     assert k.get(f"/field/projects/{other.id}/drawings/1.pdf").status_code == 404
     assert k.get(f"/field/projects/{other.id}/plans/1.pdf").status_code == 404
+
+    from io import BytesIO
+
+    from reportlab.pdfgen.canvas import Canvas
+
+    from app.plan_intelligence.services import store_generated_plan_pdf
+
+    monkeypatch.setitem(app.config, "PLAN_UPLOAD_ROOT", str(tmp_path))
+    stream = BytesIO()
+    canvas = Canvas(stream)
+    canvas.drawString(72, 700, "Synthetic crew plan")
+    canvas.save()
+    name = "WestWingElevation" * 6 + ".pdf"
+    plan = store_generated_plan_pdf(assigned, stream.getvalue(), name)
+    other_plan = store_generated_plan_pdf(other, stream.getvalue(), "unassigned.pdf")
+    db.session.commit()
+
+    html = k.get(f"/field/projects/{assigned.id}/drawings").get_data(as_text=True)
+    url = f"/field/projects/{assigned.id}/plans/{plan.id}.pdf"
+    assert name in html and "unassigned.pdf" not in html
+    assert f'href="{url}" target="_blank" rel="noopener"' in html
+    assert k.get(url).data == stream.getvalue()
+    assert k.get(f"/field/projects/{assigned.id}/plans/{other_plan.id}.pdf").status_code == 404
+    assert k.get(f"/field/projects/{other.id}/plans/{other_plan.id}.pdf").status_code == 404

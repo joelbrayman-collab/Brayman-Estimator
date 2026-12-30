@@ -40,7 +40,13 @@ def test_finder_pages(app):
     assert "data-finder" in page and "INTERNAL - DO NOT SHARE" in page and "Source Quotes" in page
     assert "data-documents-back-to-project" in page
     assert "data-documents-upload" in page
-    assert "data-documents-list" in staff.get(f"/projects/{pid}/documents?view=list").get_data(as_text=True) or True
+    listing = staff.get(f"/projects/{pid}/documents?view=list").get_data(as_text=True)
+    assert '?view=list&amp;status=ARCHIVED' in listing
+    archived = staff.get(f"/projects/{pid}/documents?view=list&status=ARCHIVED").get_data(as_text=True)
+    assert '<strong aria-current="page">Archived</strong>' in archived and 'No archived documents here.' in archived
+    assert '?view=list&amp;status=ACTIVE' in archived and '?view=list&amp;status=ALL' in archived
+    assert 'data-documents-finder-page' not in archived
+    assert 'data-finder-up' in page
     tree = staff.get(f"/projects/{pid}/documents/tree.json").get_json()
     assert [n["name"] for n in tree] == list(f.SUBFOLDERS)
     company = staff.get("/documents").get_data(as_text=True)
@@ -59,3 +65,32 @@ def test_folder_zip(app):
     names = zipfile.ZipFile(io.BytesIO(response.data)).namelist()
     assert any(n.endswith("/INTERNAL - DO NOT SHARE/") for n in names)
     assert len([n for n in names if n.endswith("/")]) == len(f.SUBFOLDERS)
+
+
+@pytest.mark.no_office_auth
+def test_zip_never_returns_an_incomplete_project(app, monkeypatch):
+    from app.routes import documents
+    from tests.documents_support import file_pdf
+
+    world = make_world()
+    staff = signed_in(app, STAFF)
+    pid = world["project"].id
+    url = f"/projects/{pid}/documents/folder.zip"
+    for name in ("first", "second"):
+        file_pdf(world["staff"], "PROJECT", pid, name + ".pdf", name)
+    read = documents.read_version_bytes
+
+    def missing(version):
+        if version.original_filename == "first.pdf":
+            raise documents.DocumentUnavailable("private-sentinel")
+        return read(version)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(documents, "read_version_bytes", missing)
+        response = staff.get(url, follow_redirects=True)
+        assert response.mimetype == "text/html" and b"No folder was downloaded" in response.data
+        assert b"private-sentinel" not in response.data
+    assert staff.get(url).mimetype == "application/zip"
+    monkeypatch.setattr(documents, "search", lambda *args, **kwargs: NS(total=501, rows=[None] * 500))
+    response = staff.get(url)
+    assert response.status_code == 302 and "view=list" in response.location

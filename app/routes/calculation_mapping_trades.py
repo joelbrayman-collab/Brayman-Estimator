@@ -15,6 +15,7 @@ from flask_login import current_user
 from app.routes.calculation_mapping import _version_or_404
 from app.routes.estimates import estimates_bp
 from app.services.calculation_estimate_mapping import CalculationEstimateMappingError, ingest_contract_result
+from app.services.estimate_approval import has_accepted_proposal
 from app.services.framing_request import FramingRequestError, issue_and_send_framing_request
 from app.services.supplier_hub import SupplierHubError
 from app.services.organizations import get_current_organization_id
@@ -26,7 +27,7 @@ from app.services.organizations import get_current_organization_id
 )
 def footing_quantities(id, version_id):
     """Footing concrete for this estimate: calculate, then offer the existing review. No line is added here."""
-    from app.routes.calculators import TRADE_PAGES, _trade_values, _LEN
+    from app.routes.calculators import TRADE_PAGES, _trade_values, _trade_compute_values, _LEN
     from app.services import trade_area
     from app.services.auth import current_actor_display_name
 
@@ -36,7 +37,7 @@ def footing_quantities(id, version_id):
     error = result = None
     if request.method == "POST":
         try:
-            result = page["compute"](values)
+            result = page["compute"](_trade_compute_values(page, values))
             if request.form.get("action") == "review":
                 payload = trade_area.footing_contract_v1(result, "footing-{0}".format(uuid.uuid4().hex))
                 intake = ingest_contract_result(
@@ -54,7 +55,7 @@ def footing_quantities(id, version_id):
     words = {"len": _LEN[system], "area": "ft²" if system == "imperial" else "m²",
              "thick": "inches" if system == "imperial" else "millimetres"}
     return render_template("calculators/trade_area.html", kind="footing", page=page, values=values, error=error,
-                           result=result, words=words, estimate=estimate, version=version)
+                           result=result, words=words, estimate=estimate, version=version, accepted=has_accepted_proposal(version))
 
 
 @estimates_bp.route(
@@ -133,5 +134,5 @@ def framing_quantities(id, version_id):
             error = str(exc)
             result = drawing = bought = None
     return render_template("calculators/wall_framing.html", values=values, error=error, result=result, drawing=drawing,
-                           estimate=estimate, version=version, purchase_values=purchase_values, bought=bought,
+                           estimate=estimate, version=version, accepted=has_accepted_proposal(version), purchase_values=purchase_values, bought=bought,
                            accounts=accounts, request_values=request_values, sent=sent)

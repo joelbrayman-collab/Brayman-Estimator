@@ -7,13 +7,15 @@
 <div class="page-heading">
     <div>
         <p class="eyebrow">Settings</p>
-        <h1>{{ crew.name }}</h1>
+        <h1 style="overflow-wrap:anywhere">{{ crew.name }}</h1>
         <p>{{ contractor_copy.SCHEDULE_CREWS_LEDE }}</p>
     </div>
     <a href="{{ url_for('organization_crew.index') }}">Back to crews</a>
 </div>
 
-{% if crew.status == 'ACTIVE' %}
+{% if not can_edit %}
+<p class="muted-copy">View only. The owner or a system administrator can change crews.</p>
+{% elif crew.status == 'ACTIVE' %}
 <form method="post" action="{{ url_for('organization_crew.retire', crew_id=crew.id) }}" style="margin-bottom: 16px;">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button type="submit" class="button secondary">{{ contractor_copy.SCHEDULE_RETIRE_CREW }}</button>
@@ -23,21 +25,33 @@
 <section class="form-panel">
     <h2>People on this crew</h2>
     {% if crew.members %}
-    <table class="data-table">
+    <style>
+    .crew-dates input[type=date] { min-width: 10rem; }
+    @media (max-width: 900px) {
+        .crew-dates, .crew-dates tbody, .crew-dates tr { display: block; width: 100%; }
+        .crew-dates thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+        .crew-dates tr { padding: .5rem 0; border-bottom: 1px solid #ccc; }
+        .crew-dates td { display: block; width: auto; overflow-wrap: anywhere; }
+        .crew-dates td[data-label]::before { content: attr(data-label); display: inline-block; min-width: 5rem; font-weight: 600; }
+        .crew-dates .form-grid { grid-template-columns: minmax(0,1fr); }
+    }
+    </style>
+    <table class="data-table crew-dates">
         <thead>
             <tr>
                 <th>Person</th>
                 <th>From</th>
                 <th>Last day</th>
-                <th></th>
+                {% if can_edit %}<th>Update dates</th>{% endif %}
             </tr>
         </thead>
         <tbody>
             {% for member in crew.members %}
             <tr>
-                <td>{{ member.user.display_name }}</td>
-                <td>{{ member.effective_from.isoformat() }}</td>
-                <td>{% if member.effective_to %}{{ member.effective_to.isoformat() }}{% else %}Open{% endif %}</td>
+                <td data-label="Person">{{ member.user.display_name }}</td>
+                <td data-label="From">{{ member.effective_from.isoformat() }}</td>
+                <td data-label="Last day">{% if member.effective_to %}{{ member.effective_to.isoformat() }}{% else %}Open{% endif %}</td>
+                {% if can_edit %}
                 <td>
                     {% if member.effective_to is none %}
                     <form method="post" action="{{ url_for('organization_crew.close_member', crew_id=crew.id, member_id=member.id) }}" class="form-grid">
@@ -51,6 +65,7 @@
                     </form>
                     {% endif %}
                 </td>
+                {% endif %}
             </tr>
             {% endfor %}
         </tbody>
@@ -59,9 +74,11 @@
     <p class="muted-copy">No dates on this crew yet.</p>
     {% endif %}
 
+    {% if can_edit %}
     {% if crew.status != 'ACTIVE' %}
     <p class="muted-copy" data-crew-retired-note="true">This crew has been retired, so nobody can be added to it from today on. You can still record days that have already passed: choose the person, the first day and a last day before today, then press Record past days.</p>
     {% endif %}
+    {% if draft %}<p role="alert">Dates were not saved. Check the person and dates below.</p>{% endif %}
     <form method="post" action="{{ url_for('organization_crew.add_member', crew_id=crew.id) }}" class="form-grid" style="margin-top: 16px;" data-crew-add-form="{{ 'retired' if crew.status != 'ACTIVE' else 'active' }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label>
@@ -69,21 +86,22 @@
             <select name="user_id" required>
                 <option value="">Choose a person</option>
                 {% for person in people %}
-                <option value="{{ person.id }}">{{ person.display_name }}</option>
+                <option value="{{ person.id }}"{% if draft.user_id == person.id|string %} selected{% endif %}>{{ person.display_name }}</option>
                 {% endfor %}
             </select>
         </label>
         <label>
             From
-            <input type="date" name="effective_from" required{% if crew.status != 'ACTIVE' %} max="{{ yesterday }}"{% endif %}>
+            <input type="date" name="effective_from" value="{{ draft.effective_from }}" required{% if crew.status != 'ACTIVE' %} max="{{ yesterday }}"{% endif %}>
         </label>
         <label>
             {% if crew.status != 'ACTIVE' %}Last day (required, before today){% else %}Last day (optional){% endif %}
-            <input type="date" name="effective_to"{% if crew.status != 'ACTIVE' %} required max="{{ yesterday }}"{% endif %}>
+            <input type="date" name="effective_to" value="{{ draft.effective_to }}"{% if crew.status != 'ACTIVE' %} required max="{{ yesterday }}"{% endif %}>
         </label>
         <div class="form-actions">
             <button type="submit" class="button">{% if crew.status != 'ACTIVE' %}Record past days{% else %}{{ contractor_copy.SCHEDULE_ADD_CREW_MEMBER }}{% endif %}</button>
         </div>
     </form>
+    {% endif %}
 </section>
 {% endblock %}

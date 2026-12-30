@@ -1,24 +1,13 @@
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from app import db
+from app.services.money_input import library_number
 from app.models import Assembly, AssemblyItem, CostItem
 from app.services.organizations import get_current_organization_id
 
 assemblies_bp = Blueprint("assemblies", __name__, url_prefix="/assemblies")
-
-
-def _parse_decimal(value, field_label, required=True):
-    if value == "":
-        if required:
-            return None, f"{field_label} is required."
-        return Decimal("0"), None
-
-    try:
-        return Decimal(value), None
-    except InvalidOperation:
-        return None, f"{field_label} must be a valid number."
 
 
 def _parse_int(value, field_label, default=0):
@@ -104,21 +93,21 @@ def _validate_assembly_form(form, exclude_id=None):
     errors = []
 
     if not form["code"]:
-        errors.append("Assembly code is required.")
+        errors.append("Enter a code for the reusable work.")
     if not form["name"]:
-        errors.append("Assembly name is required.")
+        errors.append("Enter a name for the reusable work.")
     if not form["category"]:
         errors.append("Category is required.")
     if not form["unit"]:
         errors.append("Unit is required.")
 
     markup_raw = form["default_markup_percent"] or "0"
-    markup, markup_error = _parse_decimal(markup_raw, "Default markup percent")
+    markup, markup_error = library_number(markup_raw, "Default markup percent", maximum=Decimal("999999.99"))
     if markup_error:
         errors.append(markup_error)
 
     if form["code"] and _code_exists(form["code"], exclude_id=exclude_id):
-        errors.append(f'An assembly with code "{form["code"]}" already exists.')
+        errors.append(f'Reusable work with code "{form["code"]}" already exists.')
 
     return errors, markup
 
@@ -145,12 +134,12 @@ def _validate_component_form(form, require_cost_item=True):
                 if cost_item is None:
                     errors.append("Select an active cost item.")
 
-    quantity, quantity_error = _parse_decimal(form["quantity"], "Quantity")
+    quantity, quantity_error = library_number(form["quantity"], "Quantity", maximum=Decimal("99999999.9999"), places=4)
     if quantity_error:
         errors.append(quantity_error)
 
     waste_raw = form["waste_percent"] or "0"
-    waste, waste_error = _parse_decimal(waste_raw, "Waste percent")
+    waste, waste_error = library_number(waste_raw, "Waste percent", maximum=Decimal("999999.99"))
     if waste_error:
         errors.append(waste_error)
 

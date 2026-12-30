@@ -1,5 +1,8 @@
 """Office routes for Organization-Calibrated Pricing Engine (FG-009)."""
 
+import re
+from decimal import Decimal
+
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
 from app import db
@@ -20,6 +23,7 @@ from app.services.pricing_engine import (
     create_pricing_policy,
     get_pricing_policy_for_org,
     list_pricing_policies,
+    policy_rules,
     set_default_pricing_policy,
     supersede_pricing_policy,
     withdraw_pricing_policy,
@@ -39,6 +43,25 @@ def _policy_or_404(policy_id):
         abort(404)
 
 
+def _percent(rate):
+    value = rate * 100
+    return f"{value:.2f}" if value == round(value, 2) else f"{value:.4f}".rstrip("0")
+
+
+def _current_defaults():
+    from app.services.company_claim import claim_company
+    from app.services.estimate_economics import company_defaults
+
+    org = get_current_organization_id()
+    claim_company(org)
+    policy = company_defaults(org)["pricing_policy"]
+    if policy is None or request.form.get("seen_policy") != str(policy.id):
+        db.session.rollback()
+        flash("Company pricing changed since this page opened. Check the current rates before trying again.", "error")
+        return False
+    return True
+
+
 @pricing_engine_bp.route("/")
 def index():
     org_id = get_current_organization_id()
@@ -49,6 +72,7 @@ def index():
         "pricing_engine/index.html",
         organization_id=org_id,
         policies=policies,
+        percent=_percent,
         company_defaults=company_defaults(org_id),
     )
 
@@ -59,15 +83,19 @@ def set_default_margin():
     from app.services.estimate_economics import EstimateEconomicsError, set_company_default_margin
 
     try:
+        if not _current_defaults():
+            return redirect(url_for("pricing_engine.index"))
         policy = set_company_default_margin(request.form.get("margin_percent", ""), actor=_actor(),
                                             reason=request.form.get("reason", ""),
                                             organization_id=get_current_organization_id())
         db.session.commit()
-        flash(f"Company default target gross margin is now {policy.target_gross_margin * 100:.2f}%. "
+        label = "margin on materials" if policy.method == "LABOUR_AT_RATE_MATERIAL_MARGIN" else "target gross margin"
+        flash(f"Company default {label} is now {_percent(policy.target_gross_margin)}%. "
               "New estimates use it; existing estimates keep their own margin.", "success")
     except EstimateEconomicsError as exc:
         db.session.rollback()
         flash(str(exc), "error")
+        return index(), 400
     return redirect(url_for("pricing_engine.index"))
 
 
@@ -78,6 +106,8 @@ def set_pricing_rules():
     from app.services.estimate_economics import RULE_LABELS, EstimateEconomicsError, set_company_pricing_rules
 
     try:
+        if not _current_defaults():
+            return redirect(url_for("pricing_engine.index"))
         set_company_pricing_rules({k: request.form.get(k, "") for k in RULE_LABELS if k in request.form},
                                   actor=_actor(), reason=request.form.get("reason", ""),
                                   organization_id=get_current_organization_id())
@@ -87,7 +117,24 @@ def set_pricing_rules():
     except EstimateEconomicsError as exc:
         db.session.rollback()
         flash(str(exc), "error")
+        return index(), 400
     return redirect(url_for("pricing_engine.index"))
+
+
+def _draft_rate(key, *, fraction=False):
+    """Keep existing decimal rates. Convert only an explicitly marked percent."""
+    raw = request.form.get(key, "").strip()
+    if not raw:
+        return None
+    text = raw.removesuffix("%").strip()
+    if not re.fullmatch(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)", text):
+        raise PricingEngineError("Check the rates. Enter a number such as 15% and use a period for decimals.")
+    value = Decimal(text)
+    if fraction and raw.endswith("%"):
+        # Shift exactly without rounding before validating storage precision.
+        parts = value.as_tuple()
+        return Decimal((parts.sign, parts.digits, parts.exponent - 2))
+    return value
 
 
 @pricing_engine_bp.route("/policies/new", methods=["GET", "POST"])
@@ -100,20 +147,20 @@ def create_policy():
                 policy_code=request.form.get("policy_code"),
                 method=request.form.get("method"),
                 actor=_actor(),
-                target_gross_margin=request.form.get("target_gross_margin") or None,
-                markup_rate=request.form.get("markup_rate") or None,
-                stack_overhead_percent=request.form.get("stack_overhead_percent") or None,
-                stack_profit_percent=request.form.get("stack_profit_percent") or None,
+                target_gross_margin=_draft_rate("target_gross_margin", fraction=True),
+                markup_rate=_draft_rate("markup_rate", fraction=True),
+                stack_overhead_percent=_draft_rate("stack_overhead_percent"),
+                stack_profit_percent=_draft_rate("stack_profit_percent"),
                 overhead_treatment=request.form.get("overhead_treatment") or "UNSPECIFIED",
                 profit_treatment=request.form.get("profit_treatment") or "UNSPECIFIED",
                 contingency_source=request.form.get("contingency_source"),
                 contingency_visibility=vis,
                 contingency_pricing_treatment=treatment if vis == "CUSTOMER_PRICED" else None,
-                contingency_rate=request.form.get("contingency_rate") or None,
+                contingency_rate=_draft_rate("contingency_rate", fraction=True),
                 tax_jurisdiction=request.form.get("tax_jurisdiction"),
-                tax_percent=request.form.get("tax_percent") or None,
+                tax_percent=_draft_rate("tax_percent"),
                 provenance=request.form.get("provenance"),
-                subcontract_markup_rate=request.form.get("subcontract_markup_rate") or None,
+                subcontract_markup_rate=_draft_rate("subcontract_markup_rate", fraction=True),
             )
             db.session.commit()
             flash("Draft pricing policy created.", "success")
@@ -133,7 +180,7 @@ def create_policy():
 @pricing_engine_bp.route("/policies/<int:policy_id>")
 def policy_detail(policy_id):
     policy = _policy_or_404(policy_id)
-    return render_template("pricing_engine/policy_detail.html", policy=policy)
+    return render_template("pricing_engine/policy_detail.html", policy=policy, rules=policy_rules(policy))
 
 
 @pricing_engine_bp.route("/policies/<int:policy_id>/approve", methods=["POST"])
@@ -187,6 +234,8 @@ def snapshot_detail(snapshot_id):
     snapshot = EstimatePricingSnapshot.query.filter_by(
         id=snapshot_id, organization_id=org_id
     ).first()
-    if snapshot is None:
+    if (snapshot is None or snapshot.estimate_version is None
+            or snapshot.estimate_version.estimate is None
+            or snapshot.estimate_version.estimate.organization_id != org_id):
         abort(404)
-    return render_template("pricing_engine/snapshot_detail.html", snapshot=snapshot)
+    return render_template("pricing_engine/snapshot_detail.html", snapshot=snapshot, rules=policy_rules(snapshot))

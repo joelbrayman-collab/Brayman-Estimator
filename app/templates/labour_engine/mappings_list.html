@@ -1,14 +1,15 @@
 {% extends "base.html" %}
 
-{% block title %}Labour Mappings | {{ platform_name() }}{% endblock %}
-{% block page_title %}Labour Task Mappings{% endblock %}
+{% block title %}Task matches | {{ platform_name() }}{% endblock %}
+{% block page_title %}Task matches{% endblock %}
 
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/labour-list.css') }}">{% endblock %}
 {% block content %}
 <div class="page-heading">
     <div>
         <p class="eyebrow">{{ contractor_copy.LABOUR_RATES_HEADING }}</p>
-        <h1>Historical labour mappings</h1>
-        <p>Suggestions are never auto-accepted. Historical source rows are not rewritten.</p>
+        <h1>Task matches</h1>
+        <p>Match past work to labour tasks. Review each suggestion before accepting it.</p>
     </div>
     <a class="button-link" href="{{ url_for('labour_engine.index') }}">{{ contractor_copy.LABOUR_RATES_HEADING }} home</a>
 </div>
@@ -23,30 +24,29 @@
     <a href="{{ url_for('labour_engine.list_mappings', status='REVOKED') }}">Revoked</a>
 </p>
 
-<h2>Unmapped historical labour items</h2>
+{% if not status_filter %}
+<h2>Past work to match</h2>
 {% if unmapped %}
-<table class="data-table">
+<table class="data-table labour-list">
     <thead>
         <tr>
-            <th>Entry</th>
-            <th>Source string</th>
+            <th>Past work</th>
             <th>Hours</th>
             <th>Stored hourly rate</th>
-            <th>Suggest mapping</th>
+            <th>Suggest a match</th>
         </tr>
     </thead>
     <tbody>
         {% for item in unmapped %}
         <tr>
-            <td>{{ item.id }}</td>
-            <td>{{ item.task_description }}</td>
-            <td>{{ item.total_man_hours or "—" }}</td>
-            <td>{{ item.hourly_rate or "—" }}</td>
-            <td>
+            <td data-title="Past work">{{ item.task_description }}</td>
+            <td data-title="Hours">{{ item.total_man_hours if item.total_man_hours is not none else "—" }}</td>
+            <td data-title="Hourly rate">{{ item.hourly_rate if item.hourly_rate is not none else "—" }}</td>
+            <td data-title="Task">
                 <form method="post" action="{{ url_for('labour_engine.suggest_mapping') }}">
                     <input type="hidden" name="historical_labour_item_id" value="{{ item.id }}">
-                    <select name="labour_task_id">
-                        <option value="">Rule / no task yet</option>
+                    <select name="labour_task_id" aria-label="Task for {{ item.task_description }}">
+                        <option value="">Use prior match if any</option>
                         {% for task in tasks %}
                         <option value="{{ task.id }}">{{ task.task_code }} — {{ task.canonical_name }}</option>
                         {% endfor %}
@@ -59,16 +59,16 @@
     </tbody>
 </table>
 {% else %}
-<p>No unmapped historical labour items in this organization.</p>
+<p>No past work waiting for a match.</p>
 {% endif %}
 
-<h2>Mapping records</h2>
+{% endif %}
+<h2>Matches for review and history</h2>
 {% if mappings %}
-<table class="data-table">
+<table class="data-table labour-list">
     <thead>
         <tr>
-            <th>Entry</th>
-            <th>Source string</th>
+            <th>Past work</th>
             <th>Task</th>
             <th>Status</th>
             <th>Suggested by</th>
@@ -78,17 +78,16 @@
     <tbody>
         {% for mapping in mappings %}
         <tr>
-            <td>{{ mapping.id }}</td>
-            <td>{{ mapping.source_string }}</td>
-            <td>{{ mapping.labour_task.task_code if mapping.labour_task else "—" }}</td>
-            <td>{{ contractor_copy.office_status_label(mapping.review_status) }}</td>
-            <td>{{ mapping.suggested_by }}</td>
+            <td data-title="Past work">{{ mapping.source_string }}</td>
+            <td data-title="Task">{{ mapping.labour_task.task_code if mapping.labour_task else "—" }}</td>
+            <td data-title="Status">{{ contractor_copy.office_status_label(mapping.review_status) }}</td>
+            <td data-title="Suggested by">{{ {"HUMAN":"Team member", "RULE":"Previous match"}.get(mapping.suggested_by, mapping.suggested_by or "—") }}</td>
             <td><a class="button-link" href="{{ url_for('labour_engine.mapping_detail', mapping_id=mapping.id) }}">Review</a></td>
         </tr>
         {% endfor %}
     </tbody>
 </table>
 {% else %}
-<p>No mapping records{{ " for this filter" if status_filter else "" }}.</p>
+<p>No matches{{ " for this filter" if status_filter else "" }}.</p>
 {% endif %}
 {% endblock %}

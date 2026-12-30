@@ -828,3 +828,88 @@ def test_measurement_routes_end_to_end(client, base_setup):
         follow_redirects=True,
     )
     assert resp.status_code == 200
+
+
+def test_pdf_height_is_not_treated_as_width_on_measurement_screen(client, base_setup):
+    path = "/projects/{project_id}/plans/sheets/{sheet_id}".format(**base_setup)
+    # The fixture is 612 by 792 points. At 1:48 this is 34 ft by 44 ft.
+    preset = client.post(path + "/calibrations/preset", json={
+        "preset_key": "1/4\" = 1'-0\"", "auto_confirm": True, "page_width_points": 2592,
+    })
+    assert preset.get_json()["ratio"] == pytest.approx(34)
+    vertical = [{"x": 0, "y": 0}, {"x": 0, "y": 1}]
+    measured = client.post(path + "/measurements", json={
+        "measurement_type": "linear", "geometry_data": vertical,
+    })
+    assert measured.get_json()["computed_value"] == pytest.approx(44)
+    calibration = client.post(path + "/calibrations/two-point", json={
+        "point_a": vertical[0], "point_b": vertical[1], "known_distance": "44 ft", "auto_confirm": True,
+    })
+    assert calibration.get_json()["ratio"] == pytest.approx(34)
+    area = client.post(path + "/measurements", json={
+        "measurement_type": "area", "geometry_data": vertical + [{"x": 1, "y": 1}, {"x": 1, "y": 0}],
+    }).get_json()
+    assert area["computed_value"] == pytest.approx(1496)
+    assert area["perimeter_value"] == pytest.approx(156)
+
+
+def test_rotated_crop_and_same_page_number_in_different_pdfs(app, base_setup):
+    from pypdf import PdfWriter
+    from pypdf.generic import RectangleObject
+    from werkzeug.datastructures import FileStorage
+    from app.plan_intelligence.services import upload_plan_pdf
+    from app.plan_intelligence.scale_measurement import drawing_dimensions, measurements_to_review
+
+    with app.app_context():
+        project = db.session.get(Project, base_setup["project_id"])
+        sheet = db.session.get(PlanSheet, base_setup["sheet_id"])
+        writer = PdfWriter()
+        page = writer.add_blank_page(width=600, height=800)
+        page.cropbox = RectangleObject([50, 50, 250, 650])
+        page.rotate(90)
+        stream = BytesIO()
+        writer.write(stream)
+        stream.seek(0)
+        doc = upload_plan_pdf(project, FileStorage(stream=stream, filename="rotated.pdf"))
+        map_page_to_sheet(sheet, plan_document_id=doc.id, page_index=0)
+        size = drawing_dimensions(sheet, doc.id, 0)
+        assert size == (600, 200)
+        args = dict(project_id=project.id, sheet_id=sheet.id, page_index=0)
+        reference = dict(point_a={"x": 0, "y": 0}, point_b={"x": 1, "y": 0},
+                         known_distance_str="60 ft", auto_confirm=True)
+        first = create_two_point_calibration(**args, plan_document_id=base_setup["document_id"], **reference)
+        second = create_two_point_calibration(**args, plan_document_id=doc.id, **reference)
+        assert first.is_confirmed and second.is_confirmed
+        vertical = dict(**args, plan_document_id=doc.id, measurement_type="linear",
+                        geometry_data=[{"x": 0, "y": 0}, {"x": 0, "y": 1}])
+        legacy = create_measurement(**vertical)
+        current = create_measurement(**vertical, page_dimensions=size)
+        assert measurements_to_review(sheet, [legacy, current]) == {legacy.id}
+        assert legacy.computed_value == 60 and current.computed_value == 20
+        nts = mark_sheet_nts(project.id, sheet.id, doc.id)
+        assert first.is_confirmed and second.is_void
+        with pytest.raises(PlanIntelligenceServiceError, match="new scale"):
+            confirm_calibration(project.id, sheet.id, nts.id)
+        with pytest.raises(PlanIntelligenceServiceError, match="Not To Scale"):
+            create_measurement(**vertical, page_dimensions=size)
+
+
+def test_measurement_rejects_stale_scale_and_points_in_different_regions(app, base_setup):
+    with app.app_context():
+        args = dict(project_id=base_setup["project_id"], sheet_id=base_setup["sheet_id"],
+                    plan_document_id=base_setup["document_id"])
+        reference = dict(point_a={"x": 0, "y": 0}, point_b={"x": .2, "y": 0}, auto_confirm=True)
+        default = create_two_point_calibration(**args, **reference, known_distance_str="20 ft")
+        detail = create_two_point_calibration(**args, **reference, known_distance_str="2 m",
+                                               calibration_type="viewport_region",
+                                               region_box={"x1": 0, "y1": 0, "x2": .4, "y2": .4})
+        inside = [{"x": .1, "y": .1}, {"x": .3, "y": .1}]
+        outside = [{"x": .5, "y": .1}, {"x": .7, "y": .1}]
+        for points, selected in [(inside, default), (outside, detail), ([inside[0], outside[1]], default)]:
+            with pytest.raises(PlanIntelligenceServiceError):
+                create_measurement(**args, measurement_type="linear", geometry_data=points,
+                                   explicit_calibration_id=selected.id)
+        assert PlanMeasurement.query.count() == 0
+        result = create_measurement(**args, measurement_type="linear", geometry_data=inside,
+                                    explicit_calibration_id=detail.id)
+        assert (result.computed_value, result.display_unit) == (2, "m")

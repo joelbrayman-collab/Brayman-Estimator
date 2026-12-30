@@ -3,6 +3,19 @@
 {% block page_title %}Detailed estimate{% endblock %}
 {% macro money(n) %}{{ '${:,.2f}'.format(n) if n is not none else '—' }}{% endmacro %}
 {% block content %}
+<style>
+  .review-lines { container-type: inline-size; overflow-x: auto; }
+  .review-lines td { overflow-wrap: anywhere; white-space: normal; }
+  @container (max-width: 860px) {
+    .review-lines .data-table, .review-lines tbody, .review-lines tr { display: block; min-width: 0; }
+    .review-lines thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .review-lines tr + tr { border-top: 2px solid var(--border, #ddd); margin-top: .75rem; }
+    .review-lines .data-table td { display: block; padding: .4rem .5rem; text-align: right; white-space: normal; }
+    .review-lines td[data-label]::before { content: attr(data-label); float: left; font-weight: 600; margin-right: .75rem; }
+    .review-lines td::after { content: ""; display: block; clear: both; }
+    .review-lines .data-table td:first-child { text-align: left; background: var(--surface-muted, #f5f6f8); font-weight: 600; }
+  }
+</style>
 <header class="page-heading">
   <div>
     <p class="eyebrow">Internal review · {{ estimate.estimate_number }} · {{ version.display_label }}</p>
@@ -23,7 +36,7 @@
 <section class="form-panel" style="margin-bottom:1rem">
   <h2>{{ section.name }}</h2>
   {% if section.description %}<p>{{ section.description }}</p>{% endif %}
-  <div style="overflow-x:auto">
+  <div class="review-lines">
     <table class="data-table" style="width:100%">
       <thead><tr><th>Line item</th><th>Quantity</th><th>Unit input</th><th>Waste</th><th>Pricing basis</th><th>Selected quote</th><th>Saved price</th></tr></thead>
       <tbody>
@@ -31,14 +44,14 @@
         {% set q = quotes.get(line.id) %}
         <tr>
           <td>{{ line.description }}{% if line.notes %}<br><small>{{ line.notes }}</small>{% endif %}</td>
-          <td>{{ line.quantity }} {{ line.unit }}</td><td>{{ money(line.unit_cost) }}</td><td>{{ line.waste_percent or 0 }}%</td>
-          <td>{{ money(line.extended_cost) }}</td>
-          <td>{% if q %}{{ money(q.amount) }} {{ q.currency }} · {{ q.quote_reference }}
+          <td data-label="Quantity">{{ line.quantity }} {{ line.unit }}</td><td data-label="Unit input">{{ money(line.unit_cost) }}</td><td data-label="Waste">{{ line.waste_percent or 0 }}%</td>
+          <td data-label="Pricing basis">{{ money(line.extended_cost) }}</td>
+          <td data-label="Selected quote">{% if q %}{{ money(q.amount) }} {{ q.currency }} · {{ q.quote_reference }}
             {% if line.pricing_treatment == 'PROFIT_INCLUDED' and q.amount > line.extended_cost %}
               <br>Included profit {{ money(q.amount - line.extended_cost) }}
             {% elif q.amount != line.extended_cost %}<br><strong>Check quote against pricing basis</strong>{% endif %}
             {% else %}—{% endif %}</td>
-          <td>{{ money(line.sell_price) if line.id in included else 'Excluded' }}</td>
+          <td data-label="Saved price">{{ money(line.sell_price) if line.id in included else 'Excluded' }}</td>
         </tr>
       {% else %}<tr><td colspan="7">No items in this section.</td></tr>{% endfor %}
       </tbody>

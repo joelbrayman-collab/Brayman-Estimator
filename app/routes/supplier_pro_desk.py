@@ -166,7 +166,8 @@ def quick(supplier_id):
             try:
                 P.add_sketch(quote, filename=upload.filename, content=upload.read(P.MAX_SKETCH_BYTES + 1), user=current_user)
             except P.ProDeskError as exc:
-                flash(f"Quotation started, but the sketch was not kept: {exc}", "error")
+                flash(f"Quotation saved without the sketch. {exc}", f"sketch_retry_{quote.id}")
+                return _back(supplier, quote, "#sketch")
         flash(f"Quotation {quote.number} for {quote.customer.display_name}: check the price review, then issue.", "success")
         return _back(supplier, quote, "#pricing")
     from datetime import datetime
@@ -217,13 +218,13 @@ def timing(supplier_id):
 
 
 @supplier_pro_desk_bp.route("/<int:supplier_id>/pro-desk/<int:quote_id>")
-def quote(supplier_id, quote_id):
+def quote(supplier_id, quote_id, *, sketch_error=None):
     supplier = _supplier(supplier_id)
     q = _quote(supplier, quote_id)
     values = P.spec_values(q)
     priced = P.price_quote(q)
     return render_template(
-        "supplier/pro_desk/quote.html", supplier=supplier, areas=_areas(), q=q, values=values, fields=S.FIELDS, field_labels={f.key: f.label for f in S.FIELDS},
+        "supplier/pro_desk/quote.html", sketch_error=sketch_error, supplier=supplier, areas=_areas(), q=q, values=values, fields=S.FIELDS, field_labels={f.key: f.label for f in S.FIELDS},
         systems=S.BUILDING_SYSTEMS, not_yet=S.SYSTEMS_NOT_YET_AVAILABLE, opening_kinds=S.OPENING_KINDS, walls=S.WALLS,
         max_openings=S.MAX_OPENINGS, drawable=S.drawable(values), describe=S.describe(values), priced=priced,
         summary=T.summary(priced["takeoff"]), sketches=P.active_sketches(q), events=P.quote_events(q),
@@ -243,7 +244,7 @@ def add_sketch(supplier_id, quote_id):
         content = upload.read(P.MAX_SKETCH_BYTES + 1) if upload else b""
         P.add_sketch(q, filename=upload.filename if upload else "", content=content, user=current_user)
     except P.ProDeskError as exc:
-        flash(str(exc), "error")
+        return quote(supplier_id, quote_id, sketch_error=str(exc)), 400
     else:
         flash("Sketch kept with the quotation. Read it with the customer and answer the questions below.", "success")
     return _back(supplier, q, "#sketch")
@@ -413,8 +414,11 @@ def accept(supplier_id, quote_id):
     q = _quote(supplier, quote_id)
     method = {"in_person": ACCEPT_IN_PERSON, "phone": ACCEPT_PHONE, "email": ACCEPT_EMAIL}.get(request.form.get("method", ""), "")
     try:
+        answers = request.form.getlist("answer")
+        if answers not in (["accept"], ["decline"]):
+            raise P.ProDeskError("Choose whether the customer accepted or declined the quotation.")
         P.record_acceptance(q, method=method, name=request.form.get("customer_name", ""), user=current_user,
-                            accepted=request.form.get("answer") != "decline")
+                            accepted=answers[0] == "accept")
     except P.ProDeskError as exc:
         flash(str(exc), "error")
     else:
@@ -484,7 +488,8 @@ def prices(supplier_id):
         else:
             flash(f"{record.rows_loaded} prices loaded; {record.rows_rejected} rows not loaded (listed below).",
                   "success" if not record.rows_rejected else "error")
-        return redirect(url_for("supplier_pro_desk.prices", supplier_id=supplier.id))
+            return redirect(url_for("supplier_pro_desk.prices", supplier_id=supplier.id))
+        return redirect(url_for("supplier_pro_desk.prices", supplier_id=supplier.id, retry="1"))
     return render_template("supplier/pro_desk/prices.html", supplier=supplier, areas=_areas(), imports=P.price_imports(supplier.id),
                            form_token=P.new_form_token(), visible_rejections=P.visible_rejections,
                            columns=P.PRICE_COLUMNS, required=P.REQUIRED_PRICE_COLUMNS)
@@ -496,8 +501,15 @@ def settings(supplier_id):
     if request.method == "POST":
         try:
             P.save_settings(supplier, request.form, user=current_user, seen_version=request.form.get("seen_version", ""))
-        except P.ProDeskError as exc:
+        except P.StaleSettingsError as exc:
             flash(str(exc), "error")
+        except P.ProDeskError as exc:
+            db.session.rollback()
+            flash(str(exc), "error")
+            # Keep the original version so correcting a field cannot bypass a concurrent save.
+            return render_template("supplier/pro_desk/settings.html", supplier=supplier, areas=_areas(),
+                                   s=request.form, saved=P.settings_for(supplier.id),
+                                   settings_version=request.form.get("seen_version", "")), 400
         else:
             flash("Quote settings saved.", "success")
         return redirect(url_for("supplier_pro_desk.settings", supplier_id=supplier.id))

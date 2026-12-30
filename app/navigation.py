@@ -56,7 +56,7 @@ PRIMARY_NAV = (
     {
         "title": "Service calls",
         "endpoint": "service_work_orders.index",
-        "icon": "bi-tools",
+        "icon": "bi-truck",
         "enabled": True,
         "areas": ("service_work_orders.",),
     },
@@ -117,8 +117,7 @@ MORE_SECTIONS = (
     {
         "title": CALCULATORS_SECTION_TITLE,
         "key": "calculators",
-        "why": "Quantities for a job. On a project, open the calculator from the work item so the result goes "
-               "straight to that estimate.",
+        "why": "Calculate quantities here. Review them before adding them to an estimate.",
         "links": (
             {"title": "Concrete calculator", "endpoint": "calculators.concrete", "icon": "bi-calculator", "enabled": True},
             {"title": "Stair calculator", "endpoint": "calculators.stairs", "icon": "bi-bar-chart-steps", "enabled": True},

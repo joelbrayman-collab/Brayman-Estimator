@@ -302,7 +302,7 @@ CONTRACTOR_STAGES: Tuple[Stage, ...] = (
               _d("payroll_time.hours_policy", "Open Hours policy", requires=REQ_PEOPLE_ADMIN), lesson="c04-hours-policy"),
             S("quickbooks-time", "QuickBooks Time links for payroll",
               _d("payroll_time.quickbooks_time_links", "Open People and job links"),
-              note="Approved hours go to QuickBooks Time once it is switched on (Joel's approval and Intuit's token).",
+              note="Check with your administrator before sending approved hours to QuickBooks Time.",
               lesson="c04-approve-to-quickbooks-time"),
             S("quickbooks-live", "Direct QuickBooks Online connection", availability=NOT_YET,
               note="Prepared but not switched on. Use the files on the Accounting page."),

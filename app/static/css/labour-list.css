@@ -1,0 +1,12 @@
+@media (max-width: 760px) {
+    .data-table.labour-list, .labour-list tbody, .labour-list tr {
+        display: block; width: 100%; min-width: 0;
+    }
+    .labour-list thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    .labour-list tr { padding: 8px; border-bottom: 1px solid var(--border); }
+    .data-table.labour-list td {
+        display: block; padding: 4px; border: none; white-space: normal; overflow-wrap: anywhere;
+    }
+    .labour-list td[data-title]::before { content: attr(data-title) " "; font-weight: 600; display: inline-block; min-width: 4rem; margin-right: 0.6rem; }
+}
+.labour-list select { max-width: 100%; }

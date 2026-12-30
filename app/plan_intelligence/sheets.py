@@ -66,6 +66,19 @@ def list_sheets_for_revision(
     return query.order_by(PlanSheet.number.asc().nullslast(), PlanSheet.id.asc()).all()
 
 
+def _source_page(project_id, document_id, page_index):
+    doc = PlanDocument.query.filter_by(id=document_id, project_id=project_id).first()
+    if doc is None or doc.is_archived:
+        raise PlanIntelligenceServiceError("Choose an active PDF from this project.")
+    if not doc.page_count:
+        raise PlanIntelligenceServiceError("Open the PDF and read its pages again before linking a sheet.")
+    if page_index is None or not 0 <= page_index < doc.page_count:
+        raise PlanIntelligenceServiceError(
+            f"Choose a page from 1 to {doc.page_count} in this PDF." if doc.page_count > 1
+            else "This PDF has only one page. Enter 1.")
+    return doc
+
+
 def create_sheet(
     revision: DrawingRevision,
     *,
@@ -89,6 +102,9 @@ def create_sheet(
     clean_num = number.strip() if number and number.strip() else None
     clean_title = title.strip() if title and title.strip() else None
 
+    project_id = revision.package.project_id
+    if plan_document_id is not None:
+        _source_page(project_id, plan_document_id, page_index)
     sheet = PlanSheet(
         drawing_revision_id=revision.id,
         number=clean_num,
@@ -100,17 +116,10 @@ def create_sheet(
     db.session.add(sheet)
     db.session.flush()
 
-    project_id = revision.package.project_id
-
-    if plan_document_id is not None and page_index is not None:
-        doc = PlanDocument.query.filter_by(
-            id=plan_document_id, project_id=project_id
-        ).first()
-        if doc is None:
-            raise PlanIntelligenceServiceError("Plan document not found in project.")
+    if plan_document_id is not None:
         page_mapping = PlanSheetPage(
             sheet_id=sheet.id,
-            plan_document_id=doc.id,
+            plan_document_id=plan_document_id,
             page_index=page_index,
             order_index=0,
         )
@@ -148,11 +157,7 @@ def map_page_to_sheet(
 ) -> PlanSheetPage:
     """Map a PDF page (0-based) to a construction Sheet."""
     project_id = sheet.revision.package.project_id
-    doc = PlanDocument.query.filter_by(
-        id=plan_document_id, project_id=project_id
-    ).first()
-    if doc is None:
-        raise PlanIntelligenceServiceError("Plan document not found for this project.")
+    _source_page(project_id, plan_document_id, page_index)
 
     existing = PlanSheetPage.query.filter_by(
         sheet_id=sheet.id,
@@ -652,6 +657,8 @@ def validate_revision_sheet_index(revision: DrawingRevision) -> Dict[str, Any]:
     sheets = list_sheets_for_revision(revision.id, include_void=False)
 
     errors = []
+    if not sheets:
+        errors.append("There are no active sheets. Add a new sheet before finalizing.")
     warnings = []
     number_counts: Dict[str, List[int]] = {}
     empty_number_sheet_ids: List[int] = []
@@ -663,7 +670,7 @@ def validate_revision_sheet_index(revision: DrawingRevision) -> Dict[str, Any]:
 
         if not s.number or not s.number.strip():
             empty_number_sheet_ids.append(s.id)
-            errors.append(f"Sheet (ID {s.id}) has no assigned sheet number.")
+            errors.append(f"The sheet “{s.title or 'Untitled'}” has no assigned sheet number.")
         else:
             norm = s.number.strip().upper()
             number_counts.setdefault(norm, []).append(s.id)
@@ -671,7 +678,7 @@ def validate_revision_sheet_index(revision: DrawingRevision) -> Dict[str, Any]:
     duplicates = {num: ids for num, ids in number_counts.items() if len(ids) > 1}
     for num, ids in duplicates.items():
         errors.append(
-            f"Duplicate sheet number '{num}' found on {len(ids)} sheets (IDs: {', '.join(map(str, ids))})."
+            f"Duplicate sheet number '{num}' found on {len(ids)} sheets. Give each one a different number."
         )
 
     if unreviewed_sheet_ids:

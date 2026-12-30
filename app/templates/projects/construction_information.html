@@ -3,6 +3,15 @@
 {% block title %}Construction information | {{ project.name }} | {{ platform_name() }}{% endblock %}
 {% block page_title %}Construction information{% endblock %}
 
+{% block extra_css %}
+<style>
+.deck-entry-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: .75rem; margin: .75rem 0; align-items: end; min-width: 0; border: 0; padding: 0 0 .75rem; border-bottom: 1px solid var(--border); }
+.deck-entry-row legend { font-weight: 600; padding: .5rem 0; }
+.deck-entry-row label { display: grid; gap: .25rem; min-width: 0; margin: 0; }
+.deck-entry-row :is(input, select) { width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; }
+.deck-entry-row button { white-space: normal; min-height: 44px; }
+</style>
+{% endblock %}
 {% block content %}
 <div class="page-heading">
     <div>
@@ -10,12 +19,16 @@
         <h1>{% if revision %}Update construction information{% else %}Enter construction information{% endif %}</h1>
     </div>
     <div>
-        <a class="button-link" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a>
+        <a class="button button-secondary" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a>
     </div>
 </div>
 
 <section class="form-panel">
-    <p>This page records a deck. Enter the facts you know. Add a level for each deck level, and add a member group for each role, size, and length. A blank length stays missing. A blank elevation stays unknown and is not saved as zero. A member group is not assigned to a level on this page. This page does not add an estimate line, and it does not price the work.</p>
+    <p>Enter the deck details you know. Saving them won’t change the estimate or price.</p>
+    <details>
+        <summary class="button button-secondary">How to group deck members</summary>
+        <p>Add each deck level separately. Group members by role, size and length. Groups apply to the deck as a whole. Leave unknown lengths and elevations blank. A blank is not zero.</p>
+    </details>
     {% if revision %}
     <p>Model revision {{ revision.revision_number }}</p>
     {% endif %}
@@ -64,75 +77,50 @@
         <button type="submit" name="form_action" value="remove_level_{{ loop.index0 }}">Remove this level</button>
         {% endfor %}
         <p><button type="submit" name="form_action" value="add_level">Add a level</button></p>
-        <h2>Members</h2>
+        <h2 id="deck-members" tabindex="-1" style="scroll-margin-top: 9rem">Members</h2>
         <p class="muted-copy">Add a group for each different role, size, or length. A second group stays separate even when those facts match. A count is the number of members in that group.</p>
-        <table>
-            <thead>
-                <tr>
-                    <th>Member role</th>
-                    <th>Member size</th>
-                    <th>Length</th>
-                    <th>Length unit</th>
-                    <th>Known count</th>
-                    <th>Missing facts</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for row in form.members %}
-                <tr>
-                    <td>
-                        <input type="hidden" name="member_token_{{ loop.index0 }}" value="{{ row.token }}">
-                        <select name="member_role_{{ loop.index0 }}">
-                            <option value="">Choose</option>
-                            {% for role in roles %}
-                            <option value="{{ role }}" {% if row.role == role %}selected{% endif %}>{{ role }}</option>
-                            {% endfor %}
-                        </select>
-                    </td>
-                    <td><input name="member_size_{{ loop.index0 }}" value="{{ row.member_size }}"></td>
-                    <td><input name="member_length_{{ loop.index0 }}" inputmode="decimal" value="{{ row.length }}"></td>
-                    <td>
-                        <select name="member_length_unit_{{ loop.index0 }}">
-                            <option value="">Choose</option>
-                            <option value="ft" {% if row.length_unit == "ft" %}selected{% endif %}>ft</option>
-                            <option value="in" {% if row.length_unit == "in" %}selected{% endif %}>in</option>
-                            <option value="m" {% if row.length_unit == "m" %}selected{% endif %}>m</option>
-                            <option value="mm" {% if row.length_unit == "mm" %}selected{% endif %}>mm</option>
-                        </select>
-                    </td>
-                    <td><input name="member_count_{{ loop.index0 }}" inputmode="numeric" value="{{ row.count }}"></td>
-                    <td>{% if row.role and not row.length %}Length{% else %}None{% endif %}</td>
-                    <td><button type="submit" name="form_action" value="remove_member_{{ loop.index0 }}">Remove this group</button></td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        {% for row in form.members %}
+        <fieldset class="deck-entry-row" data-member-group>
+            <legend>Group {{ loop.index }}</legend>
+            <input type="hidden" name="member_token_{{ loop.index0 }}" value="{{ row.token }}">
+            <label>Member role
+                <select name="member_role_{{ loop.index0 }}">
+                    <option value="">Choose</option>
+                    {% for role in roles %}
+                    <option value="{{ role }}" {% if row.role == role %}selected{% endif %}>{{ role }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>Member size<input name="member_size_{{ loop.index0 }}" value="{{ row.member_size }}"></label>
+            <label>Length<input name="member_length_{{ loop.index0 }}" inputmode="decimal" value="{{ row.length }}"></label>
+            <label>Length unit
+                <select name="member_length_unit_{{ loop.index0 }}">
+                    <option value="">Choose</option>
+                    {% for unit in ("ft", "in", "m", "mm") %}
+                    <option value="{{ unit }}" {% if row.length_unit == unit %}selected{% endif %}>{{ unit }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>Known count<input name="member_count_{{ loop.index0 }}" inputmode="numeric" value="{{ row.count }}"></label>
+            <button type="submit" name="form_action" value="remove_member_{{ loop.index0 }}">Remove this group</button>
+            {% if row.role and not row.length %}<span class="muted-copy">Missing facts: Length</span>{% endif %}
+        </fieldset>
+        {% endfor %}
         <p><button type="submit" name="form_action" value="add_member">Add a member group</button></p>
         <h2>Supports</h2>
-        <table>
-            <thead>
-                <tr>
-                    <th>Support</th>
-                    <th>Known count</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for row in form.supports %}
-                <tr>
-                    <td>
-                        <select name="support_kind_{{ loop.index0 }}">
-                            <option value="">Choose</option>
-                            {% for kind in support_kinds %}
-                            <option value="{{ kind }}" {% if row.kind == kind %}selected{% endif %}>{{ kind }}</option>
-                            {% endfor %}
-                        </select>
-                    </td>
-                    <td><input name="support_count_{{ loop.index0 }}" inputmode="numeric" value="{{ row.count }}"></td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        {% for row in form.supports %}
+        <div class="deck-entry-row">
+            <label>Support {{ loop.index }}
+                <select name="support_kind_{{ loop.index0 }}">
+                    <option value="">Choose</option>
+                    {% for kind in support_kinds %}
+                    <option value="{{ kind }}" {% if row.kind == kind %}selected{% endif %}>{{ kind }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>Known count<input name="support_count_{{ loop.index0 }}" inputmode="numeric" value="{{ row.count }}"></label>
+        </div>
+        {% endfor %}
         <h2>Rectangular footing</h2>
         <p class="muted-copy">One footing. Length and width are feet. Thickness is inches. Leave all three blank when this deck has no measured footing. A missing or invalid measurement is not saved as zero.</p>
         <input type="hidden" name="footing_id" value="{{ form.rectangular_footing.id }}">
@@ -160,7 +148,7 @@
 {% if groups %}
 <section class="form-panel">
     <h2>Stored member counts</h2>
-    <table>
+    <table data-catalogue-rows>
         <thead>
             <tr>
                 <th>Member role</th>
@@ -173,11 +161,11 @@
         <tbody>
             {% for group in groups %}
             <tr>
-                <td>{{ group.role }}</td>
-                <td>{{ group.member_size }}</td>
-                <td>{{ group.quantity }}</td>
-                <td>{% if group.missing_fact %}{{ group.missing_fact }}{% else %}None{% endif %}</td>
-                <td>{{ revision.revision_number }}</td>
+                <td data-label="Member role">{{ group.role }}</td>
+                <td data-label="Member size">{{ group.member_size }}</td>
+                <td data-label="Known count">{{ group.quantity }}</td>
+                <td data-label="Missing facts">{% if group.missing_fact %}{{ "Member length missing" if group.missing_fact == "MISSING_SCHEDULE_FACT" else "Check the model" }}{% else %}None{% endif %}</td>
+                <td data-label="Model revision">{{ revision.revision_number }}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -187,11 +175,11 @@
 {% endif %}
 
 <section class="form-panel">
-    <h2>Add from calculation</h2>
+    <h2>Estimate actions</h2>
     {% if calculation_links %}
     <ul>
         {% for link in calculation_links %}
-        <li><a href="{{ link.url }}">Add from calculation — {{ link.label }}</a></li>
+        <li><a href="{{ link.url }}">{{ "Create Change Order" if link.accepted else "Add from calculation" }} — {{ link.label }}</a></li>
         {% endfor %}
     </ul>
     {% else %}

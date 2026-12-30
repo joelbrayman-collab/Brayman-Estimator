@@ -154,3 +154,21 @@ def test_bad_entries_show_a_message_not_a_result(page, kind, values, message):
     assert alert.is_visible() and message.lower() in alert.text_content().lower()
     assert page.locator(f"[data-trade-result={kind}]").count() == 0
     _no_sideways_scroll(page)
+
+
+def test_changed_footing_inputs_require_a_new_result_before_project_actions(page):
+    result = _calculate(page, "footing", dict(footing_length_1="20", footing_width_1="2",
+                                             footing_thickness_1="12", waste_percent="0"))
+    assert "1.481" in result.inner_text()
+    options = page.locator("[data-result-options]")
+    assert options.is_visible()
+    page.fill("#footing_length_1", "40")
+    assert result.is_hidden() and options.is_hidden()
+    page.fill("#footing_length_1", "20")
+    assert result.is_visible() and options.is_visible()
+    page.fill("#footing_length_1", "40")
+    page.click("[data-recalculate]")
+    assert "2.963" in result.inner_text() and options.is_visible()
+    page.select_option("#unit_system", "metric")
+    assert result.is_hidden() and options.is_hidden()
+    _no_sideways_scroll(page)

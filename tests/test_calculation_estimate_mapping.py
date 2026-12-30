@@ -161,6 +161,12 @@ def test_valid_result_is_accepted_for_review_without_a_line(app):
     assert "cost_item_id" not in frozen
     assert "sell_price" not in frozen
     assert "organization_id" not in intake.frozen_result
+    from app.services.calculation_estimate_mapping import DuplicateCalculationError
+    with pytest.raises(DuplicateCalculationError):
+        ingest_contract_result(organization_id=DEFAULT_ORGANIZATION_ID,
+                               estimate_version_id=estimate.current_version.id,
+                               payload=payload, actor="Synthetic office")
+    assert EstimateLineItem.query.count() == 0
 
 
 def test_invalid_result_is_rejected_without_a_partial_import(app):
@@ -602,7 +608,7 @@ def test_confirmation_stays_on_the_review_until_the_person_adds_it(app):
     assert section.id
 
 
-def test_calculation_details_keep_the_source_check(app):
+def test_calculation_details_keep_the_source_check_internal(app):
     project = _project()
     estimate, _section = _estimate(project)
     intake = ingest_contract_result(
@@ -622,6 +628,7 @@ def test_calculation_details_keep_the_source_check(app):
         )
     assert "Calculation details" in html
     assert "Where these quantities came from" in html
-    assert "Source check" in html
-    assert page["fingerprint"] in html
+    assert page["fingerprint"] == intake.fingerprint and intake.fingerprint
+    assert "Source check" not in html
+    assert page["fingerprint"] not in html
     assert "contract_version" not in html

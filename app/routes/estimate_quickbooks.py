@@ -15,6 +15,7 @@ from io import BytesIO
 from app import db
 
 from app.models import Project
+from app.presentation.quickbooks_entry import GUIDANCE
 from app.models.estimate import Estimate, EstimateVersion
 from app.services.auth import current_actor_display_name, form_actor
 from app.services.estimate_quickbooks import (
@@ -102,6 +103,7 @@ def review(project_id):
         "projects/quickbooks_entry.html",
         project=project,
         preview=preview,
+        guidance=GUIDANCE,
         packages=packages,
         entry_by_package=entry_by_package,
         actor_display_name=current_actor_display_name(),
@@ -156,7 +158,7 @@ def issue_route(project_id):
             organization_id=org_id,
         )
         flash(
-            "QuickBooks-ready package issued. Artifacts are frozen copies for "
+            "Package issued. Use the saved PDFs for "
             "manual QuickBooks entry. They were not posted. Download does not "
             "confirm entry.",
             "success",
@@ -284,43 +286,41 @@ def correct_entry_route(project_id, package_id):
     "/<int:project_id>/quickbooks-packages/<int:package_id>/sales.pdf"
 )
 def download_sales_pdf(project_id, package_id):
-    project, org_id = _project(project_id)
-    package = get_package_or_404(
-        package_id, project_id=project.id, organization_id=org_id
-    )
-    try:
-        data = issued_pdf_bytes(package, "sales", organization_id=org_id)
-    except EstimateQuickBooksError:
-        from flask import abort
-
-        abort(404)
-    filename = f"{package.package_number}-sales-entry.pdf"
-    return send_file(
-        BytesIO(data),
-        mimetype="application/pdf",
-        as_attachment=True,
-        download_name=filename,
-    )
+    return _package_download(project_id, package_id, "sales")
 
 
 @estimate_quickbooks_bp.route(
     "/<int:project_id>/quickbooks-packages/<int:package_id>/cost-class.pdf"
 )
 def download_cost_class_pdf(project_id, package_id):
-    project, org_id = _project(project_id)
-    package = get_package_or_404(
-        package_id, project_id=project.id, organization_id=org_id
-    )
-    try:
-        data = issued_pdf_bytes(package, "cost_class", organization_id=org_id)
-    except EstimateQuickBooksError:
-        from flask import abort
+    return _package_download(project_id, package_id, "cost_class")
 
+
+def _package_download(project_id, package_id, kind):
+    from flask import abort, current_app
+    from app.models.estimate_quickbooks import QUICKBOOKS_ISSUED_STATUSES
+    from app.services.estimate_quickbooks_storage import QuickBooksPackageStorageError
+
+    project, org_id = _project(project_id)
+    package = get_package_or_404(package_id, project_id=project.id, organization_id=org_id)
+    if package.status not in QUICKBOOKS_ISSUED_STATUSES:
         abort(404)
-    filename = f"{package.package_number}-cost-class.pdf"
-    return send_file(
-        BytesIO(data),
-        mimetype="application/pdf",
-        as_attachment=True,
-        download_name=filename,
-    )
+    try:
+        data = issued_pdf_bytes(package, kind, organization_id=org_id)
+    except (EstimateQuickBooksError, QuickBooksPackageStorageError, OSError):
+        current_app.logger.exception("QuickBooks package %s %s PDF unavailable", package.id, kind)
+        template = current_app.jinja_env.get_template("errors/recovery.html")
+        response = current_app.response_class(template.render(
+            title="We couldn’t open this PDF",
+            guidance="The saved copy is unavailable. Ask the office to check the package before entering it in QuickBooks.",
+            action="Back to QuickBooks entry",
+            destination=url_for("estimate_quickbooks.review", project_id=project.id, version_id=package.estimate_version_id),
+            uncertain=False, signing=False,
+        ), status=503, mimetype="text/html")
+    else:
+        suffix = "sales-entry" if kind == "sales" else "cost-class"
+        response = send_file(BytesIO(data), mimetype="application/pdf", as_attachment=True,
+                             download_name=f"{package.package_number}-{suffix}.pdf")
+    response.cache_control.no_store = True
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response

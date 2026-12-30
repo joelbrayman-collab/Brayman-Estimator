@@ -6,7 +6,7 @@
   <div>
     <p class="eyebrow">{{ project.project_number }} · {{ project.name }}</p>
     <h2>Update Estimate with Spreadsheet</h2>
-    <p class="page-purpose">Spreadsheets in this project are left alone. Nothing is read until you choose one here.</p>
+    <p class="page-purpose">{% if parsed %}Review the quantities and amounts before adding them to the project.{% elif error %}Choose another file to continue.{% else %}Choose a spreadsheet to preview its numbers before making changes.{% endif %}</p>
   </div>
   <div class="page-actions"><a class="button-secondary" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a></div>
 </section>
@@ -45,13 +45,26 @@ d.addEventListener('drop',function(ev){if(ev.dataTransfer.files.length){f.files=
   {% endif %}
 </section>
 {% else %}
+<style>
+[data-spreadsheet-preview] h3 { overflow-wrap:anywhere }
+[data-spreadsheet-choice] form { display:flex; gap:8px; flex-wrap:wrap }
+@media(max-width:700px){
+  [data-spreadsheet-preview] table.data-table { display:block; min-width:0; width:100% }
+  [data-spreadsheet-preview] thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  [data-spreadsheet-preview] :is(tbody,tfoot,tr) { display:block; width:100% }
+  [data-spreadsheet-preview] .data-table td { display:flex; justify-content:space-between; gap:6px; padding:4px; white-space:normal; overflow-wrap:anywhere; border:none; width:auto }
+  [data-spreadsheet-preview] tbody td:first-child { font-weight:700; padding-top:10px; border-top:1px solid #d9dde3 }
+  [data-spreadsheet-preview] tbody td[data-label]::before { content:attr(data-label); font-weight:500 }
+  [data-spreadsheet-preview] tfoot tr { display:flex; justify-content:space-between; flex-wrap:wrap; border-top:1px solid #d9dde3 }
+}
+</style>
 <section class="card" data-spreadsheet-preview>
   <h3>{{ parsed.title }} <span class="muted">from {{ filename }}</span></h3>
   <table class="data-table">
     <thead><tr><th>Line</th><th>Qty</th><th>Unit</th><th>Cost each</th><th>Amount</th></tr></thead>
     <tbody>
     {% for l in parsed.lines %}
-    <tr><td>{{ l.description }}{% if l.kind == 'labour' %} <span class="muted">(labour)</span>{% endif %}</td><td>{{ l.quantity|round(2) }}</td><td>{{ l.unit }}</td><td>{{ '%.2f'|format(l.unit_cost) }}</td><td>{{ '%.2f'|format(l.amount) }}</td></tr>
+    <tr><td>{{ l.description }}{% if l.kind == 'labour' %} <span class="muted">(labour)</span>{% endif %}</td><td data-label="Qty">{{ l.quantity|round(2) }}</td><td data-label="Unit">{{ l.unit }}</td><td data-label="Cost each">{{ '%.2f'|format(l.unit_cost) }}</td><td data-label="Amount">{{ '%.2f'|format(l.amount) }}</td></tr>
     {% endfor %}
     </tbody>
     <tfoot>
@@ -75,19 +88,19 @@ d.addEventListener('drop',function(ev){if(ev.dataTransfer.files.length){f.files=
   <p>This project has no estimate to add these numbers to. You can still generate a Draft Change Order from them.</p>
   <form method="post" action="?rate={{ 'company' if use_company else 'sheet' }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button class="button-primary" name="choice" value="change_order">Generate Change Order</button>
-    <button class="button-secondary" name="choice" value="no">No</button></form>
+    <button class="button-secondary" name="choice" value="no">Cancel</button></form>
   {% elif locked %}
   <h3 class="flash-error" data-locked-warning>{{ locked_warning }}</h3>
-  <p>{{ version_label }} is locked and will not be changed. <strong>Yes</strong> adds these numbers to a new version of the estimate. <strong>Generate Change Order</strong> makes a Draft Change Order (held for review, not sent to anyone). <strong>No</strong> changes nothing.</p>
+  <p>{{ version_label }} is locked and will not be changed. <strong>Add to estimate</strong> adds these numbers to a new version of the estimate. <strong>Generate Change Order</strong> makes a Draft Change Order (held for review, not sent to anyone). <strong>No</strong> changes nothing.</p>
   <form method="post" action="?rate={{ 'company' if use_company else 'sheet' }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button class="button-primary" name="choice" value="new_version">Yes</button>
-    <button class="button-secondary" name="choice" value="no">No</button>
+    <button class="button-primary" name="choice" value="new_version">Add to estimate</button>
+    <button class="button-secondary" name="choice" value="no">Cancel</button>
     <button class="button-secondary" name="choice" value="change_order">Generate Change Order</button></form>
   {% else %}
-  <h3>Upload Spreadsheet numbers into the Project Estimate?</h3>
+  <h3>Add these numbers to the estimate?</h3>
   <form method="post" action="?rate={{ 'company' if use_company else 'sheet' }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button class="button-primary" name="choice" value="new_version">Yes</button>
-    <button class="button-secondary" name="choice" value="no">No</button>
+    <button class="button-primary" name="choice" value="new_version">Add to estimate</button>
+    <button class="button-secondary" name="choice" value="no">Cancel</button>
     <button class="button-secondary" name="choice" value="change_order">Generate Change Order</button></form>
   {% endif %}
 </section>

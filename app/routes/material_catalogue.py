@@ -91,7 +91,7 @@ def link_cost_item(material_id):
         cost_item_id = int(request.form.get("cost_item_id", "0"))
         item = link_material_cost_item(cost_item_id, material_id)
         flash(
-            f'Linked cost item "{item.code}" to this canonical material.',
+            f'Linked cost item "{item.code}" to this material.',
             "success",
         )
     except MaterialCatalogueError as exc:
@@ -118,7 +118,7 @@ def unlink_cost_item(material_id):
     try:
         item = get_org_cost_item_or_404(cost_item_id)
         if item.canonical_material_id != material_id:
-            flash("That cost item is not linked to this canonical material.", "error")
+            flash("That cost item is not linked to this material.", "error")
             return redirect(
                 url_for("material_catalogue.material_detail", material_id=material_id)
             )

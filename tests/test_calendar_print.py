@@ -210,3 +210,25 @@ def test_field_only_crew_cannot_print_the_office_calendar(client, app):
     assert login_office_user(client, email="crew.print@example.invalid", password=PASSWORD).status_code == 302
     response = _print(client, D(0), D(6))
     assert response.status_code == 302 and "/field" in response.headers["Location"]
+
+
+def test_unavailable_project_never_prints_unfiltered_calendar(client, app):
+    _company_work(app)
+    for project in ("invalid", "999999999", "0"):
+        result = _print(client, D(0), D(6), scope="company", project_id=project)
+        assert result.status_code == 400
+        assert b"Choose a project" in result.data
+        assert b"Print Oak Street" not in result.data and b"First day work" not in result.data
+        assert b"data-print-now=" not in result.data and b"data-print-form=" not in result.data
+
+
+def test_calendar_recovery_preserves_scope_and_never_broadens_invalid_project(client, app):
+    project_id = _company_work(app)
+    for bad in ("invalid", "99999999", "0", "9" * 40):
+        response = client.get(f"/schedule?scope=company&project_id={bad}")
+        assert response.status_code == 400
+        assert b"Project unavailable" in response.data and b"Print Oak Street" not in response.data
+    for bad in ("date=9999-12-31", "date=bad", "month=14", "from=bad"):
+        response = client.get(f"/schedule?scope=mine&project_id={project_id}&{bad}")
+        assert response.status_code == 400 and b"Choose another date" in response.data
+        assert f"project_id={project_id}".encode() in response.data and b"scope=mine" in response.data

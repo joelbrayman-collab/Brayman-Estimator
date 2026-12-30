@@ -8,14 +8,14 @@
 <p class="appt-back"><a href="{{ url_for('schedule.company', view='week') }}">‹ Back to the calendar</a></p>
 
 <section class="form-panel">
-    <h2>Your appointments in Outlook, Google Calendar or Apple Calendar</h2>
-    <p>Your CalibraytAI appointments (the ones for you, the ones you attend, the ones you made for no one in particular, and your personal ones) appear in your own calendar and update by themselves. Make and change appointments here; your calendar shows them.</p>
-    <p class="muted-copy">Nothing is sent anywhere. Your calendar program fetches a private address. Anyone with that address can see your appointments, including personal ones, so keep it to yourself. You can replace it or turn it off at any time.</p>
+    <h2>Connect your calendar</h2>
+    <p>Subscribe in Outlook, Google Calendar or Apple Calendar to see your appointments. Make changes in CalibraytAI. Your calendar will pick them up when it refreshes.</p>
+    <p><strong>Keep the address private.</strong> Anyone with it can read your appointments, including personal ones.</p>
 
     {% if addresses %}
     <div class="feed-address" data-feed-address="true">
         <h3>Your private address</h3>
-        <p class="muted-copy">Copy it now: for your security it is shown only this once. If you lose it, make a new one.</p>
+        <p class="muted-copy">Copy this address now. It appears only once.</p>
         <div class="feed-copy">
             <input type="text" readonly value="{{ addresses.https }}" id="feed-https" aria-label="Private calendar address">
             <button type="button" class="button secondary" data-copy-target="feed-https">Copy</button>
@@ -36,11 +36,14 @@
     <p data-feed-off="true"><strong>Your calendar feed is off.</strong></p>
     {% endif %}
 
+    {% if feed %}
+    <p id="feed-warning" data-replace-warning>Making a new address stops updates to calendars using the current one. Subscribe again with the new address to resume updates.</p>
+    {% endif %}
     <div class="form-actions feed-actions">
         <form method="post">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="action" value="{{ 'new' if feed else 'on' }}">
-            <button type="submit" class="button">{% if feed %}Make a new address{% else %}Turn on my calendar feed{% endif %}</button>
+            <button type="submit" class="button"{% if feed %} aria-describedby="feed-warning"{% endif %}>{% if feed %}Make a new address{% else %}Turn on my calendar feed{% endif %}</button>
         </form>
         {% if feed %}
         <form method="post">
@@ -50,7 +53,6 @@
         </form>
         {% endif %}
     </div>
-    {% if feed and not addresses %}<p class="muted-copy">A new address replaces the old one at once; calendars using the old one stop updating.</p>{% endif %}
 </section>
 </div>
 <script>

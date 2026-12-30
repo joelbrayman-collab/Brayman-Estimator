@@ -394,3 +394,25 @@ def test_form_calculation_matches_the_server_check_to_the_cent():
     for i, (unit, discount) in enumerate(cases):
         exact = (Decimal(unit) * (100 - Decimal(discount)) / 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         assert abs(Decimal(out[f"net_price_{i:02d}"]) - exact) <= Decimal("0.01")
+
+
+@pytest.mark.parametrize("layout", [1, 2])
+def test_second_contractor_form_has_own_author_and_no_default_brand(layout):
+    basis, _ = read_basis(model(), SOURCE)
+    args = dict(takeoff=calculate_pool_deck_takeoff(basis, TEST_PRODUCT), project_id=7,
+                organization_id="SYN-927", project_name="Test deck", project_address="Test site",
+                supplier_name="Sample Supplier", contractor_supplier_account_id=3, supplier_id=2,
+                supplier_location_id=4, issued_by="Test office", response_form=layout)
+    brand = {"name": "Synthetic Cedar", "legal": "Synthetic Cedar Ltd.", "address": "45 Sample Way"}
+    built = build_request(**args, contractor=brand)
+    reader = PdfReader(BytesIO(_pdf(built)))
+    assert reader.metadata.author == brand["name"]
+    for page in reader.pages:
+        text = page.extract_text()
+        assert "Synthetic Cedar" in text and "45 Sample Way" in text
+        assert "brayman" not in text.lower() and "Merrickville" not in text
+    original = built["manifest"]["request_id"]
+    assert build_request(**args, contractor=brand)["manifest"]["request_id"] == original
+    updated = build_request(**args, contractor=dict(brand, address="2 New Street"))
+    assert updated["manifest"]["request_id"] != original
+    assert updated["manifest"]["lines"] == built["manifest"]["lines"]

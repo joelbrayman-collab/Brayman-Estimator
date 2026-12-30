@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import Dict, Optional
 
 from app import db
@@ -69,19 +69,19 @@ def budget_label(version, key) -> Optional[str]:
     return row.get("label") or None
 
 
-def _parse_budget(raw) -> Optional[Decimal]:
-    text = ("" if raw is None else str(raw)).strip().replace("$", "").replace(",", "")
-    if text == "":
+def parse_budget(raw) -> Optional[Decimal]:
+    from app.services.money_input import parse_decimal
+    from app.services.service_work_orders import ServiceError
+
+    text = ("" if raw is None else str(raw)).strip()
+    if not text:
         return None
-    try:
-        value = Decimal(text)
-    except InvalidOperation:
-        raise PackageScenarioError(f"A client budget must be an amount of money (you entered “{raw}”).") from None
-    if not value.is_finite() or value < 0:
+    if text.startswith("-"):
         raise PackageScenarioError("A client budget cannot be negative.")
-    if value != value.quantize(Decimal("0.01")):
-        raise PackageScenarioError("A client budget is dollars and cents.")
-    return value.quantize(Decimal("0.01"))
+    try:
+        return parse_decimal(text, "Client budget", currency=True, allow_zero=True)
+    except ServiceError as exc:
+        raise PackageScenarioError(str(exc)) from exc
 
 
 def _require_editable(version):
@@ -89,13 +89,14 @@ def _require_editable(version):
 
     if version is None:
         raise PackageScenarioError("There is no estimate to change yet.")
-    if version.is_locked or is_approved(version) or version.status != "Draft":
+    from app.services.estimate_approval import has_accepted_proposal
+    if version.is_locked or is_approved(version) or version.status != "Draft" or has_accepted_proposal(version):
         raise PackageScenarioError(f"{version.display_label} is approved, sent or locked and never changes. Start the "
                                    "next revision to change it.")
 
 
 def set_budget(version, key: str, amount, *, actor: str, label: str = "", reason: str = "",
-               organization_id: Optional[str] = None) -> Optional[Decimal]:
+               organization_id: Optional[str] = None, commit=True) -> Optional[Decimal]:
     """Set (or clear, with a blank amount) a package's client budget on an editable version, then re-price it."""
     from app.models.pricing_engine import LABOUR_AT_RATE_MATERIAL_MARGIN
     from app.services.pricing_engine import record_pricing_audit
@@ -104,7 +105,7 @@ def set_budget(version, key: str, amount, *, actor: str, label: str = "", reason
     if not name or name.lower() in {"system", "ai", "calibraytai", "automatic"}:
         raise PackageScenarioError("A person must set a client budget.")
     _require_editable(version)
-    value = _parse_budget(amount)
+    value = parse_budget(amount)
     if value is not None and getattr(version, "pricing_method", None) != LABOUR_AT_RATE_MATERIAL_MARGIN:
         raise PackageScenarioError("A client budget per package needs the “labour at rate, margin on materials” "
                                    "pricing method on this estimate.")
@@ -129,7 +130,8 @@ def set_budget(version, key: str, amount, *, actor: str, label: str = "", reason
                                 + (f"; reason: {reason.strip()}" if (reason or "").strip() else ""),
                          organization_id=org_id)
     _reprice(version, name)
-    db.session.commit()
+    if commit:
+        db.session.commit()
     return value
 
 
@@ -150,6 +152,16 @@ def _reprice(version, actor):
 
 
 # ---------------------------------------------------------------------------------------------- the live preview
+def scenario_state(version, guided):
+    """Detect outdated budget and scope inputs across tabs and revisions."""
+    from hashlib import sha256
+    from app.services import work_packages as WP
+
+    packages = sorted((pkg.id, WP.is_included(pkg, version)) for pkg in WP.packages_in(guided, version))
+    state = (version.id, version.package_pricing_json, packages)
+    return sha256(repr(state).encode()).hexdigest()
+
+
 def scenario_rows(version, crew_rates=None) -> dict:
     """Every package of the version (in or out of Brayman's price) with what the live P&L preview needs: its costs by
     kind, hours, internal price (labour at the rate + materials at the margin + the rest), pass-through amount,
@@ -246,7 +258,7 @@ def scenario_rows(version, crew_rates=None) -> dict:
     from app.services.pricing_engine import allowance_treatment
 
     allowances = [{"line": l, "treatment": allowance_treatment(l)} for l in allowance_lines(version)]
-    return {"rows": rows, "whole_job": whole_job, "blend": blend, "labour_rate": rate, "margin": margin, "markup": markup,
+    return {"scenario_state": scenario_state(version, guided), "rows": rows, "whole_job": whole_job, "blend": blend, "labour_rate": rate, "margin": margin, "markup": markup,
             "allowances": allowances,
             "revenue": as_money(revenue), "cost": as_money(cost) if cost is not None else None,
             "profit": as_money(revenue - cost) if cost is not None else None,
@@ -284,5 +296,6 @@ def set_allowance_treatment(version, line, treatment: str, *, actor: str, organi
                          detail=f"{line.description}: {before} -> {value}",
                          organization_id=organization_id or version.estimate.project.organization_id)
     _reprice(version, name)
-    db.session.commit()
+    if commit:
+        db.session.commit()
     return value

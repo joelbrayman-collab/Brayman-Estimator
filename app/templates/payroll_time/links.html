@@ -3,11 +3,19 @@
 {% block page_title %}QuickBooks Time links{% endblock %}
 {% block content %}
 {% include "accounting/_style.html" %}
-<section class="page-header"><div><h2 class="page-title">People and job links</h2>
-  <p class="page-purpose">Each crew member is linked to their QuickBooks Time person, and each customer job and Shop / Company Work category to a QuickBooks Time job code. Time without a link waits as "Needs a link". Only the owner or a System Administrator changes links; every change is kept in the history.</p></div>
+<section class="page-header"><div><h1 class="page-title">People and job links</h1>
+  <p class="page-purpose">{% if can_administer %}Match people and jobs to QuickBooks Time. Each change is recorded.{% else %}Review the links below. Ask the owner or a system administrator to change a link.{% endif %}</p></div>
   <a class="button button-secondary" href="{{ url_for('payroll_time.quickbooks_time') }}">QuickBooks Time</a></section>
-{% if directory.error %}<div class="form-panel"><p><strong>{{ directory.error }}</strong></p></div>{% endif %}
-{% if not directory.connected %}<div class="form-panel"><p class="muted-copy">Not switched on, so the QuickBooks Time lists cannot be read. You can still type each QuickBooks Time number (QuickBooks Time → Team or Jobs, or ask the QuickBooks Time admin).</p></div>{% endif %}
+{% if directory.error %}<div class="form-panel"><p><strong>{{ directory.error }}</strong></p><a class="button button-secondary" href="{{ url_for('payroll_time.quickbooks_time_links') }}">Try again</a></div>{% endif %}
+{% if not directory.connected and not directory.error %}
+<div class="form-panel" data-directory-offline>
+  <p>QuickBooks Time is disconnected.{% if can_administer %} Enter a number from Team or Jobs to save a link manually.{% endif %}</p>
+</div>
+{% endif %}
+<details class="form-panel" data-link-help>
+  <summary>Why does time show “Needs a link”?</summary>
+  <p>Time waits until the crew member and the job both have a match. Shop or company work needs a job code without a customer.</p>
+</details>
 {% macro choice(name, options, current, label) %}
   {% if options %}
   <select name="{{ name }}" aria-label="{{ label }}"><option value="">— not linked —</option>

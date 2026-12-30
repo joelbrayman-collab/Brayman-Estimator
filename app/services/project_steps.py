@@ -27,7 +27,13 @@ _ENDPOINT_STEP = {
     "guided.pricing": "review", "guided_tasks.review_list": "review",
 }
 # Pages that already end in their own "what next" buttons: the bar shows, without a second Next.
-_NO_NEXT = {"plan_intelligence.plan_uploaded"}
+_NO_NEXT = {
+    "plan_intelligence.plan_uploaded",
+    # Keep the steps navigable, but let the current form or setup checklist own its action.
+    "projects.edit_project_site", "projects.edit_project_lead", "projects.edit_project_location",
+    "projects.edit_commercial_context", "projects.correct_project_client_page",
+    "projects.project_setup", "projects.construction_information", "projects.review_contract",
+}
 
 
 def step_for_endpoint(endpoint: str) -> Optional[str]:
@@ -101,10 +107,18 @@ def build(project, endpoint: str) -> dict:
         for i, (k, label) in enumerate(STEPS)
     ]
     nxt = None
-    if first_open and endpoint not in _NO_NEXT:
+    # The review screen owns the decision until approval, even if no plan was uploaded.
+    awaiting_approval = endpoint == "guided.pricing" and not done["review"]
+    if first_open and endpoint not in _NO_NEXT and not awaiting_approval:
         label = dict(STEPS)[first_open]
         nxt = {"key": first_open, "url": _url(first_open, project),
                "label": {"plan": "Next: add the plans", "price": "Next: price the job",
                          "review": "Next: review the estimate", "quote": "Next: make the quote"}.get(first_open,
                                                                                                          "Next: " + label)}
+    # Plans are optional. Distinguish skipping the upload from returning to it.
+    if nxt and not done["plan"]:
+        if current == "plan" and first_open == "price":
+            nxt["label"] = "Continue without plans"
+        elif current == "price" and first_open == "plan":
+            nxt["label"] = "Add plans (optional)"
     return {"steps": steps, "next": nxt, "project_name": project.name}

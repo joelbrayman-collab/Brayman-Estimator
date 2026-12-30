@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Import {{ spec.label }} | {{ platform_name() }}{% endblock %}
 {% block page_title %}Import {{ spec.label }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/data-import.css') }}">{% endblock %}
 {% block content %}
 <section class="page-header"><div><h2 class="page-title">Import {{ spec.label|lower }}</h2>
-<p class="page-purpose">Choose a CSV file. First row = column names. Needed: {{ spec.required|join(", ") }}. Nothing is added yet; you will see a preview.</p></div></section>
+<p class="page-purpose">Choose a CSV file. Use these headings in the first row: {{ spec.required|join(", ")|replace("_", " ") }}. Review the rows before adding them.</p></div></section>
 <form method="post" enctype="multipart/form-data" data-import-upload>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label>CSV file <input type="file" name="file" accept=".csv,text/csv" required></label>

@@ -114,3 +114,58 @@ def test_a_profile_saved_in_the_evening_covers_that_evenings_work(app):
     assert _profile_date(P) == date(2026, 12, 26)
     P.effective_from = date(2026, 12, 1)
     assert _profile_date(P) == date(2026, 12, 1), "an explicit effective date always wins"
+
+
+def test_employee_first_profile_failure_rolls_back_person_and_preserves_form(app, co):
+    from sqlalchemy import event
+    from sqlalchemy.exc import SQLAlchemyError
+    from app.models.person import OrganizationPersonCostProfile
+
+    def fail_insert(*args):
+        raise SQLAlchemyError("synthetic profile failure")
+
+    client = co["admin"]
+    url = "/settings/people/employees/new"
+    data = dict(full_name="Synthetic Rollback", mobile_number="6135550100", hourly_wage="31.50")
+    _fresh()
+    event.listen(OrganizationPersonCostProfile, "before_insert", fail_insert)
+    try:
+        response = client.post(url, data=data)
+    finally:
+        event.remove(OrganizationPersonCostProfile, "before_insert", fail_insert)
+    assert response.status_code == 503
+    assert b"Synthetic Rollback" in response.data and b"synthetic profile failure" not in response.data
+    assert not OrganizationPerson.query.filter_by(full_name=data["full_name"]).count()
+    _fresh()
+    assert client.post(url, data=data).status_code == 302
+    person = OrganizationPerson.query.filter_by(full_name=data["full_name"]).one()
+    assert OrganizationPersonCostProfile.query.filter_by(person_id=person.id).count() == 1
+
+
+def test_employee_profile_failure_preserves_date_reason_and_wage_history(app, co):
+    from sqlalchemy import event
+    from sqlalchemy.exc import SQLAlchemyError
+    from app.models.person import OrganizationPersonCostProfile, OrganizationPersonWageEvent
+
+    def fail_insert(*args):
+        raise SQLAlchemyError("simulated private detail")
+
+    client = co["admin"]
+    _fresh()
+    data = dict(full_name="Synthetic Recovery", mobile_number="6135550100", hourly_wage="32.50")
+    assert client.post("/settings/people/employees/new", data=data).status_code == 302
+    pid = OrganizationPerson.query.filter_by(full_name=data["full_name"]).one().id
+    _fresh()
+    event.listen(OrganizationPersonCostProfile, "before_insert", fail_insert)
+    try:
+        response = client.post(f"/settings/people/employees/{pid}", data=dict(
+            hourly_wage="36.75", effective_from="2026-12-20", reason="Synthetic correction"))
+    finally:
+        event.remove(OrganizationPersonCostProfile, "before_insert", fail_insert)
+    assert response.status_code == 503
+    assert b"simulated private detail" not in response.data
+    for value in (b"36.75", b"2026-12-20", b"Synthetic correction"):
+        assert value in response.data
+    assert db.session.get(OrganizationPerson, pid).hourly_wage == M("32.50")
+    assert OrganizationPersonCostProfile.query.filter_by(person_id=pid).count() == 1
+    assert OrganizationPersonWageEvent.query.filter_by(person_id=pid).count() == 0

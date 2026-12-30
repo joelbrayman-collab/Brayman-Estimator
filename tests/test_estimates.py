@@ -285,3 +285,43 @@ def test_create_version_via_route(client, project):
     assert b"Client Revision" in response.data
     assert EstimateVersion.query.filter_by(estimate_id=estimate.id).count() == 2
     assert estimate.current_version.version_number == 2
+
+
+def test_approved_estimate_keeps_project_and_requires_revision_route(client, project):
+    estimate = create_estimate(project_id=project.id, estimate_number="EST-A", title="Base")
+    version = estimate.current_version
+    version.signed_off_at = datetime.utcnow()
+    version.is_locked = True
+    second = Project(name="Other job", client_id=project.client_id, status="Estimating")
+    db.session.add(second)
+    db.session.commit()
+    path = f"/estimates/{estimate.id}"
+    response = client.post(path + "/edit", data=dict(project_id=second.id, estimate_number="EST-A", title="Changed"))
+    assert b"Review revision options" in response.data
+    db.session.refresh(estimate)
+    assert estimate.project_id == project.id and estimate.title == "Base"
+    response = client.post(path + "/versions/new", data={"revision_reason": "Scope"}, follow_redirects=True)
+    assert b"Revise the approved estimate" in response.data
+    assert len(estimate.versions) == 1 and version.is_locked
+
+
+def test_estimate_rejects_project_outside_choices(client, project):
+    estimate = create_estimate(project_id=project.id, estimate_number="EST-B", title="Base")
+    response = client.post(f"/estimates/{estimate.id}/edit",
+                           data=dict(project_id=999999, estimate_number="EST-B", title="Unsaved"))
+    assert b"Choose an available project" in response.data
+    db.session.refresh(estimate)
+    assert estimate.project_id == project.id and estimate.title == "Base"
+
+
+def test_estimate_edit_refuses_percentages_outside_storage_precision(client, project):
+    estimate = create_estimate(project_id=project.id, estimate_number="EST-P", title="Base")
+    for field, raw in [("profit_percent", "1000000"), ("overhead_percent", "1.001"),
+                       ("tax_percent", "NaN"), ("tax_percent", "-1")]:
+        response = client.post(f"/estimates/{estimate.id}/edit", data={
+            "project_id": project.id, "estimate_number": "EST-P", "title": "Unsaved",
+            "revision_reason": "Keep my notes", field: raw,
+        })
+        assert b"Nothing was saved" in response.data and b"Keep my notes" in response.data
+        db.session.refresh(estimate)
+        assert estimate.title == "Base" and getattr(estimate.current_version, field) == 0

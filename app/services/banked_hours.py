@@ -141,7 +141,7 @@ def _decimal_field(raw, label, *, allow_zero=False, maximum=Decimal("168")) -> D
         value = Decimal(text)
     except (InvalidOperation, ValueError):
         raise BankedHoursError(f"Enter a number for {label.lower()}.")
-    if value < 0 or (value == 0 and not allow_zero) or value > maximum:
+    if not value.is_finite() or value < 0 or (value == 0 and not allow_zero) or value > maximum:
         raise BankedHoursError(f"Check {label.lower()}.")
     return value
 
@@ -253,12 +253,13 @@ def save_policy(organization_id: str, user, form, *, today: Optional[date] = Non
 def policy_summary(policy: Optional[BankedHoursPolicy]) -> str:
     """The configured policy in plain words, for every screen that shows a balance."""
     if policy is None:
-        return "No hours policy has been entered yet, so no hours are banked."
+        return "No hours policy has been entered yet. Extra hours are not banked automatically."
     week = f"{DAY_NAMES[policy.week_start_day]} to {DAY_NAMES[(policy.week_start_day + 6) % 7]}"
     text = (f"Normal work week: {_q(policy.normal_week_hours)} hours ({week}). "
             f"Hours after {_q(policy.extra_after_hours)} in a week are ")
     if policy.extra_hours_treatment == EXTRA_HOURS_BANK:
-        text += f"banked: {_display('bank_rate', policy.bank_rate)} banked hour for each extra hour. "
+        unit = "hour" if policy.bank_rate == 1 else "hours"
+        text += f"banked: {_display('bank_rate', policy.bank_rate)} banked {unit} for each extra hour. "
     else:
         text += "paid as overtime, not banked. "
     text += "Shop / Company Work counts." if policy.counts_company_time else "Shop / Company Work does not count."
@@ -441,7 +442,9 @@ def record_time_off(organization_id: str, user_id: int, *, hours, on_date, reaso
     worker = _require_member(organization_id, user_id)
     _require_manager(organization_id, actor, worker)
     _take_the_ledger(organization_id, worker, seen_ledger)
-    amount = _decimal_field(hours, "the hours taken off", maximum=Decimal("200")).quantize(Q)
+    amount = _decimal_field(hours, "the hours taken off", maximum=Decimal("200"))
+    if amount != amount.quantize(Q):
+        raise BankedHoursError("Enter time off with no more than two decimal places.")
     try:
         day = on_date if isinstance(on_date, date) else date.fromisoformat((on_date or "").strip())
     except ValueError:
@@ -468,11 +471,13 @@ def adjust(organization_id: str, user_id: int, *, hours, reason, actor, seen_led
     _take_the_ledger(organization_id, worker, seen_ledger)
     text = (str(hours) if hours is not None else "").strip()
     try:
-        amount = Decimal(text).quantize(Q)
+        amount = Decimal(text)
     except (InvalidOperation, ValueError):
         raise BankedHoursError("Enter the hours to add (for example 2) or remove (for example -2).")
-    if amount == 0 or abs(amount) > 200:
+    if not amount.is_finite() or amount == 0 or amount.copy_abs() > 200:
         raise BankedHoursError("Enter the hours to add (for example 2) or remove (for example -2).")
+    if amount != amount.quantize(Q):
+        raise BankedHoursError("Enter hours with no more than two decimal places.")
     note = " ".join((reason or "").split())
     if not note:
         raise BankedHoursError("Say why the banked hours are being adjusted.")
@@ -497,14 +502,14 @@ def worker_summary(organization_id: str, user_id: int, *, today: Optional[date] 
     week = week_figures(organization_id, user_id, week_start, policy) if policy is not None else None
     if week is not None:
         week["earned"] = _earned_so_far(organization_id, user_id, week_start)
-    used_total = (BankedHoursLedgerEntry.query.filter_by(organization_id=organization_id, user_id=user_id,
-                                                         kind=BANKED_KIND_USED)
-                  .with_entities(func.coalesce(func.sum(BankedHoursLedgerEntry.hours), 0)).scalar())
-    earned_total = (BankedHoursLedgerEntry.query.filter_by(organization_id=organization_id, user_id=user_id,
-                                                           kind=BANKED_KIND_EARNED)
-                    .with_entities(func.coalesce(func.sum(BankedHoursLedgerEntry.hours), 0)).scalar())
+    # Include the entire ledger, even when the displayed history is limited to 50 entries.
+    totals = dict(db.session.query(BankedHoursLedgerEntry.kind, func.sum(BankedHoursLedgerEntry.hours))
+                  .filter_by(organization_id=organization_id, user_id=user_id)
+                  .group_by(BankedHoursLedgerEntry.kind).all())
+    used_total = totals.get(BANKED_KIND_USED, 0)
+    earned_total = totals.get(BANKED_KIND_EARNED, 0)
     return {"balance": balance(organization_id, user_id), "ledger_version": ledger_version(organization_id, user_id), "week": week, "policy": shown_policy,
-            "earned_total": _q(earned_total),
+            "earned_total": _q(earned_total), "adjustment_total": _q(totals.get(BANKED_KIND_ADJUSTMENT, 0)),
             "policy_in_force": policy, "policy_text": policy_summary(shown_policy),
             "used_total": _q(-Decimal(str(used_total or 0))), "rows": ledger(organization_id, user_id, limit=50),
             "kind_label": KIND_LABELS, "pending_policy": shown_policy is not None and policy is None}

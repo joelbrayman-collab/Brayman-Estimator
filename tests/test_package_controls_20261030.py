@@ -92,6 +92,8 @@ def test_controls_page(app):
     login_office_user(http)
     page = http.get(f"/projects/{project.id}/package-controls").get_data(as_text=True)
     assert "data-package-controls" in page and page.count("data-package-row=") == 8
+    assert "Commitments alone do not reduce margin to date" in page
+    assert "data-label=\"Forecast margin\"" in page
     http.post(f"/projects/{project.id}/package-controls", data={"note": "First closeout (synthetic)"})
     page = http.get(f"/projects/{project.id}/package-controls").get_data(as_text=True)
     assert "First closeout (synthetic)" in page

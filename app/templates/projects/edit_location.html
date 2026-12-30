@@ -4,15 +4,16 @@
 {% block page_title %}Job location{% endblock %}
 
 {% block content %}
+{% include "projects/_unsaved_edits.html" %}
 {% from "partials/contextual_help.html" import contextual_help with context %}
 <div class="page-heading">
     <div>
-        <p class="eyebrow">{{ contractor_copy.PERMIT_FOUNDATION_EYEBROW }}</p>
+        <p class="eyebrow">Job location</p>
         <h1>{{ project.name }}</h1>
-        <p class="muted-copy">Review the job address and permit context. The free-text project address is not parsed or overwritten.</p>
+        <p class="muted-copy">Review the job address and permit details. The original project address stays unchanged.</p>
     </div>
     <div>
-        <a class="button-link" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a>
+        <a class="button button-secondary" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a>
     </div>
 </div>
 

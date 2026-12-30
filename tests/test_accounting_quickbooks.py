@@ -187,9 +187,15 @@ def test_pages_office_and_crew(app, people, job):
     inv = CustomerInvoice.query.one()
     page = office.get(f"/accounting/invoices/{inv.id}").get_data(as_text=True)
     assert "$1,176.47" in page and "$152.94" in page and "$1,329.41" in page
+    preview = office.get("/accounting/export/invoices").get_data(as_text=True)
+    assert 'data-label="Total with tax" data-export-amount>$1,329.41<' in preview
     download = office.post("/accounting/export/invoices")
     assert download.status_code == 200 and download.mimetype == "text/csv"
     assert inv.number in download.get_data(as_text=True)
+    retry = office.post("/accounting/export/invoices?include_exported=1",
+                        data={"include_exported": "1", "reason": "   "}, follow_redirects=True)
+    assert b"Say why" in retry.data and b'name="reason"' in retry.data
+    assert b"Invoice date" in retry.data and b'InvoiceNo' in download.data
     again = office.post("/accounting/export/invoices", follow_redirects=True)
     assert "Nothing new to export" in again.get_data(as_text=True)
     bad = office.post("/accounting/reconcile", data={"report": (io.BytesIO(b"a,b\n1,2\n"), "x.csv")},
@@ -276,3 +282,13 @@ def test_the_v1_release_5_revision_adds_six_empty_tables_and_keeps_every_row(tmp
         command.downgrade(cfg, prior)
         assert set(sa.inspect(db.engine).get_table_names()) == tables
         assert _db_rows(db.engine) == original
+
+
+@pytest.mark.parametrize("check,header", [
+    (svc.reconcile, b"Num,Amount,Open Balance\nINV-1,100,0\n"),
+    (svc.reconcile_time, b"Employee,Activity Date,Duration\nWorker,2026-01-02,2:00\n"),
+])
+@pytest.mark.parametrize("suffix", [b'"unterminated', b"bad\x00data"])
+def test_reject_incomplete_report_before_comparison(app, people, check, header, suffix):
+    with pytest.raises(svc.AccountingError, match="export a new CSV"):
+        check(ORG, filename="test.csv", content=header + suffix, user=people["ben"])

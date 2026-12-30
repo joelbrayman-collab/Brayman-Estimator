@@ -389,3 +389,19 @@ def test_a_second_company_without_its_own_signing_wording_is_told_in_plain_words
     assert "CONSENT_NOT_OWNED" not in page and "Brayman" not in page.split("signing wording")[0][-300:]
     assert not glob.glob(os.path.join(app.config["MAIL_CAPTURE_ROOT"], "*"))
     assert SigningRequest.query.filter_by(organization_id=company["org"]).count() == 0
+
+
+def test_second_company_pdf_uses_only_its_own_brand(app, company):
+    from io import BytesIO
+    from pypdf import PdfReader
+
+    proposal = _quoted_job(app, company)["proposal"]
+    response = company["office"].get(f"/proposals/{proposal.id}/pdf")
+    assert response.status_code == 200
+    pdf = PdfReader(BytesIO(response.data))
+    assert pdf.metadata.author == "Cedar Roofing"
+    for page in pdf.pages:
+        text = page.extract_text()
+        assert "Cedar Roofing" in text
+        assert "Brayman" not in text and "411 St. John Street" not in text
+        assert not page.images

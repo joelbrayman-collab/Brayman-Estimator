@@ -6,9 +6,11 @@ import hashlib
 import os
 import re
 import tempfile
+from io import BytesIO
 from pathlib import Path
 
 from flask import current_app
+from PIL import Image
 
 _ORG_SEGMENT_RE = re.compile(r"^[A-Za-z0-9._-]{1,50}$")
 _SHA_RE = re.compile(r"^[a-f0-9]{64}$")
@@ -106,6 +108,18 @@ def validate_logo_bytes(data: bytes, filename: str | None) -> tuple[str, str, in
         raise BrandLogoStorageError(
             "Logo file contents do not match the declared PNG, JPEG, or GIF type."
         )
+    # A truncated file can have the right signature. Check both the
+    # container and decoded pixels before replacing the current logo.
+    expected = {".png": "PNG", ".jpg": "JPEG", ".jpeg": "JPEG", ".gif": "GIF"}[extension]
+    try:
+        with Image.open(BytesIO(data), formats=[expected]) as image:
+            image.verify()
+        with Image.open(BytesIO(data), formats=[expected]) as image:
+            image.load()
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError) as exc:
+        raise BrandLogoStorageError(
+            "We could not open that logo. Choose another PNG, JPEG or GIF and save again."
+        ) from exc
     digest = hashlib.sha256(data).hexdigest()
     return digest, extension, len(data)
 

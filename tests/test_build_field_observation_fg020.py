@@ -729,7 +729,9 @@ def test_payload_json_object_validation_via_cli(app, client):
     )
     assert bad.exit_code != 0
     html = client.get(f"/projects/{project.id}/field-events/{event.id}").get_data(as_text=True)
-    assert "uat_note" in html
+    assert "Test note" in html and "uat_note" not in html
+    assert "Observed" in html and "yes" in html
+    assert "UAT_CLI" not in html and "<pre" not in html
     assert "Confirm" in html
     assert "Reject" in html
     assert "Generate AI" not in html
@@ -909,3 +911,23 @@ def test_migration_revision_and_models_exist():
     assert FieldCaptureEvent.__tablename__ == "field_capture_events"
     assert FieldCaptureOriginal.__tablename__ == "field_capture_originals"
     assert FieldCaptureDerivedCandidate.__tablename__ == "field_capture_derived_candidates"
+
+
+def test_invalid_office_correction_preserves_note_and_history(client, app):
+    project = _add_project(name="Site note correction")
+    base = f"/projects/{project.id}/field-events"
+    created = client.post(base + "/new", data={"text": "Original note"})
+    url = created.headers["Location"]
+    rejected = client.post(url + "/supersede", data={
+        "text": "Corrected <north> wall", "occurred_at": "invalid",
+    })
+    assert rejected.status_code == 200
+    assert b"Corrected &lt;north&gt; wall" in rejected.data
+    assert b"Enter a valid date and time" in rejected.data
+    assert b"not a valid datetime" not in rejected.data
+    assert FieldCaptureEvent.query.filter_by(project_id=project.id).count() == 1
+    assert client.post(url + "/supersede", data={"text": "Corrected north wall"}).status_code == 302
+    prior = client.get(url)
+    assert b"Original note" in prior.data and b"Superseded" in prior.data
+    assert b"/supersede\" " not in prior.data
+    assert FieldCaptureEvent.query.filter_by(project_id=project.id).count() == 2

@@ -363,6 +363,7 @@ def add_manual_line(
     markup_percent=0,
     code=None,
     notes=None,
+    commit=True,
 ):
     version = section.estimate_version
     ensure_version_editable(version)
@@ -404,7 +405,10 @@ def add_manual_line(
     db.session.add(line_item)
     db.session.flush()
     recalculate_version(version)
-    db.session.commit()
+    if commit:
+        db.session.commit()
+    else:
+        db.session.expire(section, ["line_items"])
     return line_item
 
 
@@ -509,13 +513,16 @@ def _sync_working_costing_fields(line_item, *, costing_override_reason=None, act
     line_item.costing_override_at = None
 
 
-def delete_line_item(line_item):
+def delete_line_item(line_item, *, commit=True):
     version = line_item.section.estimate_version
     ensure_version_editable(version)
     db.session.delete(line_item)
     db.session.flush()
     recalculate_version(version)
-    db.session.commit()
+    if commit:
+        db.session.commit()
+    else:
+        db.session.expire(line_item.section, ["line_items"])
 
 
 def reorder_line_item(line_item, direction):

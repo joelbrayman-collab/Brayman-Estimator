@@ -3,8 +3,10 @@
 {% block title %}{{ change_order.number }} | {{ platform_name() }}{% endblock %}
 {% block page_title %}{{ change_order.number }}{% endblock %}
 
+{% set attachment_return = request.method == 'GET' and request.args.get('section') == 'attachments' %}
+{% block flashes %}{% if not attachment_return %}{{ super() }}{% endif %}{% endblock %}
 {% block content %}
-<div class="page-heading">
+<div class="page-heading" data-change-detail>
     <div>
         <p class="eyebrow">Project Controls</p>
         <h1>{{ change_order.title }}</h1>
@@ -19,7 +21,7 @@
     <div>
         <form method="post" action="{{ url_for('project_controls.send_review_notice_route', id=change_order.id) }}" style="display:inline;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="button">Email Review Link to Ben</button>
+            <button type="submit" class="button">Email Review Link to {{ review_label }}</button>
         </form>
         <a class="button" href="{{ url_for('project_controls.download_change_order_pdf', id=change_order.id) }}">{% if signing_overlay.can_download_executed %}Download Signed PDF{% else %}Download PDF{% endif %}</a>
         <a class="button" href="{{ url_for('project_controls.edit_change_order', id=change_order.id) }}">Edit</a>
@@ -46,7 +48,7 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         {% if rs.state == 'on_hold' %}
         <input type="hidden" name="held" value="0">
-        <button class="button-link" type="submit" data-co-review-hold-toggle="release">Take off hold (wait for Ben and send reminders again)</button>
+        <button class="button-link" type="submit" data-co-review-hold-toggle="release">Resume review reminders</button>
         {% else %}
         <input type="hidden" name="held" value="1">
         <button class="button-link" type="submit" data-co-review-hold-toggle="hold">Put on hold (no reminders, not red)</button>
@@ -60,7 +62,7 @@
 {% set _sp = signer_prefill or calisign_client_prefill(change_order.project) %}
 <section class="form-panel" data-co-office-send="true" style="margin-bottom: 16px; padding: 14px 16px; border-left: 4px solid #c79a2b;">
     <h2 style="margin: 0 0 4px; font-size: 1.05rem;">Send to customer now</h2>
-    <p class="muted-copy" style="margin: 0 0 10px;">You do not need Ben. This approves the change order and sends it to the customer for signature in one step (Ben is not asked).</p>
+    <p class="muted-copy" style="margin: 0 0 10px;">This approves the change order and sends it to the customer for signature without a separate review.</p>
     <form method="post" action="{{ url_for('project_controls.approve_and_send_change_order', id=change_order.id) }}" class="form-actions" style="align-items: flex-end; gap: 12px; flex-wrap: wrap;">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label>Customer name <input type="text" name="signer_name" required value="{{ _sp.name if _sp else '' }}"></label>
@@ -99,28 +101,31 @@
             <p class="muted-copy" data-co-signed-by="true">Signed by {{ signing_overlay.signed_name }} on {{ signing_overlay.signed_at|local_time("%b %d, %Y at %H:%M") }}{% if signing_overlay.signed_ip %} · from {{ signing_overlay.signed_ip }}{% endif %}</p>
             {% endif %}
             {% if signing_overlay.can_download_executed %}
-            <p data-co-executed-links="true">
-                <a href="{{ url_for('signing_office.view_executed', request_id=signing_overlay.request_id) }}" target="_blank" rel="noopener">View signed copy</a>
-                · <a href="{{ url_for('signing_office.download_executed', request_id=signing_overlay.request_id) }}">Download</a>
+            <p style="display:flex;flex-wrap:wrap;gap:.5rem" data-co-executed-links="true">
+                <a class="button" href="{{ url_for('signing_office.view_executed', request_id=signing_overlay.request_id) }}" target="_blank" rel="noopener">View signed copy</a>
+                <a class="button" href="{{ url_for('signing_office.download_executed', request_id=signing_overlay.request_id) }}">Download</a>
             </p>
             {% endif %}
         </div>
     </div>
+    {% if status_error %}
+    <p role="alert" id="status-error" data-status-error tabindex="-1" autofocus>{{ status_error }}</p>
+    {% endif %}
     <form method="post" action="{{ url_for('project_controls.update_status', id=change_order.id) }}" class="form-actions">
         <input type="hidden" name="seen_revision" value="{{ co_revision(change_order) }}">
         <label>
             Update status
             <select name="status">
                 {% for status in statuses %}
-                <option value="{{ status }}" {% if change_order.status == status %}selected{% endif %}>{{ status }}</option>
+                <option value="{{ status }}" {% if (request.form.get("status") if status_error else change_order.status) == status %}selected{% endif %}>{{ status }}</option>
                 {% endfor %}
             </select>
         </label>
         {% if extra_work and not approved_internal_cost_frozen %}
         <label>
             Approved Internal Direct Cost
-            <input type="number" name="approved_internal_direct_cost" min="0" step="0.01" value="{% if change_order.approved_internal_direct_cost is not none %}{{ "%.2f"|format(change_order.approved_internal_direct_cost) }}{% endif %}">
-            <span class="muted-copy">Your estimated direct cost to perform this extra work. Leave blank if not captured.</span>
+            <input type="text" inputmode="decimal" name="approved_internal_direct_cost" {% if status_error %}aria-describedby="status-error" aria-invalid="true"{% endif %} value="{% if status_error %}{{ request.form.get('approved_internal_direct_cost', '') }}{% elif change_order.approved_internal_direct_cost is not none %}{{ "%.2f"|format(change_order.approved_internal_direct_cost) }}{% endif %}">
+            <span class="muted-copy">When approving, enter what this extra work will cost you. Leave blank if unknown. Enter 0 only if there is no cost.</span>
         </label>
         {% endif %}
         <button type="submit">Save Status</button>
@@ -158,7 +163,12 @@
         </p>
         {% endif %}
     </div>
-    <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2ddd4;" data-co-extra-pdfs="true">
+    <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2ddd4;" data-co-extra-pdfs="true" id="attachments" tabindex="-1">
+        {% if attachment_return %}
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+        <div class="alert alert-{{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>
+        {% endfor %}
+        {% endif %}
         <p class="eyebrow">Attached PDFs (customer PDF &amp; CaliSIGN package)</p>
         {% if extra_pdfs %}
         <ul style="margin:6px 0; padding-left:18px;">
@@ -176,12 +186,13 @@
             {% endfor %}
         </ul>
         {% else %}
-        <p class="muted-copy" style="margin:4px 0;">None. Attach a PDF or a picture (PNG, JPEG, screenshot) and it is added after the change order pages. Pictures are shrunk automatically so the package stays small.</p>
+        <p class="muted-copy" style="margin:4px 0;">No files attached.</p>
         {% endif %}
         {% if not co_sent_locked %}
         <form method="post" action="{{ url_for('project_controls.add_change_order_attachment', id=change_order.id) }}" enctype="multipart/form-data" class="form-actions" style="align-items:center;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="file" name="attachment" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" required>
+            <label for="co-attachment">Choose a PDF (up to 10 MB) or picture (up to 40 MB)</label>
+            <input type="file" id="co-attachment" name="attachment" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" required>
             <button type="submit" class="button-link">Attach PDF or picture</button>
         </form>
         {% else %}
@@ -199,11 +210,11 @@
    text_label="Change Order " ~ change_order.number, text_detail=(change_order.title or ""),
    text_sender=(current_user.display_name if current_user.is_authenticated else "")) }}
 
-<nav class="co-tabs" aria-label="Change order sections">
-    <a class="co-tab{% if tab == 'overview' %} is-active{% endif %}" href="{{ url_for('project_controls.view_change_order', id=change_order.id, tab='overview') }}">Overview</a>
-    <a class="co-tab{% if tab == 'items' %} is-active{% endif %}" href="{{ url_for('project_controls.view_change_order', id=change_order.id, tab='items') }}">Items</a>
-    <a class="co-tab{% if tab == 'notes' %} is-active{% endif %}" href="{{ url_for('project_controls.view_change_order', id=change_order.id, tab='notes') }}">Notes (visible to customer)</a>
-    <a class="co-tab{% if tab == 'history' %} is-active{% endif %}" href="{{ url_for('project_controls.view_change_order', id=change_order.id, tab='history') }}">History</a>
+<nav class="co-tabs" id="change-sections" aria-label="Change order sections">
+    {% for key, label in [('overview', 'Overview'), ('items', 'Items'), ('notes', 'Notes (visible to customer)'), ('history', 'History')] %}
+    <a class="co-tab{% if tab == key %} is-active{% endif %}" {% if tab == key %}aria-current="page"{% endif %}
+       href="{{ url_for('project_controls.view_change_order', id=change_order.id, tab=key, _anchor='change-sections') }}">{{ label }}</a>
+    {% endfor %}
 </nav>
 
 {% if tab == 'overview' %}
@@ -234,6 +245,7 @@
     <h2>Line Items</h2>
     {% if terms_lock %}<p class="muted-copy" data-co-terms-locked>{{ terms_lock }}</p>{% endif %}
     {% if change_order.items %}
+    <div data-change-list>
     <table class="data-table">
         <thead>
             <tr>
@@ -271,12 +283,12 @@
                     </form>
                 </td>
                 {% else %}
-                <td>{{ item.description }}{% if item.cost_kind %}<br><small class="muted-copy" data-co-item-kind>{{ cost_kind_labels.get(item.cost_kind, item.cost_kind) }}</small>{% endif %}</td>
-                <td>{{ item.quantity }}</td>
-                <td>{{ item.unit }}</td>
-                <td>{% if item.unit_price < 0 %}-${{ "%.2f"|format(item.unit_price|abs) }} <small class="muted-copy">(Credit)</small>{% else %}${{ "%.2f"|format(item.unit_price) }}{% endif %}{% if item.guided_stage_id %}<br><small class="muted-copy" data-co-item-package>{{ package_names.get(item.guided_stage_id, '') }}</small>{% endif %}</td>
-                <td>{% if item.total < 0 %}-${{ "%.2f"|format(item.total|abs) }}{% else %}${{ "%.2f"|format(item.total) }}{% endif %}</td>
-                <td>
+                <td data-label="Description">{{ item.description }}{% if item.cost_kind %}<br><small class="muted-copy" data-co-item-kind>{{ cost_kind_labels.get(item.cost_kind, item.cost_kind) }}</small>{% endif %}</td>
+                <td data-label="Quantity">{{ item.quantity }}</td>
+                <td data-label="Unit">{{ item.unit }}</td>
+                <td data-label="Unit price">{% if item.unit_price < 0 %}-${{ "%.2f"|format(item.unit_price|abs) }} <small class="muted-copy">(Credit)</small>{% else %}${{ "%.2f"|format(item.unit_price) }}{% endif %}{% if item.guided_stage_id %}<br><small class="muted-copy" data-co-item-package>{{ package_names.get(item.guided_stage_id, '') }}</small>{% endif %}</td>
+                <td data-label="Total">{% if item.total < 0 %}-${{ "%.2f"|format(item.total|abs) }}{% else %}${{ "%.2f"|format(item.total) }}{% endif %}</td>
+                <td data-label="Actions">
                     {% if not terms_lock %}
                     <a class="button-link" href="{{ url_for('project_controls.view_change_order', id=change_order.id, tab='items', edit_item=item.id) }}">Edit</a>
                     <form method="post" action="{{ url_for('project_controls.delete_item', id=change_order.id, item_id=item.id) }}" style="display:inline;">
@@ -290,6 +302,7 @@
             {% endfor %}
         </tbody>
     </table>
+    </div>
     {% else %}
     <div class="empty-state empty-state-compact">
         <h3>No line items yet</h3>
@@ -299,21 +312,23 @@
 
     {% if not terms_lock %}
     <h3 style="margin-top: 28px;">Add Line Item</h3>
+    {% set draft = request.form if line_error else {} %}
+    {% if line_error %}<p role="alert" tabindex="-1" autofocus>{{ line_error }}</p>{% endif %}
     <form method="post" action="{{ url_for('project_controls.add_item', id=change_order.id) }}">
         <input type="hidden" name="seen_revision" value="{{ co_revision(change_order) }}">
         <div class="form-grid">
-            <label>Description * <input type="text" name="description" required></label>
+            <label>Description * <input type="text" name="description" value="{{ draft.get('description', '') }}" required></label>
             <label>Type
                 <select name="entry_type">
-                    <option value="charge" selected>Charge (+)</option>
-                    <option value="credit">Credit (−)</option>
+                    <option value="charge">Charge (+)</option>
+                    <option value="credit" {% if draft.get("entry_type") == "credit" %}selected{% endif %}>Credit (−)</option>
                 </select>
             </label>
-            <label>Quantity * <input type="text" name="quantity" value="1" inputmode="decimal" required></label>
-            <label>Unit * <input type="text" name="unit" value="ea" required></label>
-            <label>Unit price * <input type="text" name="unit_price" value="0" inputmode="decimal" required></label>
-            <label>Kind of cost <select name="cost_kind" data-co-cost-kind><option value="">Unclassified</option>{% for k, label in cost_kind_options %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></label>
-            {% if package_options %}<label>Work package <select name="guided_stage_id"><option value="">Not linked</option>{% for pid, label in package_options %}<option value="{{ pid }}">{{ label }}</option>{% endfor %}</select></label>{% endif %}
+            <label>Quantity * <input type="text" name="quantity" value="{{ draft.get('quantity', '1') }}" inputmode="decimal" required></label>
+            <label>Unit * <input type="text" name="unit" value="{{ draft.get('unit', 'ea') }}" required></label>
+            <label>Unit price * <input type="text" name="unit_price" value="{{ draft.get('unit_price', '0') }}" inputmode="decimal" required></label>
+            <label>Kind of cost <select name="cost_kind" data-co-cost-kind><option value="">Unclassified</option>{% for k, label in cost_kind_options %}<option value="{{ k }}" {% if draft.get("cost_kind") == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+            {% if package_options %}<label>Work package <select name="guided_stage_id"><option value="">Not linked</option>{% for pid, label in package_options %}<option value="{{ pid }}" {% if draft.get("guided_stage_id") == pid|string %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>{% endif %}
         </div>
         <div class="form-actions">
             <button type="submit">Add Item</button>
@@ -334,14 +349,14 @@
 {% elif tab == 'notes' %}
 <section class="form-panel">
     <h2>Notes (visible to customer)</h2>
-    <p>{{ change_order.notes or "No notes recorded for this change order." }}</p>
+    <p class="co-customer-notes">{{ change_order.notes or "No notes recorded for this change order." }}</p>
     <div class="form-actions">
-        <a class="button" href="{{ url_for('project_controls.edit_change_order', id=change_order.id) }}">Edit notes</a>
+        <a class="button" href="{{ url_for('project_controls.edit_change_order', id=change_order.id, section='notes', _anchor='customer-notes') }}">Edit notes</a>
     </div>
 </section>
 
 {% else %}
-<section class="form-panel" data-co-history-panel="true">
+<section class="form-panel" data-co-history-panel="true" data-change-list>
     <h2>History</h2>
     {% if co_history %}
     <table class="data-table">
@@ -356,14 +371,14 @@
         <tbody>
             {% for entry in co_history %}
             <tr>
-                <td style="white-space:nowrap;">{{ entry.timestamp }}</td>
-                <td><strong>{{ entry.actor }}</strong></td>
-                <td>{{ entry.summary }}</td>
-                <td>
+                <td data-label="When">{{ entry.timestamp }}</td>
+                <td data-label="Who"><strong>{{ entry.actor }}</strong></td>
+                <td data-label="Change">{{ entry.summary }}</td>
+                <td data-label="Before → After">
                     {% if entry.changes %}
                     <ul style="margin:0;padding-left:16px;">
                         {% for ch in entry.changes %}
-                        <li><strong>{{ ch.field }}:</strong> <code>{{ ch.before or "—" }}</code> → <code>{{ ch.after or "—" }}</code></li>
+                        <li><strong>{{ ch.field }}:</strong> {{ ch.before or "—" }} → {{ ch.after or "—" }}</li>
                         {% endfor %}
                     </ul>
                     {% else %}
@@ -377,7 +392,7 @@
     {% else %}
     <div class="empty-state empty-state-compact">
         <h3>No edits recorded yet</h3>
-        <p>Edits made from Ben's review link and attachment changes will appear here with before and after values.</p>
+        <p>Edits made from the review link and attachment changes will appear here with before and after values.</p>
     </div>
     {% endif %}
 </section>

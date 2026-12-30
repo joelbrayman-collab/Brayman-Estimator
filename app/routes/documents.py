@@ -317,10 +317,15 @@ def spreadsheet_import(project_id, public_id):
             abort(400)
         try:
             kind, obj = si.apply_import(project, parsed, choice, organization_id=_org())
-        except Exception as exc:  # noqa: BLE001 - one plain message; the page stays open
+        except si.SpreadsheetImportError as exc:
             db.session.rollback()
-            flash(str(exc) or "That could not be added.", "error")
-            return redirect(request.url)
+            flash(str(exc), "error")
+            return redirect(request.url, code=303)
+        except Exception:
+            db.session.rollback()
+            current_app.logger.exception("Spreadsheet application failed")
+            flash("We couldn’t confirm the update. Check the project before trying again.", "error")
+            return redirect(request.url, code=303)
         if kind == "change_order":
             flash(f"Draft change order {obj.number} created from the spreadsheet. It is held for review and has not "
                   "been sent to anyone.", "success")
@@ -348,6 +353,17 @@ def project_folder_zip(project_id):
     project = Project.query.filter_by(id=project_id, organization_id=_org()).first_or_404()
     page = search(scope, Filters(context_kind=CONTEXT_PROJECT, context_id=project.id, status="ALL"), page=1,
                   page_size=500)
+    if page.total > len(page.rows):
+        flash("No folder was downloaded. This project has too many files for one download. "
+              "Choose individual files from the list.", "error")
+        return redirect(url_for("documents.project_documents", project_id=project.id, view="list", status="ALL"))
+
+    def unavailable():
+        current_app.logger.warning("Incomplete folder download prevented for project %s", project.id)
+        flash("No folder was downloaded. A file is unavailable. Try Download folder again later "
+              "or use List & search to open individual files.", "error")
+        return redirect(url_for("documents.project_documents", project_id=project.id))
+
     old = archive_folder.archived_document_ids(page.rows)
     buffer = BytesIO()
     used = set()
@@ -358,13 +374,16 @@ def project_folder_zip(project_id):
             document = row.document
             current = DocumentVersion.query.filter_by(document_id=document.id, is_current=True,
                                                       organization_id=document.organization_id).first()
-            entries = [(current, document.id in old)] if current is not None else []
+            if current is None:
+                return unavailable()
+            entries = [(current, document.id in old)]
             entries += [(v, True) for v in archive_folder.earlier_versions(row)]
             for version, archived in entries:
                 try:
                     data = read_version_bytes(version)
                 except DocumentUnavailable:
-                    continue
+                    current_app.logger.exception("Cannot read document version %s for folder download", version.id)
+                    return unavailable()
                 filename = version.original_filename or document.title
                 if not version.is_current:
                     filename = f"v{version.version_number} - {filename}"
@@ -438,6 +457,25 @@ def _type_options(kind):
     return types_for_context(kind)
 
 
+def _date_review_error(form):
+    kind = form.get("enter_kind", "")
+    raw = form.get("enter_value", "")
+    if kind or raw:
+        if kind not in DATE_KINDS:
+            return "Choose what this date means."
+        if not _parse_date(raw):
+            return "Enter a valid date for this reminder."
+        days = form.get("remind_days_before") or "30"
+        if not (days.isascii() and days.isdigit() and len(days) <= 3 and int(days) <= 365):
+            return "Enter a reminder between 0 and 365 days before the date."
+    selected = [v.partition("|")[0] for v in set(form.getlist("confirm_date"))]
+    if kind:
+        selected.append(kind)
+    if len(set(selected)) != len(selected):
+        return "Choose only one date of each type. Untick a suggested date to enter your own."
+    return None
+
+
 @documents_bp.route("/documents/upload", methods=["GET", "POST"])
 def upload():
     scope = _scope()
@@ -459,13 +497,17 @@ def upload():
         flash(str(exc), "error")
         return render_template("documents/upload.html", context=context, stage="file"), 400
 
-    if stage != "save" and request.form.get("quick") != "1":
+    # Validate before filing. Saving the document and confirming its dates commit separately.
+    review_error = _date_review_error(request.form) if stage == "save" else None
+    if review_error or (stage != "save" and request.form.get("quick") != "1"):
         # Step 2: show what was understood from the file before anything is filed.
-        try:
-            document_storage.store_bytes(_org(), blob.data, blob.ext)
-        except document_storage.DocumentStorageError as exc:
-            flash(str(exc), "error")
-            return render_template("documents/upload.html", context=context, stage="file"), 400
+        if not review_error:
+            try:
+                document_storage.store_bytes(_org(), blob.data, blob.ext)
+            except (document_storage.DocumentStorageError, OSError):
+                current_app.logger.exception("Document upload storage failed")
+                flash("We couldn’t store your file. Choose it again and retry. Nothing was filed.", "error")
+                return render_template("documents/upload.html", context=context, stage="file"), 400
         current, _ = ingest.find_duplicates(_org(), blob.sha256)
         visible = []
         for doc in current:
@@ -478,12 +520,13 @@ def upload():
             pages = extract_text(blob.data, blob.media_type).pages
         suggested, _rule = classify(blob.filename, context.kind, "\n".join(pages))
         proposals = find_dates(pages)
-        return render_template("documents/upload.html", context=context, stage="review", blob=blob,
+        return render_template("documents/upload.html", context=context, stage="review", blob=blob, review_error=review_error, draft=request.form if review_error else {},
+                               checked=request.form.getlist("confirm_date") if review_error else (),
                                suggested=suggested, suggested_label=get_type(suggested).label,
                                type_options=_type_options(context.kind), proposals=proposals,
                                duplicates=visible, duplicate_labels=labels_for_documents(_org(), [d.id for d in visible],
                                                                           include_people=scope.people_admin),
-                               date_kinds=DATE_KINDS, date_labels=DATE_LABELS)
+                               date_kinds=DATE_KINDS, date_labels=DATE_LABELS), 400 if review_error else 200
 
     type_code = request.form.get("document_type") or None
     try:
@@ -572,7 +615,7 @@ def _signing_panel(document, version):
 
 
 @documents_bp.route("/documents/<public_id>")
-def detail(public_id):
+def detail(public_id, *, version_error=None, version_note=""):
     scope = _scope()
     document = _document_or_404(public_id, scope)
     ingest.ensure_extracted(document, _actor())
@@ -592,7 +635,8 @@ def detail(public_id):
     primary = next((link for link in links if link.is_primary and link.unlinked_at is None), None)
     kind = primary.context_kind if primary else CONTEXT_COMPANY
     return render_template(
-        "documents/detail.html", document=document, doc_type=get_type(document.document_type), versions=versions,
+        "documents/detail.html", version_error=version_error, version_note=version_note,
+        document=document, doc_type=get_type(document.document_type), versions=versions,
         current=current, dates=dates, proposed=[d for d in dates if d.status == DATE_PROPOSED],
         confirmed=[d for d in dates if d.status == DATE_CONFIRMED], text_row=text_row, links=active_labels,
         events=events, type_options=_type_options(kind), date_kinds=DATE_KINDS, date_labels=DATE_LABELS,
@@ -658,8 +702,20 @@ def add_version(public_id):
         ingest.add_version(document, _actor(), ingest.prepare_upload(file.filename, file.read()),
                            request.form.get("note"))
 
-    if _guard(go):
-        flash("New version saved. The earlier version is kept in the history.", "success")
+    try:
+        go()
+    except (ingest.DocumentError, OSError) as exc:
+        db.session.rollback()
+        if isinstance(exc, OSError) or isinstance(exc.__cause__, document_storage.DocumentStorageError):
+            current_app.logger.exception("Could not save a document version")
+            message = "We couldn’t save this file. Check the file format and size, then choose it again."
+        else:
+            message = str(exc)
+        if document.status != "ACTIVE":
+            flash(message, "error")
+            return _back(document)
+        return detail(public_id, version_error=message, version_note=request.form.get("note", "")[:500]), 400
+    flash("New version saved. The earlier version is kept in the history.", "success")
     return _back(document)
 
 
@@ -784,7 +840,16 @@ def _field_project_or_404(project_id):
 @documents_bp.route("/field-documents/projects/<int:project_id>")
 def field_project(project_id):
     scope, project = _field_project_or_404(project_id)
-    results = search(scope, Filters(context_kind=CONTEXT_PROJECT, context_id=project.id), page=_page())
+    from app.services.documents.search import MAX_OFFSET
+
+    page = _page()
+    page_size = 10
+    if (page - 1) * page_size > MAX_OFFSET:
+        return redirect(url_for("documents.field_project", project_id=project.id))
+    results = search(scope, Filters(context_kind=CONTEXT_PROJECT, context_id=project.id),
+                     page=page, page_size=page_size)
+    if page > 1 and not results.rows:
+        return redirect(url_for("documents.field_project", project_id=project.id))
     return render_template("documents/field_project.html", project=project, results=results)
 
 

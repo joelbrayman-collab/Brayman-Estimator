@@ -1,5 +1,19 @@
 {% include "accounting/_style.html" %}
 <style>
+  [data-delivery-exceptions] { margin: 0; padding: 0; list-style: none; }
+  [data-delivery-exceptions] li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 0; }
+  [data-delivery-exceptions] li + li { border-top: 1px solid var(--border, #ddd); }
+  [data-delivery-exceptions] li > div { flex: 1 1 18rem; min-width: 0; overflow-wrap: anywhere; }
+  [data-delivery-heading] > div { min-width: 0; overflow-wrap: anywhere; }
+  @media (max-width: 640px) {
+    [data-delivery-history] td[data-label] { display: grid; grid-template-columns: 5rem minmax(0, 1fr); }
+    [data-delivery-history] a { justify-self: start; }
+  }
+  @media (max-width: 640px) {
+    [data-qbo-projects] td[data-label] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    [data-qbo-projects] .ops-tag { justify-self: start; }
+  }
+  [data-receipt-filter] b { margin-inline-start: .4em; }
   .ops-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border, #c9c3b4); font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
   .ops-tag-warn { border-color: var(--danger); color: var(--danger); }
   .ops-tag-ok { border-color: #1f7a3a; color: #1f7a3a; }

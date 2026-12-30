@@ -3,7 +3,7 @@
 {% block page_title %}Delivery {{ order.number }}{% endblock %}
 {% block content %}
 {% include "operations/_style.html" %}
-<section class="page-header"><div><h2 class="page-title">{{ order.number }} · {{ order.share.supplier.legal_name }} · {{ row.project.name }}</h2>
+<section class="page-header" data-delivery-heading><div><h2 class="page-title">{{ order.number }} · {{ order.share.supplier.legal_name }} · {{ row.project.name }}</h2>
   <p class="page-purpose"><span class="ops-tag{% if row.exception_status == 'OPEN' %} ops-tag-warn{% endif %}" data-delivery-state>{{ state }}</span></p></div>
   <a class="button button-secondary" href="{{ url_for('supplier_office.project_requests', project_id=order.project_id) }}#share-{{ order.share_id }}">Open the order</a></section>
 <div class="ops-split">
@@ -23,8 +23,23 @@
     <h3>Resolve</h3>
     <form method="post" class="ops-form" data-resolve-delivery><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {% for key, text in resolutions.items() %}<label><input type="radio" name="resolution" value="{{ key }}" required> {{ text }}</label>{% endfor %}
-      <label for="dl-note">Note (the supplier sees it when the order is closed)</label><input id="dl-note" type="text" name="note" maxlength="2000">
+      <label for="dl-note">Note (required to close the order and shared with the supplier when closed)</label><input id="dl-note" type="text" name="note" maxlength="2000">
       <p class="acct-actions"><button type="submit" class="button-primary">Save</button></p></form>
+    <script>
+      (() => {
+        const form = document.querySelector('[data-resolve-delivery]');
+        const note = form.elements.namedItem('note');
+        function updateReason() {
+          const closing = form.elements.namedItem('resolution').value === 'ACCEPT_CLOSE';
+          note.required = closing;
+          note.setCustomValidity(closing && !note.value.trim() ? 'Explain why the order can close with items outstanding.' : '');
+        }
+        form.addEventListener('change', updateReason);
+        note.addEventListener('input', updateReason);
+        window.addEventListener('pageshow', updateReason);
+        updateReason();
+      })();
+    </script>
     {% elif row.exception_status == 'RESOLVED' %}
     <p>Resolved by {{ row.resolved_by_name }}: {{ resolutions.get(row.resolution, row.resolution) }}{% if row.resolution_note %} — {{ row.resolution_note }}{% endif %}</p>
     {% endif %}

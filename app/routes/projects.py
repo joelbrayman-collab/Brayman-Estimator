@@ -1,4 +1,5 @@
 import logging
+import math
 from io import BytesIO
 
 from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, send_file, url_for
@@ -755,11 +756,30 @@ def create_project():
                        step="location", detail=f"Project {project.id}: {project.name}"[:600],
                        user_id=getattr(current_user, "id", None))
 
+            saved_id = project.id
             db.session.commit()
+        except (CommercialContextValidationError, PermitFoundationError, ProjectLeadError, ProjectIdentityError) as e:
+            db.session.rollback()
+            flash(e.user_message if isinstance(e, CommercialContextValidationError) else str(e), "error")
+            return _wizard_create_failed(wizard_run) or _form_again(
+                settings_problem=isinstance(e, (CommercialContextValidationError, ProjectLeadError)))
+        except Exception as e:
+            from app.services.clients import ClientError
+
+            db.session.rollback()
+            if isinstance(e, ClientError):
+                flash(str(e), "error")
+            else:
+                current_app.logger.exception("Project creation failed before setup finished")
+                flash("We couldn’t confirm the save. Check Projects for this job before trying again.", "error")
+            return _wizard_create_failed(wizard_run) or _form_again()
+
+        # The project now exists. A later failure must never offer the creation form again.
+        try:
             from app.services.accounting_project_sync import project_changed
 
             project_changed(project, actor=current_user)  # QuickBooks customer, project and job code (when switched on)
-            flash(f"Project {project.project_number} created successfully with commercial decision context.", "success")
+            flash(f"Project {project.project_number} created.", "success")
             if identity["duplicates"]:
                 flash("Note: this client already has a project with Client Project # "
                       f"{project.client_project_number} ({', '.join(p.project_number or p.name for p in identity['duplicates'])}). "
@@ -782,20 +802,11 @@ def create_project():
                 return follow_on
             return redirect(url_for("projects.project_setup", id=project.id))
 
-        except (CommercialContextValidationError, PermitFoundationError, ProjectLeadError, ProjectIdentityError) as e:
+        except Exception:
             db.session.rollback()
-            flash(str(e), "error")
-            return _wizard_create_failed(wizard_run) or _form_again(
-                settings_problem=isinstance(e, (CommercialContextValidationError, ProjectLeadError)))
-        except Exception as e:
-            from app.services.clients import ClientError
-
-            db.session.rollback()
-            if isinstance(e, ClientError):
-                flash(str(e), "error")
-            else:
-                flash(f"Error creating project: {str(e)}", "error")
-            return _wizard_create_failed(wizard_run) or _form_again()
+            current_app.logger.exception("Follow-up setup failed for saved project %s", saved_id)
+            flash("Your project was saved. Check the remaining setup steps here. You don’t need to create it again.", "warning")
+            return redirect(url_for("projects.project_setup", id=saved_id))
 
     from app.services.company_admin import project_values_for_site
 
@@ -1031,10 +1042,10 @@ def edit_commercial_context(id):
             return dict(shown_defaults)
         return {f: (getattr(ctx, f, None) or "") for f in fields}
 
-    def page(ctx, status=200, *, draft=None):
+    def page(ctx, status=200, *, draft=None, unsaved_edits=None):
         snap = stored(ctx)
         return render_template("projects/edit_context.html", project=project, current_context=ctx,
-                               values=draft or snap, form_basis=SE.basis_of(snap), **options), status
+                               values=draft or snap, form_basis=SE.basis_of(snap), unsaved_edits=unsaved_edits, **options), status
 
     if request.method == "POST":
         claim_company(org_id)  # two tabs saving at once take turns, so versions are numbered one after another
@@ -1048,14 +1059,18 @@ def edit_commercial_context(id):
             merged, clashes = SE.merge(basis, {f: context_data[f] for f in fields}, now)
             if clashes:
                 db.session.rollback()
-                flash("Someone saved this decision context while you had it open, so nothing was saved. Changed meanwhile: "
-                      + "; ".join(f"{c.replace('_', ' ')} now says \"{now[c] or 'blank'}\"" for c in clashes)
-                      + ". Check it below and make your change again.", "error")
-                return page(current_context, 409)
+                labels = {"pricing_posture": "Pricing approach", "execution_risk": "Job risk",
+                          "justification_reason": "Reason for these settings", "delivery_model": "Who does the work",
+                          "schedule_condition": "Schedule", "site_condition": "Site conditions"}
+                edits = [(labels.get(key, key.replace("_", " ").capitalize()), context_data[key]) for key in fields
+                         if context_data[key] not in (basis.get(key), now[key])]
+                if request.form.get("change_summary", "").strip():
+                    edits.append(("Change summary", context_data["change_summary"]))
+                return page(current_context, 409, unsaved_edits=edits)
             context_data.update(merged)
             if (current_context is not None and not current_context.is_legacy_unknown and merged == now):
                 db.session.rollback()
-                flash("That decision context is already saved. No new version was made.", "success")
+                flash("These project settings are already saved. No new version was made.", "success")
                 return redirect(url_for("projects.view_project", id=project.id))
         try:
             update_commercial_context(
@@ -1066,11 +1081,11 @@ def edit_commercial_context(id):
                 organization_id=org_id,
                 commit=True,
             )
-            flash("Project commercial decision context updated to new version.", "success")
+            flash("Project settings saved as a new version.", "success")
             return redirect(url_for("projects.view_project", id=project.id))
         except CommercialContextValidationError as e:
             db.session.rollback()
-            flash(str(e), "error")
+            flash(e.user_message, "error")
             return page(project.current_commercial_context, draft=context_data)
 
     return page(project.current_commercial_context)
@@ -1186,9 +1201,9 @@ def edit_project_location(id):
         vals["permit_context_class"] = prof.permit_context_class if prof else ""
         return vals
 
-    def page(vals, basis, status=200):
+    def page(vals, basis, status=200, *, unsaved_edits=None):
         return render_template("projects/edit_location.html", project=project, location=project.location,
-                               profile=project.current_permit_profile, vals=vals, form_basis=basis, **options), status
+                               profile=project.current_permit_profile, vals=vals, form_basis=basis, unsaved_edits=unsaved_edits, **options), status
 
     if request.method == "POST":
         claim_company(org_id)  # two tabs saving at once take turns
@@ -1204,10 +1219,9 @@ def edit_project_location(id):
                 db.session.rollback()
                 labels = {"street": "street", "municipality": "municipality", "province_state": "province or state",
                           "postal_zip": "postal or ZIP code", "country": "country", "permit_context_class": "permit context class"}
-                flash("Someone saved this job address while you had it open, so nothing was saved. Changed meanwhile: "
-                      + "; ".join(f"{labels[c]} now says \"{now[c] or 'blank'}\"" for c in clashes)
-                      + ". Check it below and make your change again.", "error")
-                return page(now, SE.basis_of(now), 409)
+                edits = [(labels[key].capitalize(), typed[key]) for key in labels
+                         if typed[key] not in (basis.get(key), now[key])]
+                return page(now, SE.basis_of(now), 409, unsaved_edits=edits)
         try:
             establish_project_location_and_profile(
                 project.id,
@@ -1253,7 +1267,7 @@ def run_permit_analysis(id):
             generated_by=current_actor_display_name(),
             commit=True,
         )
-        flash("Permit analysis snapshot created. Prior versions were not rewritten.", "success")
+        flash("Permit report saved. Earlier reports are unchanged.", "success")
     except PermitIntelligenceError as exc:
         flash(str(exc), "error")
     return redirect(url_for("projects.view_permit_report", id=project.id))
@@ -1263,19 +1277,25 @@ def run_permit_analysis(id):
 def add_permit_fact(id):
     org_id = get_current_organization_id()
     project = Project.query.filter_by(id=id, organization_id=org_id).first_or_404()
+    from app.presentation.contractor_copy import PERMIT_FACT_NAMES
+
+    fact = (request.form.get("fact_type") or "").strip()
+    names = {label.casefold(): key for key, label in PERMIT_FACT_NAMES.items()}
     raw_numeric = (request.form.get("value_numeric") or "").strip()
     value_numeric = None
     if raw_numeric:
         try:
             value_numeric = float(raw_numeric)
+            if not math.isfinite(value_numeric):
+                raise ValueError
         except ValueError:
-            flash("Numeric value must be a number.", "error")
-            return redirect(url_for("projects.view_permit_report", id=project.id))
+            flash("Enter a number such as 88.5. Put the unit in the next field.", "error")
+            return view_permit_report(id), 400
     try:
         record_project_permit_fact(
             project.id,
             organization_id=org_id,
-            fact_type=(request.form.get("fact_type") or "").strip(),
+            fact_type=names.get(fact.casefold(), fact),
             value_text=(request.form.get("value_text") or "").strip() or None,
             value_numeric=value_numeric,
             unit=(request.form.get("unit") or "").strip() or None,
@@ -1287,9 +1307,10 @@ def add_permit_fact(id):
             reviewed_by=current_actor_display_name(),
             commit=True,
         )
-        flash("Reviewed project fact recorded.", "success")
+        flash("Project fact saved.", "success")
     except PermitIntelligenceError as exc:
         flash(str(exc), "error")
+        return view_permit_report(id), 400
     return redirect(url_for("projects.view_permit_report", id=project.id))
 
 

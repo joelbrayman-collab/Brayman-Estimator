@@ -6,8 +6,58 @@
   const csrf = document.querySelector('meta[name="csrf-token"]');
   const profiles = JSON.parse(document.getElementById("boa-profiles").textContent || "{}");
   let stepIndex = 0;
+  let generation = 0;
+  const pdfButton = document.getElementById("boa-download-pdf");
+  const retry = document.getElementById("boa-retry");
 
-  function showStep(index) {
+  function showFailure(action, message) {
+    document.getElementById("boa-message").textContent = message;
+    retry.onclick = action;
+    errorRoot.hidden = false;
+    retry.focus();
+    errorRoot.scrollIntoView({block: "center"});
+  }
+
+  function clearHint(field) {
+    if (!field.hasAttribute("aria-invalid")) return;
+    field.removeAttribute("aria-invalid");
+    field.removeAttribute("aria-describedby");
+    document.getElementById(field.name + "-hint").remove();
+  }
+
+  function validateUntil(index) {
+    for (const field of form.querySelectorAll('input[type="number"]')) {
+      const panel = field.closest("[data-step]");
+      const at = STEPS.indexOf(panel.dataset.step);
+      if (at >= index || field.disabled) continue;
+      const whole = field.name === "helper_count";
+      const format = whole ? /^[0-9]{1,12}$/ : /^(?:[0-9]{1,12}(?:\.[0-9]{1,2})?|\.[0-9]{1,2})$/;
+      if (field.validity.valid && (!field.value || format.test(field.value))) continue;
+      showStep(at, true);
+      const details = field.closest("details");
+      if (details) details.open = true;
+      clearHint(field);
+      const hint = document.createElement("span");
+      hint.id = field.name + "-hint";
+      hint.className = "boa-input-error";
+      hint.textContent = whole ? "Enter a whole number of helpers, starting at 0."
+        : field.max === "100" ? "Enter a percentage from 0 to 100 with up to two decimal places."
+        : "Enter zero or more with up to two decimal places, like 40.50.";
+      field.after(hint);
+      field.setAttribute("aria-invalid", "true");
+      field.setAttribute("aria-describedby", hint.id);
+      field.focus();
+      field.scrollIntoView({block: "center"});
+      return false;
+    }
+    return true;
+  }
+
+  form.addEventListener("input", function (event) { clearHint(event.target); });
+
+  function showStep(index, correcting) {
+    if (!correcting && index > stepIndex && !validateUntil(index)) return;
+    generation++;
     stepIndex = Math.max(0, Math.min(STEPS.length - 1, index));
     const current = STEPS[stepIndex];
     document.querySelectorAll("[data-step]").forEach(function (panel) {
@@ -16,9 +66,13 @@
     document.querySelectorAll("[data-step-target]").forEach(function (button) {
       const name = button.getAttribute("data-step-target");
       const at = STEPS.indexOf(name);
+      button.setAttribute("aria-current", name === current ? "step" : "false");
       button.classList.toggle("is-active", name === current);
       button.classList.toggle("is-complete", at < stepIndex);
     });
+    if (document.activeElement !== document.body) {
+      document.querySelector(".boa-steps").scrollIntoView({block: "start"});
+    }
     if (current === "results") {
       calculate();
     }
@@ -156,6 +210,9 @@
   }
 
   function calculate() {
+    const ticket = ++generation;
+    pdfButton.disabled = true;
+    resultsRoot.textContent = "Calculating…";
     errorRoot.hidden = true;
     fetch("/decision-tools/employment-vs-entrepreneurship/calculate", {
       method: "POST",
@@ -172,15 +229,22 @@
         return response.json();
       })
       .then(function (result) {
+        if (ticket !== generation) return;
+        if (!result || !result.comparison) throw new Error("Missing comparison");
         render(result);
+        pdfButton.disabled = false;
       })
       .catch(function () {
-        errorRoot.textContent = "The comparison could not be calculated from the current inputs.";
-        errorRoot.hidden = false;
+        if (ticket !== generation) return;
+        resultsRoot.replaceChildren();
+        showFailure(calculate, "We couldn’t update the comparison. Your entries are still here. Check your connection and try again.");
       });
   }
 
   function downloadPdf() {
+    if (pdfButton.disabled) return;
+    const ticket = ++generation;
+    pdfButton.disabled = true;
     errorRoot.hidden = true;
     const inputs = collectInputs();
     fetch("/decision-tools/employment-vs-entrepreneurship/results.pdf", {
@@ -192,7 +256,7 @@
       body: JSON.stringify(inputs),
     })
       .then(function (response) {
-        if (!response.ok) {
+        if (!response.ok || !(response.headers.get("Content-Type") || "").startsWith("application/pdf")) {
           throw new Error("PDF was not available.");
         }
         const disposition = response.headers.get("Content-Disposition") || "";
@@ -201,6 +265,7 @@
         });
       })
       .then(function (payload) {
+        if (ticket !== generation) return;
         const url = window.URL.createObjectURL(payload.blob);
         const link = document.createElement("a");
         link.href = url;
@@ -211,8 +276,11 @@
         window.URL.revokeObjectURL(url);
       })
       .catch(function () {
-        errorRoot.textContent = "The results PDF could not be created from the current inputs.";
-        errorRoot.hidden = false;
+        if (ticket !== generation) return;
+        showFailure(downloadPdf, "We couldn’t download your PDF. Your results are still here. Try again or return to your figures.");
+      })
+      .finally(function () {
+        if (ticket === generation) pdfButton.disabled = false;
       });
   }
 
@@ -226,6 +294,7 @@
 
   function startOver() {
     form.reset();
+    form.querySelectorAll("[aria-invalid]").forEach(clearHint);
     syncPayMode();
     resultsRoot.innerHTML = "";
     errorRoot.hidden = true;
@@ -245,6 +314,8 @@
 
   function syncPayMode() {
     const hourly = document.getElementById("employment_pay_mode").value === "hourly";
+    form.elements.employment_hourly_wage.disabled = !hourly;
+    form.elements.employment_annual_wages.disabled = hourly;
     document.getElementById("field-hourly-wage").hidden = !hourly;
     document.getElementById("field-annual-wages").hidden = hourly;
   }

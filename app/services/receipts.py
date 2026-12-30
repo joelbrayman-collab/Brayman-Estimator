@@ -136,9 +136,12 @@ def inbox(organization_id: str, *, status: Optional[str] = None, project_id: Opt
     return query.order_by(FieldReceipt.submitted_at.desc(), FieldReceipt.id.desc()).all()
 
 
-def counts(organization_id: str) -> dict:
+def counts(organization_id: str, *, project_id: Optional[int] = None) -> dict:
     rows = db.session.query(FieldReceipt.status, db.func.count(FieldReceipt.id)).filter(
-        FieldReceipt.organization_id == organization_id).group_by(FieldReceipt.status).all()
+        FieldReceipt.organization_id == organization_id)
+    if project_id:
+        rows = rows.filter(FieldReceipt.project_id == project_id)
+    rows = rows.group_by(FieldReceipt.status).all()
     out = {s: 0 for s in RECEIPT_STATUSES}
     out.update({s: n for s, n in rows})
     return out
@@ -178,6 +181,13 @@ def _require_editable(receipt: FieldReceipt):
                            "the image still has to be attached. Press Retry. Change the amounts in QuickBooks.")
 
 
+def _review_id(value, label):
+    text = str(value)
+    if not (text.isascii() and text.isdigit() and len(text) <= 19 and 0 < int(text) < 2**63):
+        raise ReceiptError(f"Choose a valid {label} from the list.")
+    return int(text)
+
+
 def review(receipt: FieldReceipt, actor, form) -> FieldReceipt:
     """Confirm or correct what the receipt says. Saves as Reviewed (or back to Reviewed if it was approved)."""
     _require_editable(receipt)
@@ -206,7 +216,7 @@ def review(receipt: FieldReceipt, actor, form) -> FieldReceipt:
                            "Check the amounts on the receipt.")
     project_id = form.get("project_id")
     if project_id:
-        project = db.session.get(Project, int(project_id))
+        project = db.session.get(Project, _review_id(project_id, "job"))
         if project is None or project.organization_id != org:
             raise ReceiptError("Choose a job of this company or Shop / Company Expense.")
         if project.id != receipt.project_id:
@@ -217,7 +227,7 @@ def review(receipt: FieldReceipt, actor, form) -> FieldReceipt:
             receipt.expense_scope = SCOPE_COMPANY if _is_company(project) else SCOPE_PROJECT
     po_id = (form.get("purchase_order_id") or "").strip()
     if po_id:
-        order = db.session.get(SupplierPurchaseOrder, int(po_id))
+        order = db.session.get(SupplierPurchaseOrder, _review_id(po_id, "purchase order"))
         if order is None or order.organization_id != org or order.project_id != receipt.project_id:
             raise ReceiptError("Choose a purchase order of this job.")
         set_field("purchase_order_id", order.id, "Purchase order")

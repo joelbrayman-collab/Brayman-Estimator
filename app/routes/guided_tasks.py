@@ -189,34 +189,47 @@ def save_scenario(project_id):
     from app.services.auth import current_actor_display_name
 
     _require_project_economics()
+    from app.services.company_claim import claim_company
+    from app.services import guided_estimating as G
+
+    claim_company(get_current_organization_id())
     project, guided, version = _review_version(project_id)
     actor = current_actor_display_name(fallback="")
     here = url_for("guided.pricing", project_id=project.id) + "#ts-review-scenario"
     form = request.form
     changed = 0
     try:
-        for package in WP.packages_in(guided, version):
+        if (version.id != G.current_version(guided).id
+                or form.get("seen_scenario") != PS.scenario_state(version, guided)):
+            raise PS.PackageScenarioError("The estimate changed since this page opened. Review the current budgets before saving.")
+        PS._require_editable(version)
+        packages = list(WP.packages_in(guided, version))
+        # Validate every amount before any package changes can commit.
+        amounts = {pkg.id: PS.parse_budget(form.get(f"budget_{pkg.id}"))
+                   for pkg in packages if f"present_{pkg.id}" in form}
+        for package in packages:
             if f"present_{package.id}" not in form:
                 continue
             wants_out = form.get(f"by_others_{package.id}") == "1"
             if wants_out and WP.is_included(package, version):
                 WP.exclude_work(package, actor=actor, party=form.get(f"party_{package.id}") or "BY_OTHERS",
                                 party_name=form.get(f"party_name_{package.id}", ""),
-                                reason=form.get("reason", ""), user_id=getattr(current_user, "id", None))
+                                reason=form.get("reason", ""), user_id=getattr(current_user, "id", None), commit=False)
                 changed += 1
             elif not wants_out and not WP.is_included(package, version):
                 WP.include_work(package, actor=actor, reason=form.get("reason", ""),
-                                user_id=getattr(current_user, "id", None))
+                                user_id=getattr(current_user, "id", None), commit=False)
                 changed += 1
             db.session.expire_all()
             version = _review_version(project_id)[2]
             key = PS.package_key(package)
             raw = (form.get(f"budget_{package.id}") or "").strip()
             current = PS.budgets(version).get(key)
-            if (str(current) if current is not None else "") != raw.replace("$", "").replace(",", ""):
+            if f"budget_{package.id}" in form and current != amounts[package.id]:
                 PS.set_budget(version, key, raw, actor=actor, label=form.get(f"budget_label_{package.id}", ""),
-                              reason=form.get("reason", ""))
+                              reason=form.get("reason", ""), commit=False)
                 changed += 1
+        db.session.commit()
     except (WP.WorkPackageError, PS.PackageScenarioError) as exc:
         db.session.rollback()
         flash(str(exc), "error")
@@ -242,11 +255,14 @@ def add_passthrough(project_id):
     try:
         was_complete = stage.status == G.STATUS_COMPLETE
         G.add_manual_cost(guided, stage, kind="passthrough", description=request.form.get("description", ""),
-                          quantity="1", unit="ls", unit_cost=(request.form.get("amount") or "").replace("$", "").replace(",", ""),
+                          quantity="1", unit="ls", unit_cost=G.guided_amount(request.form.get("amount"), "Pass-through"),
                           actor=actor, user_id=getattr(current_user, "id", None))
         G.confirm_stage_routing(guided, stage, actor=actor, user_id=getattr(current_user, "id", None))
         if was_complete:
             G.complete_stage(guided, stage, actor=actor, user_id=getattr(current_user, "id", None))
+    except G.GuidedAmountError as exc:
+        return render_template("guided/amount_correction.html", project=project, stage=stage,
+                               allowance=False, back=here, error=str(exc)), 400
     except G.GuidedEstimatingError as exc:
         flash(str(exc), "error")
         return redirect(here)

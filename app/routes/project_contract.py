@@ -225,7 +225,7 @@ def download_generated_contract(id, contract_id):
     snapshot = contract.snapshot
     if snapshot is None:
         flash(
-            "The saved contract record is missing, so the file cannot be opened.",
+            "The saved contract is missing. Ask your administrator to restore it before sending.",
             "error",
         )
         return redirect(url_for("projects.review_contract", id=project.id))
@@ -237,17 +237,17 @@ def download_generated_contract(id, contract_id):
             "Generated contract %s file is missing or failed its SHA-256 check", contract.id
         )
         flash(
-            "The stored contract file could not be opened: it is missing or failed its "
-            "integrity check, so nothing was downloaded.",
+            "The stored contract file could not be opened. Nothing was downloaded. "
+            "Ask your administrator to check the saved copy before sending.",
             "error",
         )
         return redirect(url_for("projects.review_contract", id=project.id))
     if not data:
-        flash("The generated contract file is not available.", "error")
+        flash("The contract file is unavailable. Ask your administrator to check the saved copy before sending.", "error")
         return redirect(url_for("projects.review_contract", id=project.id))
     media_type = contract.artifact_media_type or ""
     pdf = media_type == BRAYMAN_V1_PRESENTATION_MEDIA_TYPE
-    return send_file(
+    response = send_file(
         BytesIO(data),
         mimetype=media_type
         or "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -258,3 +258,5 @@ def download_generated_contract(id, contract_id):
             else f"{contract.contract_number}.docx"
         ),
     )
+    response.headers["Cache-Control"] = "private, no-store"
+    return response

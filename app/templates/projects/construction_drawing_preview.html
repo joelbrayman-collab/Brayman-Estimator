@@ -6,12 +6,11 @@
 {% block content %}
 <div class="page-heading">
     <div>
-        <p class="eyebrow">PLAN</p>
+        <p class="eyebrow">{{ project.name }}</p>
         <h1>Drawing revision {{ record.label }}</h1>
         <p class="muted-copy">
             PRELIMINARY — NOT FOR CONSTRUCTION. Generated {{ record.created_at|local_time("%Y-%m-%d %H:%M") }} by {{ record.created_by }}
-            from construction model revision R{{ record.model_revision_number }} ({{ record.model_content_sha256[:12] }}),
-            product facts {{ record.product_facts_version or '—' }}, takeoff {{ record.takeoff_fingerprint[:12] }}, engine {{ record.engine_version }}.
+            from model R{{ record.model_revision_number }}.
             {% if state.current %}Current.{% else %}<strong>Outdated:</strong> {{ state.reasons|join(' ') }}{% endif %}
         </p>
     </div>
@@ -25,7 +24,6 @@
 <div class="form-panel">
     <p class="eyebrow">SHEETS</p>
     <ol data-sheet-index>{% for sheet in sheets %}<li>{{ sheet.number }} — {{ sheet.title }}</li>{% endfor %}</ol>
-    <p class="muted-copy">File check codes: PDF {{ record.pdf_sha256 }} · DXF {{ record.dxf_sha256 }}</p>
 </div>
 
 <div class="form-panel">

@@ -345,3 +345,96 @@ def test_no_internal_words_in_user_facing_templates():
         text = path.read_text()
         for word in ("RDIMS", "record class", "disposition", "AiRIA"):
             assert word not in text, (path.name, word)
+
+
+def test_upload_corrects_invalid_date_before_filing_and_retains_notes(app, world):
+    from app.services.document_storage import sha256_hex
+
+    staff = signed_in(app, STAFF)
+    data = text_pdf("Clearance certificate valid until March 31, 2027")
+    assert _upload(staff, CONTEXT_COMPANY, None, "sample.pdf", data).status_code == 200
+    fields = {"context": CONTEXT_COMPANY, "stage": "save", "filename": "sample.pdf",
+              "sha256": sha256_hex(data), "ext": ".pdf", "title": "Name & <sample>",
+              "description": "<b>Note</b>", "keywords": "crew", "counterparty": "Example",
+              "reference_number": "S123", "enter_kind": DATE_EXPIRES, "enter_value": "2027-05-01"}
+    for invalid in ({"enter_kind": ""}, {"enter_value": ""}, {"enter_value": "bad"},
+                    {"remind_days_before": "366"}, {"confirm_date": "EXPIRES|2027-03-31"}):
+        response = staff.post("/documents/upload", data={**fields, **invalid})
+        assert response.status_code == 400 and b"data-documents-review-form" in response.data
+        assert b"Name &amp; &lt;sample&gt;" in response.data and b"&lt;b&gt;Note&lt;/b&gt;" in response.data
+        assert b'value="S123"' in response.data and b'value="crew"' in response.data
+        assert Document.query.count() == 0
+    assert staff.post("/documents/upload", data=fields).status_code == 302
+    assert Document.query.one().title == fields["title"]
+    assert DocumentDate.query.filter_by(status=DATE_CONFIRMED).one().value.isoformat() == fields["enter_value"]
+
+
+def test_upload_storage_failure_keeps_diagnostics_private(app, world, monkeypatch):
+    from app.services import document_storage
+
+    staff = signed_in(app, STAFF)
+
+    def unavailable(*args, **kwargs):
+        raise OSError("internal-path-never-show")
+
+    monkeypatch.setattr(document_storage, "store_bytes", unavailable)
+    response = _upload(staff, CONTEXT_COMPANY, None, "sample.pdf", text_pdf("Synthetic"))
+    assert response.status_code == 400 and b"Nothing was filed" in response.data
+    assert b"internal-path-never-show" not in response.data and b"data-documents-upload-form" in response.data
+    assert Document.query.count() == 0
+
+
+def test_failed_version_keeps_note_and_original_download(app, world, monkeypatch):
+    from app.services import document_storage
+
+    staff = signed_in(app, STAFF)
+    doc = file_pdf(world["staff"], CONTEXT_COMPANY, None, "terms.pdf", "Original")
+    path = f"/documents/{doc.public_id}"
+    original = staff.get(path + "/file?download=1").data
+
+    def unavailable(*args, **kwargs):
+        raise OSError("private-storage-location")
+
+    monkeypatch.setattr(document_storage, "store_bytes", unavailable)
+    response = staff.post(path + "/versions", data={
+        "file": (io.BytesIO(text_pdf("Revised")), "revision.pdf"), "note": "Update <new> & detail"})
+    assert response.status_code == 400 and b'id="version-error"' in response.data
+    assert b'Update &lt;new&gt; &amp; detail' in response.data and b'private-storage-location' not in response.data
+    assert DocumentVersion.query.filter_by(document_id=doc.id).count() == 1
+    assert staff.get(path + "/file?download=1").data == original
+
+
+def test_crew_pages_reach_older_documents_within_their_job_only(app, world):
+    pid = world["project"].id
+    visible = [file_pdf(world["staff"], CONTEXT_PROJECT, pid, f"plan {i}.pdf", f"sheet {i}",
+                        type_code="DRAWING").public_id for i in range(11)]
+    private = file_pdf(world["staff"], CONTEXT_PROJECT, pid, "change order 1.pdf", "co")
+    crew = signed_in(app, CREW)
+    url = f"/field-documents/projects/{pid}"
+    first = crew.get(url).get_data(as_text=True)
+    last = crew.get(url + "?page=2").get_data(as_text=True)
+    assert 'rel="next" href="?page=2"' in first and 'rel="prev" href="?page=1"' in last
+    assert all((first + last).count(key) == 1 for key in visible)
+    assert private.public_id not in first + last
+    for invalid in ("3", "999999"):
+        assert crew.get(url + "?page=" + invalid).location.endswith(url)
+    assert crew.get(f"/field-documents/projects/{world['other_project'].id}?page=2").status_code == 404
+
+
+def test_invalid_equipment_edit_retains_escaped_fields_without_writing(app, world):
+    staff = signed_in(app, STAFF)
+    staff.post("/equipment/new", data={"name": "Van", "unit_number": "V1", "year": "2020"})
+    item = OrganizationEquipment.query.filter_by(organization_id=ORG, unit_number="V1").one()
+    path = f"/equipment/{item.id}"
+    staff.post("/equipment/new", data={"name": "Truck", "unit_number": "V2"})
+    previous = OrganizationEquipmentEvent.query.count()
+    for year, unit in [("bad", "V1"), ("2021", "V2")]:
+        response = staff.post(path, data={"name": "Van 3", "unit_number": unit, "year": year,
+                                          "notes": "Keep <this>", "make": "Example"})
+        assert response.status_code == 400 and b"data-equipment-edit" in response.data
+        assert b"Keep &lt;this&gt;" in response.data and b'role="alert"' in response.data
+        assert b'value="Example"' in response.data and b"Nothing was saved" in response.data
+        assert OrganizationEquipmentEvent.query.count() == previous
+        db.session.refresh(item)
+        assert item.name == "Van" and item.year == 2020 and item.notes is None
+    assert signed_in(app, OTHER).post(path, data={"year": "bad"}).status_code == 404

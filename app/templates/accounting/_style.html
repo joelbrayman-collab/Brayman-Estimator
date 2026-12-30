@@ -7,7 +7,19 @@
   .acct-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
   .acct-actions input[type=text], .acct-actions textarea { min-width: 0; flex: 1 1 220px; }
   .acct-list { margin: 6px 0 0 18px; }
+  [data-invoice-detail] .acct-table td.num { white-space: normal; }
   @media (max-width: 640px) {
+    [data-invoice-detail] .acct-table tr { display: table-row; }
+    [data-invoice-detail] .acct-table td { display: table-cell; padding: 8px 0 8px 6px; }
+    [data-invoice-detail] .acct-table th { padding-left: 0; }
+    [data-invoice-detail] .acct-table td::before { content: none; }
+    :is([data-aging] .acct-table, [data-invoices]) { display: block; }
+    :is([data-aging] .acct-table, [data-invoices]) tbody { display: block; }
+    [data-payments] .acct-table td.num { white-space: normal; }
+    [data-history] td::before { flex-shrink: 0; }
+    [data-history] td[data-label="Detail"] { display: grid; gap: 2px; grid-template-columns: minmax(0, 1fr); }
+    [data-export-preview] .acct-table td[data-label] { display: grid; grid-template-columns: 6rem minmax(0, 1fr); }
+    [data-export-preview] .acct-actions label { min-width: 0; width: 100%; }
     .acct-table thead { display: none; }
     .acct-table tr { display: block; border-bottom: 1px solid var(--border, #ddd); padding: 6px 0; }
     .acct-table td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 4px 0; }

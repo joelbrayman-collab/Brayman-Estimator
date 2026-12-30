@@ -277,7 +277,7 @@ def _title_block(s, tb: TitleBlock, logo_path=None):
             tx = x0 + 0.16 + lw
         except Exception:  # noqa: BLE001 - a missing or unreadable logo falls back to the wordmark
             tx = x0 + 0.1
-    s.text(tx, y0 + 2.07, tb.company, fontsize=9, weight="bold", va="center")
+    s.text(tx, y0 + 2.07, _fit(tb.company, x0 + w - tx - 0.08, 9), fontsize=9, weight="bold", va="center")
     s.text(tx, y0 + 1.83, "\n".join(_fit(line, x0 + w - tx - 0.08, 5.2) for line in tb.company_lines), fontsize=5.2, va="center", linespacing=1.25)
     # Project.
     s.text(x0 + 0.1, y0 + 1.61, "PROJECT", fontsize=5, va="center", color="#555555")

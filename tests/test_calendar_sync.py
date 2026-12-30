@@ -87,6 +87,7 @@ def test_calendar_file_respects_privacy_and_organizations(client, app):
 
 def _turn_on(client):
     html = client.post("/schedule/calendar-feed", data={"action": "on"}).get_data(as_text=True)
+    assert 'aria-describedby="feed-warning"' in html and "data-replace-warning" in html
     match = re.search(r'value="(http[^"]+/calendar-feed/([^"/]+)\.ics)"', html)
     assert match, "the private address is shown once"
     return match.group(1), match.group(2), html

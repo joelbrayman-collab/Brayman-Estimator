@@ -6,16 +6,24 @@
   <p class="page-purpose">Customer, address, what you will do, and the price lines. No project is needed.</p></div></section>
 <form method="post" action="{{ url_for('service_work_orders.quote_new') }}" class="form-panel" data-new-quote>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="submission_token" value="{{ submission_token }}" data-submission-token>
+  <div class="form-grid">
   <label>Customer <select name="client_id" required><option value="">Choose…</option>{% for c in clients %}<option value="{{ c.id }}" {{ 'selected' if form.get('client_id') == c.id|string }}>{{ c.name }}</option>{% endfor %}</select></label>
   <label>Service address <select name="location_id" required><option value="">Choose…</option>{% for l in locations %}<option value="{{ l.id }}" {{ 'selected' if form.get('location_id') == l.id|string }}>{{ l.label }} ({{ l.client.name }})</option>{% endfor %}</select></label>
   <label>Contact (optional) <select name="contact_id"><option value="">None</option>{% for c in contacts %}<option value="{{ c.id }}" {{ 'selected' if form.get('contact_id') == c.id|string }}>{{ c.name }} ({{ c.client.name }})</option>{% endfor %}</select></label>
   <label>What is the quote for? <input type="text" name="summary" maxlength="300" required value="{{ form.get('summary', '') }}"></label>
+  </div>
   <label>Details <textarea name="details" rows="3">{{ form.get('details', '') }}</textarea></label>
-  <fieldset><legend>Price lines</legend>{% set d = form.getlist('line_description') %}{% set qs = form.getlist('line_quantity') %}{% set ps = form.getlist('line_price') %}
+  <fieldset class="service-quote-lines"><legend>Price lines</legend>{% set d = form.getlist('line_description') %}{% set qs = form.getlist('line_quantity') %}{% set ps = form.getlist('line_price') %}
     {% set picks = request.form.getlist('line_item') %}
-    {% for i in range(rows) %}<p><select name="line_item" aria-label="Menu item (fills the description and price if you leave them blank)"><option value="">Menu item…</option>{% for m in menu %}<option value="{{ m.code }}"{% if i < picks|length and picks[i] == m.code %} selected{% endif %}>{{ m.name }}: ${{ m.price }}{% if m.margin is not none %} (cost ${{ m.cost }}, margin {{ (m.margin*100)|round(0)|int }}%){% endif %}</option>{% endfor %}</select> <input type="text" name="line_description" placeholder="Description" maxlength="300" value="{{ d[i] if i < d|length else '' }}"> <input type="text" name="line_quantity" size="5" inputmode="decimal" placeholder="Qty" value="{{ qs[i] if i < qs|length else '1' }}"> <input type="text" name="line_price" size="9" inputmode="decimal" placeholder="Price each" value="{{ ps[i] if i < ps|length else '' }}"></p>{% endfor %}</fieldset>
+    {% for i in range(rows) %}
+    {% with description=d[i] if i < d|length else '', quantity=qs[i] if i < qs|length else '1', price=ps[i] if i < ps|length else '' %}
+      {% include "service_work_orders/_quote_line.html" %}
+    {% endwith %}
+    {% endfor %}</fieldset>
   <label>HST percent <input type="text" name="tax_percent" inputmode="decimal" value="{{ form.get('tax_percent', tax_default) }}"></label>
+  <div class="service-register-actions">
   <button type="submit" class="button">Save quote</button>
-    <button type="submit" class="button" formaction="{{ url_for('service_work_orders.pricebook_starter') }}" formnovalidate>Add starter prices for my trades</button>
+    <button type="submit" class="button button-secondary" formaction="{{ url_for('service_work_orders.pricebook_starter') }}" formnovalidate>Add starter prices for my trades</button>
+  </div>
 </form>
 {% endblock %}

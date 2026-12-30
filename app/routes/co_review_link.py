@@ -7,17 +7,9 @@ with Flask-WTF CSRF protection on every POST route.
 
 from __future__ import annotations
 
-from io import BytesIO
+from flask import Blueprint, abort, redirect, render_template, request, url_for
 
-from flask import Blueprint, abort, redirect, render_template, request, send_file, url_for
-
-from app import db
-from app.models.signing import SigningRequest
 from app.models.transactional_message import STATUS_ACCEPTED, STATUS_LOCAL_CAPTURED
-from app.project_controls.pdf import (
-    generate_change_order_pdf,
-    sanitize_change_order_filename,
-)
 from app.project_controls.repository import get_change_order
 from app.project_controls.routes import _signer_prefill
 from app.project_controls.services import change_order_is_extra_work
@@ -30,7 +22,6 @@ from app.services.change_order_meta import (
 from app.services.change_order_review import (
     _organization_name,
     REVIEWABLE_STATUSES,
-    SENT_SIGNING_STATUSES,
     ChangeOrderReviewError,
     add_change_order_item_via_review_link,
     approve_and_send_change_order_via_review_link,
@@ -43,7 +34,7 @@ from app.services.change_order_review import (
     update_change_order_details_via_review_link,
     update_change_order_item_via_review_link,
 )
-from app.services.signing import overlay_for_change_order, retrieve_frozen_artifact_bytes
+from app.services.signing import overlay_for_change_order
 
 co_review_link_bp = Blueprint("co_review_link", __name__, url_prefix="/co-review")
 
@@ -101,6 +92,8 @@ def _render_review_page(
     sent_ok: bool = False,
     mail_warning: str | None = None,
     status_code: int = 200,
+    detail_draft: dict | None = None,
+    rejected_line: int | str | None = None,
 ):
     overlay = overlay_for_change_order(change_order.id, org_id)
     cc_list = cc_addresses_for_customer_email(signer.get("email", ""), org_id)
@@ -113,6 +106,12 @@ def _render_review_page(
     can_edit = is_change_order_editable_via_review_link(change_order, org_id)
     include_receipts = get_include_receipts_and_invoices(change_order)
     supporting_count = count_project_supporting_invoices_and_receipts(change_order)
+    line_drafts = {}
+    if can_edit and (rejected_line == "add" or any(item.id == rejected_line for item in change_order.items)):
+        line_drafts[rejected_line] = {
+            key: request.form[key] for key in ("description", "quantity", "unit", "unit_price", "entry_type")
+            if len(request.form.getlist(key)) == 1
+        }
     html = render_template(
         "project_controls/change_orders/mobile_review.html",
         token=token,
@@ -136,6 +135,8 @@ def _render_review_page(
         supporting_count=supporting_count,
         extra_pdfs=list_extra_pdfs(change_order),
         error=error,
+        detail_draft=detail_draft if can_edit else None,
+        line_drafts=line_drafts,
         saved_notice=saved_notice,
         sent_ok=sent_ok,
         mail_warning=mail_warning,
@@ -166,32 +167,11 @@ def download_review_pdf(token):
     payload, change_order = _load_or_404(token)
     org_id = str(payload["org_id"])
     overlay = overlay_for_change_order(change_order.id, org_id)
-    if overlay.request_id is not None and overlay.request_status in SENT_SIGNING_STATUSES:
-        signing_req = db.session.get(SigningRequest, overlay.request_id)
-        if signing_req is not None and signing_req.frozen_artifact is not None:
-            try:
-                frozen_bytes = retrieve_frozen_artifact_bytes(signing_req.frozen_artifact)
-            except Exception:
-                from flask import current_app
+    from app.project_controls.pdf_response import change_order_pdf_response
 
-                current_app.logger.error(
-                    "Frozen signing artifact verification failed for sent CO %s",
-                    change_order.id,
-                    exc_info=True,
-                )
-                abort(500)
-            return send_file(
-                BytesIO(frozen_bytes),
-                mimetype="application/pdf",
-                as_attachment=False,
-                download_name=sanitize_change_order_filename(change_order),
-            )
-    pdf_buffer = generate_change_order_pdf(change_order)
-    return send_file(
-        pdf_buffer,
-        mimetype="application/pdf",
-        as_attachment=False,
-        download_name=sanitize_change_order_filename(change_order),
+    return change_order_pdf_response(
+        change_order, org_id, overlay, office=False,
+        back=url_for("co_review_link.review_change_order", token=token),
     )
 
 
@@ -224,6 +204,8 @@ def update_review_details(token):
             payload=payload,
             signer=dict(on_file_signer),
             on_file_signer=on_file_signer,
+            detail_draft={key: request.form[key] for key in ("title", "description", "reason", "notes")
+                          if len(request.form.getlist(key)) == 1},
             error=str(exc),
             status_code=400,
         )
@@ -286,6 +268,7 @@ def add_review_item(token):
             payload=payload,
             signer=dict(on_file_signer),
             on_file_signer=on_file_signer,
+            rejected_line="add",
             error=str(exc),
             status_code=400,
         )
@@ -318,6 +301,7 @@ def edit_review_item(token, item_id):
             payload=payload,
             signer=dict(on_file_signer),
             on_file_signer=on_file_signer,
+            rejected_line=item_id,
             error=str(exc),
             status_code=400,
         )

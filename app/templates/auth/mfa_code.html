@@ -1,4 +1,4 @@
-{% extends "auth/layout.html" %}
+{% extends "auth/recovery_layout.html" %}
 {% block auth_title %}Enter your code{% endblock %}
 {% block auth_body %}
         <h1>Enter your code</h1>
@@ -7,8 +7,8 @@
         <form method="post" action="{{ url_for('auth.login_mfa', next=next or None) }}" class="login-form" novalidate>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <label for="code">Code</label>
-            <input id="code" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" autofocus required maxlength="20">
+            <input id="code" type="text" name="code" inputmode="text" autocapitalize="none" spellcheck="false" autocomplete="one-time-code" autofocus required maxlength="20">
             <button type="submit" class="button login-primary">Continue</button>
         </form>
-        <form method="post" action="{{ url_for('auth.logout') }}" class="login-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="login-secondary-link">Sign out</button></form>
+        <form method="post" action="{{ url_for('auth.logout') }}" class="login-secondary"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="login-secondary-link" style="background:transparent;color:inherit;border:0;cursor:pointer">Sign out</button></form>
 {% endblock %}

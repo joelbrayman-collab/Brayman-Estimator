@@ -190,3 +190,27 @@ def test_a_newer_approval_supersedes_an_older_one_for_the_same_supplier(app):
     with pytest.raises(approved.ApprovedCostError, match="not the current approved cost"):
         approved.add_line(estimate.current_version, organization_id=DEFAULT_ORGANIZATION_ID, approval_id=first.id,
                           quantity="3", new_section_name="Materials", actor=ACTOR)
+
+
+def test_cost_form_preserves_invalid_entry_and_rejects_stale_locked_add(app):
+    _, _, approval = _approved_material()
+    estimate = _estimate("EST-APP-911")
+    version = estimate.current_version
+    ensure_office_user()
+    db.session.commit()
+    client = app.test_client()
+    app.config["WTF_CSRF_ENABLED"] = False
+    login_office_user(client)
+    path = f"/estimates/{estimate.id}/versions/{version.id}/approved-costs/add"
+    count = EstimateLineItem.query.count()
+    form = {"approval_id": approval.id, "quantity": "0", "new_section_name": "Frame & trim"}
+    invalid = client.post(path, data=form)
+    assert invalid.status_code == 422
+    assert b'value="Frame &amp; trim"' in invalid.data
+    assert b'greater than zero' in invalid.data
+    version.is_locked = True
+    db.session.commit()
+    form["quantity"] = "3"
+    stale = client.post(path, data=form, follow_redirects=True)
+    assert stale.status_code == 200 and b"This version is locked" in stale.data
+    assert EstimateLineItem.query.count() == count

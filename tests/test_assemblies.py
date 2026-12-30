@@ -302,3 +302,27 @@ def test_deleting_assembly_removes_items_not_cost_items(client, app):
     assert Assembly.query.count() == 0
     assert AssemblyItem.query.count() == 0
     assert db.session.get(CostItem, cost_item.id) is not None
+
+
+@pytest.mark.parametrize("invalid", ["NaN", "Infinity", "-1", "1000000", "1.001"])
+def test_library_rejects_unstorable_amounts_without_writing(client, invalid):
+    fields = dict(code="LIMIT", name="Sample", category="Material", unit="each", description="Keep this")
+    for path, model, data in [
+        ("/assemblies/new", Assembly, dict(default_markup_percent=invalid)),
+        ("/cost-library/new", CostItem, dict(unit_cost="10000000000" if invalid == "1000000" else invalid)),
+    ]:
+        response = client.post(path, data={**fields, **data})
+        assert b"Nothing was saved" in response.data and b"Keep this" in response.data
+        assert not model.query.filter_by(code="LIMIT").count()
+
+
+def test_library_quantity_accepts_four_places_and_rejects_extra_precision():
+    from app.services.money_input import library_number
+
+    def quantity(value):
+        return library_number(value, "Quantity", places=4, maximum=Decimal("99999999.9999"))
+
+    assert quantity("0.0001") == (Decimal("0.0001"), None)
+    assert quantity("0")[0] == Decimal("0")
+    assert quantity("0.00001")[0] is None
+    assert quantity("100000000")[0] is None

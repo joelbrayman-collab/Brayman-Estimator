@@ -21,13 +21,11 @@
                 height="58"
             >
         </div>
-        <p class="boa-kicker">CalibraytAI · Plan decision tool</p>
         <h1 class="boa-title">{{ product_name }}</h1>
         <p class="boa-lede">
-            Compare the economic value of employment with entrepreneurship / business ownership.
-            The tool shows economics, cash, workload, and what has to be true. You decide.
+            Compare pay, cash needs and hours. See what has to be true for your business to match your job.
         </p>
-        <p class="boa-note">Starting assumptions are visible and editable. They are not market research.</p>
+        <p class="boa-note">Replace the examples with your own figures.</p>
 
         <nav class="boa-steps" aria-label="Calculator steps">
             <button type="button" class="boa-step-btn is-active" data-step-target="today">Today</button>
@@ -39,8 +37,8 @@
 
         <form id="boa-form" novalidate>
             <section class="boa-panel" data-step="today">
-                <h2>Today — employment baseline</h2>
-                <p class="boa-help">Capture the economic value of employment, including employer-paid value you choose to count.</p>
+                <h2>Your current job</h2>
+                <p class="boa-help">Include any benefits you want to count.</p>
                 <div class="boa-grid">
                     <label class="boa-field">
                         Pay entry
@@ -232,13 +230,16 @@
                     Scenario name (optional)
                     <input name="scenario_name" id="scenario_name" type="text" maxlength="80" placeholder="Employment vs Entrepreneurship Analysis" value="{{ defaults.scenario_name }}">
                 </label>
-                <p class="boa-error" id="boa-error" hidden></p>
+                <div id="boa-error" class="boa-error" role="alert" hidden>
+                    <p id="boa-message"></p>
+                    <button type="button" class="boa-btn boa-btn-secondary" id="boa-retry">Try again</button>
+                </div>
                 <div id="boa-results"></div>
                 <div class="boa-actions boa-results-actions">
                     <button type="button" class="boa-btn boa-btn-secondary" data-back>Back</button>
                     <button type="button" class="boa-btn boa-btn-secondary" id="boa-start-over">Start over / new scenario</button>
                     <button type="button" class="boa-btn boa-btn-primary" id="boa-recalculate">Recalculate</button>
-                    <button type="button" class="boa-btn boa-btn-primary" id="boa-download-pdf">Download results PDF</button>
+                    <button type="button" class="boa-btn boa-btn-primary" id="boa-download-pdf" disabled>Download results PDF</button>
                 </div>
             </section>
         </form>

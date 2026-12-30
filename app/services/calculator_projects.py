@@ -156,26 +156,37 @@ def _duplicate(organization_id, project_id, calculator, payload, stage, summary,
     return None
 
 
+class AcceptedCalculationTarget(CalculatorProjectError):
+    def __init__(self, version):
+        super().__init__("The customer accepted this proposal. Use a change order for changes.", 409)
+        self.version = version
+
+
 def target_version(organization_id, record: ProjectCalculation):
     """The editable estimate version a result goes to: the guided estimate's, or the project's only draft."""
     from app.models.estimate import Estimate
-    from app.services.guided_estimating import editable_version, get_guided, version_is_editable
+    from app.services.estimate_approval import has_accepted_proposal
+    from app.services.guided_estimating import get_guided, version_is_editable
 
     guided = get_guided(organization_id, record.project_id)
-    if guided is not None and guided.estimate is not None:
-        version = editable_version(guided)
-        if version is None:
-            raise CalculatorProjectError("The project's estimate is issued or locked. Start a revision of the "
-                                         "estimate first; an issued estimate is never changed.", 409)
-        return version
-    drafts = [e.current_version for e in Estimate.query.filter_by(organization_id=organization_id,
-                                                                  project_id=record.project_id).all()
-              if version_is_editable(e.current_version)]
+    has_guided_estimate = guided is not None and guided.estimate is not None
+    estimates = [guided.estimate] if has_guided_estimate else Estimate.query.filter_by(
+        organization_id=organization_id, project_id=record.project_id).all()
+    versions = [e.current_version for e in estimates if e.current_version is not None
+                and e.current_version.estimate_id == e.id and e.organization_id == organization_id
+                and e.project_id == record.project_id]
+    drafts = [v for v in versions if version_is_editable(v)]
     if len(drafts) == 1:
         return drafts[0]
     if not drafts:
-        raise CalculatorProjectError("This project has no draft estimate yet. Start the project's estimate first "
-                                     "(Start New Estimate), then send the result to its review.", 409)
+        accepted = [v for v in versions if has_accepted_proposal(v)]
+        if len(accepted) == 1:
+            raise AcceptedCalculationTarget(accepted[0])
+        if accepted:
+            raise CalculatorProjectError("Choose the accepted estimate on the project to start a change order.", 409)
+        if versions:
+            raise CalculatorProjectError("An issued or locked estimate is never changed. Start a revision to add quantities.", 409)
+        raise CalculatorProjectError("Start an estimate for this project before reviewing quantities.", 409)
     raise CalculatorProjectError("This project has more than one draft estimate. Open the estimate and use Add "
                                  "from calculation there.", 409)
 

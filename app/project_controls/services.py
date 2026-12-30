@@ -226,7 +226,7 @@ def parse_approved_internal_direct_cost(raw):
         return None
     if isinstance(raw, str) and not str(raw).strip():
         return None
-    amount = as_money(raw)
+    amount = typed_number(raw, "Direct cost", minimum=None, allow_negative=True)
     if amount < 0:
         raise ChangeOrderServiceError(APPROVED_INTERNAL_COST_NEGATIVE)
     return amount

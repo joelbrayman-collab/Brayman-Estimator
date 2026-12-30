@@ -24,7 +24,7 @@
     <p class="scope-extra-work-banner">{{ contractor_copy.SCOPE_EXTRA_WORK_BANNER }}</p>
     {% endif %}
     {% if row.entry.worker_note %}
-    <p>Note: {{ row.entry.worker_note }}</p>
+    <p style="overflow-wrap:anywhere">Note: {{ row.entry.worker_note }}</p>
     {% endif %}
     {% if row.entry.return_reason %}
     <p>Returned: {{ row.entry.return_reason }}</p>
@@ -86,7 +86,7 @@
     <div class="panel-header">
         <h2>History</h2>
     </div>
-    <table class="data-table">
+    <table class="data-table" data-catalogue-rows style="overflow-wrap:anywhere">
         <thead>
             <tr>
                 <th>When</th>
@@ -99,11 +99,11 @@
         <tbody>
             {% for event in row.entry.history %}
             <tr>
-                <td>{{ event.created_at|local_time("%Y-%m-%d %H:%M") }}</td>
-                <td>{{ status_label(event.new_status) if event.event != 'RESUBMITTED' else 'Sent again' }}</td>
-                <td>{{ event.actor_display_name }}</td>
-                <td>{{ "%.2f"|format(event.hours_snapshot) }}</td>
-                <td>{{ event.reason or "—" }}</td>
+                <td data-label="When">{{ event.created_at|local_time("%Y-%m-%d %H:%M") }}</td>
+                <td data-label="What happened">{{ status_label(event.new_status) if event.event != 'RESUBMITTED' else 'Sent again' }}</td>
+                <td data-label="Who">{{ event.actor_display_name }}</td>
+                <td data-label="Hours">{{ "%.2f"|format(event.hours_snapshot) }}</td>
+                <td data-label="Note">{{ event.reason or "—" }}</td>
             </tr>
             {% endfor %}
         </tbody>

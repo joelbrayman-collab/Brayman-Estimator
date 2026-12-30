@@ -265,6 +265,7 @@ def assemble(organization_id: str, viewer, *, today: Optional[date] = None, incl
     ctx = AttentionContext(org=org, viewer=viewer, today=today, projects=_projects(org), roles=roles,
                            project_id=project_id)
     items = []
+    partial = False
     for provider in all_providers():
         if provider.scope == SCOPE_COMPANY_FACTS and include_company_facts is not None:
             if not include_company_facts:
@@ -276,6 +277,7 @@ def assemble(organization_id: str, viewer, *, today: Optional[date] = None, incl
         except Exception:  # never let one source hide the rest
             if current_app.testing:
                 raise
+            partial = True
             _log.exception("attention provider %s could not be read", provider.key)
             continue
         for row in found:
@@ -295,8 +297,8 @@ def assemble(organization_id: str, viewer, *, today: Optional[date] = None, incl
     mine = [i for i in items if i.get("waiting_on") != WAITING_ON_OTHERS]
     others = [i for i in items if i.get("waiting_on") == WAITING_ON_OTHERS]
     if project_id is None and include_company_facts is None and today == local_today():
-        _remember_bell(org, viewer, len(mine))  # the same list the bell counts: the page's bell needs no second read
-    return {"items": items, "count": len(items), "hidden": False, "kinds": dict(kinds),
+        _remember_bell(org, viewer, None if partial else len(mine))  # the same list the bell counts: the page's bell needs no second read
+    return {"items": items, "partial": partial, "count": len(items), "hidden": False, "kinds": dict(kinds),
             "waiting_on_you": mine, "waiting_on_others": others}
 
 
@@ -356,7 +358,7 @@ def _bell_cache() -> dict:
     return current_app.extensions.setdefault("attention_bell_cache", {})
 
 
-def _remember_bell(organization_id, viewer, count: int) -> None:
+def _remember_bell(organization_id, viewer, count: Optional[int]) -> None:
     key = _bell_key(organization_id, viewer)
     if key is None:
         return
@@ -370,14 +372,14 @@ def _remember_bell(organization_id, viewer, count: int) -> None:
     cache[key] = (_now(), count)
 
 
-def count_for(organization_id: str, viewer) -> int:
+def count_for(organization_id: str, viewer) -> Optional[int]:
     """The header bell: how many items are waiting on this person (not on others). Cached for BELL_CACHE_SECONDS."""
     key = _bell_key(organization_id, viewer)
     hit = _bell_cache().get(key) if key is not None else None
     if hit is not None and _now() - hit[0] < BELL_CACHE_SECONDS:
         return hit[1]
     view = assemble(organization_id, viewer)
-    count = len(view.get("waiting_on_you") or [])
+    count = None if view.get("partial") else len(view.get("waiting_on_you") or [])
     _remember_bell(organization_id, viewer, count)
     return count
 

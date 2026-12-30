@@ -18,7 +18,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label for="mr-qty">Quantity to order</label>
       <input type="hidden" name="seen_quantity" value="{{ row.order_quantity|qty }}"><input type="hidden" name="seen_unit" value="{{ row.order_unit }}">
-      <input id="mr-qty" type="text" name="approved_quantity" value="{{ row.order_quantity|qty }}" inputmode="decimal">
+      <input id="mr-qty" type="text" required pattern=".*\S.*" name="approved_quantity" value="{{ row.order_quantity|qty }}" inputmode="decimal">
       <label for="mr-unit">Unit</label>
       <select id="mr-unit" name="approved_unit">{% for value, text in units %}<option value="{{ value }}"{% if value == row.order_unit %} selected{% endif %}>{{ text }}</option>{% endfor %}{% if row.order_unit not in units|map('first')|list %}<option value="{{ row.order_unit }}" selected>{{ row.order_unit }}</option>{% endif %}</select>
       <label for="mr-cat">Catalogue item (so the supplier's price can be recorded and ordered)</label>
@@ -31,7 +31,7 @@
     <form method="post" class="ops-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label for="mr-decline">Decline (the worker sees the reason)</label>
-      <input id="mr-decline" type="text" name="decline_reason" maxlength="1000">
+      <input id="mr-decline" type="text" required pattern=".*\S.*" name="decline_reason" maxlength="1000">
       <p class="acct-actions"><button type="submit" name="action" value="decline" class="button button-secondary" data-decline-request>Decline</button></p>
     </form>
     {% endif %}

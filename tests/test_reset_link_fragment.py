@@ -221,3 +221,22 @@ def test_https_csrf_reset_requires_same_origin_referer(app, caplog, monkeypatch)
         assert authenticate(EMAIL, NEW) is not None
     finally:
         app.config["WTF_CSRF_ENABLED"] = False
+
+
+def test_forgot_service_outage_is_visible_and_keeps_the_email_only_on_this_page(app, monkeypatch):
+    from app.services import identity
+
+    def unavailable(*args):
+        raise identity.IdentityUnavailable("private diagnostic")
+
+    monkeypatch.setattr(identity, "is_identity_client", lambda: True)
+    monkeypatch.setattr(identity, "local_only", lambda email: False)
+    monkeypatch.setattr(identity, "remote_forgot", unavailable)
+    client = app.test_client()
+    response = _post(client, "/forgot-password", data={"email": EMAIL})
+    assert response.cache_control.no_store
+    assert b'role="alert"' in response.data and b"Try again" in response.data
+    assert EMAIL.encode() in response.data and b"private diagnostic" not in response.data
+    assert b"CalibraytAI" in response.data and b"Brayman" not in response.data
+    assert not app.config["TRANSACTIONAL_EMAIL_TRANSPORT"].sent
+    assert b"Try again in a minute" not in _get(client, "/login").data

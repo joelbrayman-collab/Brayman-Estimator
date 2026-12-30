@@ -3,6 +3,7 @@
    an Early Procurement Exception is required. Nothing is sent to a subcontractor from this page. #}
 {% block title %}Subcontracts &amp; early orders | {{ project.name }}{% endblock %}
 {% block page_title %}Subcontracts &amp; early orders{% endblock %}
+{% macro recovery() %}<p id="commitment-error" role="alert" tabindex="-1" autofocus class="alert alert-error">{{ error }}</p>{% endmacro %}
 {% block content %}
 <div class="page-heading"><div><h1>Subcontracts &amp; early orders — {{ project.name }}</h1>
 {% if project_closed %}
@@ -20,18 +21,21 @@
     <p>{{ c.scope_text }}{% if c.guided_stage_id %} · Work package: {{ package_names.get(c.guided_stage_id, '—') }}{% endif %}{% if c.quote_reference %} · Quote {{ c.quote_reference }}{% endif %}</p>
     <p class="muted-copy">Proposed by {{ c.proposed_by_name }}{% if c.decided_by_name %}; {{ c.status|lower }} by {{ c.decided_by_name }}{% if c.decision_note %} ({{ c.decision_note }}){% endif %}{% endif %}{% if c.early_exception_id %}; early exception #{{ c.early_exception_id }}{% endif %}.</p>
     {% if c.status == "PROPOSED" %}
+      {% set row_draft = draft if failed_id == c.id else {} %}
+      {% if row_draft.get('action') == 'early_exception' %}{{ recovery() }}{% endif %}
       {% if not project_closed and not gate_2 %}
-      <form method="post" class="form-grid" data-commitment-exception="{{ c.id }}">
+      <form method="post" action="#commitment-error" class="form-grid" data-commitment-exception="{{ c.id }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="early_exception"><input type="hidden" name="commitment_id" value="{{ c.id }}">
-        <label>Why it must be committed now * <input type="text" name="reason" required></label>
-        <label>Financial exposure ($) * <input type="text" name="financial_exposure" required inputmode="decimal"></label>
-        <label>Approving authority * <input type="text" name="approving_authority" required></label>
+        <label>Why it must be committed now * <input type="text" name="reason" value="{{ row_draft.get('reason', '') }}" required></label>
+        <label>Financial exposure ($) * <input type="text" name="financial_exposure" value="{{ row_draft.get('financial_exposure', '') }}" required inputmode="decimal"></label>
+        <label>Approving authority * <input type="text" name="approving_authority" value="{{ row_draft.get('approving_authority', '') }}" required></label>
         <div class="form-actions"><button type="submit" class="button-secondary">Record the exception</button></div>
       </form>
       {% endif %}
-      <form method="post" class="inline-form">
+      {% if row_draft.get('action') in ('approve', 'reject') %}{{ recovery() }}{% endif %}
+      <form method="post" action="#commitment-error" class="inline-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="commitment_id" value="{{ c.id }}">
-        <input type="text" name="note" placeholder="Note (required to reject)" aria-label="Note">
+        <input type="text" name="note" value="{{ row_draft.get('note', '') }}" placeholder="Note (required to reject)" aria-label="Note">
         {% if not project_closed %}
         <button type="submit" name="action" value="approve" class="button is-primary" data-approve-commitment="{{ c.id }}">Approve</button>
         {% endif %}
@@ -52,13 +56,15 @@
   {% if not project_closed %}
   <details class="form-panel" open>
     <summary>Propose a subcontract</summary>
-    <form method="post" class="form-grid" data-propose-subcontract>
+    {% set proposal = draft if draft.get('action') == 'propose' else {} %}
+    {% if proposal %}{{ recovery() }}{% endif %}
+    <form method="post" action="#commitment-error" class="form-grid" data-propose-subcontract>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="propose">
-      <label>Subcontractor * <input type="text" name="subcontractor_name" required></label>
-      <label>Scope * <input type="text" name="scope_text" required></label>
-      <label>Amount before tax ($) * <input type="text" name="amount" required inputmode="decimal"></label>
-      <label>Quote reference <input type="text" name="quote_reference"></label>
-      {% if package_options %}<label>Work package <select name="guided_stage_id"><option value="">Not linked</option>{% for pid, label in package_options %}<option value="{{ pid }}">{{ label }}</option>{% endfor %}</select></label>{% endif %}
+      <label>Subcontractor * <input type="text" name="subcontractor_name" value="{{ proposal.get('subcontractor_name', '') }}" required></label>
+      <label>Scope * <input type="text" name="scope_text" value="{{ proposal.get('scope_text', '') }}" required></label>
+      <label>Amount before tax ($) * <input type="text" name="amount" value="{{ proposal.get('amount', '') }}" required inputmode="decimal"></label>
+      <label>Quote reference <input type="text" name="quote_reference" value="{{ proposal.get('quote_reference', '') }}"></label>
+      {% if package_options %}<label>Work package <select name="guided_stage_id"><option value="">Not linked</option>{% for pid, label in package_options %}<option value="{{ pid }}" {% if proposal.get('guided_stage_id') == pid|string %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>{% endif %}
       <div class="form-actions"><button type="submit" class="button is-primary">Propose</button></div>
     </form>
   </details>

@@ -25,7 +25,9 @@
             {% if cell.in_month %}
             <a
                 class="field-calendar-day{% if cell.is_today %} is-today{% endif %}{% if cell.is_selected %} is-selected{% endif %}"
-                href="{{ url_for('field.month', year=calendar_year, month=calendar_month, day=cell.day) }}"
+                href="{{ url_for('field.month', year=calendar_year, month=calendar_month, day=cell.day, _anchor='selected-day') }}"
+                aria-label="{{ cell.date.strftime('%B') }} {{ cell.day }}, {{ calendar_year }}{% if cell.is_today %}, today{% endif %}{% if cell.has_work %}, scheduled work{% endif %}"
+                {% if cell.is_selected %}aria-current="date"{% endif %}
             >
                 <span class="field-calendar-num">{{ cell.label }}</span>
                 {% if cell.has_work %}<span class="field-calendar-dot" aria-hidden="true"></span>{% endif %}
@@ -37,15 +39,15 @@
         </div>
         {% endfor %}
     </div>
-    <section class="field-day-detail{% if selected_day.is_today %} is-today{% endif %}">
-        <h2>{{ selected_heading }}</h2>
+    <section id="selected-day" tabindex="-1" aria-labelledby="selected-heading" class="field-day-detail{% if selected_day.is_today %} is-today{% endif %}">
+        <h2 id="selected-heading">{{ selected_heading }}</h2>
         {% if selected_day.cards %}
         {% set groups = selected_day.groups %}
         {% set show_time = true %}
         {% include "field/_schedule_groups.html" %}
         {% set deliveries = selected_day.deliveries %}{% include "field/_deliveries.html" %}
         {% else %}
-        <p>{{ contractor_copy.FIELD_NO_WORK_DAY }}</p>
+        <p>{{ contractor_copy.FIELD_NO_WORK_DAY }} <a href="{{ url_for('field.today') }}">Check today’s service calls</a></p>
         {% endif %}
     </section>
 </section>

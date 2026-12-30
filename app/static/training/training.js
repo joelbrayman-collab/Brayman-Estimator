@@ -37,13 +37,43 @@
     });
   });
 
+  // A missing reply may follow a committed save. Never resubmit the POST.
+  function readReply(response) {
+    if (response.redirected || response.status === 401 || response.status === 400) {
+      throw new Error("refresh");
+    }
+    if (!response.ok) throw new Error("Unexpected training response");
+    return response.json();
+  }
+  function recover(form, message, action) {
+    var notice = document.createElement("p");
+    notice.className = "tc-answer";
+    notice.setAttribute("data-save-recovery", "");
+    notice.setAttribute("role", "alert");
+    notice.tabIndex = -1;
+    notice.textContent = message + " ";
+    if (action) {
+      var link = document.createElement("a");
+      link.textContent = action;
+      link.href = window.location.pathname + window.location.search;
+      notice.appendChild(link);
+    }
+    form.appendChild(notice);
+    notice.focus();
+  }
+
   // Step check-offs: tick a step and it turns green at once; the tick is saved on the server.
   document.querySelectorAll("[data-tick-form]").forEach(function (form) {
     form.addEventListener("submit", function (e) {
       e.preventDefault();
+      var button = form.querySelector("[data-tick]");
+      if (button.disabled) return;
+      button.disabled = true;
       fetch(form.action, { method: "POST", body: new FormData(form), headers: { "X-Requested-With": "fetch", "X-CSRFToken": token } })
-        .then(function (r) { if (!r.ok) throw new Error("not saved"); return r.json(); })
+        .then(readReply)
         .then(function (data) {
+          if (typeof data.done !== "boolean") throw new Error("Missing step result");
+          button.disabled = false;
           var card = form.closest("[data-step-card]");
           var btn = form.querySelector("[data-tick]");
           var n = Number(card.getAttribute("data-step-card")) + 1;
@@ -63,7 +93,9 @@
             else { var ex = document.getElementById("exercise"); if (ex) ex.scrollIntoView({ behavior: "smooth", block: "start" }); }
           }
         })
-        .catch(function () { form.submit(); });
+        .catch(function () {
+          recover(form, "We couldn’t confirm this step. Check your progress before marking it again.", "Check saved progress");
+        });
     });
   });
   // Tutor: a header button opens it as a drawer that scrolls on its own; it starts closed on every page.
@@ -107,10 +139,28 @@
   var out = tutor.querySelector("[data-tutor-live]");
   ask.addEventListener("submit", function (e) {
     e.preventDefault();
+    var button = ask.querySelector("button[type=submit]");
+    if (button.disabled) return;
+    button.disabled = true;
+    var previous = ask.querySelector("[data-save-recovery]");
+    if (previous) previous.remove();
+    out.hidden = true;
     var body = new FormData(ask);
     fetch(ask.action, { method: "POST", body: body, headers: { "X-Requested-With": "fetch", "X-CSRFToken": token } })
-      .then(function (r) { return r.json(); })
-      .then(function (data) { out.textContent = data.answer; out.hidden = false; })
-      .catch(function () { ask.submit(); });
+      .then(readReply)
+      .then(function (data) {
+        if (!data.answer) throw new Error("Missing tutor answer");
+        out.textContent = data.answer;
+        out.hidden = false;
+        button.disabled = false;
+      })
+      .catch(function (error) {
+        button.disabled = false;
+        if (error.message === "refresh") {
+          recover(ask, "This page needs refreshing. Copy your question first, then reopen the page.", "Reopen page");
+          return;
+        }
+        recover(ask, "The Tutor couldn’t answer. Your question is still here. Select Ask to try again.");
+      });
   });
 })();

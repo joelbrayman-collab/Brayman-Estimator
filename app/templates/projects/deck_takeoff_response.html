@@ -6,10 +6,10 @@
 {% block content %}
 <div class="page-heading">
     <div>
-        <p class="eyebrow">PRICE</p>
-        <h1>Supplier response {{ record.response_id }}</h1>
+        <p class="eyebrow">{{ project.name }}</p>
+        <h1>Supplier response</h1>
         <p class="muted-copy">
-            Request {{ record.request_id }}. {{ record.source|capitalize }} by {{ record.imported_by }} on {{ record.imported_at|local_time }}.
+            Request {{ record.request_id }}. {{ 'Manually entered' if record.source == 'entered by hand' else 'PDF imported' }} by {{ record.imported_by }} on {{ record.imported_at|local_time }}.
             Response date {{ record.response_date or 'not given' }}. Prices valid until {{ record.valid_until or 'not given' }}.
             Contact {{ record.contact or 'not given' }}.
         </p>
@@ -19,7 +19,7 @@
 
 {% if record.general_notes %}
 <div class="form-panel" data-supplier-notes>
-    <p class="eyebrow">SUPPLIER GENERAL NOTES{% if record.notes_review_required %} — BRAYMAN REVIEW REQUIRED{% endif %}</p>
+    <p class="eyebrow">SUPPLIER GENERAL NOTES{% if record.notes_review_required %} — {{ "BRAYMAN" if project.organization_id == "ORG-001" else "OFFICE" }} REVIEW REQUIRED{% endif %}</p>
     <p style="white-space: pre-wrap;">{{ record.general_notes }}</p>
     {% if record.notes_line_numbers %}<p class="muted-copy">Lines named: {{ record.notes_line_numbers|join(', ') }}. Those lines are held for substitution review and are not recorded from this response.</p>{% endif %}
 </div>
@@ -29,15 +29,15 @@
 <div class="form-panel" data-quote-totals>
     <p class="eyebrow">QUOTE TOTALS (CALCULATED BY CALIBRAYTAI)</p>
     <p><strong>Recordable Quoted Total: <span data-recordable-total>{{ record.recordable_quoted_total or '0.00' }}</span></strong>
-       — {{ record.recordable_lines or 0 }} complete, eligible line{{ '' if record.recordable_lines == 1 else 's' }}. This is not an approved cost; Brayman approves costs separately.</p>
+       — {{ record.recordable_lines or 0 }} complete, eligible line{{ '' if record.recordable_lines == 1 else 's' }}. This quote is not an approved cost.</p>
     {% if record.excluded_lines %}
     <p>Partial or excluded quotations: {{ record.excluded_lines }} line{{ '' if record.excluded_lines == 1 else 's' }}, listed below with the reason.
        {% if record.provisional_value %}Provisional value of those lines (arithmetic only, <strong>not</strong> in the Recordable Quoted Total): <span data-provisional-value>{{ record.provisional_value }}</span> on {{ record.provisional_lines }} line{{ '' if record.provisional_lines == 1 else 's' }}.{% endif %}</p>
-    <table class="data-table" data-excluded-lines>
+    <table class="data-table" data-catalogue-rows data-deck-rows data-excluded-lines>
         <thead><tr><th>No.</th><th>Item</th><th>Provisional value</th><th>Excluded because</th></tr></thead>
         <tbody>
         {% for row in record.rows if row.partial_quote %}
-        <tr><td>{{ row.number }}</td><td>{{ row.description }}</td><td>{{ row.line_value or '—' }}</td><td>{{ row.total_exclusions|join('; ') }}</td></tr>
+        <tr><td data-label="Line">{{ row.number }}</td><td data-label="Item">{{ row.description }}</td><td data-label="Provisional value">{{ row.line_value or '—' }}</td><td data-label="Excluded because">{{ row.total_exclusions|join('; ') }}</td></tr>
         {% endfor %}
         </tbody>
     </table>
@@ -50,31 +50,31 @@
 {% endif %}
 
 <div class="form-panel">
-    <div style="overflow-x: auto;"><table class="data-table">
+    <div style="overflow-x: auto;"><table class="data-table" data-catalogue-rows data-deck-rows>
         {% set v1 = (record.response_form or 1) == 1 %}
-        <thead><tr><th>No.</th><th>Item</th><th>Brayman qty</th><th>SKU</th>{% if v1 %}<th>Confirmed</th>{% endif %}<th>{{ 'Unit price' if v1 else 'Unit cost' }}</th><th>Disc.</th><th>Net</th><th>{{ 'Line value' if v1 else 'Line total' }}</th>{% if not v1 %}<th>In recordable total</th>{% endif %}{% if v1 %}<th>Availability</th><th>Lead time</th>{% endif %}<th>Status</th><th>Recording</th><th>Notes</th></tr></thead>
+        <thead><tr><th>No.</th><th>Item</th><th>Quantity</th><th>SKU</th>{% if v1 %}<th>Confirmed</th>{% endif %}<th>{{ 'Unit price' if v1 else 'Unit cost' }}</th><th>Disc.</th><th>Net</th><th>{{ 'Line value' if v1 else 'Line total' }}</th>{% if not v1 %}<th>In recordable total</th>{% endif %}{% if v1 %}<th>Availability</th><th>Lead time</th>{% endif %}<th>Status</th><th>Recording</th><th>Notes</th></tr></thead>
         <tbody>
         {% for row in record.rows %}
         <tr>
-            <td>{{ row.number }}</td>
-            <td>{{ row.description }}</td>
-            <td>{{ row.purchasing_quantity if row.purchasing_quantity is not none else 'TBD' }} {{ row.purchasing_unit or '' }}{% if row.stock_length_ft %} × {{ row.stock_length_ft }} ft{% endif %}</td>
-            <td>{{ row.answers.sku }}</td>
-            {% if v1 %}<td>{{ row.answers.product_confirmed }}</td>{% endif %}
-            <td>{{ row.unit_price or '' }}</td>
-            <td>{{ row.discount_percent or '' }}</td>
-            <td>{{ row.net_price or '' }}{% if row.net_source and row.net_source != 'supplier' %}<div class="muted-copy">{{ row.net_source }}</div>{% endif %}</td>
-            <td>{{ row.line_value or '' }}</td>
-            {% if not v1 %}<td>{% if row.in_recordable_total %}Yes{% elif row.partial_quote %}No — {{ row.total_exclusions|join('; ') }}{% else %}—{% endif %}</td>{% endif %}
-            {% if v1 %}<td data-availability>{{ row.availability_status|availability_label }}</td>
-            <td>{{ row.answers.lead_time }}</td>{% endif %}
-            <td>{{ row.status|replace('_', ' ')|lower|capitalize }}</td>
-            <td>{{ (row.recording or '')|replace('_', ' ')|lower|capitalize }}</td>
-            <td>{% for p in row.problems %}<div>{{ p }}</div>{% endfor %}{% if row.answers.substitution %}<div>Substitution: {{ row.answers.substitution }}</div>{% endif %}</td>
+            <td data-label="Line">{{ row.number }}</td>
+            <td data-label="Item">{{ row.description }}</td>
+            <td data-label="Quantity">{{ row.purchasing_quantity if row.purchasing_quantity is not none else 'TBD' }} {{ row.purchasing_unit or '' }}{% if row.stock_length_ft %} × {{ row.stock_length_ft }} ft{% endif %}</td>
+            <td data-label="SKU">{{ row.answers.sku }}</td>
+            {% if v1 %}<td data-label="Confirmed">{{ row.answers.product_confirmed }}</td>{% endif %}
+            <td data-label="Unit price">{{ row.unit_price or '' }}</td>
+            <td data-label="Discount %">{{ row.discount_percent or '' }}</td>
+            <td data-label="Net">{{ row.net_price or '' }}{% if row.net_source and row.net_source != 'supplier' %}<div class="muted-copy">{{ row.net_source }}</div>{% endif %}</td>
+            <td data-label="Line total">{{ row.line_value or '' }}</td>
+            {% if not v1 %}<td data-label="Included">{% if row.in_recordable_total %}Yes{% elif row.partial_quote %}No — {{ row.total_exclusions|join('; ') }}{% else %}—{% endif %}</td>{% endif %}
+            {% if v1 %}<td data-label="Availability" data-availability>{{ row.availability_status|availability_label }}</td>
+            <td data-label="Lead time">{{ row.answers.lead_time }}</td>{% endif %}
+            <td data-label="Status">{{ row.status|replace('_', ' ')|lower|capitalize }}</td>
+            <td data-label="Recording">{{ (row.recording or '')|replace('_', ' ')|lower|capitalize }}</td>
+            <td data-label="Notes">{% for p in row.problems %}<div>{{ p }}</div>{% endfor %}{% if row.answers.substitution %}<div>Substitution: {{ row.answers.substitution }}</div>{% endif %}</td>
         </tr>
         {% endfor %}
         </tbody>
-        {% if not v1 and record.recordable_quoted_total %}<tfoot><tr><td colspan="7" style="text-align: right;"><strong>Recordable Quoted Total</strong></td><td><strong data-grand-total>{{ record.recordable_quoted_total }}</strong></td><td colspan="4"></td></tr></tfoot>{% endif %}
+        {% if not v1 and record.recordable_quoted_total %}<tfoot><tr><td colspan="7" style="text-align: right;"><strong>Recordable Quoted Total</strong></td><td data-label=""><strong data-grand-total>{{ record.recordable_quoted_total }}</strong></td><td colspan="4"></td></tr></tfoot>{% endif %}
     </table></div>
 </div>
 
@@ -85,7 +85,6 @@
     <p>Lines marked “Ready to record” are added as supplier price evidence. Earlier prices are kept. No estimate line is created.</p>
     <form method="post" action="{{ url_for('deck_takeoff.record_response', project_id=project.id, response_id=record.response_id) }}" class="form-grid">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <label>Recorded by <input name="actor_display_name" value=""></label>
         {% if record.notes_review_required %}<label><input type="checkbox" name="notes_reviewed" value="yes" required> I have read the supplier's general notes and reviewed any substitution.</label>{% endif %}
         <div class="form-actions"><button type="submit">Record the ready prices</button></div>
     </form>
@@ -95,21 +94,24 @@
     <p class="eyebrow">RECORDED</p>
     {% for rec in recorded %}
     <p>Recorded by {{ rec.recorded_by }} on {{ rec.recorded_at|local_time }}.{% if rec.notes_reviewed_by %} Supplier notes reviewed by {{ rec.notes_reviewed_by }}.{% endif %}</p>
-    <div style="overflow-x: auto;"><table class="data-table">
-        <thead><tr><th>No.</th><th>Result</th><th>Cost review</th><th>Brayman cost approval</th></tr></thead>
+    <div style="overflow-x: auto;"><table class="data-table" data-catalogue-rows data-deck-rows>
+        <thead><tr><th>No.</th><th>Result</th><th>Cost review</th><th>Cost approval</th></tr></thead>
         <tbody>
         {% for res in rec.results %}
         <tr>
-            <td>{{ res.number }}</td>
-            <td>{% if res.recorded %}{{ res.canonical_material_code }}{% if res.canonical_identity_created %} (identity created){% endif %} · price evidence {{ res.price_evidence_id }}{% else %}{{ res.reason }}{% endif %}</td>
-            <td>
+            <td data-label="Line">{{ res.number }}</td>
+            <td data-label="Result">{% if res.recorded %}{{ res.canonical_material_code }} · Price recorded{% else %}{{ res.reason }}{% endif %}</td>
+            <td data-label="Cost review">
                 {% set rv = review.get(res.canonical_material_id) %}
-                {% if rv %}{{ rv.resolution|replace('_', ' ')|lower|capitalize }}{% if rv.amount is not none %}: {{ rv.amount }} {{ rv.currency }} per {{ rv.unit }}{% endif %}{% endif %}
+                {% set matches = rv and rv.price_evidence_id and rv.price_evidence_id == res.price_evidence_id %}
+                {% if rv and rv.price_evidence_id and not matches %}
+                    This price has changed. <a href="{{ url_for('deck_takeoff.review', project_id=project.id) }}#deck-requests">Review supplier responses</a>
+                {% elif rv %}{{ rv.resolution|replace('_', ' ')|lower|capitalize }}{% if rv.amount is not none %}: {{ rv.amount }} {{ rv.currency }} per {{ rv.unit }}{% endif %}{% endif %}
                 {% set ap = approvals.get(res.canonical_material_id) %}
                 {% if ap %}<div class="muted-copy">Latest decision: {{ ap.status|lower }} by {{ ap.approved_by }} at {{ ap.resolved_amount }} {{ ap.currency }} per {{ ap.unit }}</div>{% endif %}
             </td>
-            <td>
-                {% if res.recorded %}
+            <td data-label="Cost approval">
+                {% if res.recorded and matches %}
                 <form method="post" action="{{ url_for('deck_takeoff.approve_cost', project_id=project.id, response_id=record.response_id) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="canonical_material_id" value="{{ res.canonical_material_id }}">

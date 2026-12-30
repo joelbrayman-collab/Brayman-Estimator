@@ -27,6 +27,13 @@ from app.services.proposal_acceptance import (
 proposal_link_bp = Blueprint("proposal_link", __name__, url_prefix="/proposal")
 
 
+@proposal_link_bp.after_request
+def protect_proposal_links(response):
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
 def _section_rows(proposal):
     rows = []
     for section in proposal.sections:
@@ -75,7 +82,7 @@ def _render(link, credential, *, error=None, typed_name=None, decline_error=None
         decline_error=decline_error,
         typed_reason=typed_reason,
     )
-    return response, status, {"Cache-Control": "no-store", "Referrer-Policy": "same-origin"}
+    return response, status
 
 
 @proposal_link_bp.route("/<credential>", methods=["GET"])

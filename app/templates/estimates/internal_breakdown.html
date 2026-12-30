@@ -16,7 +16,7 @@
 </div>
 
 <section class="form-panel" style="margin-bottom: 24px;">
-    <h2>Source identity</h2>
+    <h2>Project and estimate</h2>
     <div class="form-grid">
         <div>
             <p class="eyebrow">Project</p>
@@ -30,38 +30,28 @@
         <div>
             <p class="eyebrow">Estimate version</p>
             <p>{{ version.display_label }}</p>
-            <p class="muted-copy">{{ contractor_copy.entry_reference(version.id) }}</p>
         </div>
         <div>
-            <p class="eyebrow">Authoritative pricing method</p>
-            <p><strong>{{ contractor_copy.pricing_method_label(method) }}</strong></p>
+            <p class="eyebrow">Saved pricing method</p>
+            <p><strong>{{ contractor_copy.pricing_method_label(method)|replace(" (legacy stack)", "") }}</strong></p>
         </div>
-        {% if pricing_snapshot %}
-        <div>
-            <p class="eyebrow">{{ contractor_copy.PRICING_LOCK_HEADING }}</p>
-            <p>{{ contractor_copy.entry_reference(pricing_snapshot.id) }}</p>
-        </div>
-        {% else %}
-        <div>
-            <p class="eyebrow">{{ contractor_copy.PRICING_LOCK_HEADING }}</p>
-            <p>None — {{ contractor_copy.pricing_method_label("COST_PLUS_MARKUP_STACK") }}</p>
-        </div>
-        {% endif %}
     </div>
 </section>
 
-{% from "estimates/_project_pricing.html" import project_pricing %}
-{{ project_pricing(project_economics, version, "", false) }}
-
 <section class="form-panel" style="margin-bottom: 24px;">
-    <h2>Direct Cost reconciliation</h2>
-    <p>Internal Direct Cost is the sum of line extended cost (waste already included). Labour rate records are not included.</p>
-    <p><strong>Direct Cost total: ${{ "%.2f"|format(direct_cost) }}</strong></p>
+    <h2>Pricing basis</h2>
+    <p><strong>Included lines ${{ "%.2f"|format(direct_cost) }}</strong></p>
+    <p>Line totals include waste. Supplier quotes and labour rates can already include profit. Check the original costs before using these figures to estimate profit.</p>
+    {% if not project_economics.applied and project_economics.customer_total is not none and project_economics.customer_total != customer_total %}
+    <p class="ge-warn" data-price-difference>Working total with tax <strong>${{ "%.2f"|format(project_economics.customer_total) }}</strong> differs from the saved total of <strong>${{ "%.2f"|format(customer_total) }}</strong>. Review pricing before approval.</p>
+    <a class="button-link" href="{{ url_for('estimates.view_version', id=estimate.id, version_id=version.id) }}#project-pricing">Review pricing</a>
+    {% endif %}
 </section>
 
 {% for section in sections %}
 <section class="form-panel" style="margin-bottom: 24px;">
     <h2>{{ section.name }}</h2>
+    {% if not section.included %}<p class="status" data-excluded-section>Excluded from the price</p>{% endif %}
     {% if section.description %}
     <p class="muted-copy">{{ section.description }}</p>
     {% endif %}
@@ -77,13 +67,13 @@
                     <th>Unit</th>
                     <th class="num">Unit cost</th>
                     <th class="num">Waste %</th>
-                    <th class="num">Extended / Direct cost</th>
+                    <th class="num">Line total</th>
                 </tr>
             </thead>
             <tbody>
                 {% for line in section.lines %}
                 <tr>
-                    <td>
+                    <td data-label="Description">
                         {{ line.description }}
                         {% if line.is_allowance %}
                         <span class="status">Allowance</span>
@@ -92,19 +82,19 @@
                         <div class="muted-copy">{{ line.notes }}</div>
                         {% endif %}
                     </td>
-                    <td>{{ line.line_type }}</td>
-                    <td>{{ line.category or "—" }}</td>
-                    <td class="num">{{ line.quantity }}</td>
-                    <td>{{ line.unit }}</td>
-                    <td class="num">${{ "%.2f"|format(line.unit_cost) }}</td>
-                    <td class="num">{{ "%.2f"|format(line.waste_percent) }}</td>
-                    <td class="num">${{ "%.2f"|format(line.extended_cost) }}</td>
+                    <td data-label="Type">{{ line.line_type }}</td>
+                    <td data-label="Category">{{ line.category or "—" }}</td>
+                    <td class="num" data-label="Quantity">{{ line.quantity }}</td>
+                    <td data-label="Unit">{{ line.unit }}</td>
+                    <td class="num" data-label="Unit cost">${{ "%.2f"|format(line.unit_cost) }}</td>
+                    <td class="num" data-label="Waste %">{{ "%.2f"|format(line.waste_percent) }}</td>
+                    <td class="num" data-label="Line total">${{ "%.2f"|format(line.extended_cost) }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
-    <p>Section Direct Cost: ${{ "%.2f"|format(section.direct_cost) }}</p>
+    <p>{{ 'Section total' if section.included else 'Excluded total' }}: ${{ "%.2f"|format(section.direct_cost) }}</p>
     {% else %}
     <p class="muted-copy">No line items in this section.</p>
     {% endif %}
@@ -112,23 +102,15 @@
 {% endfor %}
 
 <section class="form-panel" style="margin-bottom: 24px;">
-    <h2>Selling-price authority</h2>
-    {% if named_method_governs %}
-    <p>Named method <strong>{{ contractor_copy.pricing_method_label(method) }}</strong> on this pricing lock is authoritative. Legacy Overhead / Profit stack labels do not govern this version.</p>
-    <p class="muted-copy">{{ contractor_copy.entry_reference(pricing_snapshot.id) }}</p>
-    {% if method == "TRUE_GROSS_MARGIN" %}
-    <p>Gross Margin Pricing — not markup. Target gross margin: {{ target_gross_margin if target_gross_margin is not none else "—" }}</p>
-    {% elif method == "COST_PLUS_MARKUP" %}
-    <p>Cost plus markup rate: {{ markup_rate if markup_rate is not none else "—" }}</p>
-    {% endif %}
-    {% elif pricing_snapshot %}
-    <p>Pricing lock method <strong>{{ contractor_copy.pricing_method_label(method) }}</strong> (legacy named stack). Version Overhead / Profit / Tax percents apply.</p>
-    {% else %}
-    <p>No pricing lock. Live <strong>{{ contractor_copy.pricing_method_label("COST_PLUS_MARKUP_STACK") }}</strong> calculation.</p>
+    <h2>Saved selling price</h2>
+    {% if named_method_governs and method == "TRUE_GROSS_MARGIN" and target_gross_margin is not none %}
+    <p>Target gross margin {{ "%.2f"|format(target_gross_margin * 100) }}%</p>
+    {% elif named_method_governs and method == "COST_PLUS_MARKUP" and markup_rate is not none %}
+    <p>Markup {{ "%.2f"|format(markup_rate * 100) }}%</p>
     {% endif %}
     <div class="form-grid">
         <div>
-            <p class="eyebrow">Direct Cost</p>
+            <p class="eyebrow">Pricing basis</p>
             <p><strong>${{ "%.2f"|format(direct_cost) }}</strong></p>
         </div>
         <div>
@@ -147,9 +129,9 @@
 </section>
 
 <section class="form-panel" style="margin-bottom: 24px;">
-    <h2>Labour rate snapshot</h2>
+    <h2>Labour records</h2>
     <p><strong>Labour rate record — not included in selling-price basis</strong></p>
-    <p>These hours and costs are related evidence only. They do not increase Direct Cost or selling price.</p>
+    <p>These records are for reference. Labour entered on an estimate line is already counted.</p>
     {% if labour_snapshots %}
     <div class="table-wrap">
         <table class="data-table internal-breakdown-table">
@@ -163,9 +145,9 @@
             <tbody>
                 {% for row in labour_snapshots %}
                 <tr>
-                    <td>{{ contractor_copy.entry_reference(row.id) }}</td>
-                    <td class="num">{{ row.calculated_man_hours }}</td>
-                    <td class="num">${{ "%.2f"|format(row.direct_labour_cost) }}</td>
+                    <td data-label="Entry">{{ loop.index }}</td>
+                    <td class="num" data-label="Hours">{{ row.calculated_man_hours }}</td>
+                    <td class="num" data-label="Direct labour cost">${{ "%.2f"|format(row.direct_labour_cost) }}</td>
                 </tr>
                 {% endfor %}
             </tbody>

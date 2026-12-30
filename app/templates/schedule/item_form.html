@@ -4,9 +4,10 @@
 {% block page_title %}{% if item %}{{ contractor_copy.SCHEDULE_EDIT }}{% else %}{{ contractor_copy.SCHEDULE_ADD }}{% endif %}{% endblock %}
 
 {% block content %}
+{% set draft = draft|default({}) %}
 <div class="page-heading">
     <div>
-        <p class="eyebrow">BUILD</p>
+        <p class="eyebrow">Schedule</p>
         <h1>{% if item %}{{ contractor_copy.SCHEDULE_EDIT }}{% else %}{{ contractor_copy.SCHEDULE_ADD }}{% endif %}</h1>
         <p>{{ contractor_copy.SCHEDULE_FORM_HELP }}</p>
     </div>
@@ -14,6 +15,18 @@
 </div>
 
 <section class="form-panel">
+    {% if not item and not selected_project_id %}
+    <form method="get" class="form-grid">
+        {% if next_view %}<input type="hidden" name="next" value="{{ next_view }}">{% endif %}
+        <label>Project
+            <select name="project_id" required onchange="this.form.requestSubmit()">
+                <option value="">Choose a project</option>
+                {% for project in projects %}<option value="{{ project.id }}">{{ project.name }}</option>{% endfor %}
+            </select>
+        </label>
+        <div class="form-actions"><button type="submit">Continue</button></div>
+    </form>
+    {% else %}
     <form method="post" class="form-grid">
         {% if item and form_basis %}<input type="hidden" name="form_basis" value="{{ form_basis }}">{% endif %}
         {% if item %}
@@ -22,29 +35,17 @@
         {% if next_view %}
         <input type="hidden" name="next" value="{{ next_view }}">
         {% endif %}
-        {% if lock_project and selected_project_id %}
         <input type="hidden" name="project_id" value="{{ selected_project_id }}">
         {% for project in projects if project.id == selected_project_id %}
         <p><strong>{{ project.name }}</strong></p>
         {% endfor %}
-        {% else %}
-        <label>
-            Project
-            <select name="project_id" onchange="this.form.method='get'; this.form.submit();">
-                <option value="">Choose a project</option>
-                {% for project in projects %}
-                <option value="{{ project.id }}" {% if selected_project_id == project.id %}selected{% endif %}>{{ project.name }}</option>
-                {% endfor %}
-            </select>
-        </label>
-        {% endif %}
         {% if choices %}
         <label>
             Work item
             <select name="project_work_element_id">
                 <option value="">Choose work</option>
                 {% for choice in choices %}
-                <option value="{{ choice.element.id }}">{{ choice.element.display_name }}</option>
+                <option value="{{ choice.element.id }}" {% if draft.get('project_work_element_id') == choice.element.id|string %}selected{% endif %}>{{ choice.element.display_name }}</option>
                 {% endfor %}
             </select>
         </label>
@@ -54,7 +55,7 @@
                 <option value="">Work item only</option>
                 {% for choice in choices %}
                 {% for activity in choice.activities %}
-                <option value="{{ activity.id }}">{{ choice.element.display_name }} · {{ activity.display_name }}</option>
+                <option value="{{ activity.id }}" {% if draft.get('project_work_activity_id') == activity.id|string %}selected{% endif %}>{{ choice.element.display_name }} · {{ activity.display_name }}</option>
                 {% endfor %}
                 {% endfor %}
             </select>
@@ -63,29 +64,30 @@
         <p class="muted-copy" data-no-work-items="true">This project has no work items yet. <a href="{{ url_for('work_structure.project_work_plan', project_id=selected_project_id) }}">Add a work item</a> on the project's work page, then come back and set its dates.</p>
         {% endif %}
         {% endif %}
+        {% if item or choices %}
         <label>
             Start
-            <input type="date" name="scheduled_start" value="{% if item %}{{ item.scheduled_start.isoformat() }}{% endif %}" required>
+            <input type="date" name="scheduled_start" value="{{ draft.get('scheduled_start', item.scheduled_start.isoformat() if item else '') }}" required>
         </label>
         <label>
             End
-            <input type="date" name="scheduled_end" value="{% if item %}{{ item.scheduled_end.isoformat() }}{% endif %}" required>
+            <input type="date" name="scheduled_end" value="{{ draft.get('scheduled_end', item.scheduled_end.isoformat() if item else '') }}" required>
         </label>
         {% if item and not item.project_work_activity_id %}
         <label>
             Reason for the change (needed when the move affects crews on other projects)
-            <input type="text" name="change_reason" maxlength="500">
+            <input type="text" name="change_reason" maxlength="500" value="{{ draft.get('change_reason', '') }}">
         </label>
         <p class="muted-copy"><a href="{{ url_for('schedule.planning', project_id=item.project_id) }}">Schedule planning</a>: Gantt, change requests and supplier drafts.</p>
         {% endif %}
-        {% if confirm_element or (not item) %}
+        {% if confirm_element or (not item and choices|selectattr('activities')|list) %}
         <label>
             Work item start (if you also need to extend the work item)
-            <input type="date" name="element_scheduled_start" value="{% if parent_item %}{{ parent_item.scheduled_start.isoformat() }}{% endif %}">
+            <input type="date" name="element_scheduled_start" value="{{ draft.get('element_scheduled_start', parent_item.scheduled_start.isoformat() if parent_item else '') }}">
         </label>
         <label>
             Work item end
-            <input type="date" name="element_scheduled_end" value="{% if parent_item %}{{ parent_item.scheduled_end.isoformat() }}{% endif %}">
+            <input type="date" name="element_scheduled_end" value="{{ draft.get('element_scheduled_end', parent_item.scheduled_end.isoformat() if parent_item else '') }}">
         </label>
         <label class="checkbox-row">
             <input type="checkbox" name="confirm_element_adjustment" value="1">
@@ -95,7 +97,9 @@
         <div class="form-actions">
             <button type="submit" class="button">{% if item %}Save dates{% else %}{{ contractor_copy.SCHEDULE_ADD }}{% endif %}</button>
         </div>
+        {% endif %}
     </form>
+    {% endif %}
     {% if item %}
     <form method="post" action="{{ url_for('schedule.retire', item_id=item.id) }}" style="margin-top: 16px;">
         <button type="submit" class="button secondary">{{ contractor_copy.SCHEDULE_RETIRE }}</button>

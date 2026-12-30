@@ -1150,13 +1150,11 @@
     if (extraToggle && extra) {
       extraToggle.addEventListener("click", function () {
         var open = extra.hasAttribute("hidden");
-        if (open) {
-          extra.removeAttribute("hidden");
-          extraToggle.setAttribute("aria-expanded", "true");
-        } else {
-          extra.setAttribute("hidden", "hidden");
-          extraToggle.setAttribute("aria-expanded", "false");
-        }
+        // Hidden extra-work values must never reclassify regular hours.
+        extra.disabled = !open;
+        extra.hidden = !open;
+        extraToggle.setAttribute("aria-expanded", String(open));
+        extraToggle.textContent = open ? "Cancel extra work" : "+ Extra work";
       });
     }
   }

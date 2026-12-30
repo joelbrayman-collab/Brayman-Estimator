@@ -83,7 +83,7 @@ async function calculate(page, fields) {
   await page.fill("#net_wall_area", fields.area);
   await page.fill("#corner_90", fields.corner90);
   await page.fill("#corner_45", fields.corner45);
-  await page.getByRole("button", { name: "Calculate" }).click();
+  await page.getByRole("button", { name: "Calculate", exact: true }).click();
   await page.locator("[data-icf-result]").waitFor();
   return page.locator("[data-icf-result]").innerText();
 }
@@ -190,7 +190,7 @@ test("the contractor ICF page uses the existing 8-inch quantities", async () => 
     await page.fill("#net_wall_area", "abc");
     await page.fill("#corner_90", "0");
     await page.fill("#corner_45", "0");
-    await page.getByRole("button", { name: "Calculate" }).click();
+    await page.getByRole("button", { name: "Calculate", exact: true }).click();
     await page.locator(".form-error").waitFor();
     const refused = await page.locator(".form-error").innerText();
     assert.match(refused, /decimal number/);

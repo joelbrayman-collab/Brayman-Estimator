@@ -7,7 +7,7 @@
 <div class="page-heading">
     <div>
         <h1>Add a person</h1>
-        <p>They get an email with a link to choose their own password. Nobody else sees or sets it.</p>
+        <p>We'll try to email them a link to set their own password. Check the next page to see if it was sent.</p>
     </div>
     <a href="{{ url_for('people_access.index') }}">Back to People &amp; Access</a>
 </div>
@@ -25,7 +25,7 @@
         </label>
         <label class="people-access-check"><input type="checkbox" name="field_only" value="yes" {{ "checked" if values.get("field_only") }}> Field only: crew see Field pages and their own account, never office pages, costs or prices</label>
         <div class="form-actions">
-            <button type="submit" class="button">Add and email the link</button>
+            <button type="submit" class="button">Add and invite</button>
         </div>
     </form>
 </section>

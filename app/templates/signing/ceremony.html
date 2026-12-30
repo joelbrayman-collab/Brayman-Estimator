@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/calisign.css', v='cs-2') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/signing.css', v='cs-1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/signing.css', v='cs-2') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <script defer src="{{ url_for('static', filename='js/connection-warning.js') }}"></script>
 </head>
@@ -84,9 +84,10 @@
             <ol class="sign-steps" aria-label="Signing steps" data-sign-steps>
                 <li data-step="review" class="is-current"><span class="sign-step-num">1</span>Review Document</li>
                 <li data-step="consent"><span class="sign-step-num">2</span>Consent to Sign</li>
-                <li data-step="adopt"><span class="sign-step-num">3</span>Adopt Signature</li>
-                <li data-step="sign"><span class="sign-step-num">4</span>Sign &amp; Accept</li>
-                <li data-step="done"><span class="sign-step-num">5</span>Confirmation</li>
+                {% if needs_start_date %}<li data-step="start"><span class="sign-step-num">3</span>Start date</li>{% endif %}
+                <li data-step="adopt"><span class="sign-step-num">{{ 4 if needs_start_date else 3 }}</span>Adopt Signature</li>
+                <li data-step="sign"><span class="sign-step-num">{{ 5 if needs_start_date else 4 }}</span>Sign &amp; Accept</li>
+                <li data-step="done"><span class="sign-step-num">{{ 6 if needs_start_date else 5 }}</span>Confirmation</li>
             </ol>
 
             <section class="sign-panel" aria-labelledby="sign-step-review">
@@ -138,13 +139,13 @@
                         type="text"
                         autocomplete="name"
                         required
-                        value="{{ participant.invited_name }}"
+                        value="{{ typed_name|default(participant.invited_name) }}"
                         data-calisign-name
                         aria-describedby="sign-preview-hint"
                     >
                     <div class="calisign-preview sign-preview">
                         <span class="calisign-preview-label">Signature preview</span>
-                        <span class="calisign-script" data-calisign-preview data-empty="Type your full name above" aria-hidden="true">{{ participant.invited_name }}</span>
+                        <span class="calisign-script" data-calisign-preview data-empty="Type your full name above" aria-hidden="true">{{ typed_name|default(participant.invited_name) }}</span>
                         <span class="calisign-preview-hint" id="sign-preview-hint">This is how your name will appear as your electronic signature.</span>
                     </div>
                 </section>
@@ -171,14 +172,15 @@
       var form = document.querySelector("[data-sign-form]");
       if (!steps || !form) return;
       var consent = form.querySelector("[data-sign-consent]");
+      var start = form.querySelector("[data-requested-start]");
       var name = form.querySelector("[data-calisign-name]");
       var review = document.querySelector("[data-sign-review]");
       var preview = form.querySelector("[data-calisign-preview]");
       var viewer = document.querySelector(".sign-viewer");
       var reviewed = !!(viewer && viewer.offsetParent !== null);
       function mark() {
-        var done = { review: reviewed, consent: consent && consent.checked, adopt: name && name.value.trim() !== "" };
-        var current = !done.review ? "review" : !done.consent ? "consent" : !done.adopt ? "adopt" : "sign";
+        var done = { review: reviewed, consent: consent && consent.checked, start: !start || (start.value && start.validity.valid), adopt: name && name.value.trim() !== "" };
+        var current = !done.review ? "review" : !done.consent ? "consent" : !done.start ? "start" : !done.adopt ? "adopt" : "sign";
         steps.querySelectorAll("li").forEach(function (li) {
           var key = li.getAttribute("data-step");
           li.classList.toggle("is-done", !!done[key]);
@@ -187,6 +189,7 @@
         });
       }
       if (review) review.addEventListener("click", function () { reviewed = true; mark(); });
+      if (start) start.addEventListener("change", mark);
       if (consent) consent.addEventListener("change", mark);
       if (name) name.addEventListener("input", function () {
         if (preview) { var v = name.value.trim(); preview.textContent = v || preview.getAttribute("data-empty"); preview.classList.toggle("is-empty", !v); }

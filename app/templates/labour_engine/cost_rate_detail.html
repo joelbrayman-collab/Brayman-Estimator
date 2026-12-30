@@ -3,22 +3,25 @@
 {% block title %}Direct Labour Cost Rate v{{ standard.version_number }} | {{ platform_name() }}{% endblock %}
 {% block page_title %}Direct Labour Cost Rate{% endblock %}
 
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/labour-list.css') }}">{% endblock %}
 {% block content %}
 <div class="page-heading">
     <div>
         <p class="eyebrow">{{ contractor_copy.LABOUR_RATES_HEADING }}</p>
         <h1>v{{ standard.version_number }} — {{ standard.rate_per_man_hour }} {{ standard.currency }}/hour</h1>
-        <p>{{ contractor_copy.office_status_label(standard.evidence_class) }} · {{ contractor_copy.office_status_label(standard.approval_status) }}</p>
+        <p>{{ contractor_copy.labour_source_label(standard.evidence_class) }} · {{ contractor_copy.office_status_label(standard.approval_status) }}</p>
     </div>
     <a class="button-link" href="{{ url_for('labour_engine.list_cost_rates') }}">Back</a>
 </div>
 
-<table class="data-table">
+<table class="data-table labour-list">
     <tbody>
-        <tr><th>Effective</th><td>{{ standard.effective_from or "—" }} → {{ standard.effective_to or "—" }}</td></tr>
-        <tr><th>Approved by</th><td>{{ standard.approved_by or "—" }} at {{ standard.approved_at or "—" }}</td></tr>
-        <tr><th>Superseded by</th><td>{{ standard.superseded_by_id or "—" }}</td></tr>
-        <tr><th>{{ contractor_copy.SOURCE_NOTES_LABEL }}</th><td>{{ standard.provenance or "—" }}</td></tr>
+        <tr><th>Effective</th><td>{{ standard.effective_from|local_time }}{% if standard.effective_to %} → {{ standard.effective_to|local_time }}{% endif %}</td></tr>
+        <tr><th>Approved by</th><td>{{ standard.approved_by or "—" }}{% if standard.approved_at %} · {{ standard.approved_at|local_time }}{% endif %}</td></tr>
+        {% if standard.superseded_by_id %}
+        <tr><th>Replaced by</th><td><a href="{{ url_for('labour_engine.cost_rate_detail', rate_id=standard.superseded_by_id) }}">View replacement rate</a></td></tr>
+        {% endif %}
+        <tr><th>{{ contractor_copy.SOURCE_NOTES_LABEL }}</th><td>{% if (standard.provenance or "").startswith("Promoted from LabourCalibrationCandidate ") %}Approved from a suggested rate update.{% else %}{{ standard.provenance or "—" }}{% endif %}</td></tr>
     </tbody>
 </table>
 {% endblock %}

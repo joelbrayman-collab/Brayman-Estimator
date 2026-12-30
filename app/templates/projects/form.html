@@ -30,7 +30,7 @@
 {% for name in _setting_names %}{% if v.get(name) and v.get(name) != setting_defaults[name] %}{% set _settings_changed = True %}{% endif %}{% endfor %}
 {% set _settings_open = (settings_problem is defined and settings_problem) or _settings_changed %}
 <div class="task-screen set-up-project" data-set-up-project>
-{{ ts.purpose("Set Up This Project", "The customer, the job site and what is being built. Calibrayt fills in the rest: the " ~ project_number_label ~ ", the project settings and the estimate.", title_in_header=True) }}
+{{ ts.purpose("Set Up This Project", "Choose a customer and name the job. You can add the site and plans later.") }}
 {% if carry %}
 <div class="cc-carry-banner" data-carry-banner>
     <strong>Bringing your {{ carry_label }} result:</strong> {{ carry.summary }}.

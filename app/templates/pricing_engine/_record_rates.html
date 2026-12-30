@@ -1,0 +1,11 @@
+{% if record.method == "LABOUR_AT_RATE_MATERIAL_MARGIN" %}
+<tr><th>Margin on materials</th><td>{{ contractor_copy.stored_rate_percent(record.target_gross_margin) or "—" }}</td></tr>
+<tr><th>Subcontract markup</th><td data-subcontract-markup>{{ contractor_copy.stored_rate_percent(rules.subcontract_markup) }}</td></tr>
+<tr><th>Equipment markup</th><td>{{ contractor_copy.stored_rate_percent(rules.equipment_markup) }}</td></tr>
+<tr><th>Delivery markup</th><td>{{ contractor_copy.stored_rate_percent(rules.delivery_markup) }}</td></tr>
+<tr><th>Other direct costs markup</th><td>{{ contractor_copy.stored_rate_percent(rules.other_markup) }}</td></tr>
+<tr><th>Unclassified change orders</th><td>{{ contractor_copy.stored_rate_percent(rules.unclassified_markup) ~ " markup" if rules.unclassified_markup is not none else "Use the material margin" }}</td></tr>
+{% else %}
+<tr><th>Target gross margin</th><td>{{ contractor_copy.stored_rate_percent(record.target_gross_margin) or "—" }}</td></tr>
+<tr><th>Markup rate</th><td>{{ contractor_copy.stored_rate_percent(record.markup_rate) or "—" }}</td></tr>
+{% endif %}

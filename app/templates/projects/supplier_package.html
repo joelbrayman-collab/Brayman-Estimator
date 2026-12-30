@@ -11,9 +11,8 @@
         <p class="eyebrow">PRICE</p>
         <h1>Mapping Review</h1>
         <p class="muted-copy">
-            Project material requirements mapped to supplier products.
-            Supplier price and availability are evidence only. They do not change estimate cost, costing approval, or selling price.
-            This is not a submitted purchase order and not live BMR inventory.
+            {{ project.name }} · Match each material to a supplier product.
+            Prices and availability are for reference. Nothing here changes the estimate or places an order.
         </p>
     </div>
     <div>
@@ -24,14 +23,14 @@
 {% if review.account and review.account.demo_synthetic %}
 <div class="form-panel" style="margin-bottom: 16px;">
     <p class="eyebrow">DEMO / SYNTHETIC</p>
-    <p>Labeled demonstration supplier evidence. Not live BMR price, inventory, or API.</p>
+    <p>This practice supplier uses sample prices and availability.</p>
 </div>
 {% endif %}
 
 {% if not review.accounts %}
 <div class="empty-state">
     <h3>No supplier account</h3>
-    <p>This organization has no contractor–supplier account yet. Later UAT may add a labeled DEMO branch. This screen does not create live BMR data.</p>
+    <p>You can list materials now. <a href="{{ url_for('supplier_office.suppliers') }}">Open Suppliers</a> to check your company’s accounts before matching products.</p>
 </div>
 {% else %}
 <form method="get" class="form-panel" style="margin-bottom: 16px;">
@@ -39,6 +38,7 @@
         <label>
             Supplier / branch
             <select name="supplier_location_id" onchange="this.form.submit()">
+                {% if not review.account %}<option value="">Choose a supplier branch</option>{% endif %}
                 {% for account in review.accounts %}
                 <option
                     value="{{ account.supplier_location_id }}"
@@ -49,36 +49,35 @@
                 {% endfor %}
             </select>
         </label>
-        {% if review.account %}
-        <input type="hidden" name="supplier_id" value="{{ review.account.supplier_id }}">
-        {% endif %}
+
     </div>
 </form>
 {% endif %}
 
 <section class="form-panel" style="margin-bottom: 16px;">
     <h2>Material requirement</h2>
-    <p class="muted-copy">Supplier-neutral. Manual or DEMO / SYNTHETIC. Not plan take-off lumber quantities.</p>
+    <p class="muted-copy">Enter the quantity you need, then review it before matching a supplier product.</p>
     <form method="post" action="{{ url_for('supplier_package.create_requirement_route', project_id=project.id) }}">
+        {% if review.account %}<input type="hidden" name="supplier_location_id" value="{{ review.account.supplier_location_id }}">{% endif %}
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="form-grid">
             <label>
                 Material
                 <select name="canonical_material_id" required>
                     {% for material in materials %}
-                    <option value="{{ material.id }}">{{ material.code }} — {{ material.display_name }}</option>
+                    <option value="{{ material.id }}" {% if draft.get("canonical_material_id") == material.id|string %}selected{% endif %}>{{ material.code }} — {{ material.display_name }}</option>
                     {% endfor %}
                 </select>
             </label>
             <label>
                 Quantity
-                <input type="text" name="quantity" required>
+                <input type="text" name="quantity" inputmode="decimal" value="{{ draft.get('quantity', '') }}" required>
             </label>
             <label>
                 Unit
                 <select name="canonical_uom">
                     {% for uom in uoms %}
-                    <option value="{{ uom }}">{{ uom }}</option>
+                    <option value="{{ uom }}" {% if draft.get("canonical_uom") == uom|string %}selected{% endif %}>{{ uom }}</option>
                     {% endfor %}
                 </select>
             </label>
@@ -86,13 +85,13 @@
                 Source
                 <select name="source_kind">
                     {% for kind in source_kinds %}
-                    <option value="{{ kind }}">{{ contractor_copy.office_status_label(kind) }}</option>
+                    <option value="{{ kind }}" {% if draft.get("source_kind") == kind|string %}selected{% endif %}>{{ contractor_copy.office_status_label(kind) }}</option>
                     {% endfor %}
                 </select>
             </label>
             <label>
                 Note
-                <input type="text" name="note">
+                <input type="text" name="note" value="{{ draft.get('note', '') }}">
             </label>
         </div>
         <div class="form-actions">
@@ -102,6 +101,7 @@
 </section>
 
 {% if review.rows %}
+<div data-material-review>
 <table class="data-table">
     <thead>
         <tr>
@@ -116,24 +116,25 @@
     <tbody>
         {% for row in review.rows %}
         <tr>
-            <td>
+            <td data-label="Material">
                 {{ row.requirement.canonical_material.code }}
                 <div class="muted-copy">{{ row.requirement.canonical_material.display_name }}</div>
                 {% if row.requirement.source_kind == "DEMO_SYNTHETIC" %}
                 <div class="muted-copy">DEMO / SYNTHETIC</div>
                 {% endif %}
             </td>
-            <td>{{ row.requirement.quantity }} {{ row.requirement.canonical_uom }}</td>
-            <td>
+            <td data-label="Quantity">{{ row.requirement.quantity }} {{ row.requirement.canonical_uom }}</td>
+            <td data-label="Status">
                 {{ contractor_copy.office_status_label(row.requirement.status) }}
                 {% if row.requirement.status == "DRAFT" %}
                 <form method="post" action="{{ url_for('supplier_package.review_requirement_route', project_id=project.id, requirement_id=row.requirement.id) }}">
+        {% if review.account %}<input type="hidden" name="supplier_location_id" value="{{ review.account.supplier_location_id }}">{% endif %}
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit">Mark reviewed</button>
                 </form>
                 {% endif %}
             </td>
-            <td>
+            <td data-label="Mapping">
                 {% if review.account %}
                 <form method="post" action="{{ url_for('supplier_package.upsert_map_route', project_id=project.id) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -143,14 +144,14 @@
                     {% if review.account.demo_synthetic %}
                     <input type="hidden" name="demo_synthetic" value="1">
                     {% endif %}
-                    <select name="mapping_status">
+                    <select name="mapping_status" aria-label="Mapping status">
                         {% for status in mapping_statuses %}
                         <option value="{{ status }}" {% if row.mapping and row.mapping.mapping_status == status %}selected{% endif %}>
                             {{ contractor_copy.office_status_label(status) }}
                         </option>
                         {% endfor %}
                     </select>
-                    <select name="supplier_product_id">
+                    <select name="supplier_product_id" aria-label="Supplier product">
                         <option value="">Unresolved</option>
                         {% for product in review.products %}
                         <option value="{{ product.id }}" {% if row.product and row.product.id == product.id %}selected{% endif %}>
@@ -167,7 +168,7 @@
                 —
                 {% endif %}
             </td>
-            <td>
+            <td data-label="Price and stock">
                 {% if row.price %}
                 {{ row.price.currency }} {{ row.price.amount }} / {{ row.price.unit }}
                 <div class="muted-copy">Inform only · {{ row.price.captured_at.strftime("%Y-%m-%d") }} · {{ row.price.source }}</div>
@@ -180,7 +181,7 @@
                 <div class="muted-copy">Captured {{ row.availability.captured_at.strftime("%Y-%m-%d") }} · not live inventory</div>
                 {% endif %}
             </td>
-            <td>
+            <td data-label="Delivery">
                 <input
                     form="package-actions"
                     type="text"
@@ -193,6 +194,7 @@
         {% endfor %}
     </tbody>
 </table>
+</div>
 {% else %}
 <div class="empty-state empty-state-compact">
     <h3>No material requirements</h3>
@@ -219,7 +221,7 @@
 {% endif %}
 
 {% if review.packages %}
-<section class="form-panel" style="margin-top: 16px;">
+<section class="form-panel" style="margin-top: 16px;" data-material-review>
     <h2>Packages</h2>
     <table class="data-table">
         <thead>
@@ -233,12 +235,11 @@
         <tbody>
             {% for package in review.packages %}
             <tr>
-                <td>#{{ package.id }} {% if package.demo_synthetic %}DEMO / SYNTHETIC{% endif %}</td>
-                <td>{{ contractor_copy.office_status_label(package.status) }}</td>
-                <td>{% if package.status == "ISSUED" %}order-ready / review-ready{% else %}draft{% endif %}</td>
-                <td>
-                    <a href="{{ url_for('supplier_package.view_package', project_id=project.id, package_id=package.id) }}">HTML</a>
-                    ·
+                <td data-label="Package">#{{ package.id }} {% if package.demo_synthetic %}DEMO / SYNTHETIC{% endif %}</td>
+                <td data-label="Status">{{ contractor_copy.office_status_label(package.status) }}</td>
+                <td data-label="Readiness">{% if package.status == "ISSUED" %}order-ready / review-ready{% else %}draft{% endif %}</td>
+                <td data-label="Actions"><div class="form-actions">
+                    <a href="{{ url_for('supplier_package.view_package', project_id=project.id, package_id=package.id) }}">View package</a>
                     <a href="{{ url_for('supplier_package.download_package_pdf', project_id=project.id, package_id=package.id) }}">PDF</a>
                     {% if package.status == "DRAFT" %}
                     <form method="post" action="{{ url_for('supplier_package.issue_existing_package_route', project_id=project.id, package_id=package.id) }}" style="display:inline;">
@@ -246,7 +247,7 @@
                         <button type="submit">Issue</button>
                     </form>
                     {% endif %}
-                </td>
+                </div></td>
             </tr>
             {% endfor %}
         </tbody>

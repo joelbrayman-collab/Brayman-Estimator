@@ -259,3 +259,21 @@ def test_cal273_the_copy_button_says_copied_only_when_the_copy_worked(app, world
         assert result["label"] == "Copied" and result["note"] == ""
     else:
         assert result["label"] == "Copy" and "press Ctrl+C" in result["note"] and result["selected"] >= 1
+
+
+def test_reversed_crew_dates_preserve_only_the_unsaved_draft(app, world):
+    _, kevin, _, _ = world
+    office = _client(app, BEN)
+    crew = crews.create_crew(name="Draft dates", organization_id=ORG)
+    url = f"/settings/crews/{crew.id}"
+    data = dict(user_id=str(kevin.id), effective_from="2026-04-02", effective_to="2026-04-01")
+    page = lx.fromstring(office.post(url + "/members", data=data).data)
+    form = page.xpath("//form[@data-crew-add-form]")[0]
+    assert form.xpath(".//option[@selected]/@value") == [data["user_id"]]
+    for key in ("effective_from", "effective_to"):
+        assert form.xpath(f'.//input[@name="{key}"]/@value') == [data[key]]
+    assert _members(crew.id) == 0
+    assert "2026-04-02" not in office.get(url).get_data(as_text=True)
+    data["effective_to"] = "2026-04-03"
+    assert office.post(url + "/members", data=data).status_code == 302
+    assert _members(crew.id) == 1

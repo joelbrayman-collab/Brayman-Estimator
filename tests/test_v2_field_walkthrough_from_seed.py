@@ -83,8 +83,8 @@ def test_office_to_field_walkthrough(seeded):
     sent = office.post(f"/projects/{out['job_id']}/warranty/handover/send", data={"csrf_token": office_tok}, follow_redirects=True)
     assert b"captured, not sent" in sent.data.lower()
     rem = office.post("/projects/warranties/expiring/remind", data={"csrf_token": office_tok}, follow_redirects=True)
-    assert b"1 reminder(s) recorded" in rem.data
-    assert b"1 already reminded" in office.post("/projects/warranties/expiring/remind", data={"csrf_token": office_tok}, follow_redirects=True).data
+    assert b"New reminder records: 1" in rem.data
+    assert b"Already recorded: 1. No repeat email." in office.post("/projects/warranties/expiring/remind", data={"csrf_token": office_tok}, follow_redirects=True).data
 
 
 def test_unfinished_call_from_an_earlier_day_stays_on_the_technicians_list(seeded):

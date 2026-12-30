@@ -1,6 +1,7 @@
 """Routes for Historical Estimates Ingestion and Evidence Review (FG-006)."""
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from app import db
+from flask import Blueprint, current_app, abort, flash, redirect, render_template, request, url_for
 
 from app.services.historical_review import (
     EVIDENCE_TIER_LABELS,
@@ -16,7 +17,7 @@ from app.services.historical_review import (
 from app.services.historical_ingestion.upload import (
     process_upload_files,
 )
-from app.services.auth import form_actor
+from app.services.auth import current_actor_display_name
 
 bp = Blueprint("historical_estimates", __name__, url_prefix="/historical-estimates")
 
@@ -63,6 +64,7 @@ def detail(estimate_id: int):
     return render_template(
         "historical_estimates/detail.html",
         estimate=estimate,
+        reviewer=current_actor_display_name(),
         review_statuses=VALID_REVIEW_STATUSES,
         evidence_tiers=VALID_EVIDENCE_TIERS,
         evidence_tier_labels=EVIDENCE_TIER_LABELS,
@@ -75,7 +77,7 @@ def post_review(estimate_id: int):
     try:
         review_status = request.form.get("review_status", "").strip()
         evidence_tier = request.form.get("evidence_tier", "").strip()
-        reviewed_by = form_actor("reviewed_by")
+        reviewed_by = current_actor_display_name()
         review_notes = request.form.get("review_notes", "").strip()
 
         record_review_decision(
@@ -86,9 +88,14 @@ def post_review(estimate_id: int):
             review_notes=review_notes,
         )
         flash("Historical evidence review decision saved successfully.", "success")
-    except HistoricalReviewError as e:
-        flash(str(e), "danger")
-    except Exception as e:
-        flash(f"Error saving review decision: {e}", "danger")
+    except HistoricalReviewError:
+        db.session.rollback()
+        flash("Check the review status and evidence tier, then save again.", "error")
+        return detail(estimate_id), 422
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception("Could not confirm previous estimate review")
+        flash("We couldn’t confirm your review. Check the saved status before trying again.", "error")
+        return detail(estimate_id), 503
 
     return redirect(url_for("historical_estimates.detail", estimate_id=estimate_id))

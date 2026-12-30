@@ -1,4 +1,4 @@
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 
 from io import BytesIO
 
@@ -24,6 +24,7 @@ from app.models import (
     EstimateVersion,
     Project,
 )
+from app.services.estimate_approval import has_accepted_proposal, is_approved
 from app.models.estimate import ESTIMATE_STATUSES, ESTIMATE_VERSION_STATUSES
 from app.services import (
     EstimateServiceError,
@@ -70,7 +71,7 @@ def _get_scoped_estimate_or_404(id):
     org_id = get_current_organization_id()
     return (
         Estimate.query.join(Project)
-        .filter(Estimate.id == id, Project.organization_id == org_id)
+        .filter(Estimate.id == id, Estimate.organization_id == org_id, Project.organization_id == org_id)
         .first_or_404()
     )
 
@@ -123,6 +124,15 @@ def _get_line_item(estimate_id, version_id, section_id, item_id):
     if item is None:
         abort(404)
     return estimate, version, section, item
+
+
+def _accepted_version_ids(estimate):
+    from app.models.proposal import Proposal
+
+    return {row[0] for row in db.session.query(Proposal.estimate_version_id)
+            .join(EstimateVersion, Proposal.estimate_version_id == EstimateVersion.id)
+            .filter(EstimateVersion.estimate_id == estimate.id,
+                    Proposal.organization_id == estimate.organization_id, Proposal.status == "Accepted")}
 
 
 def _version_proposals(version):
@@ -214,9 +224,14 @@ def _pricing_gap(version):
 
 
 def _render_builder(estimate, version, **extra):
+    accepted_ids = _accepted_version_ids(estimate)
+    accepted = version.id in accepted_ids
+    if accepted:
+        extra["editable"] = False
     return render_template(
         "estimates/version_detail.html",
         customer_issue=_customer_issue(estimate),
+        accepted=accepted, accepted_ids=accepted_ids,
         **_builder_context(estimate, version, **extra),
     )
 
@@ -305,15 +320,14 @@ def _version_edit_form_values(version=None):
     }
 
 
-def _parse_decimal(value, label, allow_empty=True):
-    if value == "":
-        if allow_empty:
-            return Decimal("0"), None
-        return None, f"{label} is required."
+def _estimate_percentage(value, label):
+    from app.services.money_input import parse_decimal
+    from app.services.service_work_orders import ServiceError
+
     try:
-        return Decimal(value), None
-    except InvalidOperation:
-        return None, f"{label} must be a valid number."
+        return parse_decimal(value or "0", label, maximum=Decimal("999999.99"), allow_zero=True), None
+    except ServiceError:
+        return None, f"{label} must be between 0 and 999,999.99 with up to two decimal places. Nothing was saved."
 
 
 @estimates_bp.route("/")
@@ -321,7 +335,7 @@ def list_estimates():
     org_id = get_current_organization_id()
     estimates = (
         Estimate.query.join(Project)
-        .filter(Project.organization_id == org_id)
+        .filter(Estimate.organization_id == org_id, Project.organization_id == org_id)
         .order_by(Estimate.updated_at.desc())
         .all()
     )
@@ -411,11 +425,13 @@ def create_estimate_route():
 def view_estimate(id):
     estimate = _get_scoped_estimate_or_404(id)
     current = estimate.current_version
+    accepted_ids = _accepted_version_ids(estimate)
     current_snapshot = current.pricing_snapshot if current is not None else None
     return render_template(
         "estimates/detail.html",
         estimate=estimate,
         clone_form=_version_clone_form_values(),
+        approved=is_approved(current), accepted=bool(current and current.id in accepted_ids), accepted_ids=accepted_ids,
         named_method_governs=named_method_governs,
         current_named_method_governs=named_method_governs(current_snapshot),
         current_pricing_snapshot=current_snapshot,
@@ -441,6 +457,12 @@ def edit_estimate(id):
     form = _estimate_form_values(estimate)
     version = estimate.current_version
     version_form = _version_edit_form_values(version)
+    approved = is_approved(version)
+    accepted_ids = _accepted_version_ids(estimate)
+    accepted = bool(version and version.id in accepted_ids)
+    project_fixed = bool(accepted_ids) or approved or any(is_approved(v) for v in estimate.versions if v.id != estimate.current_version_id)
+    if project_fixed:
+        form["project_id"] = str(estimate.project_id)
 
     if request.method == "POST":
         errors = []
@@ -452,6 +474,8 @@ def edit_estimate(id):
         project_id = request.form.get("project_id", type=int)
         if not project_id:
             errors.append("Project is required.")
+        elif not any(row.id == project_id for row in projects) or (project_fixed and project_id != estimate.project_id):
+            errors.append("Choose an available project from this company.")
 
         duplicate = Estimate.query.filter(
             Estimate.organization_id == estimate.organization_id,
@@ -467,17 +491,19 @@ def edit_estimate(id):
             errors.append("Select a valid estimate status.")
 
         parsed = {}
-        if version is not None and not version.is_locked:
+        if accepted and any(key in request.form for key in (
+            "overhead_percent", "profit_percent", "tax_percent", "version_status", "version_label", "revision_reason"
+        )):
+            errors.append("Changes were not saved. The proposal was accepted. Use a change order to change the price.")
+        if version is not None and not (accepted or version.is_locked):
             for field, label in (
                 ("overhead_percent", "Overhead percent"),
                 ("profit_percent", "Profit percent"),
                 ("tax_percent", "Tax percent"),
             ):
-                value, error = _parse_decimal(version_form[field], label)
+                value, error = _estimate_percentage(version_form[field], label)
                 if error:
                     errors.append(error)
-                elif value < 0:
-                    errors.append(f"{label} cannot be negative.")
                 else:
                     parsed[field] = value
 
@@ -493,7 +519,7 @@ def edit_estimate(id):
             return render_template(
                 "estimates/form.html",
                 form=form,
-                version_form=version_form,
+                version_form=version_form, approved=approved, accepted=accepted, lock_project=project_fixed,
                 projects=projects,
                 estimate=estimate,
                 statuses=ESTIMATE_STATUSES,
@@ -505,7 +531,7 @@ def edit_estimate(id):
         estimate.title = form["title"]
         estimate.status = form["status"] or "Draft"
 
-        if version is not None and version.is_locked:
+        if version is not None and (accepted or version.is_locked):
             db.session.commit()
             flash(
                 "Estimate updated. Current version is locked, so version values were not changed.",
@@ -530,7 +556,7 @@ def edit_estimate(id):
                 return render_template(
                     "estimates/form.html",
                     form=form,
-                    version_form=version_form,
+                    version_form=version_form, approved=approved, accepted=accepted, lock_project=project_fixed,
                     projects=projects,
                     estimate=estimate,
                     statuses=ESTIMATE_STATUSES,
@@ -545,7 +571,7 @@ def edit_estimate(id):
     return render_template(
         "estimates/form.html",
         form=form,
-        version_form=version_form,
+        version_form=version_form, approved=approved, accepted=accepted, lock_project=project_fixed,
         projects=projects,
         estimate=estimate,
         statuses=ESTIMATE_STATUSES,
@@ -565,6 +591,12 @@ def toggle_archive(id):
 @estimates_bp.route("/<int:id>/versions/new", methods=["POST"])
 def create_version(id):
     estimate = _get_scoped_estimate_or_404(id)
+    if has_accepted_proposal(estimate.current_version):
+        flash("The customer accepted this proposal. Use a change order for changes.", "error")
+        return redirect(url_for("estimates.view_estimate", id=id, _anchor="new-version"))
+    if is_approved(estimate.current_version):
+        flash("This version is approved. Use the revision form to explain the change.", "error")
+        return redirect(url_for("estimates.view_estimate", id=id, _anchor="new-version"))
     form = _version_clone_form_values()
 
     try:
@@ -576,11 +608,12 @@ def create_version(id):
     except EstimateServiceError as exc:
         flash(str(exc), "error")
         current = estimate.current_version
+        accepted_ids = _accepted_version_ids(estimate)
         current_snapshot = current.pricing_snapshot if current is not None else None
         return render_template(
             "estimates/detail.html",
             estimate=estimate,
-            clone_form=form,
+            clone_form=form, accepted_ids=accepted_ids,
             named_method_governs=named_method_governs,
             current_named_method_governs=named_method_governs(current_snapshot),
             current_pricing_snapshot=current_snapshot,
@@ -820,6 +853,14 @@ def update_project_pricing(id, version_id):
     # Always return to the Project pricing panel: a message shown at the top of a long page was never seen,
     # so a refused save (e.g. a rate that differs from the company default with no reason) looked like a silent revert.
     back = (from_request() or url_for("estimates.view_version", id=estimate.id, version_id=version.id)) + "#project-pricing"
+    from app.services.company_claim import claim_company
+    from app.services.estimate_economics import project_values
+
+    claim_company(estimate.project.organization_id)
+    if request.form.get("seen_pricing") != project_values(version)["pricing_form_state"]:
+        db.session.rollback()
+        flash("Project pricing changed since this page opened. Nothing was saved. Review the current figures before trying again.", "error")
+        return redirect(back)
     try:
         done = set_project_pricing(
             version,
@@ -850,8 +891,15 @@ def update_project_pricing(id, version_id):
         db.session.commit()
     except EstimateEconomicsError as exc:
         db.session.rollback()
-        flash(str(exc), "error")
-        return redirect(back)
+        # Keep edits only in this response. Never carry unsaved inputs to another
+        # project, user or tab, or grant a stale form a fresh pricing state.
+        if (version.status != "Draft" or version.is_locked or version.id in _accepted_version_ids(estimate)
+                or request.form.get("seen_pricing") != project_values(version)["pricing_form_state"]):
+            flash("Pricing is no longer editable as opened. Review the current estimate.", "error")
+            return redirect(back)
+        return render_template("estimates/pricing_correction.html", version=version, estimate=estimate,
+                               econ=_project_economics(version), error=str(exc), back=back,
+                               return_to=from_request() or ""), 400
     if not done["changed"]:
         flash("Project pricing unchanged.", "success")
     else:

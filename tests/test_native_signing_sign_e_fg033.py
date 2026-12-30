@@ -507,6 +507,21 @@ def test_contract_no_countersign_auto_executes(app, client):
     executed = client.get(f"{issued.path}/executed")
     assert executed.status_code == 200
     assert executed.data.startswith(b"%PDF")
+    assert executed.headers["Content-Disposition"].startswith("attachment;")
+    assert "no-store" in executed.headers["Cache-Control"]
+
+
+def test_correction_preserves_name_without_accepting_consent(app, client):
+    user = _office_user(email="sign-correction@example.com")
+    issued, _ = _sent_contract(user, countersign_required=False)
+    response = client.post(f"{issued.path}/sign", data={"confirmed_signer_name": "Test & Review"})
+    assert response.status_code == 400
+    assert b'value="Test &amp; Review"' in response.data
+    assert b"Please check the box" in response.data
+    assert b"data-sign-consent checked" not in response.data
+    for result in (response, client.get(issued.path), client.get(f"{issued.path}/document")):
+        assert "no-store" in result.headers["Cache-Control"]
+        assert result.headers["Referrer-Policy"] == "no-referrer"
 
 
 def test_fail_closed_invalid_token(app, client):

@@ -554,7 +554,10 @@ def test_supplier_notes_must_be_reviewed_before_any_price_is_recorded(app, clien
     done = client.post(f"/projects/{project.id}/deck-takeoff/responses/{response_id}/record",
                        data={"actor_display_name": "Joel (test)", "notes_reviewed": "yes"}, follow_redirects=True)
     assert b"1 supplier prices recorded" in done.data  # the stringer only; the substituted gate is held
-    assert b"Supplier notes reviewed by Joel (test)" in done.data
+    # A typed name cannot impersonate the logged-in reviewer.
+    from tests.auth_fixtures import DEFAULT_OFFICE_DISPLAY_NAME
+    assert f"Supplier notes reviewed by {DEFAULT_OFFICE_DISPLAY_NAME}".encode() in done.data
+    assert b"Supplier notes reviewed by Joel (test)" not in done.data
     assert SupplierProductPriceEvidence.query.count() == 1
 
 

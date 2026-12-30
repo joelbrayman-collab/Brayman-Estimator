@@ -4,7 +4,7 @@
 {% block page_title %}Sheet Index{% endblock %}
 
 {% block content %}
-<div class="page-heading">
+<div class="page-heading" data-drawing-sheet>
     <div>
         <p class="eyebrow">Plans · Revision {{ revision.label }}</p>
         <h1>Drawing Sheets</h1>
@@ -20,9 +20,13 @@
     </div>
 </div>
 
-{% if validation.errors %}
+{% if sheets and not validation.total_sheets %}
+<div class="alert alert-info" role="status">
+    All sheets are void. <a href="{{ url_for('plan_intelligence.new_sheet', project_id=project.id, revision_id=revision.id) }}">Add a new sheet</a> before finalizing.
+</div>
+{% elif sheets and validation.errors %}
 <div class="alert alert-error" style="margin-bottom: 20px;">
-    <strong>Sheet Index Validation Blockers:</strong>
+    <strong>Fix these sheets before finalizing:</strong>
     <ul style="margin: 8px 0 0 20px;">
         {% for err in validation.errors %}
         <li>{{ err }}</li>
@@ -38,27 +42,27 @@
         {% endfor %}
     </ul>
 </div>
-{% else %}
+{% elif sheets %}
 <div class="alert alert-success" style="margin-bottom: 20px;">
     <strong>Sheet Index Ready:</strong> All sheet numbers are unique and assigned in this revision.
 </div>
 {% endif %}
 
 <section class="form-panel" style="margin-bottom: 24px;">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-bottom: 16px;">
         <div>
-            <h2>Revision Sheets ({{ sheets|length }})</h2>
-            <p class="muted-copy">Sheets are logical construction drawings scoped to Revision {{ revision.label }} (ADR-014 / ADR-018).</p>
+            <h2>Revision Sheets ({{ validation.total_sheets }} active)</h2>
+            <p class="muted-copy">Check each drawing number before finalizing this revision.</p>
         </div>
         <div>
             <form method="post" action="{{ url_for('plan_intelligence.finalize_sheet_index_action', project_id=project.id, revision_id=revision.id) }}" style="display:inline;">
-                <button type="submit" {% if not validation.is_valid %}disabled title="Resolve validation blockers first"{% endif %}>Finalize Sheet Index</button>
+                <button type="submit" {% if not sheets or not validation.is_valid %}disabled title="Check the drawing sheets first"{% endif %}>Finalize Sheet Index</button>
             </form>
         </div>
     </div>
 
     {% if sheets %}
-    <table class="data-table">
+    <table data-catalogue-rows class="data-table">
         <thead>
             <tr>
                 <th>Sheet Number</th>
@@ -74,16 +78,16 @@
         <tbody>
             {% for s in sheets %}
             <tr {% if s.is_void %}style="opacity: 0.6;"{% endif %}>
-                <td>
+                <td data-label="Sheet Number">
                     <a href="{{ url_for('plan_intelligence.review_sheet', project_id=project.id, sheet_id=s.id) }}">
                         <strong>{{ s.number or "— (Draft / Blank)" }}</strong>
                     </a>
                 </td>
-                <td>{{ s.title or "—" }}</td>
-                <td><span class="status">{{ s.discipline_code }}</span></td>
-                <td><span class="status">{{ s.review_status }}</span></td>
-                <td>{{ s.drawing_status }}</td>
-                <td>
+                <td data-label="Title">{{ s.title or "—" }}</td>
+                <td data-label="Discipline"><span class="status">{{ s.discipline_code }}</span></td>
+                <td data-label="Review Status"><span class="status">{{ s.review_status }}</span></td>
+                <td data-label="Drawing Status">{{ s.drawing_status }}</td>
+                <td data-label="Mapped Pages">
                     {% if s.page_mappings %}
                         {% for m in s.page_mappings %}
                             <span title="{{ m.document.original_filename }}">p.{{ m.page_index + 1 }}</span>{% if not loop.last %}, {% endif %}
@@ -92,7 +96,7 @@
                         <span class="muted-copy">None</span>
                     {% endif %}
                 </td>
-                <td>
+                <td data-label="Suggestions">
                     {% set open_sug = s.suggestions | selectattr("is_open") | list %}
                     {% if open_sug %}
                         <span style="color: #b45309; font-weight: 500;">{{ open_sug|length }} Open</span>
@@ -100,7 +104,7 @@
                         <span class="muted-copy">—</span>
                     {% endif %}
                 </td>
-                <td>
+                <td data-label="Action">
                     <a class="button-link" href="{{ url_for('plan_intelligence.review_sheet', project_id=project.id, sheet_id=s.id) }}">Review</a>
                     <a class="button-link" href="{{ url_for('plan_intelligence.measure_sheet', project_id=project.id, sheet_id=s.id) }}" style="color: #0284c7; margin-left: 6px;">Measure</a>
                 </td>
@@ -112,9 +116,7 @@
     <div class="empty-state empty-state-compact">
         <h3>No sheets created</h3>
         <p>You can automatically generate draft sheets from uploaded pages or create sheets manually.</p>
-        <form method="post" action="{{ url_for('plan_intelligence.generate_all_sheets_action', project_id=project.id, revision_id=revision.id) }}" style="display:inline; margin-top: 12px;">
-            <button type="submit" class="button">Scan / Suggest Sheets</button>
-        </form>
+
     </div>
     {% endif %}
 </section>

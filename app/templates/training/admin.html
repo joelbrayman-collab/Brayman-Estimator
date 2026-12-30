@@ -56,12 +56,14 @@
   <h2>Module times</h2>
   <p class="tc-small">About 2 minutes a step, 4 a lesson and 3 an acceptance test; a sitting is at least 30 minutes. Over 45 minutes, a module is split into sessions between lessons.</p>
   {% for label, items in report.times %}
-  <h3>{{ label }}</h3>
+  <details class="tc-times">
+  <summary>{{ label }} · {{ items|length }} modules</summary>
   <div class="tc-scroll"><table class="tc-table">
     <thead><tr><th>Module</th><th>Lessons</th><th>Time</th><th>Sessions</th></tr></thead>
-    <tbody>{% for m, e in items %}<tr data-module-time-row="{{ m.key }}"><td>{{ m.number }}. {{ m.title }}</td><td>{{ m.lessons|length }}</td><td data-module-time>{{ e.label }}</td>
+    <tbody>{% for m, e in items %}<tr data-module-time-row="{{ m.key }}"><td>{{ m.number }}. {{ m.title }}</td><td>{{ m.lessons|length }} {{ "lesson" if m.lessons|length == 1 else "lessons" }}</td><td data-module-time>{{ e.label }}</td>
       <td>{% if e.split %}{% for s in e.sessions %}Session {{ s.number }}: {{ s.lesson_keys|length }} lesson{{ 's' if s.lesson_keys|length != 1 }}, {{ s.label|lower }}{% if not loop.last %}<br>{% endif %}{% endfor %}{% else %}One sitting{% endif %}</td></tr>{% endfor %}</tbody>
   </table></div>
+  </details>
   {% endfor %}
 </section>
 {% endblock %}

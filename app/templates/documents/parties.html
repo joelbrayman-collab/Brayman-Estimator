@@ -3,7 +3,10 @@
 {% block page_title %}{{ heading }}{% endblock %}
 {% block content %}
 <section class="page-header" data-documents-parties="{{ kind }}">
-  <div><p class="page-purpose">Choose one to see and file its documents.</p></div>
+  <div>
+    <h1>{{ heading }}</h1>
+    {% if rows %}<p class="page-purpose">Choose a name to view or file documents.</p>{% endif %}
+  </div>
   <a class="button-secondary" href="{{ url_for('documents.library') }}">All documents</a>
 </section>
 {% if can_add %}
@@ -15,7 +18,7 @@
 {% endif %}
 {% if rows %}
 <ul class="register-card" style="list-style:none;padding:12px 16px">
-  {% for label, url in rows %}<li style="margin:6px 0"><a href="{{ url }}">{{ label }}</a></li>{% endfor %}
+  {% for label, url in rows %}<li style="margin:6px 0"><a href="{{ url }}" style="display:flex;align-items:center;min-height:44px;overflow-wrap:anywhere">{{ label }}</a></li>{% endfor %}
 </ul>
 {% else %}<p class="page-purpose">{{ empty }}</p>{% endif %}
 {% endblock %}

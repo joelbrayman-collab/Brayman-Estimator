@@ -3,27 +3,28 @@
 {% block title %}Production Rate Standard v{{ standard.version_number }} | {{ platform_name() }}{% endblock %}
 {% block page_title %}Production Rate Standard{% endblock %}
 
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/labour-list.css') }}">{% endblock %}
 {% block content %}
 <div class="page-heading">
     <div>
         <p class="eyebrow">{{ contractor_copy.LABOUR_RATES_HEADING }}</p>
         <h1>{{ standard.labour_task.task_code }} v{{ standard.version_number }}</h1>
-        <p>{{ contractor_copy.office_status_label(standard.evidence_class) }} · {{ contractor_copy.office_status_label(standard.approval_status) }}</p>
+        <p>{{ contractor_copy.labour_source_label(standard.evidence_class) }} · {{ contractor_copy.office_status_label(standard.approval_status) }}</p>
     </div>
     <a class="button-link" href="{{ url_for('labour_engine.list_standards') }}">Back</a>
 </div>
 
-<table class="data-table">
+<table class="data-table labour-list">
     <tbody>
-        <tr><th>Production rate</th><td>{{ standard.production_rate }} {{ standard.man_hour_basis }}</td></tr>
-        <tr><th>Unit</th><td>{{ standard.production_unit }} / {{ standard.unit_of_measure }}</td></tr>
+        <tr><th>Production rate</th><td>{{ standard.production_rate }} {{ 'hours per unit' if standard.man_hour_basis == 'hours_per_production_unit' else standard.man_hour_basis|replace('_', ' ') }}</td></tr>
+        <tr><th>Unit</th><td>{{ standard.production_unit }}{% if standard.production_unit != standard.unit_of_measure %} / {{ standard.unit_of_measure }}{% endif %}</td></tr>
         <tr><th>Conditions</th><td>{{ standard.applicable_conditions or "—" }}</td></tr>
         <tr><th>Crew size assumption</th><td>{{ standard.crew_size_assumption or "—" }}</td></tr>
         <tr><th>Hours/day assumption</th><td>{{ standard.hours_per_day_assumption or "—" }}</td></tr>
-        <tr><th>Effective</th><td>{{ standard.effective_from or "—" }} → {{ standard.effective_to or "—" }}</td></tr>
-        <tr><th>Approved by</th><td>{{ standard.approved_by or "—" }} at {{ standard.approved_at or "—" }}</td></tr>
-        <tr><th>Superseded by</th><td>{{ standard.superseded_by_id or "—" }}</td></tr>
-        <tr><th>{{ contractor_copy.SOURCE_NOTES_LABEL }}</th><td>{{ standard.provenance or "—" }}</td></tr>
+        {% if standard.effective_from or standard.effective_to %}<tr><th>Effective</th><td>{{ standard.effective_from|local_time }} → {{ standard.effective_to|local_time }}</td></tr>{% endif %}
+        {% if standard.approved_at %}<tr><th>Approved by</th><td>{{ standard.approved_by or "—" }} at {{ standard.approved_at|local_time }}</td></tr>{% endif %}
+        {% if standard.superseded_by %}<tr><th>Replaced by</th><td>Version {{ standard.superseded_by.version_number }}</td></tr>{% endif %}
+        <tr><th>{{ contractor_copy.SOURCE_NOTES_LABEL }}</th><td>{% if (standard.provenance or "").startswith("Promoted from LabourCalibrationCandidate ") %}Approved from a suggested rate update.{% else %}{{ standard.provenance or "—" }}{% endif %}</td></tr>
     </tbody>
 </table>
 
@@ -31,7 +32,7 @@
 <form method="post" action="{{ url_for('labour_engine.withdraw_standard', standard_id=standard.id) }}" class="form-panel">
     <h2>Withdraw draft</h2>
     <p>Withdrawn drafts are not operating standards.</p>
-    {% include "partials/approver.html" %}
+    <p>Withdrawing as <strong>{{ current_user.display_name or current_user.email }}</strong></p>
     <label>
         Reason *
         <textarea name="review_notes" rows="3" required></textarea>

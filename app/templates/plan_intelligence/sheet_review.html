@@ -1,43 +1,43 @@
 {% extends "base.html" %}
 
-{% block title %}Review Sheet {{ sheet.number or sheet.id }} | {{ project.name }} | {{ platform_name() }}{% endblock %}
+{% block title %}Review Sheet {{ sheet.number or "Draft" }} | {{ project.name }} | {{ platform_name() }}{% endblock %}
 {% block page_title %}Sheet Review{% endblock %}
 
 {% block content %}
-<div class="page-heading">
+<div class="page-heading" data-drawing-sheet>
     <div>
         <p class="eyebrow">Plans · Revision {{ revision.label }}</p>
         <h1>Sheet: {{ sheet.number or "— (Draft / Blank)" }}</h1>
         <p class="muted-copy">{{ project.name }} · Status: <span class="status">{{ sheet.review_status }}</span></p>
     </div>
-    <div style="display: flex; gap: 10px; align-items: center;">
+    <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
         <a class="button" href="{{ url_for('plan_intelligence.measure_sheet', project_id=project.id, sheet_id=sheet.id) }}" style="background: #0284c7; color: #fff;">Measure & Calibrate</a>
         <a class="button" href="{{ url_for('plan_intelligence.takeoff_index', project_id=project.id) }}">AI Take-off</a>
         <a class="button-link" href="{{ url_for('plan_intelligence.revision_sheets', project_id=project.id, revision_id=revision.id) }}">Back to Sheet Index</a>
     </div>
 </div>
 
-<div class="two-column-layout" style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px;">
+<div class="two-column-layout" style="display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,22rem),1fr)); gap: 24px; margin-bottom: 24px;">
     <!-- Left Column: Open Suggestions & Mapped Pages -->
     <div>
         <section class="form-panel" style="margin-bottom: 24px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                <h2>Metadata Suggestions (ADR-017)</h2>
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <h2>Suggested details</h2>
                 <form method="post" action="{{ url_for('plan_intelligence.generate_sheet_suggestions_action', project_id=project.id, sheet_id=sheet.id) }}">
-                    <button type="submit" class="button">Re-extract</button>
+                    <button type="submit" class="button">Scan again</button>
                 </form>
             </div>
 
             {% if open_suggestions %}
                 {% for sug in open_suggestions %}
                 <div style="border: 1px solid #e2e8f0; border-radius: 6px; padding: 16px; margin-bottom: 16px; background-color: #f8fafc;">
-                    <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
+                    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; margin-bottom: 12px;">
                         <span class="status" style="background: #fef3c7; color: #92400e;">Open Suggestion</span>
                         {% if sug.confidence %}
                         <span class="muted-copy">Confidence: {{ (sug.confidence * 100)|round }}%</span>
                         {% endif %}
                     </div>
-                    <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+                    <div class="form-grid" style="grid-template-columns: repeat(auto-fit,minmax(min(100%,22rem),1fr)); gap: 12px; margin-bottom: 16px;">
                         <div>
                             <p class="eyebrow">Suggested Number</p>
                             <p><strong>{{ sug.suggested_number or "—" }}</strong></p>
@@ -46,13 +46,13 @@
                             <p class="eyebrow">Suggested Discipline</p>
                             <p><strong>{{ sug.suggested_discipline_code or "—" }}</strong></p>
                         </div>
-                        <div style="grid-column: span 2;">
+                        <div style="grid-column: 1 / -1;">
                             <p class="eyebrow">Suggested Title</p>
                             <p><strong>{{ sug.suggested_title or "—" }}</strong></p>
                         </div>
                     </div>
 
-                    <form method="post" action="{{ url_for('plan_intelligence.accept_suggestion_action', project_id=project.id, sheet_id=sheet.id, suggestion_id=sug.id) }}" style="display: flex; gap: 12px; align-items: center;">
+                    <form method="post" action="{{ url_for('plan_intelligence.accept_suggestion_action', project_id=project.id, sheet_id=sheet.id, suggestion_id=sug.id) }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
                         <input type="hidden" name="override_number" value="{{ sug.suggested_number or '' }}">
                         <input type="hidden" name="override_title" value="{{ sug.suggested_title or '' }}">
                         <input type="hidden" name="override_discipline_code" value="{{ sug.suggested_discipline_code or 'OTHER' }}">
@@ -65,7 +65,7 @@
                 </div>
                 {% endfor %}
             {% else %}
-                <p class="muted-copy">No open suggestions for this sheet. Human review fields below are authoritative SoR.</p>
+                <p class="muted-copy">No suggestions yet. Check the linked pages and enter the sheet details.</p>
             {% endif %}
 
             {% if past_suggestions %}
@@ -85,10 +85,10 @@
 
         <section class="form-panel">
             <h2>Mapped Source Pages</h2>
-            <p class="muted-copy" style="margin-bottom: 16px;">A Sheet may map to one or more PDF Pages (0-based indexing) — ADR-014.</p>
+            <p class="muted-copy" style="margin-bottom: 16px;">Link the PDF pages that show this drawing.</p>
 
             {% if sheet.page_mappings %}
-            <table class="data-table" style="margin-bottom: 16px;">
+            <table data-catalogue-rows class="data-table" style="margin-bottom: 16px;">
                 <thead>
                     <tr>
                         <th>Order</th>
@@ -100,14 +100,14 @@
                 <tbody>
                     {% for m in sheet.page_mappings %}
                     <tr>
-                        <td>{{ m.order_index + 1 }}</td>
-                        <td>
+                        <td data-label="Order">{{ m.order_index + 1 }}</td>
+                        <td data-label="Document">
                             <a href="{{ url_for('plan_intelligence.view_plan', project_id=project.id, document_id=m.plan_document_id) }}">
                                 {{ m.document.original_filename }}
                             </a>
                         </td>
-                        <td>Page {{ m.page_index + 1 }}</td>
-                        <td>
+                        <td data-label="Page #">Page {{ m.page_index + 1 }}</td>
+                        <td data-label="Action">
                             <form method="post" action="{{ url_for('plan_intelligence.unmap_page_action', project_id=project.id, sheet_id=sheet.id) }}" style="display:inline;">
                                 <input type="hidden" name="plan_document_id" value="{{ m.plan_document_id }}">
                                 <input type="hidden" name="page_index" value="{{ m.page_index }}">
@@ -134,8 +134,8 @@
                         </select>
                     </label>
                     <label>
-                        Page Index (0-based, e.g. 0 for Page 1)
-                        <input type="number" name="page_index" min="0" value="0" required>
+                        PDF page number
+                        <input type="number" name="page_number" min="1" value="1" required>
                     </label>
                     <div class="form-actions">
                         <button type="submit">Map Page</button>
@@ -148,8 +148,8 @@
     <!-- Right Column: Authoritative Sheet SoR Edit Form -->
     <div>
         <section class="form-panel" style="margin-bottom: 24px;">
-            <h2>Authoritative Sheet Metadata (SoR)</h2>
-            <p class="muted-copy" style="margin-bottom: 16px;">Human-entered metadata is authoritative. Modifying and saving sets review status to Reviewed.</p>
+            <h2>Sheet details</h2>
+            <p class="muted-copy" style="margin-bottom: 16px;">Check the drawing number and title, then choose the review status.</p>
 
             <form method="post" action="{{ url_for('plan_intelligence.edit_sheet_action', project_id=project.id, sheet_id=sheet.id) }}" class="form-grid">
                 <label>
@@ -166,7 +166,7 @@
                     </select>
                 </label>
 
-                <label style="grid-column: span 2;">
+                <label style="grid-column: 1 / -1;">
                     Sheet Title
                     <input type="text" name="title" value="{{ sheet.title or '' }}" placeholder="e.g. Ground Floor Plan">
                 </label>
@@ -189,8 +189,8 @@
                     </select>
                 </label>
 
-                <div class="form-actions" style="grid-column: span 2; display: flex; justify-content: space-between;">
-                    <button type="submit">Save & Review</button>
+                <div class="form-actions" style="grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between;">
+                    <button type="submit">Save changes</button>
                 </div>
             </form>
 
@@ -207,8 +207,8 @@
             <ul class="activity-list">
                 {% for ev in audit_events %}
                 <li>
-                    <span class="activity-title">{{ ev.event_type }}</span>
-                    <span class="activity-meta">{{ ev.created_at|local_time("%Y-%m-%d %H:%M:%S") }}{% if ev.detail %} · {{ ev.detail }}{% endif %}</span>
+                    <span class="activity-title">{{ ev.event_type|replace("_"," ")|capitalize }}</span>
+                    <span class="activity-meta">{{ ev.created_at|local_time("%Y-%m-%d %H:%M:%S") }}</span>
                 </li>
                 {% endfor %}
             </ul>

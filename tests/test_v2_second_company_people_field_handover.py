@@ -96,6 +96,9 @@ def test_people_screens_to_field_only_handover_collision_and_reconciled_payment(
     # 1. warning, shown again with the confirm box and nothing applied
     warn = submit(fields, gus.id)
     assert b"already booked near now" in warn.data and b"data-handover" in warn.data
+    assert warn.status_code == 200 and b"data-history" in warn.data
+    selected = fromstring(warn.data).find(".//form[@data-handover]//option[@selected]")
+    assert selected is not None and selected.get("value") == str(gus.id)
     _fresh(); assert db.session.get(ServiceWorkOrder, oid).assigned_user_id == fiona.id
     # 2. a second office person opens the page, then the first hands it to Hal: the page the second one holds is stale
     stale_fields, _n = form_on_page()

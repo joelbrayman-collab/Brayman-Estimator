@@ -109,7 +109,10 @@ def test_signed_in_contractor_opens_the_preserved_page_without_a_project(calcula
     html = response.get_data(as_text=True)
     assert response.status_code == 200
     # Preserve 1.1 alongside the office correction.
-    assert hashlib.sha256(response.data).hexdigest() == "aec86d9c3923cf39dbe7e6eee8b00eb9a53912d5f41faee02afec2ab2a7fba00"
+    assert hashlib.sha256(response.data).hexdigest() == "bd54de7ddecaa055ef36682e53a444fe93c00c7e9618e6d81b2853c17fa09422"
+    prior = (PACKAGE / "v1.1.1" / "index.html").read_bytes()
+    assert prior.split(b"<script>", 1)[1].split(b"</script>", 1)[0] == response.data.split(b"<script>", 1)[1].split(b"</script>", 1)[0]
+    assert hashlib.sha256(prior).hexdigest() == "aec86d9c3923cf39dbe7e6eee8b00eb9a53912d5f41faee02afec2ab2a7fba00"
     assert hashlib.sha256((PACKAGE / "v1.1" / "index.html").read_bytes()).hexdigest() == "4c5388482d596a9f10309903a0b17e13298af5e974f985023378de1c3c0250c3"
     assert "Employment" in html
     assert "id='wage'" in html

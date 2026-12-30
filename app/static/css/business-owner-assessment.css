@@ -1,5 +1,5 @@
 :root {
-    --boa-navy: #141414;
+    --boa-navy: #1f395e;
     --boa-ink: #1c1f24;
     --boa-gold: #c79a2b;
     --boa-gold-soft: #e8d7a8;
@@ -267,10 +267,29 @@ body.boa-body {
     .boa-grid,
     .boa-hero,
     .boa-stress {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .boa-actions {
         flex-direction: column-reverse;
     }
 }
+
+.boa-field[hidden] { display: none; }
+.boa-field, .boa-field input, .boa-field select, .boa-card { min-width: 0; max-width: 100%; }
+.boa-step-btn { min-height: 44px; }
+.boa-error { padding: 14px; background: #fff3ef; border-left: 4px solid #a33421; }
+.boa-error p { margin-top: 0; }
+.boa-btn:disabled { opacity: .55; cursor: default; }
+@media (max-width: 760px) {
+    .boa-shell { padding-top: 8px; }
+    .boa-brand, .boa-steps { margin: 0 0 10px; }
+    .boa-title { font-size: 1.4rem; line-height: 1.18; }
+    .boa-panel, .boa-card { padding: 14px; }
+    .boa-row { flex-wrap: wrap; gap: 4px 10px; }
+    .boa-metric, .boa-row { overflow-wrap: anywhere; }
+    .boa-step-btn { flex-grow: 1; padding: 6px 10px; }
+}
+
+.boa-input-error { color: #922b20; font-weight: 600; }
+.boa-field input[aria-invalid="true"] { border-color: #922b20; }

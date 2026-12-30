@@ -8,10 +8,10 @@
     <div>
         <p class="eyebrow">{{ project.name }}</p>
         <h1>Who is the client?</h1>
-        <p class="muted-copy">Choose a client from this company. This project keeps the same project record. The client’s own details stay on the client.</p>
+        <p class="muted-copy">Choose the client for this project. Their contact details stay the same.</p>
     </div>
     <div>
-        <a class="button-link" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a>
+        <a class="button button-secondary" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a>
     </div>
 </div>
 

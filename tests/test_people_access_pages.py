@@ -508,7 +508,8 @@ def test_owner_gets_a_one_time_link_when_the_invitation_email_is_not_delivered(a
     # Only in that one response: the person's page does not show it again.
     again = owner.get(f"/settings/people/{membership.id}").get_data(as_text=True)
     assert secret not in again and "data-one-time-link" not in again
-    assert "Invitation link given in person" in again
+    assert "Invitation link shown for sharing" in again and "Invitation link given in person" not in again
+    assert "Not emailed (" not in again
 
     # The person uses it once; a second use is refused.
     # the link carries the credential after "#"; the page posts it in the form body (22 Oct 2026)
@@ -604,7 +605,8 @@ def test_email_history_shows_the_last_five_with_a_plain_reason(app):
     html = owner.get(f"/settings/people/{ids['staff_m']}").get_data(as_text=True)
     section = re.search(r'data-person-email-history="(\d+)">(.*?)</section>', html, re.S)
     assert int(section.group(1)) == 5 and section.group(2).count("data-email-not-sent") == 5
-    assert "Set-password link" in section.group(2) and "allowlist" in section.group(2)
+    assert "Set-password link" in section.group(2) and "not approved for test email" in section.group(2)
+    assert "allowlist" not in section.group(2)
 
 
 def test_the_confirmation_respects_the_allowlist_and_never_changes_the_invitation(app):
@@ -669,3 +671,19 @@ def test_the_training_site_sends_the_same_confirmation_when_its_mail_server_acce
     for forbidden in (credential, credential.split(".")[0], credential.rsplit(".", 1)[1], "/reset-password"):
         assert forbidden not in note.text_body and forbidden not in note.subject
     assert not any(k in note.variables for k in ("reset_url", "invitation_url", "token", "secret"))
+
+
+def test_signin_history_excludes_business_mail_and_mismatched_user_before_limit(app):
+    from app.routes.people_access import _email_rows
+
+    with app.app_context():
+        user = User.query.filter_by(email=STAFF[0]).one()
+        for kind, ref in [(TEMPLATE_PASSWORD_RESET, user.id), (TEMPLATE_PASSWORD_RESET, -1),
+                          ("SIGNING_INVITATION", user.id), ("PROPOSAL_INVITATION", user.id)]:
+            db.session.add(TransactionalMessage(template_id=kind, to_email=STAFF[0], related_type="user",
+                                                related_id=str(ref), from_email="office@example.invalid",
+                                                provider="local", status=STATUS_LOCAL_CAPTURED))
+        db.session.commit()
+        rows = _email_rows(STAFF[0], limit=1)
+        assert [(r.template_id, r.related_id) for r in rows] == [(TEMPLATE_PASSWORD_RESET, str(user.id))]
+        assert len(_email_rows(STAFF[0])) == 1

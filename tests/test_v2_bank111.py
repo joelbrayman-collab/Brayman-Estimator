@@ -251,3 +251,50 @@ def test_the_policy_page_separates_what_is_in_use_from_what_is_scheduled(app, wo
     assert status == {"1": "In use now", "2": "Scheduled"}
     index = " ".join(lx.fromstring(b.get("/time/banked-hours").data).text_content().split())
     assert "44" in index
+
+
+def test_correction_identity_must_match_the_worker_and_the_form(app, world):
+    ben, kevin, project, activity = world
+    entry = _entry(project, activity, kevin)
+    b, k = _client(app, BEN), _client(app, KEVIN)
+    b.post(f"/time/{entry.id}/return", data={"reason": "Check date", **time_rev(entry.id)})
+    assert _row(entry.id)[0] == "RETURNED"
+    url = f"/field/projects/{project.id}/time"
+    payload = {"hours": "4", "work_date": TODAY.isoformat(),
+               "project_work_activity_id": str(activity.id), **time_rev(entry.id)}
+    count = LabourTimeEntry.query.count()
+    for user, path, fields in (
+        (b, url, dict(payload, returned_id=str(entry.id))),
+        (k, url, payload),
+        (k, f"{url}?returned_id={entry.id}", dict(payload, returned_id=str(entry.id + 1))),
+    ):
+        response = user.post(path, data=fields)
+        assert response.status_code == 303 and response.location.endswith("/field/time")
+        assert LabourTimeEntry.query.count() == count
+        assert _row(entry.id) == ("RETURNED", Decimal("3.00"))
+    correct = dict(payload, returned_id=str(entry.id))
+    assert k.post(f"{url}?returned_id={entry.id}", data=correct).status_code == 302
+    assert _row(entry.id) == ("SUBMITTED", Decimal("4.00"))
+    assert k.post(url, data=correct).status_code == 303
+    assert LabourTimeEntry.query.count() == count
+
+
+def test_invalid_bank_entries_preserve_only_the_rejected_form_without_replaying_it(app, world):
+    _, worker, _, _ = world
+    client = _client(app, BEN)
+    url = f"/time/banked-hours/{worker.id}"
+    initial = ledger_rev(worker.id)
+    for action in ("time-off", "adjust"):
+        for hours in ("NaN", "0.001", "1.234"):
+            response = client.post(f"{url}/{action}", data={
+                "hours": hours, "on_date": TODAY.isoformat(), "reason": "Synthetic correction", **initial})
+            assert response.status_code == 400
+            page = lx.fromstring(response.data)
+            assert page.xpath("//input[@name='reason' and @value='Synthetic correction']/../..//input[@name='hours']/@value") == [hours]
+            assert ledger_rev(worker.id) == initial
+    data = {"hours": "2", "reason": "Balance brought forward", **initial}
+    assert client.post(url + "/adjust", data=data).status_code == 302
+    stale = client.post(url + "/adjust", data=data, follow_redirects=True)
+    assert b"changed since you opened" in stale.data
+    assert not lx.fromstring(stale.data).xpath("//input[@name='reason' and @value='Balance brought forward']")
+    assert banked.balance(ORG, worker.id) == Decimal("2")

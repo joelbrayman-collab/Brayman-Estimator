@@ -1,39 +1,40 @@
 {% extends "base.html" %}
 
-{% block title %}Edit Commercial Context | {{ project.name }}{% endblock %}
-{% block page_title %}Commercial Decision Gate{% endblock %}
+{% block title %}Project settings | {{ project.name }}{% endblock %}
+{% block page_title %}Project settings{% endblock %}
 
 {% block content %}
+{% include "projects/_unsaved_edits.html" %}
 <div class="page-heading">
     <div>
-        <p class="eyebrow">Project Commercial Context</p>
+        <p class="eyebrow">Project settings</p>
         <h1>{{ project.name }}</h1>
-        <p class="muted-copy">Active Version: v{{ current_context.version_number if current_context else 1 }}</p>
+        <p class="muted-copy">Version {{ current_context.version_number if current_context else 1 }}</p>
     </div>
     <div>
-        <a class="button-link" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a>
+        <a class="button button-secondary" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a>
     </div>
 </div>
 
 <form method="post" class="form-panel">
     {% if form_basis %}<input type="hidden" name="form_basis" value="{{ form_basis }}">{% endif %}
-    <h3>Commercial Decision Gate (Version Update)</h3>
+    <h3>Update project settings</h3>
     <p class="muted-copy" style="margin-bottom: 16px;">
-        Updating commercial context creates a new version; the earlier one is kept unchanged. Historical estimates keep the context they were priced with.
+        Saving creates a new version. Earlier estimates keep their original settings.
     </p>
 
     {% if current_context and current_context.is_legacy_unknown %}
     <div style="background: #fdf6e2; border-left: 4px solid #c79a2b; padding: 12px 16px; border-radius: 4px; margin-bottom: 16px;">
-        <p style="margin: 0; font-weight: 600; color: #8a6d3b;">Legacy Project Notice</p>
+        <p style="margin: 0; font-weight: 600; color: #8a6d3b;">Earlier settings unavailable</p>
         <p class="muted-copy" style="margin: 4px 0 0 0; font-size: 0.9em;">
-            This project currently has no recorded historical commercial decisions. Saving this form will create <strong>Version 2</strong> with your explicit commercial parameters.
+            Check the suggested settings before you save.
         </p>
     </div>
     {% endif %}
 
     <div class="form-grid">
         <label>
-            Project Type *
+            Project type *
             <select name="project_type" required>
                 {% for opt in project_types %}
                 <option value="{{ opt }}" {% if values.project_type == opt %}selected{% endif %}>{{ opt }}</option>
@@ -42,7 +43,7 @@
         </label>
 
         <label>
-            Pricing Posture *
+            Pricing approach *
             <select name="pricing_posture" required>
                 {% for opt in pricing_postures %}
                 <option value="{{ opt }}" {% if values.pricing_posture == opt %}selected{% endif %}>{{ opt }}</option>
@@ -51,7 +52,7 @@
         </label>
 
         <label>
-            Execution Risk *
+            Job risk *
             <select name="execution_risk" required>
                 {% for opt in execution_risks %}
                 <option value="{{ opt }}" {% if values.execution_risk == opt %}selected{% endif %}>{{ opt }}</option>
@@ -60,7 +61,7 @@
         </label>
 
         <label>
-            Schedule Condition *
+            Schedule *
             <select name="schedule_condition" required>
                 {% for opt in schedule_conditions %}
                 <option value="{{ opt }}" {% if values.schedule_condition == opt %}selected{% endif %}>{{ opt }}</option>
@@ -69,7 +70,7 @@
         </label>
 
         <label>
-            Site Condition *
+            Site conditions *
             <select name="site_condition" required>
                 {% for opt in site_conditions %}
                 <option value="{{ opt }}" {% if values.site_condition == opt %}selected{% endif %}>{{ opt }}</option>
@@ -78,7 +79,7 @@
         </label>
 
         <label>
-            Estimate Stage *
+            Estimate stage *
             <select name="estimate_stage" required>
                 {% for opt in estimate_stages %}
                 <option value="{{ opt }}" {% if values.estimate_stage == opt %}selected{% endif %}>{{ opt }}</option>
@@ -87,7 +88,7 @@
         </label>
 
         <label>
-            Delivery Model *
+            Who does the work *
             <select name="delivery_model" required>
                 {% for opt in delivery_models %}
                 <option value="{{ opt }}" {% if values.delivery_model == opt %}selected{% endif %}>{{ opt|delivery_model_label }}</option>
@@ -97,17 +98,17 @@
     </div>
 
     <label style="margin-top: 12px;">
-        Justification Reason (Mandatory if exceptional posture/risk selected by organization policy)
-        <textarea name="justification_reason" rows="2" placeholder="Provide justification if setting exceptional posture or risk">{{ values.justification_reason }}</textarea>
+        Reason for these settings
+        <textarea name="justification_reason" rows="2" placeholder="For example, limited site access">{{ values.justification_reason }}</textarea>
     </label>
 
     <label style="margin-top: 12px;">
-        Change Summary
+        What changed?
         <input type="text" name="change_summary" value="{{ values.get('change_summary', '') }}" placeholder="e.g., Updated risk profile following site inspection">
     </label>
 
     <div class="form-actions" style="margin-top: 20px;">
-        <button type="submit">Save New Context Version</button>
+        <button type="submit">Save project settings</button>
         <a href="{{ url_for('projects.view_project', id=project.id) }}">Cancel</a>
     </div>
 </form>

@@ -52,6 +52,13 @@ from app.services.signing import (
 sign_bp = Blueprint("sign", __name__, url_prefix="/sign")
 
 
+@sign_bp.after_request
+def protect_signing_response(response):
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
 def _client_ip():
     # PP-2 (29 Oct 2026): the address the hosting proxy vouches for, never a sender-written X-Forwarded-For.
     from app.services.client_ip import request_client_ip
@@ -239,7 +246,7 @@ def executed(credential):
         pdf,
         mimetype="application/pdf",
         headers={
-            "Content-Disposition": f'inline; filename="{filename}"',
+            "Content-Disposition": f'attachment; filename="{filename}"',
             "X-Content-Type-Options": "nosniff",
         },
     )
@@ -267,6 +274,7 @@ def sign_accept(credential):
             return _fail_closed(inner.code)
         context = _ceremony_context(access)
         context["credential"] = credential
+        context["typed_name"] = confirmed_name
         context["start_error"] = str(exc)
         context["typed_start"] = typed_start
         return render_template("signing/ceremony.html", **context), 400
@@ -283,6 +291,8 @@ def sign_accept(credential):
                 return _fail_closed(inner.code)
             context = _ceremony_context(access)
             context["credential"] = credential
+            context["typed_name"] = confirmed_name
+            context["typed_start"] = typed_start
             context["error_code"] = exc.code
             return render_template("signing/ceremony.html", **context), 400
         return _fail_closed(exc.code)

@@ -392,7 +392,7 @@ def _refresh_commercials(version, actor, user_id=None, *, costing_was_current: b
 
 
 def exclude_work(package, *, actor, party: str = PARTY_BY_OTHERS, party_name: str = "", reason: str = "",
-                 user_id=None) -> dict:
+                 user_id=None, commit=True) -> dict:
     """Exclude a package from Brayman's price. Nothing is deleted."""
     name = _actor(actor)
     _require_package(package)
@@ -418,11 +418,14 @@ def exclude_work(package, *, actor, party: str = PARTY_BY_OTHERS, party_name: st
                       + (f"; reason: {package.commercial_reason}" if package.commercial_reason else ""),
                user_id=user_id)
     result = _refresh_commercials(version, name, user_id, costing_was_current=was_current)
-    db.session.commit()
+    if commit:
+        db.session.commit()
+    else:
+        db.session.flush()
     return result
 
 
-def include_work(package, *, actor, reason: str = "", user_id=None) -> dict:
+def include_work(package, *, actor, reason: str = "", user_id=None, commit=True) -> dict:
     """Bring an excluded package back into Brayman's price. Its preserved lines count again."""
     name = _actor(actor)
     _require_package(package)
@@ -440,7 +443,10 @@ def include_work(package, *, actor, reason: str = "", user_id=None) -> dict:
     _event(package, "WORK_INCLUDED", actor=name, from_value=COMMERCIAL_EXCLUDED, to_value=COMMERCIAL_INCLUDED,
            detail=package.display_name, user_id=user_id)
     result = _refresh_commercials(version, name, user_id, costing_was_current=was_current)
-    db.session.commit()
+    if commit:
+        db.session.commit()
+    else:
+        db.session.flush()
     return result
 
 

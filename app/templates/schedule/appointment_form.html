@@ -32,6 +32,7 @@
 
 {% else %}
 <section class="form-panel">
+    <h1 class="page-title">{{ heading }}</h1>
     <form method="post" class="form-grid appt-form" data-appointment-form="true">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         {% if appointment %}<input type="hidden" name="seen_revision" value="{{ posted_revision or revision_for(appointment) }}">
@@ -46,7 +47,7 @@
         </fieldset>
         <label class="appt-wide">
             Title
-            <input type="text" name="title" value="{{ values.title }}" maxlength="160" required autofocus>
+            <input type="text" name="title" value="{{ values.title }}" maxlength="160" required>
         </label>
         <label>
             Type

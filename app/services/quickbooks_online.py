@@ -212,12 +212,12 @@ def status(organization_id: str) -> dict:
     if connected and act["mode"] == "test":
         message = f"Connected to a TEST QuickBooks Online company ({conn.company_name or 'synthetic'})."
     elif connected:
-        message = f"Connected to QuickBooks Online: {conn.company_name or conn.realm_id}."
+        message = f"Connected to QuickBooks Online: {conn.company_name}." if conn.company_name else "Connected to QuickBooks Online."
     elif conn is not None and conn.status == QBO_NEEDS_RECONNECT:
         message = "QuickBooks Online needs to be reconnected (the sign-in expired or was removed)."
     elif not act["ready"]:
-        message = ("Not switched on. Approved receipts wait here, nothing is sent to QuickBooks Online. Switching on "
-                   "needs Joel's approval and the Intuit app settings listed below.")
+        message = ("Not switched on. Approved receipts stay here until QuickBooks Online is connected. "
+                   "Ask your administrator to arrange setup.")
     else:
         message = "Not connected. An owner or System Administrator presses Connect to QuickBooks."
     return {"connected": connected, "connection": conn, "activation": act, "message": message,
@@ -287,7 +287,7 @@ def authorization_url(organization_id: str, user) -> tuple[str, str]:
 
     require_connect_authority(organization_id, user)
     if get_transport() is None:
-        raise QuickBooksOnlineError("QuickBooks Online is not switched on for this server yet.")
+        raise QuickBooksOnlineError("QuickBooks Online is not switched on. Ask your administrator to arrange setup.")
     client_id, _secret, redirect = _client()
     state = secrets.token_urlsafe(24)
     url = AUTHORIZE_URL + "?" + urllib.parse.urlencode(
@@ -303,11 +303,11 @@ def complete_authorization(organization_id: str, user, *, code: str, realm_id: s
     require_connect_authority(organization_id, user)
     transport = get_transport()
     if transport is None:
-        raise QuickBooksOnlineError("QuickBooks Online is not switched on for this server yet.")
+        raise QuickBooksOnlineError("QuickBooks Online is not switched on. Ask your administrator to arrange setup.")
     if not code or not realm_id or not realm_id.isdigit():
-        raise QuickBooksOnlineError("QuickBooks did not send the company back. Press Connect to QuickBooks again.")
+        raise QuickBooksOnlineError("We couldn’t identify your QuickBooks company. Try connecting again and choose your company.")
     if not secret_box.key_present():
-        raise QuickBooksOnlineError("The server has no QBO_TOKEN_KEY, so the connection cannot be kept safely.")
+        raise QuickBooksOnlineError("The connection could not be saved securely. Ask your administrator to check setup.")
     client_id, client_secret, redirect = _client()
     status_code, payload = transport.token({"grant_type": "authorization_code", "code": code,
                                             "redirect_uri": redirect}, client_id=client_id,
@@ -387,8 +387,10 @@ def lists(organization_id: str) -> dict:
 
 
 def save_mapping(organization_id: str, user, form) -> QuickBooksOnlineConnection:
-    conn = connection(organization_id, create=True)
     known = lists(organization_id)
+    if not known["accounts"] or not known["tax_codes"]:
+        raise QuickBooksOnlineError("QuickBooks account or tax choices are unavailable. Nothing was saved. Try again.")
+    conn = connection(organization_id, create=True)
 
     def name_for(rows, value, key="Name"):
         return next((r.get(key) or r.get("FullyQualifiedName") for r in rows if str(r.get("Id")) == str(value)), None)
@@ -397,7 +399,7 @@ def save_mapping(organization_id: str, user, form) -> QuickBooksOnlineConnection
                         ("tax_code_id", known["tax_codes"]), ("no_tax_code_id", known["tax_codes"]),
                         ("class_id", known["classes"])):
         value = (form.get(field) or "").strip()[:40] or None
-        if value and rows and name_for(rows, value) is None:
+        if value and name_for(rows, value) is None:
             raise QuickBooksOnlineError("Choose from the lists read from QuickBooks.")
         setattr(conn, field, value)
         setattr(conn, field.replace("_id", "_name"), name_for(rows, value) if value else None)
@@ -480,6 +482,14 @@ def outcome_message(receipt: FieldReceipt) -> str:
         return f"In QuickBooks: {how} {kind} {transfer.qbo_txn_id}, with the receipt image (attachment {transfer.qbo_attachable_id})."
     if transfer.status == QBO_T_PENDING:
         return "Approved. " + (transfer.last_error or "Waiting to send to QuickBooks Online.")
+    if transfer.status == QBO_T_SENT:
+        return "QuickBooks has not confirmed this receipt. Choose Retry to check for an existing entry first."
+    if transfer.status == QBO_T_FAILED:
+        if transfer.last_status_code in HTTP_MESSAGES:
+            return HTTP_MESSAGES[transfer.last_status_code]
+        if transfer.qbo_txn_id:
+            return "The expense or bill is in QuickBooks. Choose Retry to attach the receipt image."
+        return "QuickBooks could not complete the transfer. Check the receipt and connection, then choose Retry."
     return transfer.last_error or transfer.status_label
 
 

@@ -53,11 +53,12 @@ from app.services.proposals import (
 )
 from tests.proposal_issue_support import make_issuable
 
-PNG_1X1 = (
+BROKEN_PNG = (
     b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
     b"\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc\xf8\x0f\x00"
     b"\x00\x01\x01\x01\x00\x1b\xb6\xeeV\x00\x00\x00\x00IEND\xaeB`\x82"
 )
+PNG_1X1 = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc``h\x00\x00\x00\x84\x00\x81\xc9u\xee\x92\x00\x00\x00\x00IEND\xaeB`\x82'
 ISOLATION_ORG_ID = "ORG-FG017-B"
 
 
@@ -271,6 +272,9 @@ def test_draft_status_rejected_by_check_constraint(app):
 
 def test_logo_validation_format_magic_size_url_and_traversal(app):
     validate_logo_bytes(PNG_1X1, "mark.png")
+    for damaged in (BROKEN_PNG, PNG_1X1[:26]):
+        with pytest.raises(BrandLogoStorageError, match="Choose another"):
+            validate_logo_bytes(damaged, "partial.png")
     with pytest.raises(BrandLogoStorageError):
         validate_logo_bytes(PNG_1X1, "mark.jpg")
     with pytest.raises(BrandLogoStorageError):
@@ -348,6 +352,7 @@ def test_settings_form_and_logo_upload_replace(client, app):
     assert response.status_code == 200
     assert b"Brand profile" in response.data
     assert b"Legal name" in response.data
+    assert b"Save Brand Profile" in response.data and b">Cancel</a>" in response.data
 
     current = get_current_brand_profile(DEFAULT_ORGANIZATION_ID)
     posted = client.post(
@@ -527,7 +532,7 @@ def test_org_scoped_logo_serving_and_cross_org_404(client, app, isolation_org):
     assert "Template Company Name Must Not Render" not in text
 
 
-def test_change_order_pdf_still_uses_static_product_branding(app):
+def test_change_order_pdf_uses_default_then_current_issuer_brand(app, isolation_org):
     project = _make_project()
     estimate = _make_estimate(project)
     co = create_change_order(
@@ -549,9 +554,36 @@ def test_change_order_pdf_still_uses_static_product_branding(app):
     assert "Change Order" in text
     assert "Brayman Construction Co. Inc." in text
     assert "Platform" not in text
-    source = Path("app/project_controls/pdf.py").read_text()
-    assert "branding/brayman-construction-logo.png" in source
-    assert "brand_profile" not in source
+    save_brand_profile(
+        DEFAULT_ORGANIZATION_ID,
+        legal_name="Synthetic Roofing Inc.",
+        customer_facing_name="Synthetic Roofing",
+        address="10 Example Road",
+        commit=True,
+    )
+    other = create_change_order(
+        project=_make_project(org_id=isolation_org.id),
+        title="Separate work",
+        organization_id=isolation_org.id,
+    )
+    for order, expected, excluded in (
+        (co, "Synthetic Roofing", "Apex Contracting"),
+        (other, "Apex Contracting", "Synthetic Roofing"),
+    ):
+        pdf = PdfReader(generate_change_order_pdf(order))
+        assert pdf.metadata.author == expected
+        assert pdf.pages
+        for page in pdf.pages:
+            content = page.extract_text()
+            assert expected in content and excluded not in content
+            if order is other:
+                assert "Brayman" not in content
+                assert not page.images
+            else:
+                # The original organization's project number label is permanent.
+                reference = f"Brayman Project # {project.project_number}"
+                assert reference in content
+                assert "Brayman" not in content.replace(reference, "")
 
 
 def test_permit_html_pdf_remain_calibai_neutral():
@@ -672,7 +704,46 @@ def test_alembic_fg017_upgrade_and_downgrade_schema_only(tmp_path):
 def test_only_the_owner_or_an_administrator_changes_the_brand_or_crews(client, app):
     """Crew Access (Joel, 21 Oct 2026): office members may view the brand profile and crews, but changing
     them is for the owner or a System Administrator. Checked at the server."""
-    assert client.get("/settings/brand-profile").status_code == 200
+    page = client.get("/settings/brand-profile")
+    assert page.status_code == 200
+    assert b"View only." in page.data and b"Legal name" in page.data
+    assert b"Save Brand Profile" not in page.data and b'name="logo"' not in page.data
     assert client.post("/settings/brand-profile", data={"legal_name": "Changed by staff"}).status_code == 403
-    assert client.get("/settings/crews").status_code == 200
+    crews = client.get("/settings/crews")
+    assert crews.status_code == 200 and b"/settings/crews/new" not in crews.data
+    assert client.get("/settings/crews/new").status_code == 403
     assert client.post("/settings/crews/new", data={"name": "Staff crew"}).status_code == 403
+
+
+@pytest.mark.parametrize("relation", ["owner", "template", "estimate", "snapshot"])
+def test_proposal_views_require_consistent_company_links(client, app, isolation_org, relation):
+    proposal = _make_proposal(status="Issued", number="PROP-ORG-CHECK")
+    if relation == "owner":
+        proposal.organization_id = isolation_org.id
+    elif relation == "template":
+        proposal.proposal_template = _make_template(org_id=isolation_org.id)
+    elif relation == "estimate":
+        proposal.estimate.organization_id = isolation_org.id
+    else:
+        get_proposal_brand_snapshot(proposal.id).organization_id = isolation_org.id
+    db.session.commit()
+    listing = client.get("/proposals")
+    assert listing.status_code == 200 and b"PROP-ORG-CHECK" not in listing.data
+    for suffix in ("", "/brand-logo", "/preview", "/pdf"):
+        assert client.get(f"/proposals/{proposal.id}{suffix}").status_code == 404
+
+
+def test_proposal_form_rejects_other_company_template_before_edit(client, app, isolation_org):
+    proposal = _make_proposal()
+    original = (proposal.title, proposal.proposal_template_id)
+    foreign = _make_template(org_id=isolation_org.id)
+    data = dict(title="Changed", proposal_number=proposal.proposal_number,
+                status="Draft", proposal_template_id=str(foreign.id))
+    path = f"/proposals/{proposal.id}/edit"
+    response = client.post(path, data=data)
+    assert response.status_code == 200 and b"Choose a template from your company" in response.data
+    db.session.refresh(proposal)
+    assert (proposal.title, proposal.proposal_template_id) == original
+    response = client.post(path, data=dict(data, proposal_template_id=str(original[1]), valid_until="invalid"))
+    assert b"Choose a valid expiry date" in response.data
+    assert b"does not match format" not in response.data

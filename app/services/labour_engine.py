@@ -277,7 +277,7 @@ def create_labour_task(
     if not task_code:
         raise LabourEngineError("Task code is required.")
     if not canonical_name:
-        raise LabourEngineError("Canonical name is required.")
+        raise LabourEngineError("Enter a task name.")
     if not production_unit:
         raise LabourEngineError("Production unit is required.")
     if not unit_of_measure:
@@ -290,7 +290,7 @@ def create_labour_task(
         organization_id=org_id, task_code=task_code
     ).first()
     if existing:
-        raise LabourEngineError(f'Task code "{task_code}" already exists in this organization.')
+        raise LabourEngineError(f'Task code "{task_code}" already exists. Choose another code or open the existing task.')
 
     actor = (created_by or "").strip() or None
     task = LabourTask(
@@ -340,7 +340,7 @@ def update_labour_task(
     if canonical_name is not None:
         name = canonical_name.strip()
         if not name:
-            raise LabourEngineError("Canonical name is required.")
+            raise LabourEngineError("Enter a task name.")
         task.canonical_name = name
     if production_unit is not None:
         unit = production_unit.strip()
@@ -728,8 +728,12 @@ def create_production_rate_standard(
     org_id = _org_id(organization_id)
     task = get_labour_task_or_404(labour_task_id, org_id)
     rate = _as_decimal(production_rate)
-    if rate is None or rate <= 0:
+    if rate is None or not rate.is_finite() or rate <= 0:
         raise LabourEngineError("Production rate must be a positive number.")
+    for value, label in ((crew_size_assumption, "Crew size"), (hours_per_day_assumption, "Hours per day")):
+        number = _as_decimal(value)
+        if number is not None and (not number.is_finite() or number < 0):
+            raise LabourEngineError(f"{label} must be zero or more.")
     if evidence_class not in EVIDENCE_CLASSES:
         raise LabourEngineError("Invalid evidence class.")
     if evidence_class == "ORG-APPROVED":
@@ -1039,8 +1043,12 @@ def create_calibration_candidate(
     if labour_task_id is not None:
         task = get_labour_task_or_404(labour_task_id, org_id)
     if standard_kind == "PRODUCTION_RATE" and task is None:
-        raise LabourEngineError("Production-rate candidates require a Labour Task.")
+        raise LabourEngineError("Choose a task for this production rate.")
     actor = (created_by or "").strip() or None
+    for value in (proposed_production_rate, proposed_direct_labour_cost_rate):
+        number = _as_decimal(value)
+        if number is not None and (not number.is_finite() or number <= 0):
+            raise LabourEngineError("Enter a rate greater than zero.")
     candidate = LabourCalibrationCandidate(
         organization_id=org_id,
         labour_task_id=task.id if task else None,

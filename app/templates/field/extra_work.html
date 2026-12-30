@@ -20,14 +20,14 @@
         </label>
         <div class="field-row">
             <label class="field-label">Who asked for it?
-                <input type="text" name="requested_by" class="field-input" maxlength="160" placeholder="e.g. the homeowner">
+                <input type="text" name="requested_by" class="field-input" maxlength="160" placeholder="e.g. owner">
             </label>
             <label class="field-label">Date
                 <input type="date" name="work_date" class="field-input" value="{{ today }}" max="{{ today }}">
             </label>
         </div>
         <label class="field-btn field-btn-secondary field-file-btn">Add photos
-            <input name="photos" type="file" accept="image/*" capture="environment" hidden multiple>
+            <input name="photos" type="file" accept="image/*" capture="environment" multiple>
         </label>
         <label class="field-label">
             Existing work item

@@ -231,7 +231,7 @@ def test_walk_in_quotation_from_sketch_to_order_ready_package(app, client):
     assert b"Quick Quote" in index and b"Detailed quotation" in index
     quote, base = _start(store, supplier)
     assert quote.customer.consent_email and quote.customer.consent_recorded_by_name == DARCY[0]
-    png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+    from tests.test_brand_profile_fg017 import PNG_1X1 as png
     store.post(f"{base}/sketch", data={"sketch": (io.BytesIO(png), "sketch.png")}, content_type="multipart/form-data")
     assert len(P.active_sketches(quote)) == 1
     page = _post_building(store, base)
@@ -264,6 +264,7 @@ def test_walk_in_quotation_from_sketch_to_order_ready_package(app, client):
     from pypdf import PdfReader
 
     pages = PdfReader(io.BytesIO(pdf.data)).pages  # quotation, then one page each for A-1 plan and A-2 elevations
+    assert quote.issued_sha256[:16] not in "".join(page.extract_text() for page in pages)
     assert sum("Preliminary sales drawing" in p.extract_text() for p in pages) == 2, len(pages)
     # A later price file change does not move the issued quotation.
     product = SupplierProduct.query.filter_by(supplier_id=supplier.id, sku="SYN-PANEL").one()
@@ -307,7 +308,7 @@ def test_an_incomplete_quotation_cannot_be_issued_or_accepted(app, client):
     assert b"Not ready to issue" in page.data and db.session.get(SupplierQuote, quote.id).status == "DRAFT"
     with pytest.raises(P.ProDeskError):
         P.create_link(db.session.get(SupplierQuote, quote.id), user=User.query.filter_by(email=DARCY[1]).one())
-    accept = store.post(f"{base}/accept", data={"customer_name": "X", "method": "in_person"}, follow_redirects=True)
+    accept = store.post(f"{base}/accept", data={"answer": "accept", "customer_name": "X", "method": "in_person"}, follow_redirects=True)
     assert b"already been answered or is no longer open" in accept.data
     assert db.session.get(SupplierQuote, quote.id).status == "DRAFT"
 
@@ -348,7 +349,7 @@ def test_expired_quotation_cannot_be_accepted(app, client):
 def test_suppliers_offices_and_strangers_cannot_reach_each_others_quotations(app, client):
     supplier, store = _ready_supplier(app, client)
     quote, base = _start(store, supplier)
-    png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+    from tests.test_brand_profile_fg017 import PNG_1X1 as png
     store.post(f"{base}/sketch", data={"sketch": (io.BytesIO(png), "sketch.png")}, content_type="multipart/form-data")
     sketch_id = P.active_sketches(quote)[0].id
     # A second supplier with its own sign-in sees none of it.
@@ -385,7 +386,17 @@ def test_sketch_files_are_checked_by_their_content(app, client):
     page = store.post(f"{base}/sketch", data={"sketch": (io.BytesIO(big), "big.jpg")}, content_type="multipart/form-data",
                       follow_redirects=True)
     assert b"larger than 10 MB" in page.data
-    ok = b"%PDF-1.4\n%synthetic\n"
+    from pypdf import PdfWriter
+
+    for damaged in (b"%PDF-1.4\n%synthetic\n", b"\x89PNG\r\n\x1a\n" + bytes(64), b"\xff\xd8\xff"):
+        failed = store.post(f"{base}/sketch", data={"sketch": (io.BytesIO(damaged), "bad.png")})
+        assert failed.status_code == 400 and "open this sketch" in failed.text
+        assert not P.active_sketches(quote)
+    writer = PdfWriter()
+    writer.add_blank_page(width=300, height=300)
+    output = io.BytesIO()
+    writer.write(output)
+    ok = output.getvalue()
     store.post(f"{base}/sketch", data={"sketch": (io.BytesIO(ok), "../../etc/passwd.pdf")}, content_type="multipart/form-data")
     row = P.active_sketches(quote)[0]
     assert row.mime == "application/pdf" and "/" not in row.filename
@@ -448,6 +459,9 @@ def test_product_matches_only_reach_outbuilding_lines_and_never_change(app, clie
     with pytest.raises(P.ProDeskError, match="Only outbuilding"):
         P.match_product(supplier, deck_line, product_id=product.id, sales_per_unit="1", user=darcy)
     line = {"code": "CAL-OB-PURLIN-2X4-SPF", "item": "Roof purlins, 2×4 SPF", "uom": "LF", "category": "DIMENSIONAL_LUMBER"}
+    for invalid in ("0.0000001", "1,5", "1000000"):
+        with pytest.raises(P.ProDeskError, match="Conversion"):
+            P.match_product(supplier, line, product_id=product.id, sales_per_unit=invalid, user=darcy)
     P.match_product(supplier, line, product_id=product.id, sales_per_unit="0.0625", user=darcy)
     with pytest.raises(P.ProDeskError, match="already matched"):
         P.match_product(supplier, line, product_id=product.id, sales_per_unit="0.08", user=darcy)
@@ -542,7 +556,7 @@ def test_quick_quote_from_customer_to_printable_quotation_with_timing(app, clien
     before = SupplierQuote.query.count()
     bad = store.post(f"/supplier/{supplier.id}/pro-desk/quick", data={**form, "width_ft": ""})
     assert bad.status_code == 400 and b"Width (endwall): required." in bad.data and SupplierQuote.query.count() == before
-    png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+    from tests.test_brand_profile_fg017 import PNG_1X1 as png
     done = store.post(f"/supplier/{supplier.id}/pro-desk/quick", data={**form, "sketch": (io.BytesIO(png), "sketch.png")},
                       content_type="multipart/form-data")
     assert done.status_code == 302 and done.headers["Location"].endswith("#pricing")
@@ -615,3 +629,123 @@ def test_standards_belong_to_one_store_and_retired_ones_are_not_offered(app, cli
     refused = store.post(f"/supplier/{supplier.id}/pro-desk/quick", data={"customer_name": "X", "assembly_id": str(standard.id), **QUICK})
     assert refused.status_code == 400 and b"retired" in refused.data
     assert client.get(f"/supplier/{supplier.id}/pro-desk/quick").status_code == 403  # contractor office
+
+
+def test_walk_in_store_survives_correction_of_missing_email(app, client):
+    supplier, store = _sign_in(app, client)
+    second = create_supplier_location(supplier_id=supplier.id, code="SECOND", display_name="Second store")
+    url = f"/supplier/{supplier.id}/pro-desk/new"
+    data = dict(customer_name="Synthetic walk-in", location_id=str(second.id),
+                consent_email="yes", demo_synthetic="yes")
+    before = SupplierQuote.query.count()
+    rejected = store.post(url, data=data)
+    assert rejected.status_code == 400
+    assert f'<option value="{second.id}" selected>Second store</option>' in rejected.get_data(as_text=True)
+    assert SupplierQuote.query.count() == before
+    saved = store.post(url, data=dict(data, customer_email="walk-in@example.invalid"))
+    assert saved.status_code == 302
+    assert SupplierQuote.query.count() == before + 1
+    assert SupplierQuote.query.order_by(SupplierQuote.id.desc()).first().supplier_location_id == second.id
+
+
+def test_quote_settings_retain_corrections_without_granting_a_fresh_version(app, client):
+    from app.services import supplier_pro_desk as desk
+
+    supplier, store = _sign_in(app, client)
+    url = f"/supplier/{supplier.id}/pro-desk/settings"
+    version = desk.settings_version(supplier.id)
+    draft = dict(seen_version=version, tax_label="HST", tax_rate_percent="13",
+                 default_delivery_charge="oops", terms_text="Keep <these> terms")
+    response = store.post(url, data=draft)
+    assert response.status_code == 400
+    assert b"Keep &lt;these&gt; terms" in response.data and b'value="oops"' in response.data
+    assert desk.settings_version(supplier.id) == version
+    store.post(url, data=dict(draft, default_delivery_charge="5", terms_text="Newer terms"))
+    # Tax validation runs before the version check. A corrected retry must still be stale.
+    error = store.post(url, data=dict(draft, tax_rate_percent="99"))
+    assert error.status_code == 400
+    assert f'name="seen_version" value="{version}"'.encode() in error.data
+    store.post(url, data=dict(draft, default_delivery_charge="10"))
+    assert desk.settings_for(supplier.id).terms_text == "Newer terms"
+
+
+def test_price_file_discloses_retained_errors_and_hides_diagnostic_details(app, client):
+    supplier, store = _sign_in(app, client)
+    content = "sku,description,unit,price,effective_from,pack_qty\n" + "".join(
+        f"TEST-{n},Sample,EA,3,2026-01-01,invalid\n" for n in range(501))
+    page = store.post(f"/supplier/{supplier.id}/pro-desk/prices", data={
+        "authorized_by": "Synthetic manager", "demo_synthetic": "yes",
+        "price_file": (io.BytesIO(content.encode()), "sample.csv")}, follow_redirects=True)
+    assert page.status_code == 200
+    assert b"Showing the first 500 issues" in page.data and b"Row 501 " in page.data
+    assert b"Use numbers only" in page.data and b"decimal." not in page.data
+    assert b"501 rows not loaded" in page.data
+
+
+def test_counter_answer_requires_an_explicit_choice_and_decline_is_unambiguous(app, client):
+    supplier, store = _ready_supplier(app, client)
+    quote, base = _start(store, supplier, customer_email="synthetic@example.invalid", consent_email="no")
+    _post_building(store, base)
+    _match_all(store, base, supplier.id)
+    store.post(f"{base}/issue")
+    assert quote.status == "ISSUED"
+    data = {"method": "phone", "customer_name": "Synthetic contact"}
+    for answer in (None, "", "other", ["accept", "decline"]):
+        form = data if answer is None else dict(data, answer=answer)
+        store.post(f"{base}/accept", data=form)
+        db.session.refresh(quote)
+        assert quote.status == "ISSUED" and not quote.accepted_sha256
+    response = store.post(f"{base}/accept", data=dict(data, answer="decline"), follow_redirects=True)
+    assert quote.status == "DECLINED" and quote.accepted_sha256 == quote.issued_sha256
+    assert b"Declined" in response.data and b"The accepted quotation" not in response.data
+    assert quote.issued_sha256[:12].encode() not in response.data
+
+
+def test_quick_sketch_retry_stays_with_the_saved_quotation(app, client):
+    from app.models.supplier_quote import SupplierBuildingAssembly
+    from tests.test_brand_profile_fg017 import PNG_1X1
+
+    supplier, store = _ready_supplier(app, client)
+    _standard(store, supplier)
+    assembly = SupplierBuildingAssembly.query.filter_by(supplier_id=supplier.id).one()
+    response = store.post(f"/supplier/{supplier.id}/pro-desk/quick", data={
+        **QUICK, "customer_name": "Synthetic", "customer_phone": "613-555-0100", "demo_synthetic": "yes",
+        "assembly_id": str(assembly.id), "sketch": (io.BytesIO(PNG_1X1[:24]), "bad.png"),
+    })
+    assert response.status_code == 302 and response.location.endswith("#sketch")
+    base = response.location.split("#")[0]
+    page = store.get(base)
+    assert page.text.count("Quotation saved without the sketch") == 1
+    assert "check the price review, then issue" not in page.text
+    assert not P.active_sketches(SupplierQuote.query.one())
+    saved = store.post(base + "/sketch", data={"sketch": (io.BytesIO(PNG_1X1), "fixed.png")}, follow_redirects=True)
+    assert "saved without the sketch" not in saved.text
+    assert len(P.active_sketches(SupplierQuote.query.one())) == 1
+
+
+def test_supplier_import_keeps_exact_amounts_and_rejects_ambiguous_rows(app, client):
+    supplier, _ = _ready_supplier(app, client)
+    actor = User.query.filter_by(email=DARCY[1]).one()
+    content = ("sku,description,unit,price,effective_from,pack_qty,discount_percent\n"
+               f'EXACT,Panel,EA,"$1,250.1234",{TODAY},2,1.234\n'
+               f'COMMA,Panel,EA,"12,50",{TODAY},2,0\n'
+               f'EXTRA,Panel,EA,12,{TODAY},2,0,9\n'
+               f'ROUND,Panel,EA,1.00009,{TODAY},2,0\n'
+               f'PACK,Panel,EA,2,{TODAY},1.00009,0\n'
+               f'DISC,Panel,EA,2,{TODAY},2,0.0001\n')
+    record = P.import_price_file(supplier, filename="prices.csv", authorized_by="Synthetic manager",
+                                 content=content.encode(), user=actor)
+    assert (record.rows_loaded, record.rows_rejected) == (1, 5)
+    price = SupplierSellingPrice.query.filter_by(import_id=record.id).one()
+    assert price.product.sku == "EXACT" and price.amount == Decimal("1250.1234")
+    assert price.discount_percent == Decimal("1.234")
+
+
+@pytest.mark.parametrize("bad", ["12,50", "2$5", "0.0001", "1e2", "NaN"])
+def test_supplier_settings_reject_ambiguous_rates_and_charges(bad):
+    with pytest.raises(P.ProDeskError):
+        P._money(bad, "Tax rate", percent=True)
+    with pytest.raises(P.ProDeskError):
+        P._money(bad, "Delivery")
+    assert P._money("$1,250.50", "Delivery") == Decimal("1250.50")
+    assert P._money("13.125", "Tax rate", percent=True) == Decimal("13.125")

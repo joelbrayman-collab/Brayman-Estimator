@@ -6,12 +6,12 @@
 {% block content %}
 <div class="page-heading">
     <div>
-        <p class="eyebrow">PRICE</p>
+        <p class="eyebrow">{{ project.name }}</p>
         <h1>Enter the supplier response</h1>
         <p class="muted-copy">
             Request {{ manifest.request_id }} to {{ manifest.supplier_name }}. Type what the supplier returned. A blank is not zero.
-            {% if form_version == 2 %}The total is Brayman's quantity × the unit cost less the discount (0 if none); a blank discount leaves it blank.
-            {% else %}The net price fills in once a unit price and a discount (0 if none) are entered. Line totals use Brayman's quantity.{% endif %}
+            {% if form_version == 2 %}The total is the requested quantity × the unit cost less the discount (0 if none); a blank discount leaves it blank.
+            {% else %}The net price fills in once a unit price and a discount (0 if none) are entered. Line totals use the requested quantity.{% endif %}
         </p>
     </div>
     <div><a class="button-link" href="{{ url_for('deck_takeoff.review', project_id=project.id) }}">Back to the takeoff</a></div>
@@ -22,37 +22,36 @@
     <input type="hidden" name="request_project" value="{{ project.id }}">
     <div class="form-panel">
         <div style="overflow-x: auto;">
-        <table class="data-table">
+        <table class="data-table" data-catalogue-rows data-deck-rows>
             <thead><tr><th>No.</th><th>Item</th><th>Qty</th>{% for f in fields %}<th>{{ 'SKU' if f == 'sku' else (f|replace('_', ' ')|capitalize) }}{% if f == 'discount' %} %{% endif %}</th>{% endfor %}<th>{{ 'Total' if form_version == 2 else 'Line total' }}</th></tr></thead>
             <tbody>
             {% for line in manifest.lines %}
             {% set n = '%02d'|format(line.number) %}
             <tr data-line="{{ n }}" data-qty="{{ line.purchasing_quantity if line.purchasing_quantity is not none else '' }}" data-final="{{ 1 if line.complete else 0 }}" data-uom="{{ line.purchasing_unit or '' }}">
-                <td>{{ line.number }}<input type="hidden" name="line_key_{{ n }}" value="{{ line.key }}"><input type="hidden" name="line_sig_{{ n }}" value="{{ line.signature }}"></td>
-                <td>{{ line.description }}<div class="muted-copy">{{ line.status_label }}</div></td>
-                <td>{{ line.qty }} {{ line.purchasing_unit or '' }}</td>
-                {% for f in fields %}<td><input name="{{ f }}_{{ n }}" value="" size="8"{% if f in ('unit_price', 'unit_cost', 'discount', 'net_price') %} inputmode="decimal"{% endif %}></td>{% endfor %}
-                <td data-line-total="{{ n }}"></td>
+                <td data-label="Line">{{ line.number }}<input type="hidden" name="line_key_{{ n }}" value="{{ line.key }}"><input type="hidden" name="line_sig_{{ n }}" value="{{ line.signature }}"></td>
+                <td data-label="Item">{{ line.description }}<div class="muted-copy">{{ line.status_label }}</div></td>
+                <td data-label="Quantity">{{ line.qty }} {{ line.purchasing_unit or '' }}</td>
+                {% for f in fields %}<td data-label="{{ 'SKU' if f == 'sku' else 'Discount %' if f == 'discount' else f|replace('_', ' ')|capitalize }}"><input aria-label="Line {{ line.number }} {{ f|replace('_', ' ') }}" name="{{ f }}_{{ n }}" value="{{ entered.get(f ~ '_' ~ n, '') if entered else '' }}" size="8"{% if f in ('unit_price', 'unit_cost', 'discount', 'net_price') %} inputmode="decimal"{% endif %}></td>{% endfor %}
+                <td data-label="Total" data-line-total="{{ n }}"></td>
             </tr>
             {% endfor %}
             </tbody>
             {% if form_version == 2 %}
             <tfoot>
-                <tr><td colspan="{{ 3 + fields|length }}" style="text-align: right;"><strong>Recordable Quoted Total (preview; the server recalculates)</strong></td><td><strong id="grand-total"></strong></td></tr>
+                <tr><td colspan="{{ 3 + fields|length }}" style="text-align: right;"><strong>Recordable Quoted Total (preview; the server recalculates)</strong></td><td data-label=""><strong id="grand-total"></strong></td></tr>
                 <tr><td colspan="{{ 3 + fields|length }}" style="text-align: right;">Provisional value of partial or excluded lines (not included)</td><td id="provisional-value"></td></tr>
             </tfoot>
             {% else %}
-            <tfoot><tr><td colspan="{{ 3 + fields|length }}" style="text-align: right;"><strong>Total</strong></td><td><strong id="grand-total"></strong></td></tr></tfoot>
+            <tfoot><tr><td colspan="{{ 3 + fields|length }}" style="text-align: right;"><strong>Total</strong></td><td data-label=""><strong id="grand-total"></strong></td></tr></tfoot>
             {% endif %}
         </table>
         </div>
     </div>
     <div class="form-panel form-grid">
-        <label>Supplier contact <input name="bmr_contact"></label>
-        <label>Response date <input name="response_date" placeholder="YYYY-MM-DD"></label>
-        <label>Prices valid until <input name="valid_until" placeholder="YYYY-MM-DD"></label>
-        <label>General notes{% if form_version == 2 %} (substitutions: line number and replacement SKU){% endif %} <input name="general_notes"></label>
-        <label>Entered by <input name="actor_display_name"></label>
+        <label>Supplier contact <input name="bmr_contact" value="{{ entered.get('bmr_contact', '') if entered else '' }}"></label>
+        <label>Response date <input name="response_date" value="{{ entered.get('response_date', '') if entered else '' }}" placeholder="YYYY-MM-DD"></label>
+        <label>Prices valid until <input name="valid_until" value="{{ entered.get('valid_until', '') if entered else '' }}" placeholder="YYYY-MM-DD"></label>
+        <label>General notes{% if form_version == 2 %} (substitutions: line number and replacement SKU){% endif %} <input name="general_notes" value="{{ entered.get('general_notes', '') if entered else '' }}"></label>
         <div class="form-actions"><button type="submit">Check the response</button></div>
     </div>
 </form>

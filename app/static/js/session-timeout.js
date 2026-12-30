@@ -14,6 +14,7 @@
     status: script.dataset.statusUrl,
     keepalive: script.dataset.keepaliveUrl,
     login: script.dataset.loginUrl,
+    scope: script.dataset.draftScope || "",
     user: script.dataset.user || "",
   };
   var DRAFT_KEY = "calibraytai:draft:" + location.pathname;
@@ -84,10 +85,11 @@
       '<p class="session-timeout-title" id="session-timeout-title">Still there?</p>' +
       '<p class="session-timeout-text" id="session-timeout-text">For security you will be signed out in ' +
       '<strong class="session-timeout-clock">' + format(cfg.warning) + "</strong>" +
-      " because there has been no activity. Anything you have typed will be kept.</p>" +
+      " because there has been no activity. We’ll try to keep your draft in this tab. Passwords and files are not saved.</p>" +
+      '<p class="session-timeout-error" role="status" hidden></p>' +
       '<button type="button" class="button session-timeout-stay">Stay signed in</button>';
     panel.querySelector(".session-timeout-stay").addEventListener("click", function () {
-      keepalive();
+      keepalive(true);
     });
     document.body.appendChild(panel);
   }
@@ -123,10 +125,19 @@
 
   function hideWarning() {
     clearInterval(tickTimer);
-    if (panel) panel.hidden = true;
+    if (panel) {
+      panel.hidden = true;
+      panel.querySelector(".session-timeout-error").hidden = true;
+    }
   }
 
-  function keepalive() {
+  function keepalive(manual) {
+    function showFailure() {
+      if (!manual || !panel || panel.hidden || expiring) return;
+      var message = panel.querySelector(".session-timeout-error");
+      message.textContent = "We couldn’t confirm you’re still signed in. Check your connection and try again.";
+      message.hidden = false;
+    }
     lastPing = Date.now();
     return fetch(cfg.keepalive, {
       method: "POST",
@@ -139,12 +150,12 @@
         return response.ok ? response.json() : null;
       })
       .then(function (state) {
-        if (!state) return;
+        if (!state || !state.signed_in || !Number.isFinite(state.remaining)) { showFailure(); return; }
         deadline = Date.now() + state.remaining * 1000;
         hideWarning();
         schedule();
       })
-      .catch(function () { /* offline: the next check decides */ });
+      .catch(showFailure);
   }
 
   function onActivity() {
@@ -173,6 +184,7 @@
   }
 
   function saveDraft() {
+    if (!cfg.scope || !cfg.user) return;
     var forms = [];
     Array.prototype.forEach.call(document.forms, function (form, index) {
       if ((form.getAttribute("method") || "get").toLowerCase() !== "post") return;
@@ -181,7 +193,7 @@
     });
     if (!forms.length) return;
     try {
-      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ user: cfg.user, at: Date.now(), forms: forms }));
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ user: cfg.user, scope: cfg.scope, at: Date.now(), forms: forms }));
     } catch (e) { /* storage unavailable: nothing to keep */ }
   }
 
@@ -194,7 +206,8 @@
     if (!raw) return;
     var draft;
     try { draft = JSON.parse(raw); } catch (e) { return; }
-    if (!draft || draft.user !== cfg.user || Date.now() - draft.at > DRAFT_MAX_AGE_MS) return;
+    if (!draft || !cfg.user || !cfg.scope || draft.user !== cfg.user || draft.scope !== cfg.scope) return;
+    if (!Number.isFinite(draft.at) || Date.now() - draft.at > DRAFT_MAX_AGE_MS || !Array.isArray(draft.forms)) return;
     var restored = 0;
     (draft.forms || []).forEach(function (saved) {
       var form = document.forms[saved.index];

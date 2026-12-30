@@ -96,12 +96,16 @@ def create_crew(*, name: str, organization_id: Optional[str] = None, commit: boo
     cleaned = (name or "").strip()
     if not cleaned:
         raise CrewError("Enter a crew name.")
+    if len(cleaned) > 120:
+        raise CrewError("Use a crew name of 120 characters or fewer.")
     existing = OrganizationCrew.query.filter_by(
         organization_id=org_id,
         name=cleaned,
     ).first()
     if existing is not None:
-        raise CrewError("A crew with that name already exists. Rename the retired crew first.")
+        if existing.status == CREW_STATUS_INACTIVE:
+            raise CrewError("A retired crew already uses this name. Choose a different name.")
+        raise CrewError("A crew with that name already exists. Choose another name or open it from the crew list.")
     crew = OrganizationCrew(
         organization_id=org_id,
         name=cleaned,
@@ -121,7 +125,7 @@ def create_crew(*, name: str, organization_id: Optional[str] = None, commit: boo
             and "organization_crews.name" in fp
         ):
             raise CrewError(
-                "A crew with that name already exists. Rename the retired crew first."
+                "A crew with that name already exists. Choose another name or check the crew list."
             ) from exc
         raise
     return crew

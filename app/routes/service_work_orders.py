@@ -88,6 +88,11 @@ def new():
 
 @service_bp.route("/<int:order_id>")
 def detail(order_id):
+    return _render_detail(order_id, {})
+
+
+def _render_detail(order_id, form):
+    """Rebuild the full scoped detail on a rejected assignment, keeping the draft."""
     order = _order_or_404(order_id)
     org = _org()
     from app.services.service_work_orders import TRANSITIONS
@@ -98,7 +103,7 @@ def detail(order_id):
     return render_template("service_work_orders/detail.html", order=order, receipts_on=receipts_on,
                            po_choices=rp.po_choices(org, order.id) if receipts_on else [], part_sources=rp.part_sources(org, order.id), events=sw.history(org, order),
                            people=_people(org), next_steps=TRANSITIONS.get(order.status, ()), labels=SWO_STATUS_LABELS,
-                           form={}, entries=[e for e in sj.entries(org, order.id)],
+                           form=form, entries=[e for e in sj.entries(org, order.id)],
                            preview=sj.invoice_preview(org, order), invoice=invoice,
                            creation_basis=sj.invoice_creation_basis(org, order.id) if not invoice else None,
                            payments=sj.payments(org, invoice.id) if invoice else [],
@@ -107,6 +112,7 @@ def detail(order_id):
                            changes=sj.changes_for(org, order.id), closeout=sj.closeout_check(org, order.id),
                            deficiencies=sd.deficiencies(org, order.id), billing_basis=sj.billing_basis(org, order.id), closeout_basis=sj.closeout_basis(org, order.id), cycle=sw.cycle(org, order.id), pricing_version=sw.pricing_version(org, order.id),
                            deliveries=sj.invoice_deliveries(invoice) if invoice else [],
+                           invoice_email_label=_invoice_email_label, history_action=_history_action,
                            invoice_ref={"id": invoice.id, "basis": sj.invoice_basis(org, invoice),
                                         "send_basis": sj.send_basis(org, invoice)} if invoice else None)
 
@@ -134,9 +140,7 @@ def assign(order_id):
         db.session.rollback()
         flash(str(exc), "error")
         # Show the page again with what was typed (who, when) so a double-booking can be confirmed in one click.
-        return render_template("service_work_orders/detail.html", order=sw.get(org, order_id), events=sw.history(org, order),
-                               people=_people(org), next_steps=sw.TRANSITIONS.get(order.status, ()), labels=SWO_STATUS_LABELS,
-                               form=request.form, cycle=sw.cycle(org, order.id), pricing_version=sw.pricing_version(org, order.id))
+        return _render_detail(order_id, request.form)
     flash("Dispatched.", "success")
     return redirect(url_for("service_work_orders.detail", order_id=order.id))
 
@@ -323,7 +327,7 @@ def photo(order_id, entry_id):
     if row.kind != "PHOTO" or not row.photo_data:
         abort(404)
     return Response(row.photo_data, mimetype=row.photo_mime, headers={"X-Content-Type-Options": "nosniff",
-                                                                     "Cache-Control": "private, max-age=300"})
+                                                                     "Cache-Control": "private, no-store"})
 
 
 # ---- V2-027 quick quotes: a short priced quote that becomes exactly one service call -------------------------------
@@ -589,13 +593,40 @@ def invoice_pdf(order_id):
                                                                 "Cache-Control": "no-store"})
 
 
+# Keep the recorded transport outcome unchanged. Acceptance is not proof of delivery.
+_INVOICE_EMAIL = {
+    "ACCEPTED": ("Accepted by email provider", "The email provider accepted the invoice email.", "success"),
+    "LOCAL_CAPTURED": ("Captured, not sent", "Captured, not sent. This is a test email.", "success"),
+    "SKIPPED_ALLOWLIST": ("Recipient blocked", "Invoice not sent. Check the recipient with your administrator.", "error"),
+    "FAILED_CONFIG": ("Email setup incomplete", "Invoice not sent. Check email settings with your administrator.", "error"),
+    "SENDING": ("Sending", "The invoice email is being sent. Refresh to check its status.", "info"),
+}
+_UNCONFIRMED = ("Delivery unconfirmed", "Invoice delivery is uncertain. Check with the customer before sending again.", "error")
+
+
+def _invoice_email_label(status):
+    return _INVOICE_EMAIL.get(status, _UNCONFIRMED)[0]
+
+
+def _history_action(action):
+    for prefix, title in (("invoice delivery ", "Invoice email"), ("payment reminder ", "Payment reminder")):
+        if action and action.startswith(prefix):
+            return title + " — " + _invoice_email_label(action[len(prefix):].upper().replace(" ", "_"))
+    return action
+
+
 @service_bp.route("/<int:order_id>/invoice/send", methods=["POST"])
 def invoice_send(order_id):
-    def go(sj, o):
-        message = sj.send_invoice(_org(), o.id, user=current_user, **_invoice_ref())
-        if message.status not in ("ACCEPTED", "SENT"):
-            flash("Captured, not sent: this site is not set to deliver email.", "success")
-    return _job(order_id, go, "Invoice delivery recorded.")
+    from app.services import service_job as sj
+    order = _order_or_404(order_id)
+    try:
+        message = sj.send_invoice(_org(), order.id, user=current_user, **_invoice_ref())
+    except sw.ServiceError as exc:
+        flash(str(exc), "error")
+    else:
+        _, notice, category = _INVOICE_EMAIL.get(message.status, _UNCONFIRMED)
+        flash(notice, category)
+    return redirect(url_for("service_work_orders.detail", order_id=order.id))
 
 
 # ---- V2-083 service-call receivables and V2-033 starter pricebooks (office screens; the Field has no route here) ----
@@ -603,7 +634,8 @@ def invoice_send(order_id):
 def receivables():
     from app.services import service_receivables as sr
     return render_template("service_work_orders/receivables.html", aging=sr.aging(_org()),
-                           buckets=sr.AGING_BUCKETS, auto_days=sr.automatic_days())
+                           buckets=sr.AGING_BUCKETS, auto_days=sr.automatic_days(),
+                           reminder_label=_invoice_email_label)
 
 
 @service_bp.route("/receivables/<int:invoice_id>/remind", methods=["POST"])
@@ -614,15 +646,17 @@ def receivable_remind(invoice_id):
     except sw.ServiceError as exc:
         flash(str(exc), "error")
     else:
-        from app.models.transactional_message import STATUS_ACCEPTED, STATUS_LOCAL_CAPTURED, STATUS_SKIPPED_ALLOWLIST
+        from app.models.transactional_message import STATUS_ACCEPTED, STATUS_FAILED_CONFIG, STATUS_LOCAL_CAPTURED, STATUS_SKIPPED_ALLOWLIST
         if message.status == STATUS_ACCEPTED:
             flash("The email provider accepted the reminder.", "success")
         elif message.status == STATUS_LOCAL_CAPTURED:
             flash("Reminder captured locally. No email was sent.", "success")
         elif message.status == STATUS_SKIPPED_ALLOWLIST:
-            flash("Reminder blocked by the recipient allowlist. No email was sent.", "error")
+            flash("Reminder not sent. Check the recipient with your administrator.", "error")
+        elif message.status == STATUS_FAILED_CONFIG:
+            flash("Reminder not sent. Check email settings with your administrator.", "error")
         else:
-            flash("Reminder failed. Check email delivery settings and try again.", "error")
+            flash("Reminder delivery is uncertain. Check with the customer before sending again.", "error")
     return redirect(url_for("service_work_orders.receivables"))
 
 

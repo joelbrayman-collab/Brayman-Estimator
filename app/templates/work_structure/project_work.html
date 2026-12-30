@@ -4,6 +4,12 @@
 {% block page_title %}{{ contractor_copy.WORK_PLAN_HEADING }}{% endblock %}
 
 {% block content %}
+<style>
+.work-actions { min-width: 0; max-width: 100%; white-space: normal; }
+.work-actions summary { cursor:pointer; padding:.75rem 0; font-weight:600; }
+.work-actions form { display:grid; grid-template-columns:minmax(0,1fr); gap:.5rem; margin-bottom:1rem; }
+.work-actions :is(input,select,button) { min-width:0; max-width:100%; white-space:normal; }
+</style>
 <div class="page-heading">
     <div>
         <p class="eyebrow">{% if project.project_number %}{{ project.project_number }} — {% endif %}{{ project.name }}</p>
@@ -124,13 +130,13 @@
     </form>
     {% endif %}
 
-    <table class="data-table">
+    <table class="data-table" data-catalogue-rows>
         <thead>
             <tr>
                 <th>Activity</th>
-                <th>Original</th>
-                <th>Approved changes</th>
-                <th>Current authorized</th>
+                <th>Original (h)</th>
+                <th>Approved changes (h)</th>
+                <th>Current authorized (h)</th>
                 <th>Kind</th>
                 <th>Status</th>
                 <th></th>
@@ -141,22 +147,24 @@
             {% set totals = activity_scope_totals(activity) %}
             {% set lineage = inherit_scope_lineage(activity) %}
             <tr class="{% if lineage.effective_origin == 'EXTRA_WORK' %}scope-extra-work-row{% endif %}">
-                <td>{{ activity.display_name }}</td>
-                <td>{% if totals.original_hours %}{{ "%.2f"|format(totals.original_hours) }}{% elif activity.scope_origin == 'ORIGINAL' and activity.estimated_hours is not none %}{{ "%.2f"|format(totals.original_hours) }}{% else %}—{% endif %}</td>
-                <td>{% if totals.approved_change_hours %}{{ "%.2f"|format(totals.approved_change_hours) }}{% else %}—{% endif %}</td>
-                <td>{% if activity.estimated_hours is not none or activity.scope_deltas %}{{ "%.2f"|format(totals.current_authorized_hours) }}{% else %}—{% endif %}</td>
-                <td>
+                <td data-label="Activity">{{ activity.display_name }}</td>
+                <td data-label="Original (h)">{% if totals.original_hours %}{{ "%.2f"|format(totals.original_hours) }}{% elif activity.scope_origin == 'ORIGINAL' and activity.estimated_hours is not none %}{{ "%.2f"|format(totals.original_hours) }}{% else %}—{% endif %}</td>
+                <td data-label="Approved changes (h)">{% if totals.approved_change_hours %}{{ "%.2f"|format(totals.approved_change_hours) }}{% else %}—{% endif %}</td>
+                <td data-label="Current authorized (h)">{% if activity.estimated_hours is not none or activity.scope_deltas %}{{ "%.2f"|format(totals.current_authorized_hours) }}{% else %}—{% endif %}</td>
+                <td data-label="Kind">
                     {{ contractor_scope_label(activity.scope_origin) }}
                     {% if activity.change_order %}
                     · {{ contractor_change_order_label(activity.change_order) }}
                     {% endif %}
                 </td>
-                <td><span class="status {% if lineage.effective_origin == 'EXTRA_WORK' %}status-extra-work{% endif %}">{{ contractor_copy.office_status_label(activity.status) }}</span></td>
-                <td>
+                <td data-label="Status"><span class="status {% if lineage.effective_origin == 'EXTRA_WORK' %}status-extra-work{% endif %}">{{ contractor_copy.office_status_label(activity.status) }}</span></td>
+                <td data-label="">
                     {% if activity.status == 'ACTIVE' %}
+                    <details class="work-actions">
+                    <summary>Manage activity</summary>
                     <form method="post" action="{{ url_for('work_structure.rename_activity', activity_id=activity.id) }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <input type="text" name="display_name" value="{{ activity.display_name }}" required>
+                        <input type="text" name="display_name" aria-label="Activity name" value="{{ activity.display_name }}" required>
                         <button type="submit">Rename</button>
                     </form>
                     <form method="post" action="{{ url_for('work_structure.retire_activity', activity_id=activity.id) }}">
@@ -205,6 +213,7 @@
                         <button type="submit">Record as original work</button>
                     </form>
                     {% endif %}
+                    </details>
                     {% endif %}
                 </td>
             </tr>

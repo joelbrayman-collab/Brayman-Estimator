@@ -5,7 +5,7 @@
 {% include "operations/_style.html" %}
 <section class="page-header"><div><h2 class="page-title">Extra work reported by the crew</h2>
   <p class="page-purpose">Nothing here is on the customer's bill until a change order is approved.</p></div>
-  <a class="button button-secondary" href="{{ url_for('operations.extra_work', show='all' if not show_all else None) }}">{{ 'Show open only' if show_all else 'Show all' }}</a></section>
+  <a class="button button-secondary" href="{{ url_for('operations.extra_work', project_id=project_id, show='all' if not show_all else None) }}">{{ 'Show open only' if show_all else 'Show all' }}</a></section>
 <div class="form-panel">
   {% if rows %}
   <div class="acct-scroll"><table class="acct-table" data-extra-work-reports>

@@ -20,6 +20,7 @@ const LABELS = {
   length: "Length",
   width: "Width",
   slab_thickness: "Slab thickness",
+  waste_percent: "Waste",
   edge_width: "Edge width",
   edge_depth_below_slab: "Depth below slab",
 };
@@ -63,6 +64,8 @@ function parseDecimal(text) {
 function scaled(text, factorN, factorD, places) {
   const value = parseDecimal(text);
   if (!value) return text; // the engine refuses it with its own message
+  // Carry the fractional part of the input too, e.g. 4.125 in = 104.775 mm.
+  places += (text.split(".")[1] || "").length;
   const unit = 10n ** BigInt(places);
   const n = value.n * factorN * unit;
   const d = value.d * factorD;
@@ -191,6 +194,55 @@ function clearResult() {
   resultNode.dispatchEvent(new CustomEvent("calculator:cleared", { bubbles: true }));
 }
 
+const dimensions = {
+  length: "plan", width: "plan", slab_thickness: "thickness", edge_width: "edgeWidth", edge_depth: "edgeDepth",
+};
+let system = chosen("measurement_system");
+const originals = new Map();
+
+function switchSystem(next) {
+  if (system === next) return;
+  const from = measurementUnits(system);
+  const changes = [];
+  for (const [id, kind] of Object.entries(dimensions)) {
+    const text = fieldValue(id);
+    if (!text) continue;
+    if (!parseDecimal(text)) {
+      form.querySelector("#ms-" + system).checked = true;
+      if (edgeFields.hidden && edgeFields.contains(document.getElementById(id))) {
+        errorNode.textContent = "Open Thickened edge and correct or clear its measurements before changing units.";
+        errorNode.hidden = false;
+        errorNode.scrollIntoView({ block: "center" });
+        return;
+      }
+      errorNode.textContent = "Check " + (id === "edge_depth" ? "Depth below slab" : LABELS[id]) + " before changing units. Use a number like 2.5.";
+      errorNode.hidden = false;
+      errorNode.scrollIntoView({ block: "center" });
+      return;
+    }
+    const previous = originals.get(id);
+    const factors = kind === "edgeWidth"
+      ? (next === "metric" ? [3048n, 10n, 1] : [10n, 3048n, 12])
+      : (next === "metric" ? TO_METRIC : TO_IMPERIAL)[from[kind]].slice(1);
+    const converted = previous && previous.system === next && previous.converted === text
+      ? previous.text : scaled(text, ...factors);
+    changes.push({id, text, converted, system});
+  }
+  for (const change of changes) {
+    originals.set(change.id, change);
+    document.getElementById(change.id).value = change.converted;
+  }
+  system = next;
+  showUnits(system);
+}
+
+form.addEventListener("input", (event) => {
+  if (event.target.name === "order_unit") return;
+  originals.delete(event.target.id);
+  errorNode.hidden = true;
+  if (!resultNode.hidden) clearResult();
+});
+
 function calculate() {
   errorNode.hidden = true;
   try {
@@ -199,7 +251,15 @@ function calculate() {
     render(run, result, orderFigures(run, result));
   } catch (error) {
     clearResult();
-    errorNode.textContent = error && error.message ? error.message : "The calculation was refused.";
+    const message = error.message || "";
+    const field = Object.keys(LABELS).find((key) => message.startsWith(key + " must "));
+    if (field) {
+      errorNode.textContent = LABELS[field] + (field === "waste_percent"
+        ? " must be zero or more. Enter 0 for no waste." : " must be above zero. Use a number like 2.5.");
+    } else {
+      errorNode.textContent = /^(Round the order|Edge width is too large)/.test(message)
+        ? message : "Check the slab measurements and waste allowance, then calculate again.";
+    }
     errorNode.hidden = false;
   }
 }
@@ -207,7 +267,7 @@ function calculate() {
 form.addEventListener("change", (event) => {
   const name = event.target.name;
   if (name === "variant") edgeFields.hidden = chosen("variant") !== "thickened_edge";
-  if (name === "measurement_system") showUnits(chosen("measurement_system"));
+  if (name === "measurement_system") switchSystem(chosen("measurement_system"));
   if (name === "order_unit") {
     document.querySelector("[data-order-unit]").textContent = UNIT_TEXT[chosen("order_unit")];
     if (!resultNode.hidden) calculate();

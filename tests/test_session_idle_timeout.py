@@ -91,6 +91,7 @@ def test_the_status_check_does_not_count_as_activity(monkeypatch):
         assert status.headers["Cache-Control"] == "no-store"
         clock.advance(21 * MIN)  # 31 minutes since the last real request
         expired = _get(client, "/session/status")
+        assert expired.headers["Cache-Control"] == "no-store"
         assert expired.get_json() == {"signed_in": False, "remaining": 0}
         assert _get(client, "/").status_code == 302
 
@@ -100,6 +101,8 @@ def test_keepalive_counts_as_activity_and_needs_a_signed_in_account(monkeypatch)
     with _app(_hosted()) as application:
         anonymous = application.test_client()
         refused = anonymous.post("/session/keepalive", base_url=HTTPS)
+        assert refused.headers["Cache-Control"] == "no-store"
+        assert _get(anonymous, "/session/status").headers["Cache-Control"] == "no-store"
         assert refused.status_code == 401 and refused.get_json()["signed_in"] is False
         assert _get(anonymous, "/session/status").get_json() == {"signed_in": False, "remaining": 0}
 

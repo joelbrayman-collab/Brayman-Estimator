@@ -33,7 +33,6 @@ from app.services.labour_engine import (
 )
 from app.services.auth import signed_in_approver
 from app.services.organizations import get_current_organization_id
-from app.presentation.contractor_copy import office_status_label
 
 labour_engine_bp = Blueprint("labour_engine", __name__, url_prefix="/labour-engine")
 
@@ -48,10 +47,10 @@ def index():
     return render_template(
         "labour_engine/index.html",
         tasks=list_labour_tasks(),
-        mappings=list_labour_task_mappings()[:25],
-        standards=list_production_rate_standards()[:25],
+        mappings=list_labour_task_mappings(),
+        standards=list_production_rate_standards(),
         cost_rates=list_direct_labour_cost_rate_standards(),
-        candidates=list_calibration_candidates()[:25],
+        candidates=list_calibration_candidates(),
         unmapped_count=len(list_unmapped_historical_labour_items()),
         organization_id=org_id,
     )
@@ -88,6 +87,7 @@ def create_task():
             flash(f"Labour Task {task.task_code} created.", "success")
             return redirect(url_for("labour_engine.task_detail", task_id=task.id))
         except LabourEngineError as exc:
+            db.session.rollback()
             flash(str(exc), "danger")
     return render_template("labour_engine/task_form.html", task=None)
 
@@ -128,6 +128,7 @@ def edit_task(task_id):
             flash("Labour Task updated.", "success")
             return redirect(url_for("labour_engine.task_detail", task_id=task.id))
         except LabourEngineError as exc:
+            db.session.rollback()
             flash(str(exc), "danger")
     return render_template("labour_engine/task_form.html", task=task)
 
@@ -182,12 +183,12 @@ def suggest_mapping():
             actor=_actor(),
         )
         flash(
-            f"Mapping suggested (status {office_status_label(mapping.review_status)}; not accepted).",
+            "Suggestion saved. Review the task before accepting it.",
             "success",
         )
         return redirect(url_for("labour_engine.mapping_detail", mapping_id=mapping.id))
-    except LabourEngineError as exc:
-        flash(str(exc), "danger")
+    except ValueError:
+        flash("Check the past work and task, then try again.", "danger")
         return redirect(url_for("labour_engine.list_mappings"))
 
 
@@ -214,9 +215,10 @@ def accept_mapping(mapping_id):
             review_notes=request.form.get("review_notes", ""),
             labour_task_id=int(task_id) if task_id else None,
         )
-        flash("Mapping accepted.", "success")
-    except LabourEngineError as exc:
-        flash(str(exc), "danger")
+        flash("Match accepted.", "success")
+    except ValueError:
+        flash("Choose an active task for a pending suggestion and try again.", "danger")
+        return mapping_detail(mapping_id)
     return redirect(url_for("labour_engine.mapping_detail", mapping_id=mapping_id))
 
 
@@ -228,9 +230,9 @@ def reject_mapping(mapping_id):
             reviewed_by=_actor(),
             review_notes=request.form.get("review_notes", ""),
         )
-        flash("Mapping rejected.", "success")
-    except LabourEngineError as exc:
-        flash(str(exc), "danger")
+        flash("Match rejected.", "success")
+    except LabourEngineError:
+        flash("Check the latest status. Only pending suggestions can be reviewed.", "danger")
     return redirect(url_for("labour_engine.mapping_detail", mapping_id=mapping_id))
 
 
@@ -242,9 +244,9 @@ def not_labour_mapping(mapping_id):
             reviewed_by=_actor(),
             review_notes=request.form.get("review_notes", ""),
         )
-        flash("Source string marked as not labour. Historical row unchanged.", "success")
-    except LabourEngineError as exc:
-        flash(str(exc), "danger")
+        flash("Marked as not labour. The original estimate is unchanged.", "success")
+    except LabourEngineError:
+        flash("Check the latest status. Only pending suggestions can be reviewed.", "danger")
     return redirect(url_for("labour_engine.mapping_detail", mapping_id=mapping_id))
 
 
@@ -256,9 +258,9 @@ def revoke_mapping(mapping_id):
             reviewed_by=_actor(),
             review_notes=request.form.get("review_notes", ""),
         )
-        flash("Accepted mapping revoked. Historical source row unchanged.", "success")
-    except LabourEngineError as exc:
-        flash(str(exc), "danger")
+        flash("Match undone. The original estimate is unchanged.", "success")
+    except LabourEngineError:
+        flash("Check that the match is accepted and enter a reason to undo it.", "danger")
     return redirect(url_for("labour_engine.mapping_detail", mapping_id=mapping_id))
 
 
@@ -278,9 +280,11 @@ def create_standard():
     tasks = list_labour_tasks()
     if request.method == "POST":
         try:
-            task_id = request.form.get("labour_task_id", "").strip()
+            task_id = request.form.get("labour_task_id", type=int)
+            if task_id not in {task.id for task in tasks}:
+                raise LabourEngineError("Choose an active labour task.")
             standard = create_production_rate_standard(
-                labour_task_id=int(task_id) if task_id else 0,
+                labour_task_id=task_id,
                 production_rate=request.form.get("production_rate", ""),
                 production_unit=request.form.get("production_unit", "") or None,
                 unit_of_measure=request.form.get("unit_of_measure", "") or None,
@@ -300,7 +304,8 @@ def create_standard():
             return redirect(
                 url_for("labour_engine.standard_detail", standard_id=standard.id)
             )
-        except (LabourEngineError, ValueError) as exc:
+        except LabourEngineError as exc:
+            db.session.rollback()
             flash(str(exc), "danger")
     return render_template(
         "labour_engine/standard_form.html",
@@ -365,6 +370,7 @@ def set_company_rate():
     except EstimateEconomicsError as exc:
         db.session.rollback()
         flash(str(exc), "danger")
+        return list_cost_rates()
     return redirect(url_for("labour_engine.list_cost_rates"))
 
 
@@ -415,14 +421,16 @@ def create_candidate():
                 created_by=_actor(),
             )
             flash(
-                "Calibration candidate saved as a draft. It is not an approved operating standard.",
+                "Draft saved. Your company rates are unchanged.",
                 "success",
             )
             return redirect(
                 url_for("labour_engine.candidate_detail", candidate_id=candidate.id)
             )
-        except (LabourEngineError, ValueError) as exc:
+        except LabourEngineError as exc:
             flash(str(exc), "danger")
+        except ValueError:
+            flash("Choose a task from the list and try again.", "danger")
     return render_template(
         "labour_engine/candidate_form.html",
         tasks=tasks,
@@ -449,7 +457,7 @@ def candidate_transition(candidate_id):
             actor=_actor(),
             review_notes=request.form.get("review_notes", ""),
         )
-        flash("Candidate state updated.", "success")
+        flash("Rate review updated.", "success")
     except LabourEngineError as exc:
         flash(str(exc), "danger")
     return redirect(url_for("labour_engine.candidate_detail", candidate_id=candidate_id))

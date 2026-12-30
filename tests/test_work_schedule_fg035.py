@@ -570,3 +570,19 @@ def test_alembic_fg035_sch_a_upgrade_downgrade(tmp_path):
             assert "organization_crews" in tables
             assert "organization_crew_members" in tables
             assert "project_work_dependencies" in tables
+
+
+def test_schedule_recovery_keeps_work_and_dates(client, app):
+    project = _project(name="Recovery house")
+    element, _activity = _work(project)
+    ensure_office_user()
+    login_office_user(client)
+    data = dict(project_id=project.id, project_work_element_id=element.id,
+                scheduled_start="2099-03-15", scheduled_end="2099-03-13")
+    result = client.post("/schedule/items/new", data=data)
+    assert result.status_code == 200
+    assert f'value="{element.id}" selected'.encode() in result.data
+    assert b'value="2099-03-15"' in result.data and b'value="2099-03-13"' in result.data
+    assert WorkScheduleItem.query.filter_by(project_id=project.id).count() == 0
+    invalid = client.post("/schedule/items/new", data=dict(data, project_work_element_id="invalid"))
+    assert invalid.status_code == 200 and b"Choose the project and work item again" in invalid.data

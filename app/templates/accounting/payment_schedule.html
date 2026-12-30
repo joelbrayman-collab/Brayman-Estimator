@@ -3,6 +3,18 @@
 {% block page_title %}Payment schedule{% endblock %}
 {% block content %}
 {% include "accounting/_style.html" %}
+<style>
+  [data-schedule-form] { container-type: inline-size; }
+  [data-schedule-form] [data-step-row] { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); align-items: end; }
+  [data-step-row] :is(label, input, select) { min-width: 0; width: 100%; margin: 0; }
+  [data-schedule-form] summary { padding: 12px 0; cursor: pointer; text-decoration: underline; }
+  @container (max-width: 750px) {
+    [data-schedule-form] [data-step-row] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid var(--border, #ddd); padding-top: 10px; }
+  }
+  @container (max-width: 380px) {
+    [data-step-row] label:nth-child(-n+2) { grid-column: 1 / -1; }
+  }
+</style>
 <section class="page-header"><div><h2 class="page-title">Payment schedule</h2>
   <p class="page-purpose">{{ job }} · Proposal {{ proposal.proposal_number or proposal.id }}. Break the contract into the payments the customer agreed to. Each step becomes an invoice when you are ready to bill it.</p></div>
   <a class="button button-secondary" href="{{ url_for('accounting.new_invoice', project_id=project.id) }}">Invoices</a></section>
@@ -26,11 +38,15 @@
     <input type="hidden" name="action" value="plan">
   <h3>{% if rows %}Change the steps not yet billed{% else %}Plan the steps{% endif %}</h3>
   <p class="muted-copy">Steps already invoiced stay as they are. Saving replaces only the steps not yet billed. Percent steps are a share of the contract before HST. Holdback is the share the customer keeps back until release.</p>
-  {% for i in range(6) %}<div class="acct-actions" data-step-row>
-    <label>Step <input type="text" name="label" maxlength="160" placeholder="{{ ['Deposit', 'Framing complete', 'Final'][i] if i < 3 else '' }}"></label>
-    <label>Type <select name="basis"><option value="PERCENT">Percent of contract</option><option value="FIXED">Dollar amount</option></select></label>
-    <label>Amount <input type="text" name="value" inputmode="decimal"></label>
-    <label>Holdback % <input type="text" name="holdback_percent" inputmode="decimal" value="0"></label></div>{% endfor %}
+  {% if draft %}<p role="alert">Your changes have not been saved. Check the steps below and save again.</p>{% endif %}
+  {% for i in range(6) %}
+  {% if i == 3 %}<details{% if draft %} open{% endif %}><summary>Steps 4 to 6 (optional)</summary>{% endif %}
+  <div class="acct-actions" data-step-row>
+    <label>Step {{ i + 1 }} <input type="text" name="label" value="{{ draft.get('label', [])[i]|default('') }}" maxlength="160" placeholder="{{ ['Deposit', 'Framing complete', 'Final'][i] if i < 3 else '' }}"></label>
+    <label>Type <select name="basis"><option value="PERCENT">Percent of contract</option><option value="FIXED"{% if draft.get('basis', [])[i]|default('') == 'FIXED' %} selected{% endif %}>Dollar amount</option></select></label>
+    <label>Amount <input type="text" name="value" value="{{ draft.get('value', [])[i]|default('') }}" inputmode="decimal"></label>
+    <label>Holdback % <input type="text" name="holdback_percent" inputmode="decimal" value="{{ draft.get('holdback_percent', [])[i]|default('0') }}"></label></div>
+  {% if i == 5 %}</details>{% endif %}{% endfor %}
   <div class="acct-actions"><button class="button" type="submit">Save schedule</button></div>
 </form>
 {% endblock %}

@@ -3,7 +3,7 @@
 {% block page_title %}QuickBooks Time{% endblock %}
 {% block content %}
 {% include "accounting/_style.html" %}
-<section class="page-header"><div><h2 class="page-title">QuickBooks Time</h2>
+<section class="page-header"><div><h1 class="page-title">QuickBooks Time</h1>
   <p class="page-purpose">Crew enter hours once, on Field. When the office approves them, each approved entry is sent to QuickBooks Time once, for payroll. A correction changes the same QuickBooks Time timesheet. Hours only: no rates or pay are sent.</p></div>
   <a class="button button-secondary" href="{{ url_for('time_entry.review') }}">Time review</a>
   <a class="button button-secondary" href="{{ url_for('payroll_time.quickbooks_time_links') }}">People and job links</a>

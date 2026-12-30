@@ -160,6 +160,9 @@ def test_missing_geometry_explains_and_stores_nothing(app, client):
     html = response.get_data(as_text=True)
     assert "The members to draw are not on this request." in html
     assert "This drawing was not generated." in html
+    assert 'id="build-drawings-fold" open' in html
+    assert 'id="drawing-errors"' in html
+    assert 'name="title" value="Missing members"' in html
     with app.app_context():
         assert PlanGenerationCandidate.query.count() == 0
         assert PlanDocument.query.count() == 0
@@ -178,6 +181,7 @@ def test_generate_then_use_creates_one_generated_plan(app, client):
     html = generated.get_data(as_text=True)
     assert "not a project drawing until you use it" in html
     assert "No drawings yet" in html
+    assert "<strong>Rectangle platform</strong>" in html
     assert "dimensioned_plan.pdf" not in html
     with app.app_context():
         candidate = PlanGenerationCandidate.query.one()

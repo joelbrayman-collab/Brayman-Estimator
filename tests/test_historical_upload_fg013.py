@@ -569,3 +569,24 @@ def test_content_type_not_required(app, legacy_lock):
         [TypedFile(family_a_bytes())], organization_id="ORG-001"
     )
     assert summary.ingested_count == 1
+
+
+def test_review_actor_and_safe_recovery(client, app, monkeypatch):
+    from app.services.historical_review import HistoricalEstimateReviewDecision
+    from tests.auth_fixtures import DEFAULT_OFFICE_DISPLAY_NAME
+
+    result = process_one_workbook(data=family_a_bytes(), raw_filename="sample.xlsx", organization_id="ORG-001")
+    url = f"/historical-estimates/{result.estimate_id}/review"
+    data = dict(review_status="REVIEWED", evidence_tier="TIER_D", reviewed_by="Forged", review_notes="Check framing")
+
+    def fail(**kwargs):
+        raise RuntimeError("synthetic-private-diagnostic")
+
+    with monkeypatch.context() as patch:
+        patch.setattr("app.routes.historical_estimates.record_review_decision", fail)
+        failed = client.post(url, data=data)
+        assert failed.status_code == 503 and b"Check framing" in failed.data
+        assert b"synthetic-private-diagnostic" not in failed.data
+        assert HistoricalEstimateReviewDecision.query.count() == 0
+    assert client.post(url, data=data).status_code == 302
+    assert HistoricalEstimateReviewDecision.query.one().reviewed_by == DEFAULT_OFFICE_DISPLAY_NAME

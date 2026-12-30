@@ -2,7 +2,7 @@ html,
 body {
     margin: 0;
     max-width: 100%;
-    overflow-x: hidden;
+    overflow-x: clip;
 }
 
 .sem-body {
@@ -26,6 +26,16 @@ body {
 
 .sem-kicker,
 .sem-note,
+.sem-error {
+    margin: 0;
+    font-weight: 600;
+    color: #922b20;
+}
+
+.sem-field input[aria-invalid="true"] {
+    border-color: #922b20;
+}
+
 .sem-help {
     color: #526072;
 }
@@ -205,3 +215,25 @@ body {
         top: 12px;
     }
 }
+
+.sem-jump {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #183252;
+    padding: 0 12px;
+    border-radius: 8px;
+    margin-top: 12px;
+    color: white;
+}
+.sem-jump a, .sem-jump button {
+    color: inherit;
+    padding: 0 6px;
+    line-height: 44px;
+    font-weight: 600;
+}
+.sem-jump button { background: transparent; border: 0; text-decoration: underline; cursor: pointer; font-size: inherit; }
+#sem-message { display: block; line-height: 1.4; }
+#sem-form, #sem-output { scroll-margin-top: 58px; }
+.sem-results-panel { top: 58px; }
+.sem-shell summary { cursor: pointer; min-height: 32px; }

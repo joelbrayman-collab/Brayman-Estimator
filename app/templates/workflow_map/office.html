@@ -6,5 +6,5 @@
 {% block breadcrumbs %}{% endblock %}
 {% block content %}
 {{ workflow_map(wf, office_shell=true) }}
-<script src="{{ url_for('static', filename='js/workflow-map.js', v=wf.version) }}" defer></script>
+<script src="{{ url_for('static', filename='js/workflow-map.js', v=wf.version ~ '-focus') }}" defer></script>
 {% endblock %}

@@ -5,19 +5,19 @@
         <h2 class="h4">Proposal accepted</h2>
         <p class="mb-1">Accepted by <strong>{{ acceptance.accepted_name }}</strong> on {{ acceptance.accepted_at|local_time("%B %d, %Y at %H:%M") }}.</p>
         {% if acceptance.requested_start_date %}<p class="mb-1">Ready to start: <strong>{{ acceptance.requested_start_date.strftime("%B %d, %Y") }}</strong>.</p>{% endif %}
-        <p class="text-muted mb-0">Thank you. {{ brand.customer_facing_name or "Brayman Construction" }} will send the contract for your electronic signature.</p>
+        <p class="text-muted mb-0">Thank you. {{ issuer }} will send the contract for your electronic signature.</p>
     </div>
     {% elif decline %}
     <div data-proposal-declined="true">
         <h2 class="h4">Proposal declined</h2>
         <p class="mb-1">Declined by <strong>{{ decline.declined_name }}</strong> on {{ decline.declined_at|local_time("%B %d, %Y at %H:%M") }}.{% if decline.reason %} Reason: {{ decline.reason }}{% endif %}</p>
-        <p class="text-muted mb-0">Thank you for letting us know. {{ brand.customer_facing_name or "Brayman Construction" }} has been told.</p>
+        <p class="text-muted mb-0">Thank you for letting us know. {{ issuer }} has been told.</p>
     </div>
     {% else %}
     <h2 class="h4">Accept this proposal</h2>
-    <p class="text-muted">If you agree with this proposal, tick the box, type your full name and select Accept Proposal. {{ brand.customer_facing_name or "Brayman Construction" }} will then send the contract for your electronic signature.</p>
+    <p class="text-muted">If you agree with this proposal, tick the box, type your full name and select Accept Proposal. {{ issuer }} will then send the contract for your electronic signature.</p>
     {% if error %}
-    <div class="alert alert-danger" role="alert">{{ error }}</div>
+    <div class="alert alert-danger" role="alert" tabindex="-1" autofocus>{{ error }}</div>
     {% endif %}
     <form method="post" action="{{ accept_url }}" class="d-grid gap-3" style="max-width: 32rem;">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -39,7 +39,7 @@
         <summary class="fw-semibold">Decline this proposal</summary>
         <p class="text-muted mt-2">If you do not want to go ahead, type your full name and select Decline Proposal. A reason is optional but helps us.</p>
         {% if decline_error %}
-        <div class="alert alert-danger" role="alert">{{ decline_error }}</div>
+        <div class="alert alert-danger" role="alert" tabindex="-1" autofocus>{{ decline_error }}</div>
         {% endif %}
         <form method="post" action="{{ decline_url }}" class="d-grid gap-3">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -52,6 +52,6 @@
             <button type="submit" class="btn btn-outline-danger btn-lg">Decline Proposal</button>
         </form>
     </details>
-    <p class="small text-muted mt-3 mb-0">Questions? Contact {{ brand.customer_facing_name or "Brayman Construction" }}{% if brand.phone %} at {{ brand.phone }}{% endif %}{% if brand.email %} or {{ brand.email }}{% endif %}.</p>
+    <p class="small text-muted mt-3 mb-0">Questions? Contact {{ issuer }}{% if brand.phone %} at {{ brand.phone }}{% endif %}{% if brand.email %} or {{ brand.email }}{% endif %}.</p>
     {% endif %}
 </section>

@@ -228,13 +228,26 @@ test("the contractor page Calculate button matches the original fixtures", async
     await page.getByRole("button", { name: "Calculate" }).click();
     const error = page.locator("[data-concrete-error]");
     await error.waitFor({ state: "visible" });
-    assert.equal(await error.innerText(), "length must be a decimal number.");
+    assert.equal(await error.innerText(), "Length must be above zero. Use a number like 2.5.");
     assert.equal(await page.locator("[data-concrete-result]").isHidden(), true);
     await page.screenshot({ path: "/tmp/concrete-page-mobile-error.png", fullPage: true });
 
-    await page.fill("#length", "40");
+    await page.fill("#length", "");
     await pick(page, "v-standard");
     await pick(page, "ms-imperial");
+    await page.fill("#length", "100");
+    await page.fill("#width", "100");
+    await page.fill("#slab_thickness", "4.125");
+    await page.fill("#waste_percent", "0");
+    await page.locator(".cc-calculate").click();
+    assert.equal(await page.innerText("[data-order-exact]"), "97.339 m³");
+    await pick(page, "ms-metric");
+    assert.ok(await page.locator("[data-concrete-result]").isHidden());
+    assert.equal(await page.inputValue("#slab_thickness"), "104.775");
+    assert.equal(await page.inputValue("#length"), "30.48");
+    await pick(page, "ms-imperial");
+    assert.equal(await page.inputValue("#slab_thickness"), "4.125");
+    await page.fill("#length", "40");
     await page.fill("#width", "20");
     await page.fill("#slab_thickness", "6");
     await page.fill("#waste_percent", "0");

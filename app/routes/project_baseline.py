@@ -73,12 +73,16 @@ def create_project_baseline(id):
     version = EstimateVersion.query.get(request.form.get("estimate_version_id", type=int) or 0)
     if version is None:
         flash("Choose the estimate version this baseline is for.", "error")
-        return _back(project)
-    created = []
-    return _act(project, None, "Provisional baseline created.", lambda: created.append(
-        PB.create_provisional_baseline(project, version, actor=current_user,
-                                       option_label=request.form.get("option_label", ""),
-                                       labour_selling_rate=request.form.get("labour_selling_rate", ""))))
+        return project_baseline(id), 400
+    try:
+        created = PB.create_provisional_baseline(
+            project, version, actor=current_user, option_label=request.form.get("option_label", ""),
+            labour_selling_rate=request.form.get("labour_selling_rate", ""))
+    except PB.BaselineError as exc:
+        flash(str(exc), "error")
+        return project_baseline(id), 400
+    flash("Provisional baseline created.", "success")
+    return _back(project, created)
 
 
 @projects_bp.route("/<int:id>/baseline/<int:baseline_id>/import", methods=["POST"])
@@ -159,7 +163,13 @@ def freeze_project_baseline(id, baseline_id):
     if any(typed.values()):
         source = dict(PB.approved_source_totals(baseline))
         try:
-            source.update({k: Decimal(v) for k, v in typed.items() if v})
+            for key, value in typed.items():
+                if value:
+                    figure = Decimal(value)
+                    if not figure.is_finite():
+                        raise InvalidOperation
+                    figure.quantize(Decimal("0.01"))  # Check the precision used for reconciliation.
+                    source[key] = figure
         except InvalidOperation:
             flash("A source figure is not a valid number.", "error")
             return _back(project, baseline)

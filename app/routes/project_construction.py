@@ -143,6 +143,8 @@ def _drop_row(rows, action, prefix, blank):
 
 
 def _calculation_links(organization_id, project_id):
+    from app.services.estimate_approval import has_accepted_proposal
+
     estimates = (
         Estimate.query.filter_by(
             organization_id=organization_id,
@@ -154,6 +156,14 @@ def _calculation_links(organization_id, project_id):
     links = []
     for estimate in estimates:
         if not estimate.current_version_id:
+            continue
+        if has_accepted_proposal(estimate.current_version):
+            links.append({
+                "label": estimate.estimate_number,
+                "accepted": True,
+                "url": url_for("project_controls.create_from_estimate_version",
+                               estimate_id=estimate.id, version_id=estimate.current_version_id),
+            })
             continue
         links.append(
             {

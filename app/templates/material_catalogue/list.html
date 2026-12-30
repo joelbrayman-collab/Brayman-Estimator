@@ -9,8 +9,7 @@
         <p class="eyebrow">Estimating</p>
         <h1>Material Catalogue</h1>
         <p>
-            Shared names for dimensional lumber and sheet goods.
-            This catalogue does not show live supplier prices, promotions, or inventory.
+            Find a material and link it to your company’s costs. This catalogue does not show live supplier prices or stock.
         </p>
     </div>
 </div>
@@ -26,7 +25,7 @@
             <select name="category">
                 <option value="">All categories</option>
                 {% for value in categories %}
-                <option value="{{ value }}" {% if category == value %}selected{% endif %}>{{ category_labels.get(value, value) }}</option>
+                <option value="{{ value }}" {% if category == value %}selected{% endif %}>{{ category_labels.get(value, value.replace('_', ' ')|capitalize) }}</option>
                 {% endfor %}
             </select>
         </label>
@@ -56,32 +55,32 @@
 </form>
 
 {% if materials %}
-<table class="data-table">
+<table class="data-table" data-catalogue-rows>
     <thead>
         <tr>
             <th>Code</th>
             <th>Name</th>
             <th>Category</th>
-            <th>UOM</th>
+            <th>Unit</th>
             <th>Kind</th>
             <th>Substitution</th>
             <th>Status</th>
-            <th>Org links</th>
+            <th>Linked costs</th>
             <th></th>
         </tr>
     </thead>
     <tbody>
         {% for material in materials %}
         <tr>
-            <td>{{ material.code }}</td>
-            <td>{{ material.display_name }}</td>
-            <td>{{ category_labels.get(material.category, material.category) }}</td>
-            <td>{{ material.canonical_uom }}</td>
-            <td>{{ contractor_copy.office_status_label(material.kind) }}</td>
-            <td>{{ contractor_copy.office_status_label(material.substitution_policy) }}</td>
-            <td><span class="status">{{ contractor_copy.office_status_label(material.status) }}</span></td>
-            <td>{{ link_counts.get(material.id, 0) }}</td>
-            <td><a class="button-link" href="{{ url_for('material_catalogue.material_detail', material_id=material.id) }}">View</a></td>
+            <td data-label="Code">{{ material.code }}</td>
+            <td data-label="Name">{{ material.display_name }}</td>
+            <td data-label="Category">{{ category_labels.get(material.category, material.category) }}</td>
+            <td data-label="Unit">{{ material.canonical_uom }}</td>
+            <td data-label="Kind">{{ contractor_copy.office_status_label(material.kind) }}</td>
+            <td data-label="Substitution">{{ contractor_copy.office_status_label(material.substitution_policy) }}</td>
+            <td data-label="Status"><span class="status">{{ contractor_copy.office_status_label(material.status) }}</span></td>
+            <td data-label="Linked costs">{{ link_counts.get(material.id, 0) }}</td>
+            <td data-label=""><a class="button-link" href="{{ url_for('material_catalogue.material_detail', material_id=material.id) }}" aria-label="View {{ material.display_name }}">View material</a></td>
         </tr>
         {% endfor %}
     </tbody>
@@ -89,7 +88,7 @@
 {% else %}
 <div class="empty-state">
     <h2>No materials match</h2>
-    <p>Adjust search or filters. Shared catalogue names are platform-seeded and read-only.</p>
+    <p>Try a shorter name or clear the filters to see all materials.</p>
 </div>
 {% endif %}
 {% endblock %}

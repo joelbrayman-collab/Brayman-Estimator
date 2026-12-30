@@ -5,9 +5,9 @@
 {% set _others = view.waiting_on_others if view.waiting_on_others is defined else [] %}
 {% if _mine %}
 {% set items = _mine[:limit] if limit else _mine %}{% include "operations/_attention_list.html" %}
-{% elif not _others %}
+{% elif not _others and not view.partial %}
 <p class="na-empty" data-attention-empty>Nothing needs your attention right now.</p>
-{% else %}
+{% elif not view.partial %}
 <p class="na-empty" data-attention-empty-mine>Nothing is waiting on you right now.</p>
 {% endif %}
 {% if _others %}

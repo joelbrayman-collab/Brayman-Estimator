@@ -2,15 +2,18 @@
 {% block title %}Sign in{% endblock %}
 {% block content %}
 <section class="tc-card tc-hero">
-  <h1>Welcome to CalibraytAI training</h1>
-  <p>Learn CalibraytAI step by step, practise on a training company with fictional training jobs, then complete the acceptance tests. Your place is saved, so you can stop and come back any time, on your computer or your iPhone.</p>
-  <p data-training-signin-method><b>How to sign in:</b> with your <b>training account</b>, the email address and password for this training site. It is separate from the live CalibraytAI (your live password does not work here) and there is no ChatGPT sign-in.</p>
-  <p data-three-groups>The Training Centre has three trainings: <b>contractor owners and office staff</b>, the <b>Field crew</b> on the iPhone, and <b>building suppliers and PRO Desk staff</b>. Choose yours below.</p>
-  <p>New here? Your company's owner or administrator gives you your sign-in from People &amp; Access (building suppliers: from Company &rarr; Suppliers). Forgot your password? Use <b>Forgot your password?</b> on the next page{% if not email_ready %}; this site cannot send email yet, so ask your administrator for a new one-time sign-in link instead{% endif %}.</p>
-  <div class="tc-choice">
+  <h1>Training sign in</h1>
+  <p data-training-signin-method>Use your <b>training account</b> email and password. Your live password and ChatGPT sign-in won’t work here.</p>
+  <div class="tc-choice" data-three-groups>
     <a class="tc-btn tc-btn-primary" href="{{ url_for('auth.login', next=url_for('training.home')) }}" data-signin="contractor">I work for a contractor</a>
     <a class="tc-btn tc-btn-primary" href="{{ url_for('auth.login', next=url_for('training.home')) }}" data-signin="field">I work on a crew (Field)</a>
     <a class="tc-btn tc-btn-primary" href="{{ url_for('supplier_portal.login', next=url_for('training.home')) }}" data-signin="supplier">I work for a building supplier</a>
   </div>
+  <details>
+    <summary class="tc-btn">Need help signing in?</summary>
+    <p>Ask your company administrator for a training account. They can invite you from People &amp; Access or add a supplier through Company &rarr; Suppliers.</p>
+    <p>{% if email_ready %}Choose your role, then select <b>Forgot your password?</b>{% else %}This site can’t send email yet. Ask your administrator for a new one-time sign-in link.{% endif %}</p>
+  </details>
+  <p class="tc-small">Your progress is saved. Resume on your phone or computer.</p>
 </section>
 {% endblock %}

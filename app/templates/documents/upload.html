@@ -8,9 +8,9 @@
   <div>
     <p class="eyebrow">{{ context.kind_label }}</p>
     <h2 class="docs-context-name">{{ context.label }}</h2>
-    <p class="page-purpose">{% if stage == 'review' %}Check what we understood from the file, then save. Nothing is filed until you save.{% else %}Choose the file. We suggest the type and find dates like expiry or inspection due; you check them before saving.{% endif %}</p>
+    <p class="page-purpose">{% if stage == 'review' %}Check the details below. Nothing is filed until you save.{% else %}Choose a file, then check its type and dates before saving.{% endif %}</p>
   </div>
-  {% if context.url %}<a class="button-secondary" href="{{ context.url }}">Back</a>{% endif %}
+  {% if context.url %}<a class="button-secondary" href="{{ context.url }}">Cancel upload</a>{% endif %}
 </section>
 
 {% if stage == 'file' %}
@@ -48,32 +48,59 @@
   <input type="hidden" name="sha256" value="{{ blob.sha256 }}">
   <input type="hidden" name="ext" value="{{ blob.ext }}">
   <input type="hidden" name="filename" value="{{ blob.filename }}">
-  <p class="muted-copy">{{ blob.filename }} · {{ (blob.size / 1024)|round(0)|int }} KB</p>
+  <p class="muted-copy">{{ blob.filename }} · {% if blob.size < 1024 %}{{ blob.size }} bytes{% else %}{{ (blob.size / 1024)|round(1) }} KB{% endif %}</p>
   <div class="form-grid">
     <label>What is it?<br><select name="document_type" data-documents-type>
-      {% for t in type_options %}<option value="{{ t.code }}"{% if t.code == suggested %} selected{% endif %}>{{ t.label }}</option>{% endfor %}
+      {% for t in type_options %}<option value="{{ t.code }}"{% if t.code == draft.get("document_type", suggested) %} selected{% endif %}>{{ t.label }}</option>{% endfor %}
     </select>{% if suggested != 'OTHER' %}<br><span class="muted-copy" data-documents-suggested="{{ suggested }}">Suggested from the file: {{ suggested_label }}</span>{% endif %}</label>
-    <label>Name<br><input name="title" value="{{ blob.filename.rsplit('.', 1)[0] }}" maxlength="255" required></label>
+    <label>Name<br><input name="title" value="{{ draft.get('title', blob.filename.rsplit('.', 1)[0]) }}" maxlength="255" required></label>
   </div>
   <fieldset class="docs-dates" data-documents-proposed-dates>
     <legend>Dates</legend>
     {% if proposals %}
     <p class="muted-copy">Found in the file — tick the ones that are right. Only confirmed dates create reminders.</p>
     {% for p in proposals %}
-    <label style="display:block;margin:4px 0"><input type="checkbox" name="confirm_date" value="{{ p.kind }}|{{ p.value.isoformat() }}" data-confirm-date="{{ p.kind }}">
+    <label style="display:block;margin:4px 0"><input type="checkbox" name="confirm_date" value="{{ p.kind }}|{{ p.value.isoformat() }}"{% if (p.kind ~ '|' ~ p.value.isoformat()) in checked %} checked{% endif %} data-confirm-date="{{ p.kind }}">
       <strong>{{ date_labels[p.kind] }}: {{ p.value.strftime('%b %d, %Y') }}</strong> <span class="muted-copy">“{{ p.evidence }}”{% if p.ambiguous %} — day and month could be swapped{% endif %}</span></label>
     {% endfor %}
     {% else %}<p class="muted-copy">No dates found in the file.</p>{% endif %}
-    <p>Add a date yourself:
-      <select name="enter_kind"><option value="">—</option>{% for k in date_kinds %}<option value="{{ k }}">{{ date_labels[k] }}</option>{% endfor %}</select>
-      <input type="date" name="enter_value"> remind <input type="number" name="remind_days_before" value="30" min="0" max="365" style="width:5em"> days before</p>
-  </fieldset>
-  <details><summary>More details (optional)</summary>
+    <p>Add a date manually by choosing both fields, or leave both blank.</p>
     <div class="form-grid">
-      <label>Reference # (policy, licence, permit, serial)<br><input name="reference_number" maxlength="120"></label>
-      <label>Issued by / insurer / authority<br><input name="counterparty" maxlength="200"></label>
-      <label>Keywords<br><input name="keywords" maxlength="500"></label>
-      <label>Notes<br><textarea name="description" rows="2"></textarea></label>
+      <label>Date type
+        <select name="enter_kind"><option value="">Choose a type</option>{% for k in date_kinds %}<option value="{{ k }}"{% if k == draft.get('enter_kind') %} selected{% endif %}>{{ date_labels[k] }}</option>{% endfor %}</select>
+      </label>
+      <label>Date <input type="date" name="enter_value" value="{{ draft.get('enter_value', '') }}"></label>
+      <label>Remind me this many days before
+        <input type="number" name="remind_days_before" value="{{ draft.get('remind_days_before', '30') }}" min="0" max="365">
+      </label>
+    </div>
+    <p role="alert" data-date-help{% if not review_error %} hidden{% endif %}>{{ review_error or '' }}</p>
+    <script>
+    (() => {
+      const panel = document.querySelector('[data-documents-proposed-dates]');
+      const kind = panel.querySelector('[name=enter_kind]');
+      const date = panel.querySelector('[name=enter_value]');
+      const hint = panel.querySelector('[data-date-help]');
+      function checkPair(event) {
+        kind.required = !!date.value;
+        date.required = !!kind.value;
+        if (hint.textContent && (!event || event.type === 'pageshow')) return;
+        hint.hidden = kind.required === date.required;
+        hint.textContent = hint.hidden ? '' : (date.value ? 'Choose what this date means.' : 'Enter the date for this reminder.');
+      }
+      panel.addEventListener('input', checkPair);
+      panel.addEventListener('change', checkPair);
+      window.addEventListener('pageshow', checkPair);
+      checkPair();
+    })();
+    </script>
+  </fieldset>
+  <details{% if draft.get('description') or draft.get('reference_number') or draft.get('keywords') or draft.get('counterparty') %} open{% endif %}><summary>More details (optional)</summary>
+    <div class="form-grid">
+      <label>Reference # (policy, licence, permit, serial)<br><input name="reference_number" value="{{ draft.get('reference_number', '') }}" maxlength="120"></label>
+      <label>Issued by / insurer / authority<br><input name="counterparty" value="{{ draft.get('counterparty', '') }}" maxlength="200"></label>
+      <label>Keywords<br><input name="keywords" value="{{ draft.get('keywords', '') }}" maxlength="500"></label>
+      <label>Notes<br><textarea name="description" rows="2">{{ draft.get('description', '') }}</textarea></label>
     </div>
   </details>
   <p><button type="submit" class="button-primary" data-documents-save>Save</button></p>

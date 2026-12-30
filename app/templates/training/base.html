@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='training/training.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='training/training.css', v='1050') }}">
   {% if ds_on %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css', v='ds-4') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/training-ds.css', v='ds-3') }}">
@@ -25,7 +25,11 @@
     <a class="tc-back" href="{{ url_for('training.home') }}" data-back-to-training aria-label="Back to the Training Centre" title="Back to the Training Centre"><span aria-hidden="true">&#8592;</span><span class="tc-back-text">Back</span></a>
     {% endif %}
     <a class="tc-brand" href="{{ url_for('training.home') }}">
+      {% if not current_user.is_authenticated %}
+      <img class="brand-dark-logo" src="{{ url_for('static', filename='branding/calibraytai-logo-v1-dark.png') }}" alt="CalibraytAI">
+      {% else %}
       <img class="brand-dark-logo{% if sidebar_logo_is_uploaded %} sidebar-logo--uploaded{% endif %}" src="{{ sidebar_logo_url or url_for('static', filename=default_sidebar_logo|default('branding/brayman-construction-logo-dark.png')) }}" alt="{{ company_name or 'CalibraytAI' }}">
+      {% endif %}
       <span>Training &amp; Acceptance Centre</span>
     </a>
     <nav class="tc-nav" aria-label="Training">
@@ -58,6 +62,6 @@
     {% block content %}{% endblock %}
   </main>
   <footer class="tc-foot">CalibraytAI · {% if company_name %}{{ company_name }} · {% endif %}Training Centre</footer>
-  <script src="{{ url_for('static', filename='training/training.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='training/training.js', v='recovery-1') }}" defer></script>
 </body>
 </html>

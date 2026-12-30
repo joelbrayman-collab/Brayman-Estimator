@@ -7,7 +7,7 @@
 <div class="page-heading">
     <div>
         <p class="eyebrow">{{ project.name }}</p>
-        <h1>What work needs to be done?</h1>
+        <h1>What work needs to be done on this project?</h1>
     </div>
     <div class="scope-heading-actions">
         <a class="button-link" href="{{ url_for('projects.project_setup', id=project.id) }}">Return to setup</a>
@@ -16,44 +16,8 @@
     </div>
 </div>
 
-<section class="form-panel" style="margin-bottom: 24px;">
-    <p>What work needs to be done on this project?</p>
-    <p>For each piece of work, say who is doing it. Our crew, or a subcontractor. This does not price the work or send anything.</p>
-</section>
-
-<section class="form-panel" style="margin-bottom: 24px;">
-    <h2>Work on this project</h2>
-    {% if packages %}
-    <table class="data-table">
-        <thead>
-            <tr>
-                <th>Work</th>
-                <th>Who is doing it</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for package in packages %}
-            <tr>
-                <td>{{ package.work_name }}</td>
-                <td>{{ package.delivery_label }}</td>
-                <td>
-                    <form method="post" action="{{ url_for('projects.retire_scope_of_work', id=project.id, package_id=package.id) }}">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit">Remove from scope</button>
-                    </form>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-    {% else %}
-    <p>Nothing has been added yet.</p>
-    {% endif %}
-</section>
-
 <section class="form-panel">
-    <h2>Add work</h2>
+    <p>Choose the work and who will do it. This won’t change prices or send requests.</p>
     {% if choices %}
     <form method="post" action="{{ url_for('projects.add_scope_of_work', id=project.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -83,4 +47,36 @@
     <p><a href="{{ url_for('work_structure.catalog_index') }}">Work catalog</a></p>
     {% endif %}
 </section>
+
+<section class="form-panel" style="margin-bottom: 24px;">
+    <h2>Work on this project</h2>
+    {% if packages %}
+    <table class="data-table" data-project-scope>
+        <thead>
+            <tr>
+                <th>Work</th>
+                <th>Who is doing it</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for package in packages %}
+            <tr>
+                <td>{{ package.work_name }}</td>
+                <td>{{ package.delivery_label }}</td>
+                <td>
+                    <form method="post" action="{{ url_for('projects.retire_scope_of_work', id=project.id, package_id=package.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="button-secondary" type="submit" aria-label="Remove {{ package.work_name }} from scope">Remove from scope</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>Nothing has been added yet.</p>
+    {% endif %}
+</section>
+
 {% endblock %}

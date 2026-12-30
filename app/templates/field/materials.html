@@ -1,28 +1,6 @@
 {% extends "field/base.html" %}
-{% block title %}Need Materials — CalibraytAI<script>
-(function () {
-  var pick = document.getElementById("mr-material"), unit = document.getElementById("mr-unit");
-  if (!pick || !unit) return;
-  pick.addEventListener("change", function () {
-    var opt = pick.options[pick.selectedIndex];
-    var uom = opt ? opt.getAttribute("data-uom") : "";
-    if (uom) unit.value = uom;
-  });
-})();
-</script>
-{% endblock %}
-{% block field_page %}materials<script>
-(function () {
-  var pick = document.getElementById("mr-material"), unit = document.getElementById("mr-unit");
-  if (!pick || !unit) return;
-  pick.addEventListener("change", function () {
-    var opt = pick.options[pick.selectedIndex];
-    var uom = opt ? opt.getAttribute("data-uom") : "";
-    if (uom) unit.value = uom;
-  });
-})();
-</script>
-{% endblock %}
+{% block title %}Need Materials — CalibraytAI{% endblock %}
+{% block field_page %}materials{% endblock %}
 {% block content %}
 {% from "partials/contextual_help.html" import contextual_help with context %}
 {{ contextual_help(help_content.field_topic("materials")) }}
@@ -56,7 +34,7 @@
             <textarea name="note" class="field-textarea" rows="2" maxlength="2000"></textarea>
         </label>
         <label class="field-btn field-btn-secondary field-file-btn">Add a photo (optional)
-            <input name="photos" type="file" accept="image/*" capture="environment" hidden multiple>
+            <input name="photos" type="file" accept="image/*" capture="environment" multiple>
         </label>
         <button type="submit" class="field-btn field-btn-primary" data-send-request>Send to the office</button>
     </form>

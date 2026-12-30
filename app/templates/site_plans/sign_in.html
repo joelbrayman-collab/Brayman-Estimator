@@ -10,7 +10,7 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="next" value="{{ next_path }}">
     <label for="email">Email</label>
-    <input id="email" type="email" name="email" autocomplete="username" inputmode="email" required autofocus>
+    <input id="email" type="email" name="email" value="{{ typed_email or '' }}" autocomplete="username" inputmode="email" required autofocus>
     <label for="password">Password</label>
     <input id="password" type="password" name="password" autocomplete="current-password" required>
     <button type="submit" class="sp-button">Sign in</button>

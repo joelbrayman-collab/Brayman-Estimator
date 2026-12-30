@@ -154,3 +154,49 @@ def test_anonymous_request_is_not_a_public_calculator(app, client):
     login_office_user(client)
     missing = client.get("/icf")
     assert missing.status_code == 404
+
+
+def test_invalid_and_edited_measurements_stay_on_the_form(app, client):
+    ensure_office_user()
+    login_office_user(client)
+    with app.app_context():
+        estimate_id, version_id = _estimate()
+    for value in ("invalid", "NaN", "Infinity"):
+        page = _post(client, estimate_id, version_id, net_wall_area=value).get_data(as_text=True)
+        assert 'role="alert"' in page and "number in square feet" in page
+    page = _post(client, estimate_id, version_id, action="review", previous_net_wall_area="1000").get_data(as_text=True)
+    assert "measurements changed" in page and "37.623741 yd³" in page
+    assert "standard_forms" not in page and "reinforcement_schedule" not in page
+    with app.app_context():
+        assert CalculationResultIntake.query.count() == EstimateLineItem.query.count() == 0
+
+
+@pytest.mark.parametrize("field,old", [
+    ("manufacturer_id", "fox_blocks"),
+    ("net_wall_area", "1000"),
+    ("corner_90", "2"),
+    ("corner_45", "1"),
+    ("labour_hours", "12"),
+])
+def test_review_requires_a_second_click_after_any_wall_edit(app, client, field, old):
+    ensure_office_user()
+    login_office_user(client)
+    with app.app_context():
+        estimate_id, version_id = _estimate()
+    prior = dict(previous_manufacturer_id="logix", previous_net_wall_area="1523",
+                 previous_corner_90="0", previous_corner_45="0", previous_labour_hours="")
+    edited = dict(prior)
+    edited["previous_" + field] = old
+    response = _post(client, estimate_id, version_id, action="review", **edited)
+    page = response.get_data(as_text=True)
+    assert response.status_code == 200 and "measurements changed" in page
+    assert 'form="wall-measurements"' in page and "37.623741 yd³" in page
+    for key, value in prior.items():
+        assert f'name="{key}" value="{value}"' in page
+    with app.app_context():
+        assert CalculationResultIntake.query.count() == EstimateLineItem.query.count() == 0
+    response = _post(client, estimate_id, version_id, action="review", **prior)
+    assert response.status_code == 302 and "/calculations/" in response.location
+    with app.app_context():
+        assert CalculationResultIntake.query.count() == 1
+        assert EstimateLineItem.query.count() == ProductionRateStandard.query.count() == 0

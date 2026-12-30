@@ -74,7 +74,7 @@
 .pd-status.is-missing, .pd-status.is-no_product, .pd-status.is-no_price, .pd-status.is-no_quantity { background: #fbe4e2; color: #8f1d1d; }
 .pd-status.is-excluded, .pd-status.is-by_design { background: #eceff3; color: #3a414b; }
 .pd-basis { display: block; font-size: 0.76rem; color: #59606b; margin-top: 2px; }
-.pd-drawings { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.pd-drawings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
 .pd-drawings img { width: 100%; height: auto; border: 1px solid #d9d4c7; background: #fff; }
 .pd-sketches { display: flex; flex-wrap: wrap; gap: 10px; }
 .pd-sketches figure { margin: 0; width: 180px; }
@@ -114,3 +114,23 @@
 .pd-tag { align-self: flex-start; display: inline-block; font-size: 0.75em; padding: 1px 6px; border-radius: 10px; background: #eef0f3; color: #4a5260; font-weight: 500; }
 label.pd-inline { display: flex; flex-wrap: nowrap; gap: 10px; align-items: flex-start; min-width: 0; max-width: 100%; overflow-wrap: anywhere; } label.pd-inline input[type=checkbox] { margin-top: 3px; min-width: 20px; min-height: 20px; flex: none; }
 label.pd-inline > .pd-inline-text { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
+
+[data-share] a, [data-delivery] a, .attention-list a, [data-cancelled-delivery] a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  overflow-wrap: anywhere;
+}
+.pd-imports td, .pd-imports li { overflow-wrap: anywhere; white-space: normal; }
+.pd-imports summary { cursor: pointer; padding: 12px 0; font-weight: 600; min-height: 44px; }
+.pd-imports td[data-label]::before { flex-shrink: 0; }
+[data-customer-answer] label.pd-inline { margin: 14px 0; }
+[data-customer-answer] label.pd-inline input[type=checkbox] {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+}
+.pd-quotes td { overflow-wrap: anywhere; white-space: normal; }
+.pd-quotes td[data-label]::before { flex-shrink: 0; }
+.pd-quotes td a { display: inline-flex; align-items: center; min-height: 44px; }

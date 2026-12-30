@@ -123,7 +123,8 @@ def test_contractor_can_open_the_entry_page_and_save_revision_one(client, app):
     assert b"joist" in saved.data
     assert b"2x8" in saved.data
     assert b"beam" in saved.data
-    assert b"MISSING_SCHEDULE_FACT" in saved.data
+    assert b"Member length missing" in saved.data
+    assert b"MISSING_SCHEDULE_FACT" not in saved.data
     assert f"Add from calculation — DECK-1".encode() in saved.data
     with app.app_context():
         row = ProjectConstructionModelRevision.query.one()
@@ -146,7 +147,8 @@ def test_contractor_can_open_the_entry_page_and_save_revision_one(client, app):
     assert b"joist" in listed.data
     assert b"2x8" in listed.data
     assert b"8" in listed.data
-    assert b"MISSING_SCHEDULE_FACT" in listed.data
+    assert b"Member length missing" in listed.data
+    assert b"MISSING_SCHEDULE_FACT" not in listed.data
     assert listed.data.count(b"Offer this count") == 1
 
 
@@ -679,5 +681,21 @@ def test_adding_a_group_does_not_save_and_a_huge_request_is_refused(client, app)
     )
     assert refused.status_code == 400
     assert b"cannot be read in one request" in refused.data
+    with app.app_context():
+        assert ProjectConstructionModelRevision.query.count() == 0
+
+
+@pytest.mark.parametrize("field,value,where", [
+    ("member_count_0", "-1", "group 1"),
+    ("member_count_1", "201", "group 2"),
+    ("support_count_0", "²", "support 1"),
+])
+def test_invalid_deck_count_identifies_row_without_saving(client, app, field, value, where):
+    with app.app_context():
+        project_id = _project("Count correction").id
+    response = client.post(f"/projects/{project_id}/construction", data=_entry(**{field: value}))
+    assert response.status_code == 400
+    assert f"{where} as a whole number from 1 to 200." in response.get_data(as_text=True)
+    assert b'value="2x8"' in response.data
     with app.app_context():
         assert ProjectConstructionModelRevision.query.count() == 0

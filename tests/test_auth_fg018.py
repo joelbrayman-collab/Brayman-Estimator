@@ -818,3 +818,15 @@ def test_stale_login_returns_fresh_form_without_replaying_credentials(csrf_app, 
         assert "_user_id" not in state
     response = csrf_client.post("/login", data={**data, "csrf_token": fresh})
     assert response.status_code == 302 and response.location == "/"
+
+
+@pytest.mark.no_office_auth
+def test_sign_in_redirect_hides_queued_work_notices(client):
+    with client.session_transaction() as session:
+        session["_flashes"] = [("error", "Private synthetic job")] * 3
+    client.get("/projects/")
+    response = client.get("/", follow_redirects=True)
+    assert response.status_code == 200
+    assert response.data.count(b"Please sign in to continue.") == 1
+    assert b"Private synthetic job" not in response.data
+    assert b"Private synthetic job" not in client.get("/login").data

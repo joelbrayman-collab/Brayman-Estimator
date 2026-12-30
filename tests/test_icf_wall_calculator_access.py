@@ -33,10 +33,23 @@ PRESERVED = {
     # because a requested corner's coverage is missing (previous digest 2a22a2f4…6782c).
     ENGINE: "7b4cc0433485da884b6302a1d69af9f7871b04aa19559268cfe814ff8cfca8f1",
     PROFILES: "901136d4676518164439fad4f860c0231fd5c72120e32e41b6b651c7e8cfcc9a",
-    WALL_ROUTE: "924d5768e96503ef3053f48b025f60778cc43f6c25f02a1070cfc8d4d631daf8",
+    # UI audit: 68e9af81e, f6473e50e and 6288e7df0 updated calculation labels and
+    # rejected imports. 2e982dc79 validates wall inputs and refreshes changed
+    # measurements before review. See test_wall_form_quantities for all five edits.
+    # Previous route 924d5768…1daf8. Engine and profile pins remain unchanged.
+    # UI audit 74f18b93a and 91fb9fb6c: accepted job read-only paths and
+    # version checks on confirm/defer. Prior route 8f8a884a…67107.
+    # Regression coverage in test_accepted_job_calculators.py.
+    WALL_ROUTE: "3627a8406de5ccb4031fcd9510cba6c3ee6bb5d3e891ff022019eb064559f509",
     # Updated deliberately: Joel, 30 Oct 2026 ($75 labour rate governance, commit e90ec663) removed the stale
     # "$65 CAD per man-hour" sentence from this page's text only (previous digest 182994da…ae81ad7c7).
-    WALL_TEMPLATE: "189959733b5de65c92ff72cfcf4ee96c820e55be1152a515f179e4f24619fee9",
+    # UI audit bb718e4f7 moved the intro into expandable help and shortened the heading.
+    # Previous template 18995973…619fee9. Form, results and engine are unchanged.
+    # 2e982dc79 uses one form for calculate and review with visible quantity
+    # labels and prior values to detect edits. Previous template 2fa6b4b3…15266.
+    # UI audit 74f18b93a and 94c990b9c: offer a change order after acceptance
+    # and scroll to the calculated result. Prior template a992f11c…697ed.
+    WALL_TEMPLATE: "c42cca470f9ada80713b34220e26c258798a1d39e0c2c2f05c1055e891c94a38",
 }
 CASES = (
     ("logix", "1523", "0", "0", "logix-office"),

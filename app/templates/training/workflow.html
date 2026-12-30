@@ -5,5 +5,5 @@
 {% block content %}
 {{ workflow_map(wf) }}
 <details class="tc-map-intro tc-small" data-map-help><summary>How this map works with your training</summary><p>{{ trainee.track_label }} · {{ trainee.role_label }}. Each stage lists its lessons and acceptance tests with your progress. Open a lesson and come back here: your ticked steps are kept.</p></details>
-<script src="{{ url_for('static', filename='js/workflow-map.js', v=wf.version) }}" defer></script>
+<script src="{{ url_for('static', filename='js/workflow-map.js', v=wf.version ~ '-focus') }}" defer></script>
 {% endblock %}

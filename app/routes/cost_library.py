@@ -1,8 +1,9 @@
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from app import db
+from app.services.money_input import library_number
 from app.models import CostItem
 from app.models.cost_item import COST_ITEM_CATEGORIES
 from app.services.material_catalogue import (
@@ -61,16 +62,6 @@ def _form_values(cost_item=None):
     }
 
 
-def _parse_decimal(value, field_label):
-    if value == "":
-        return None, f"{field_label} is required."
-
-    try:
-        return Decimal(value), None
-    except InvalidOperation:
-        return None, f"{field_label} must be a valid number."
-
-
 def _code_exists(code, exclude_id=None):
     org_id = get_current_organization_id()
     query = CostItem.query.filter_by(organization_id=org_id, code=code)
@@ -93,12 +84,12 @@ def _validate_cost_item_form(form, exclude_id=None):
     if not form["unit"]:
         errors.append("Unit is required.")
 
-    unit_cost, unit_cost_error = _parse_decimal(form["unit_cost"], "Unit cost")
+    unit_cost, unit_cost_error = library_number(form["unit_cost"], "Unit cost", maximum=Decimal("9999999999.99"))
     if unit_cost_error:
         errors.append(unit_cost_error)
 
     markup_raw = form["default_markup_percent"] or "0"
-    markup, markup_error = _parse_decimal(markup_raw, "Default markup percent")
+    markup, markup_error = library_number(markup_raw, "Default markup percent", maximum=Decimal("999999.99"))
     if markup_error:
         errors.append(markup_error)
 

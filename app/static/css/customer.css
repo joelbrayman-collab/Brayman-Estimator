@@ -25,3 +25,24 @@
 }
 .cust-same { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
 .cust-same-note { font-size: 0.9rem; }
+
+/* Separate navigation from record removal on the customer site cards. */
+[data-change-site-use] { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+[data-change-site-use] select { max-width: 100%; }
+[data-site] [data-edit-site], [data-site] [data-start-project-here] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-right: 12px;
+    text-decoration: underline;
+}
+[data-site] td, [data-contact] td { overflow-wrap: anywhere; }
+[data-site] button, [data-contact] button { margin: 4px 0; }
+
+/* Keep the required and optional hints beside their labels in the customer editor. */
+.cust-form .cust-row-2:first-child label { grid-template-columns: auto 1fr; align-items: baseline; }
+.cust-form .cust-row-2:first-child input { grid-column: 1 / -1; }
+@media (min-width: 380px) and (max-width: 760px) {
+    .cust-form .cust-row-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cust-form .cust-row-4 label { min-width: 0; align-content: end; }
+}

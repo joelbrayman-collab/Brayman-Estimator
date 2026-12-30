@@ -25,11 +25,16 @@ def _back(estimate, version):
 @approved_costs_bp.route("/<int:id>/versions/<int:version_id>/approved-costs")
 def review(id, version_id):
     estimate, version = _get_estimate_version(id, version_id)
+    return _review_page(estimate, version)
+
+
+def _review_page(estimate, version, retry=None):
     org_id = get_current_organization_id()
     return render_template(
         "estimates/approved_costs.html",
         estimate=estimate,
         version=version,
+        retry=retry,
         rows=approved.review(version, org_id),
         sections=sorted(version.sections, key=lambda s: (s.sort_order or 0, s.id)),
         actor=current_actor_display_name(),
@@ -39,6 +44,9 @@ def review(id, version_id):
 @approved_costs_bp.route("/<int:id>/versions/<int:version_id>/approved-costs/use", methods=["POST"])
 def use(id, version_id):
     estimate, version = _get_estimate_version(id, version_id)
+    if version.is_locked:
+        flash("This version is locked. Start a new version to change costs.", "error")
+        return _back(estimate, version)
     actor = current_actor_display_name()
     try:
         approved.use_on_line(
@@ -58,6 +66,9 @@ def use(id, version_id):
 @approved_costs_bp.route("/<int:id>/versions/<int:version_id>/approved-costs/add", methods=["POST"])
 def add(id, version_id):
     estimate, version = _get_estimate_version(id, version_id)
+    if version.is_locked:
+        flash("This version is locked. Start a new version to change costs.", "error")
+        return _back(estimate, version)
     actor = current_actor_display_name()
     try:
         line, snapshot, waiting = approved.add_line(
@@ -71,9 +82,15 @@ def add(id, version_id):
         )
     except approved.ApprovedCostError as exc:
         flash(str(exc), "error")
+        return _review_page(estimate, version, retry={
+            "approval": request.form.get("approval_id", type=int),
+            "quantity": request.form.get("quantity", ""),
+            "section": request.form.get("section_id", type=int),
+            "name": request.form.get("new_section_name", ""),
+        }), 422
     else:
         if snapshot is not None:
             flash(f"Added {line.quantity} {line.unit} of {line.description} at the approved cost. Costing approved again.", "success")
         else:
-            flash(f"Added {line.quantity} {line.unit} of {line.description}. The approved cost is not frozen yet: {waiting} Finish that, then use the approved cost on this line.", "warning")
+            flash(f"Added {line.quantity} {line.unit} of {line.description}. Cost approval is still pending. {waiting} Then use the approved cost on this line.", "warning")
     return _back(estimate, version)

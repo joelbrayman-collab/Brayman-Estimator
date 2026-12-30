@@ -496,6 +496,7 @@ input:focus-visible {
 }
 
 .field-time-item {
+    overflow-wrap: anywhere;
     border: 2px solid var(--black);
     border-radius: 8px;
     padding: 12px;
@@ -508,6 +509,7 @@ input:focus-visible {
 }
 
 .field-time-extra {
+    min-inline-size: 0;
     margin: 12px 0;
 }
 
@@ -923,4 +925,112 @@ input:focus-visible {
     .field-header { flex-wrap: nowrap; }
     .field-header .field-logout-btn { padding: 8px 5px; font-size: 12.5px; }
     .field-brand img { max-width: 62px; }
+}
+
+/* Keep each service entry together, including the native camera picker. */
+[data-service-entry-forms] form {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr);
+    gap: 6px;
+    margin-top: 10px;
+}
+[data-service-entry-forms] .field-input { min-width: 0; padding: 6px; }
+[data-service-entry-forms] .field-btn,
+[data-service-entry-forms] [type="file"],
+[data-service-entry-forms] [name="caption"] { grid-column: 1 / -1; }
+@media (max-width: 380px) {
+    .field-schedule-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .field-header { flex-wrap: wrap; }
+    [data-service-entry-forms] form { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 720px) {
+    [data-service-entry-forms] form {
+        max-width: 50rem;
+        grid-template-columns: 6rem minmax(0, 1fr) 9rem;
+        align-items: center;
+    }
+    [data-service-entry-forms] form[enctype] {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 9rem;
+    }
+    [data-service-entry-forms] .field-btn,
+    [data-service-entry-forms] [type="file"],
+    [data-service-entry-forms] [name="caption"] { grid-column: auto; margin: 0; }
+}
+
+/* Each order line keeps its own quantity labels on a phone. */
+@media (max-width: 600px) {
+    [data-field-delivery-confirm] .field-lines thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    [data-field-delivery-confirm] .field-lines,
+    [data-field-delivery-confirm] .field-lines tbody { display: block; }
+    [data-field-delivery-confirm] .field-lines tr {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: 8px 0; border-bottom: 1px solid #d9d4c7;
+    }
+    [data-field-delivery-confirm] .field-lines td { border: 0; padding: 4px; }
+    [data-field-delivery-confirm] .field-lines td:first-child { grid-column: 1 / -1; font-weight: 700; }
+    [data-field-delivery-confirm] .field-lines td:nth-child(2) { grid-column: 1 / -1; }
+    [data-field-delivery-confirm] .field-lines td:not(:first-child)::before { content: attr(data-label) " "; }
+    [data-field-delivery-confirm] .field-lines input { display: block; width: 100%; }
+}
+
+/* Keep the native camera and file pickers in the keyboard focus order. */
+.field-file-btn { position: relative; }
+.field-file-btn input[type="file"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    clip-path: inset(50%);
+}
+.field-file-btn:focus-within {
+    outline: 3px solid #174a82;
+    outline-offset: 2px;
+}
+
+/* Plan filenames can be a single long word. Keep the entire name readable. */
+[data-field-drawings] .field-project-name,
+[data-field-drawings] .field-recent-item { overflow-wrap: anywhere; }
+[data-field-drawings] .field-recent-item a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 0;
+    font-weight: 600;
+}
+
+/* Keep account actions together. Show the company beside the platform fallback mark. */
+.field-header .field-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: auto;
+    min-width: 0;
+    min-height: 44px;
+    color: inherit;
+    text-decoration: none;
+}
+.field-company {
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.field-header .field-password-link { margin-left: 0; }
+@media (max-width: 540px) {
+    .field-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: 5px;
+    }
+    .field-header .field-brand {
+        grid-row: span 2;
+        flex-direction: column;
+        justify-content: center;
+        text-align: center;
+        margin: auto;
+        gap: 2px;
+        max-width: 100%;
+    }
+    .field-header .field-brand img { max-width: min(100%, 96px); }
+    .field-company { font-size: 12px; }
+    .field-header .field-logout-btn { width: 100%; box-sizing: border-box; }
 }

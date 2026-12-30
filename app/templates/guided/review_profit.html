@@ -16,7 +16,6 @@
   <h2>Profit pending cost review</h2>
   <ul>{% for issue in issues %}<li>{{ issue }}</li>{% endfor %}</ul>
   {% else %}
-  <h2>Estimated gross profit {{ cash(totals.profit) }}{% if totals.rev %} · {{ '{:.2%}'.format(totals.profit / totals.rev) }} margin{% endif %}</h2>
   <p>{{ cash(totals.rev) }} revenue − {{ cash(totals.cost) }} estimated costs = {{ cash(totals.profit) }} gross profit</p>
   {% if pricing_gap and pricing_gap.cause == 'margin' and pricing_gap.direct == totals.cost and pricing_gap.preview == totals.rev %}
   <p data-pricing-gap="margin">The saved lines total {{ cash(pricing_gap.saved) }} in costs.
@@ -27,14 +26,15 @@
   {% endif %}
   {% include "guided/_decision_summary.html" %}
   <p>Labour uses crew hours and loaded rates. Check supplier and subcontract costs for any markup already included.</p>
-  <div style="overflow-x:auto">
-    <table class="data-table" style="width:100%">
+  <div class="decision-pl" data-profit-packages style="overflow-x:auto">
+    <h2>By work package</h2>
+    <table aria-label="Profit by work package">
       <thead><tr><th>Work package</th><th>Revenue</th><th>Materials</th><th>Labour</th><th>Subcontracts</th><th>Equipment &amp; other</th><th>Cost</th><th>Profit</th></tr></thead>
       <tbody>
       {% for name, row in packages + [('Project total', totals)] %}
         <tr><th scope="row">{{ name }}</th>
           {% for key in ['rev','mat','lc','sub','eq','cost','profit'] %}
-          <td class="num">{{ '—' if issues and key in ['sub','cost','profit'] else cash(row[key]) }}</td>
+          <td data-label="{{ ['Revenue','Materials','Labour','Subcontracts','Equipment & other','Cost','Profit'][loop.index0] }}">{{ '—' if issues and key in ['sub','cost','profit'] else cash(row[key]) }}</td>
           {% endfor %}
         </tr>
       {% endfor %}

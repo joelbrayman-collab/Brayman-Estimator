@@ -156,13 +156,31 @@ def _schedule_cancel_url(*, project_id=None, next_view=""):
 def company():
     organization = _org()
     today = local_today()
+    def unavailable_project():
+        return render_template("errors/recovery.html", title="Project unavailable",
+                               guidance="Choose an available project from your calendar.",
+                               destination=url_for("schedule.company"), action="Open calendar"), 400
+
+    try:
+        project_id = _optional_int(request.args.get("project_id"))
+    except ValueError:
+        return unavailable_project()
+    if project_id is not None and not 0 < project_id < 2**63:
+        return unavailable_project()
+
+    def invalid_date():
+        scope = request.args.get("scope")
+        return render_template("errors/recovery.html", title="Choose another date",
+                               guidance="The calendar cannot show that date. Try a different month.",
+                               destination=url_for("schedule.company", project_id=project_id,
+                                                   scope=scope if scope in ("mine", "company") else None),
+                               action="Back to this month"), 400
+
     try:
         window_start = _optional_date(request.args.get("from")) or today
         window_end = _optional_date(request.args.get("to")) or (today + timedelta(days=41))
-        project_id = _optional_int(request.args.get("project_id"))
-    except (TypeError, ValueError):
-        flash("Check the schedule dates.", "error")
-        return redirect(url_for("schedule.company"))
+    except ValueError:
+        return invalid_date()
     try:
         view = assemble_schedule(
             organization.id,
@@ -172,21 +190,22 @@ def company():
             include_activities=False,
             include_conflicts=True,
         )
-    except (ScheduleError, ScheduleNotFoundError) as exc:
-        flash(str(exc), "error")
-        return redirect(url_for("schedule.company"))
+    except ScheduleNotFoundError:
+        return unavailable_project()
+    except ScheduleError:
+        return invalid_date()
     # Business appointments (Joel, 19 Oct 2026) for the whole month grid the page can show.
     year, month = request.args.get("year", type=int), request.args.get("month", type=int)
     selected_day_arg = request.args.get("day", type=int)
     try:  # "Go to a date" (the calendar button between the arrows)
         go_to = _optional_date(request.args.get("date"))
     except ValueError:
-        go_to = None
+        return invalid_date()
     if go_to is not None:
         year, month, selected_day_arg = go_to.year, go_to.month, go_to.day
     grid_year, grid_month = (year or today.year), (month or today.month)
-    if not 1 <= grid_month <= 12:
-        grid_year, grid_month = today.year, today.month
+    if not 1 <= grid_month <= 12 or not 2 <= grid_year <= 9998:
+        return invalid_date()
     # Month view scrolls from 3 months back to 12 ahead (Joel, 20 Oct 2026: build schedules are long); week and day keep one month.
     month_scroll = request.args.get("view") not in ("week", "day")
     months_before, months_after = (MONTHS_BACK, MONTHS_AHEAD) if month_scroll else (0, 0)
@@ -294,9 +313,11 @@ def print_calendar():
 
     organization = _org()
     today = local_today()
+    invalid_project = False
     try:
         project_id = _optional_int(request.args.get("project_id"))
     except (TypeError, ValueError):
+        invalid_project = True
         project_id = None
     requested_scope = request.args.get("scope")
     if requested_scope in ("company", "mine"):
@@ -310,6 +331,7 @@ def print_calendar():
 
         project = Project.query.filter_by(id=project_id, organization_id=organization.id).first()
         if project is None:  # another company's project, or none: never widen, never reveal
+            invalid_project = True
             project_id = None
         else:
             project_name = project.name
@@ -318,7 +340,7 @@ def print_calendar():
     week_start = today - timedelta(days=today.weekday())
     start, end, message = _print_range(request.args.get("from"), request.args.get("to"))
     days = []
-    if asked and message is None:
+    if asked and message is None and not invalid_project:
         appointment_rows = calendar_rows(organization.id, start, end, current_user, project_id=project_id, mine=mine)
         days = calendar_print_days(
             organization.id, start, end,
@@ -339,16 +361,17 @@ def print_calendar():
         scope_label="My Calendar" if mine else "Company Calendar",
         project_id=project_id,
         project_name=project_name,
+        invalid_project=invalid_project,
         message=message if asked else None,
-        start=start if asked and message is None else None,
-        end=end if asked and message is None else None,
+        start=start if asked and message is None and not invalid_project else None,
+        end=end if asked and message is None and not invalid_project else None,
         days=days,
         form_from=form_from,
         form_to=form_to,
         printed_on=today,
         max_days=PRINT_MAX_DAYS,
         back_url=url_for("schedule.company", **{k: v for k, v in back.items() if v is not None}),
-    ), (200 if not (asked and message) else 400)
+    ), (400 if invalid_project or (asked and message) else 200)
 
 
 def _month_edges(calendar):
@@ -451,11 +474,14 @@ def new_item():
                     url_for("projects.view_project", id=write_project_id) + "#hub-schedule"
                 )
             return redirect(url_for("schedule.company", project_id=write_project_id))
+        except (TypeError, ValueError):
+            flash("Choose the project and work item again.", "error")
         except (ScheduleError, ScheduleNotFoundError) as exc:
             flash(str(exc), "error")
     return render_template(
         "schedule/item_form.html",
         item=None,
+        draft=request.form,
         projects=projects,
         selected_project_id=project_id,
         choices=choices,
@@ -571,6 +597,7 @@ def edit_item(item_id):
     return render_template(
         "schedule/item_form.html",
         item=item,
+        draft=form if request.method == "POST" else {},
         parent_item=parent_item,
         projects=[],
         selected_project_id=item.project_id,
@@ -993,17 +1020,31 @@ def confirm_start_date(project_id):
         if pending is None:
             flash("There is no new start date to send for this project.", "success")
             return redirect(url_for("schedule.planning", project_id=project.id))
-        message = SD.send_start_date_to_client(project.id, organization.id)
+        if pending.get("sending"):
+            return redirect(url_for("schedule.confirm_start_date", project_id=project.id))
+        reviewed_key = request.form.get("reviewed_start", "")
+        try:
+            if reviewed_key != SD.review_key(pending, copied):
+                raise SD.StartDateChanged()
+            message = SD.send_start_date_to_client(project.id, organization.id, reviewed_key=reviewed_key)
+        except SD.StartDateChanged:
+            flash("The start date or recipients changed. Nothing was sent. Review the details below.", "error")
+            return redirect(url_for("schedule.confirm_start_date", project_id=project.id))
         status = (getattr(message, "status", "") or "").upper()
-        if message is not None and status not in ("FAILED", "REFUSED"):
+        if status == SD.STATUS_LOCAL_CAPTURED:
+            flash("Start date saved for testing. No email was sent to the client.", "success")
+            return redirect(url_for("schedule.planning", project_id=project.id))
+        if status == SD.STATUS_ACCEPTED:
             also = f" Also copied: {', '.join(copied)}." if copied else ""
             flash(f"Start date emailed to {pending['client_name'] or pending['email']} ({pending['email']}).{also}", "success")
             return redirect(url_for("schedule.planning", project_id=project.id))
-        flash("The start date email did not go out. It is still on your list; try again or call the client.", "error")
+        if message is None:
+            flash("Another update was recorded. Check the current start date and email status.", "error")
         return redirect(url_for("schedule.confirm_start_date", project_id=project.id))
     from app.services.change_order_review import _organization_name
 
     return render_template("schedule/confirm_start_date.html", project=project, pending=pending, copied=copied,
+                           reviewed_start=SD.review_key(pending, copied) if pending else None,
                            company_name=_organization_name(organization.id))
 
 
@@ -1018,7 +1059,11 @@ def planning(project_id):
 
     organization = _org()
     project = Project.query.filter_by(id=project_id, organization_id=organization.id).first_or_404()
-    here = url_for("schedule.planning", project_id=project.id)
+    crew_size = request.args.get("crew_size", default=GS.DEFAULT_CREW_SIZE, type=int)
+    if not 1 <= crew_size <= 20:
+        flash("Choose a crew size from 1 to 20.", "error")
+        crew_size = GS.DEFAULT_CREW_SIZE
+    here = url_for("schedule.planning", project_id=project.id, crew_size=crew_size)
     actor = (getattr(current_user, "display_name", None) or getattr(current_user, "email", "") or "").strip()
     if request.method == "POST":
         action = request.form.get("action", "")
@@ -1028,13 +1073,17 @@ def planning(project_id):
                 GS.set_anticipated_start(project, form.get("anticipated_start", ""), actor=actor)
                 flash("Anticipated construction start saved. It is a planning input only.", "success")
             elif action == "apply_preliminary":
-                created = GS.apply_preliminary_schedule(project, crew_size=form.get("crew_size", type=int) or 2)
+                created = GS.apply_preliminary_schedule(
+                    project, crew_size=form.get("crew_size", type=int) or 0, reviewed_key=form.get("reviewed_key", "")
+                )
                 flash(f"{len(created)} anticipated window{'s' if len(created) != 1 else ''} added. Confirm each "
                       "window when it is firm.", "success")
             elif action == "confirm_window":
                 item = WorkScheduleItem.query.filter_by(id=form.get("item_id", type=int), project_id=project.id,
                                                         organization_id=organization.id).first_or_404()
-                GS.confirm_window(item, actor=actor)
+                GS.confirm_window(item, actor=actor, reviewed_dates=(
+                    form.get("reviewed_start"), form.get("reviewed_end"),
+                ))
                 flash("Window confirmed.", "success")
             elif action in ("approve_project", "approve_company", "reject", "override"):
                 change = CompanyScheduleChangeRequest.query.filter_by(
@@ -1071,10 +1120,11 @@ def planning(project_id):
     preliminary, preliminary_error = [], None
     if project.anticipated_start is not None:
         try:
-            preliminary = GS.preliminary_schedule(project)
+            preliminary = GS.preliminary_schedule(project, crew_size=crew_size)
         except GS.GovernedScheduleError as exc:
             preliminary_error = str(exc)
     return render_template("schedule/planning.html", project=project, preliminary=preliminary,
+                           crew_size=crew_size, reviewed_key=GS.preliminary_key(preliminary, crew_size),
                            preliminary_error=preliminary_error, gantt=GS.gantt(project),
                            requests=GS.open_requests(project), drafts=GS.pending_drafts(project),
                            procurement=GS.procurement_plan(project, today=local_today()))

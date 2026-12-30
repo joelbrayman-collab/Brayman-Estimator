@@ -94,7 +94,7 @@ def attention_count():
         if current_app.testing:
             raise
         current_app.logger.exception("attention count could not be read")
-        count = 0
+        count = None
     response = jsonify({"count": count})
     response.headers["Cache-Control"] = "no-store"
     return response
@@ -104,7 +104,7 @@ def _attention_of(kinds):
     from app.services.needs_attention import assemble
 
     view = assemble(get_current_organization_id(), current_user)
-    return [i for i in view["items"] if i["kind"] in kinds]
+    return [i for i in view["items"] if i["kind"] in kinds], bool(view.get("partial"))
 
 
 @main_bp.route("/more")
@@ -134,7 +134,7 @@ def purchasing():
     from app.models import Project
 
     org = get_current_organization_id()
-    items = _attention_of({"quotes", "deliveries", "materials", "purchasing"})
+    items, partial = _attention_of({"quotes", "deliveries", "materials", "purchasing"})
     open_by_project: dict[int, int] = {}
     for share in SupplierRequestShare.query.filter(SupplierRequestShare.organization_id == org,
                                                    SupplierRequestShare.status.in_((SHARE_SENT, SHARE_OPENED,
@@ -145,7 +145,7 @@ def purchasing():
     jobs = [{"project": projects[pid], "open": n} for pid, n in sorted(open_by_project.items()) if pid in projects]
     from app.navigation import PURCHASING_LINKS as links
 
-    return render_template("task_landing.html", heading="Purchasing", landing="purchasing",
+    return render_template("task_landing.html", attention_partial=partial, heading="Purchasing", landing="purchasing",
                            purpose="Buy what's needed",
                            why="Prices to review, orders to place and deliveries to answer, across every job. "
                                "Each one opens the job's purchasing screen.",
@@ -157,6 +157,6 @@ def time_and_money():
     """Time & Money: time to approve, receipts, invoices and QuickBooks, in one place."""
     from app.presentation.time_and_money import workspace
 
-    items = _attention_of({"time", "receipts", "quickbooks"})
+    items, partial = _attention_of({"time", "receipts", "quickbooks"})
     view = workspace(get_current_organization_id(), current_user, items, request.args.get("review", "all"))
-    return render_template("time_and_money.html", **view)
+    return render_template("time_and_money.html", attention_partial=partial, **view)

@@ -206,9 +206,10 @@ def forgot_password():
             try:
                 remote_forgot(email, _client_ip())
             except (IdentityUnavailable, IdentityRefused):
-                flash(SIGN_IN_MESSAGES["unavailable"], "error")
-                return render_template("auth/forgot.html", portal=portal, sign_in_url=_sign_in_url(portal),
-                                       email_ready=True)
+                return _no_store(render_template(
+                    "auth/forgot.html", portal=portal, sign_in_url=_sign_in_url(portal),
+                    email_ready=True, form_error=SIGN_IN_MESSAGES["unavailable"], typed_email=email,
+                ))
             return redirect(url_for("auth.forgot_password_sent", portal=portal or None))
         try:
             request_password_reset(email, client_ip=_client_ip())
@@ -294,7 +295,7 @@ def reset_password(credential):
         validate_password_reset_credential(credential, client_ip=_client_ip())
     except PasswordResetServiceError:
         return render_template("auth/reset_invalid.html")
-    return render_template("auth/reset.html", credential=credential, form_error=None)
+    return _no_store(render_template("auth/reset.html", credential=credential, form_error=None))
 
 
 @auth_bp.route("/account/password", methods=["GET", "POST"])

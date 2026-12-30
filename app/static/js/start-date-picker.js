@@ -18,6 +18,18 @@
   shown.type = "text"; shown.readOnly = true; shown.className = "form-control sdp-field";
   shown.placeholder = "Choose a date"; shown.setAttribute("aria-haspopup", "dialog");
   shown.setAttribute("aria-label", "Date the project will be ready to start");
+  if (input.closest("[data-calisign-start-date]")) {
+    shown.id = "start-date-display";
+    var dateLabel = input.parentNode.querySelector('label[for="requested_start_date"]');
+    if (dateLabel) dateLabel.htmlFor = shown.id;
+    input.setAttribute("aria-label", shown.getAttribute("aria-label"));
+    input.tabIndex = -1;
+    input.addEventListener("invalid", function (e) {
+      e.preventDefault();
+      shown.focus();
+      open();
+    });
+  }
   var icon = document.createElement("span"); icon.className = "sdp-icon"; icon.setAttribute("aria-hidden", "true"); icon.textContent = "\uD83D\uDCC5";
   var pop = document.createElement("div"); pop.className = "sdp-pop"; pop.hidden = true; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Choose the date the project will be ready to start");
   input.parentNode.insertBefore(wrap, input);
@@ -25,8 +37,12 @@
   input.setAttribute("min", iso(min));
   wrap.appendChild(input); wrap.appendChild(shown); wrap.appendChild(icon); wrap.appendChild(pop);
 
-  function label(d) { return d.toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" }); }
-  function set(d) { selected = d; input.value = iso(d); shown.value = label(d); shown.setCustomValidity(""); close(); }
+  function label(d) {
+    if (shown.id === "start-date-display") {
+      return d.toLocaleDateString("en-CA", { year: "numeric", month: "short", day: "numeric" });
+    }
+    return d.toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" }); }
+  function set(d) { selected = d; input.value = iso(d); shown.value = label(d); shown.setCustomValidity(""); close(); input.dispatchEvent(new Event("change", { bubbles: true })); }
   function render() {
     var y = view.getFullYear(), m = view.getMonth();
     var first = new Date(y, m, 1).getDay(), count = new Date(y, m + 1, 0).getDate();

@@ -47,7 +47,7 @@ def attention():
     view = assemble(org, current_user)
     kinds = sorted(view.get("kinds", {}).items(), key=lambda kv: (-kv[1], kind_label(kv[0])))
     kind = (request.args.get("kind") or "").strip()
-    if kind and kind in view.get("kinds", {}):
+    if kind and (kind in view.get("kinds", {}) or view.get("partial")):
         keep = [i for i in view["items"] if i["kind"] == kind]
         view = {**view, "items": keep, "count": len(keep),
                 "waiting_on_you": [i for i in keep if i.get("waiting_on") != "others"],
@@ -65,9 +65,10 @@ def material_requests():
     from app.services import material_requests as M
 
     org = _org()
-    rows = M.office_list(org, project_id=request.args.get("project_id", type=int),
+    project_id = request.args.get("project_id", type=int)
+    rows = M.office_list(org, project_id=project_id,
                          open_only=request.args.get("show") != "all")
-    return render_template("operations/material_requests.html", rows=rows, label=M.status_label,
+    return render_template("operations/material_requests.html", project_id=project_id, rows=rows, label=M.status_label,
                            accounts=M.supplier_accounts(org), show_all=request.args.get("show") == "all")
 
 
@@ -86,7 +87,7 @@ def material_request(request_id):
                 M.correct(row, current_user, request.form)
                 flash("Quantity saved.", "success")
             elif action == "approve":
-                if request.form.get("approved_quantity"):
+                if "approved_quantity" in request.form:
                     M.correct(row, current_user, request.form)
                 M.approve(row, current_user)
                 flash(f"{row.number} approved. Choose the supplier and send it.", "success")
@@ -140,8 +141,9 @@ def extra_work():
 
     org = _org()
     show_all = request.args.get("show") == "all"
-    rows = EW.office_list(org, project_id=request.args.get("project_id", type=int), open_only=not show_all)
-    return render_template("operations/extra_work.html", rows=rows, outcome=EW.outcome_label, show_all=show_all)
+    project_id = request.args.get("project_id", type=int)
+    rows = EW.office_list(org, project_id=project_id, open_only=not show_all)
+    return render_template("operations/extra_work.html", project_id=project_id, rows=rows, outcome=EW.outcome_label, show_all=show_all)
 
 
 @operations_bp.route("/extra-work/<int:report_id>", methods=["GET", "POST"])
@@ -258,6 +260,7 @@ def reminders():
     from app.services.text_messages import has_text_consent, settings_summary
 
     org = _org()
+    draft = None
     can_edit = is_instance_owner(current_user, org) or is_system_administrator(current_user, org)
     if request.method == "POST":
         action = request.form.get("action")
@@ -282,14 +285,24 @@ def reminders():
         except FieldOperationError as exc:
             db.session.rollback()
             flash(str(exc), "error")
-        return redirect(url_for("operations.reminders"))
+            if action == "settings" and can_edit:
+                # Redisplay only this editor's submitted values. The saved schedule remains in force.
+                draft = {
+                    "reminder_time": request.form.get("reminder_time", ""),
+                    "latest_time": request.form.get("latest_time", ""),
+                    "working_days": ",".join(d for d in request.form.getlist("working_days") if d in "0123456" and len(d) == 1),
+                    **{name: request.form.get(name) == "1" for name in
+                       ("reminders_enabled", "crew_reminders", "owner_summary")},
+                }
+        if draft is None:
+            return redirect(url_for("operations.reminders"))
     today = local_today()
     from app.models.user import User
 
     recent = RM.recent(org)
     ids = {r.user_id for r in recent}
     names = {u.id: u.display_name for u in User.query.filter(User.id.in_(ids)).all()} if ids else {}
-    return render_template("operations/reminders.html", settings=RM.settings_for(org), can_edit=can_edit, names=names,
+    return render_template("operations/reminders.html", settings=draft or RM.settings_for(org), unsaved=draft is not None, can_edit=can_edit, names=names,
                            window=RM.window(org), pref=RM.preference(org, current_user.id),
                            consent=has_text_consent(current_user), sms=settings_summary(),
                            sms_available=RM.sms_available(), recent=recent,

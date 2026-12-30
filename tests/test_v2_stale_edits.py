@@ -158,7 +158,12 @@ def test_two_tabs_on_the_project_location_each_keep_their_own_field_and_a_clash_
     c_action, c = _tab(office, url, xp)
     d_action, d = _tab(office, url, xp)
     assert office.post(c_action, data={**c, "street": "3 Synthetic Lane"}).status_code == 302
-    r = office.post(d_action, data={**d, "street": "9 Other Road"})
+    r = office.post(d_action, data={**d, "street": "9 Other Road", "municipality": "New <Town>"})
+    page = lxml_html.fromstring(r.data)
+    notice = page.xpath("//*[@data-unsaved-edits]")[0]
+    assert "9 Other Road" in notice.text_content() and "New <Town>" in notice.text_content()
+    assert not notice.xpath(".//town") and not notice.xpath(".//input")
+    assert page.xpath("//input[@name='street']/@value") == ["3 Synthetic Lane"]
     assert r.status_code == 409 and b"nothing was saved" in r.data and b"3 Synthetic Lane" in r.data
     assert _location(pid)[0] == "3 Synthetic Lane"
 
@@ -235,7 +240,9 @@ def test_commercial_context_form_preselects_one_default_per_field_and_a_clash_or
     n = len(_versions(pid))
     r = office.post(a_action, data={**a, "execution_risk": risk}, follow_redirects=True)  # the same page, sent again
     assert len(_versions(pid)) == n and b"already saved" in r.data
-    r = office.post(b_action, data={**b, "execution_risk": "Low" if risk != "Low" else "Elevated"})  # B changes the field A already changed
+    r = office.post(b_action, data={**b, "execution_risk": "Low" if risk != "Low" else "Elevated",
+                                    "change_summary": "Keep this note"})
+    assert b"Keep this note" in r.data and b"data-unsaved-edits" in r.data  # B changes the field A already changed
     assert r.status_code == 409 and b"nothing was saved" in r.data and len(_versions(pid)) == n
     assert [c.version_number for c in _versions(pid)] == list(range(1, n + 1))  # older versions are untouched
 
@@ -270,7 +277,7 @@ def test_high_risk_reason_retry_keeps_draft_and_saves_once(week):
     rejected = office.post(action, data={**data, "execution_risk": "High", "justification_reason": "",
                                           "change_summary": "New site constraints"})
     doc = lxml_html.fromstring(rejected.data)
-    assert b"justification reason is required" in rejected.data
+    assert b"Your company requires a reason for these settings. Enter a reason and save again." in rejected.data
     assert doc.xpath("//select[@name='execution_risk']/option[@selected]/@value") == ["High"]
     assert doc.xpath("//input[@name='change_summary']/@value") == ["New site constraints"]
     assert len(_versions(pid)) == before

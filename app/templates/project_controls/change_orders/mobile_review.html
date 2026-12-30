@@ -91,7 +91,8 @@
       {% endif %}
 
       {% if error %}
-      <div class="banner banner-err" role="alert">{{ error }}</div>
+      <div class="banner banner-err" role="alert" tabindex="-1" autofocus>{{ error }}{% if detail_draft or line_drafts %} Your edits have not been saved.{% endif %}
+        {% if line_drafts %}<a href="#correct-line">Review line item</a>{% endif %}</div>
       {% endif %}
 
       <dl class="facts">
@@ -102,22 +103,23 @@
       </dl>
 
       {% if can_edit %}
+      {% set draft = detail_draft or {} %}
       <section class="section-box" data-co-mobile-edit-details="true">
         <h2 style="margin-top:0;">Edit Change Order Details</h2>
         <form method="post" action="{{ url_for('co_review_link.update_review_details', token=token) }}"
               onsubmit="var cb=this.querySelector('input[name=include_receipts_and_invoices]'); if(cb && cb.checked && cb.dataset.wasChecked!=='1'){ return window.confirm('You are about to attach supplier invoices to this customer Change Order — please confirm.'); } return true;">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <label class="field">Title *
-            <input type="text" name="title" value="{{ change_order.title }}" required data-track-unsaved="true">
+            <input type="text" name="title" value="{{ draft.get("title", change_order.title or "") }}" required data-track-unsaved="true">
           </label>
           <label class="field">Description
-            <textarea name="description" data-track-unsaved="true">{{ change_order.description or "" }}</textarea>
+            <textarea name="description" data-track-unsaved="true">{{ draft.get("description", change_order.description or "") }}</textarea>
           </label>
           <label class="field">Reason
-            <textarea name="reason" data-track-unsaved="true">{{ change_order.reason or "" }}</textarea>
+            <textarea name="reason" data-track-unsaved="true">{{ draft.get("reason", change_order.reason or "") }}</textarea>
           </label>
           <label class="field">Notes
-            <textarea name="notes" data-track-unsaved="true">{{ change_order.notes or "" }}</textarea>
+            <textarea name="notes" data-track-unsaved="true">{{ draft.get("notes", change_order.notes or "") }}</textarea>
           </label>
           <label class="receipts-box">
             <input type="checkbox" name="include_receipts_and_invoices" value="yes"
@@ -178,30 +180,32 @@
             {{ item.quantity }} {{ item.unit }} × {% if item.unit_price < 0 %}-${{ "%.2f"|format(item.unit_price|abs) }} (Credit){% else %}${{ "%.2f"|format(item.unit_price) }}{% endif %}
           </div>
           {% if can_edit %}
-          <details>
+          {% set line = line_drafts.get(item.id, {}) %}
+          <details{% if item.id in line_drafts %} open id="correct-line"{% endif %}>
             <summary>Edit / Delete Item</summary>
             <form method="post" action="{{ url_for('co_review_link.edit_review_item', token=token, item_id=item.id) }}" data-co-edit-item-form="{{ item.id }}">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <label class="field">Description *
-                <input type="text" name="description" value="{{ item.description }}" required data-track-unsaved="true">
+                <input type="text" name="description" value="{{ line.get('description', item.description) }}" required data-track-unsaved="true">
               </label>
               <div class="grid-2">
                 <label class="field">Type
                   <select name="entry_type" data-calc-type="true" data-track-unsaved="true">
-                    <option value="charge" {% if item.unit_price >= 0 %}selected{% endif %}>Charge (+)</option>
-                    <option value="credit" {% if item.unit_price < 0 %}selected{% endif %}>Credit (−)</option>
-                  </select>
+                    {% set kind = line.get("entry_type", "credit" if item.unit_price < 0 else "charge") %}
+                  <option value="charge"{% if kind == "charge" %} selected{% endif %}>Charge (+)</option>
+                  <option value="credit"{% if kind == "credit" %} selected{% endif %}>Credit (−)</option>
+                </select>
                 </label>
                 <label class="field">Unit *
-                  <input type="text" name="unit" value="{{ item.unit }}" required data-track-unsaved="true">
+                  <input type="text" name="unit" value="{{ line.get('unit', item.unit) }}" required data-track-unsaved="true">
                 </label>
               </div>
               <div class="grid-2">
                 <label class="field">Qty *
-                  <input type="number" name="quantity" value="{{ item.quantity }}" step="0.0001" min="0" required data-calc-qty="true" data-track-unsaved="true">
+                  <input type="number" name="quantity" value="{{ line.get('quantity', item.quantity) }}" step="0.0001" min="0" required data-calc-qty="true" data-track-unsaved="true">
                 </label>
                 <label class="field">Unit Price *
-                  <input type="number" name="unit_price" value="{{ item.unit_price|abs }}" step="0.0001" required data-calc-price="true" data-track-unsaved="true">
+                  <input type="number" name="unit_price" value="{{ line.get('unit_price', item.unit_price|abs) }}" step="0.0001" required data-calc-price="true" data-track-unsaved="true">
                 </label>
               </div>
               <div class="btn-row">
@@ -222,30 +226,32 @@
       {% endif %}
 
       {% if can_edit %}
-      <section class="section-box" data-co-mobile-add-item="true">
+      {% set line = line_drafts.get("add", {}) %}
+      <section class="section-box" data-co-mobile-add-item="true"{% if "add" in line_drafts %} id="correct-line"{% endif %}>
         <h2 style="margin-top:0;">Add Line Item</h2>
         <form method="post" action="{{ url_for('co_review_link.add_review_item', token=token) }}" data-co-add-item-form="true">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <label class="field">Description *
-            <input type="text" name="description" placeholder="e.g. Extra material or credit" required data-track-unsaved="true">
+            <input type="text" name="description" value="{{ line.get('description', "") }}" placeholder="e.g. Extra material or credit" required data-track-unsaved="true">
           </label>
           <div class="grid-2">
             <label class="field">Type
               <select name="entry_type" data-calc-type="true" data-track-unsaved="true">
-                <option value="charge" selected>Charge (+)</option>
-                <option value="credit">Credit (−)</option>
+                {% set kind = line.get("entry_type", "charge") %}
+                <option value="charge"{% if kind == "charge" %} selected{% endif %}>Charge (+)</option>
+                <option value="credit"{% if kind == "credit" %} selected{% endif %}>Credit (−)</option>
               </select>
             </label>
             <label class="field">Unit *
-              <input type="text" name="unit" value="ea" required data-track-unsaved="true">
+              <input type="text" name="unit" value="{{ line.get('unit', "ea") }}" required data-track-unsaved="true">
             </label>
           </div>
           <div class="grid-2">
             <label class="field">Qty *
-              <input type="number" name="quantity" value="1" step="0.0001" min="0" required data-calc-qty="true" data-track-unsaved="true">
+              <input type="number" name="quantity" value="{{ line.get('quantity', "1") }}" step="0.0001" min="0" required data-calc-qty="true" data-track-unsaved="true">
             </label>
             <label class="field">Unit Price *
-              <input type="number" name="unit_price" value="" placeholder="0.00" step="0.0001" required data-calc-price="true" data-track-unsaved="true">
+              <input type="number" name="unit_price" value="{{ line.get('unit_price', "") }}" placeholder="0.00" step="0.0001" required data-calc-price="true" data-track-unsaved="true">
             </label>
           </div>
           <div class="btn-row">
@@ -379,6 +385,7 @@
       recalc();
     });
   });
+  {% if detail_draft or line_drafts %}markUnsaved();{% endif %}
   var receiptsToggle = document.querySelector('[data-receipts-toggle="true"]');
   if (receiptsToggle) {
     receiptsToggle.addEventListener('change', function() {

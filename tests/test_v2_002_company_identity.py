@@ -144,7 +144,11 @@ def test_start_date_page_and_flash_name_the_company_and_claim_no_copy_it_does_no
          patch.object(SD, "send_start_date_to_client", return_value=SimpleNamespace(status="ACCEPTED")):
         _fresh(); page = b_client.get(f"/schedule/projects/{project.id}/start-date").get_data(as_text=True)
         assert "Cedar Roofing" in page and "Brayman" not in page and "is copied" not in page and "Also copied" not in page
-        _fresh(); done = b_client.post(f"/schedule/projects/{project.id}/start-date", follow_redirects=True).get_data(as_text=True)
+        import re
+        review = re.search(r'name="reviewed_start" value="([^"]+)"', page).group(1)
+        _fresh()
+        done = b_client.post(f"/schedule/projects/{project.id}/start-date", data={"reviewed_start": review},
+                             follow_redirects=True).get_data(as_text=True)
     assert "Start date emailed to Cedar Customer" in done
     assert "Brayman" not in done and "was copied" not in done and "Also copied" not in done
 
@@ -193,3 +197,19 @@ def test_second_company_sidebar_and_favicon_never_show_brayman_until_it_uploads_
     login_office_user(owner_client); _fresh()
     mine = owner_client.get("/").get_data(as_text=True)
     assert "brayman-construction-logo" in mine
+
+
+def test_rendered_countersign_alert_uses_the_signing_company(app, b_client):
+    from app.services.signing_mail import _organization_name
+    from app.services.transactional_email import TEMPLATE_SIGNING_ALERT, _render, _render_html
+
+    company = _orgs(app)
+    variables = dict(organization_id=company, organization_name=_organization_name(company),
+                     signer_name="Synthetic Client", document_label="Change order",
+                     outcome="signed", needs_countersignature=True,
+                     record_url="https://example.invalid/review")
+    subject, body = _render(TEMPLATE_SIGNING_ALERT, variables)
+    html, _ = _render_html(TEMPLATE_SIGNING_ALERT, variables, subject)
+    assert "Cedar Roofing" in subject and "Cedar Roofing countersigns" in body
+    assert variables["record_url"] in body
+    assert "brayman" not in (subject + body + (html or "")).lower()

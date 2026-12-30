@@ -177,7 +177,7 @@ def render_quote_pdf(frozen: Dict, *, logo_bytes: Optional[bytes] = None, brand_
                        style=TableStyle([("LINEBELOW", (1, 0), (1, 0), 0.5, colors.black), ("LINEBELOW", (3, 0), (3, 0), 0.5, colors.black),
                                          ("LINEBELOW", (5, 0), (5, 0), 0.5, colors.black), ("FONTSIZE", (0, 0), (-1, -1), 8)])))
     story.append(Spacer(1, 6))
-    story.append(Paragraph(f"Quotation record {_escape((frozen.get('_sha256') or '')[:16])} · prepared by "
+    story.append(Paragraph(f"Quotation {_escape(frozen.get('number', ''))} · prepared by "
                            f"{_escape(frozen.get('issued_by', ''))} with CalibraytAI", st["small"]))
 
     sheets = [drawing_png] if isinstance(drawing_png, (bytes, bytearray)) else list(drawing_png or [])

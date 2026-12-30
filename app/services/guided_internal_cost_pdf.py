@@ -40,7 +40,6 @@ def render_internal_cost_pdf(doc: dict) -> bytes:
     small = ParagraphStyle("IcSmall", parent=body, fontSize=7, leading=9)
     head = ParagraphStyle("IcHead", parent=styles["Heading2"], fontSize=11, spaceBefore=8, spaceAfter=3)
     title = ParagraphStyle("IcTitle", parent=styles["Heading1"], fontSize=15, spaceAfter=2)
-    mark = ParagraphStyle("IcMark", parent=body, fontSize=10, textColor=RED, alignment=1, fontName="Helvetica-Bold")
     marking = doc["marking"]
     buffer = BytesIO()
 
@@ -55,8 +54,7 @@ def render_internal_cost_pdf(doc: dict) -> bytes:
     pdf = SimpleDocTemplate(buffer, pagesize=letter, leftMargin=0.6 * inch, rightMargin=0.6 * inch,
                             topMargin=0.75 * inch, bottomMargin=0.7 * inch,
                             title=f"Internal cost estimate — {doc['project'].name}", author="CalibraytAI")
-    story = [Paragraph(escape(marking), mark), Spacer(1, 6),
-             Paragraph(escape(f"Internal cost estimate — {doc['project'].name}"), title)]
+    story = [Paragraph(escape(f"Internal cost estimate — {doc['project'].name}"), title)]
     guided, version = doc["guided"], doc["version"]
     meta = f"{guided.project_type_label} · {guided.contractor_role_label}"
     if version is not None:
@@ -78,7 +76,7 @@ def render_internal_cost_pdf(doc: dict) -> bytes:
                         f" · Customer total ${econ['customer_total']:,.2f}"
                         + ("" if econ["applied"] else " (working figures, pricing not applied)"))
         story.append(Paragraph(escape(pricing), small))
-    state = (f"Costing approved (snapshot {doc['snapshot'].id})" if doc["costing_approved"]
+    state = ("Costing approved for this version" if doc["costing_approved"]
              else "DRAFT — the costing is not approved for this version yet.")
     story += [Paragraph(escape(state), body), Spacer(1, 6)]
 
@@ -123,6 +121,5 @@ def render_internal_cost_pdf(doc: dict) -> bytes:
             story.append(Paragraph(escape(f"Stage cost {_money(stage['total'])}"), body))
         for issue in stage["issues"]:
             story.append(Paragraph(escape("Missing: " + issue), small))
-    story += [Spacer(1, 10), Paragraph(escape(marking), mark)]
     pdf.build(story, onFirstPage=frame, onLaterPages=frame)
     return buffer.getvalue()

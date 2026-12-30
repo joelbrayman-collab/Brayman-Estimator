@@ -669,6 +669,9 @@ def test_office_html_report_and_hub_truth(client, app):
     assert "Advisory only" in text
     assert "not municipal permit approval" in text
     assert "Brayman Proposal" not in text
+    for token in ("permit_application_completeness", "COVERAGE_AVAILABLE", "MANUAL_REVIEWED"):
+        assert token not in body and token not in text
+    assert "Permit application completeness" in body and "Permit application completeness" in text
 
 
 def test_pdf_is_same_snapshot_neutral_calibai(app):
@@ -881,3 +884,18 @@ def test_alembic_fg016_upgrade_seed_and_downgrade(tmp_path):
             assert leftover == "99 Ambiguous Free Text Road"
             heads = conn.execute(sa.text("SELECT version_num FROM alembic_version")).fetchall()
             assert [row[0] for row in heads] == ["e7f8a9b0c1d2"]
+
+
+@pytest.mark.parametrize("bad_number", ["abc", "NaN", "Infinity"])
+def test_invalid_permit_number_keeps_form_and_prior_fact(client, bad_number):
+    project = _make_project()
+    path = f"/projects/{project.id}/permit-facts"
+    form = dict(fact_type="Building footprint (m²)", value_numeric="88", unit="m2",
+                page_sheet_citation="Synthetic A1", review_status="AMBIGUOUS")
+    assert client.post(path, data=form).status_code == 302
+    result = client.post(path, data=dict(form, value_numeric=bad_number))
+    assert result.status_code == 400
+    assert b"Enter a number" in result.data and b'Synthetic A1' in result.data
+    assert b'value="AMBIGUOUS" selected' in result.data
+    row = ProjectPermitFact.query.filter_by(project_id=project.id).one()
+    assert row.is_current and row.fact_type == "building_footprint_m2" and row.value_numeric == 88

@@ -67,6 +67,9 @@ def test_rows_use_only_the_purchase_and_name_a_code_only_for_exact_stock():
     open_bought = buy.purchase(result, waste_percent="0")
     open_rows = {r["key"]: r for r in F.request_rows(result, open_bought)}
     assert open_rows["framing.studs"]["canonical_material_code"] is None
+    for key in ("framing.studs", "framing.plates"):
+        assert "stock length in General notes" in open_rows[key]["description"]
+        assert "Enter a" not in open_rows[key]["description"]
     plates = open_rows["framing.plates"]
     assert plates["purchasing_unit"] == "LF" and plates["complete"] is False and plates["canonical_material_code"] is None
 
@@ -231,3 +234,30 @@ def test_quote_comparison_marks_the_lowest_net_and_changes_nothing(app, client):
         requests_url = url_for("supplier_office.project_requests", project_id=project.id)
     assert b"data-compare-quotes" in client.get(requests_url).data
     assert SupplierRequestShare.query.count() == before
+
+
+def test_framing_pdf_uses_current_contractor_identity(app, client):
+    from io import BytesIO
+    from pypdf import PdfReader
+    from app.services.brand_profile import ensure_current_brand_profile
+
+    project, _, account = _setup()
+    _give_sign_in(client, account)
+    profile = ensure_current_brand_profile(project.organization_id)
+    profile.customer_facing_name = "Harbour Framing"
+    profile.legal_name = "Harbour Framing Ltd"
+    profile.address = "24 Synthetic Lane"
+    db.session.commit()
+    estimate, version = _estimate(project)
+    client.post(_framing_url(estimate, version), data={
+        **FIXTURE, "waste_percent": "10", "plate_stock_length_ft": "16",
+        "action": "request", "contractor_supplier_account_id": str(account.id),
+    })
+    share = SupplierRequestShare.query.one()
+    pdf = storage.request_pdf(project.organization_id, project.id, share.source_ref)
+    reader = PdfReader(BytesIO(pdf))
+    assert reader.metadata.author == "Harbour Framing"
+    for page in reader.pages:
+        text = page.extract_text()
+        assert "Harbour Framing" in text and "24 Synthetic Lane" in text
+        assert "brayman" not in text.lower()

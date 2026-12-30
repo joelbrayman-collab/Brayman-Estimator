@@ -4,24 +4,33 @@
 {% block page_title %}Cost control by work package{% endblock %}
 {% block content %}
 <div class="page-heading"><div><h1>Cost control — {{ project.name }}</h1>
-<p class="muted-copy">Internal. Estimate from the approved version; changes from approved change orders; committed from approved subcontracts and orders; actual from approved labour time.</p></div>
+<p class="muted-copy">Compare the approved estimate and changes with commitments, actual costs and forecast margin.</p></div>
 <div><a class="button button-secondary" href="{{ url_for('projects.view_project', id=project.id) }}">Back to the project</a> <a class="button button-secondary" href="{{ url_for('schedule.planning', project_id=project.id) }}">Schedule planning</a> <a class="button button-secondary" href="{{ url_for('supplier_office.commitments', project_id=project.id) }}">Commitments</a></div></div>
 {% if report.message %}<p class="ge-warn" data-controls-message>{{ report.message }}</p>{% else %}
 <section class="form-panel" data-package-controls>
-  <h2>By work package</h2>
-  <div class="table-scroll"><table class="plan-table">
-    <thead><tr><th>Work package</th><th>Est. hours</th><th>Actual hours</th><th>Est. cost</th><th>Committed (not yet posted)</th><th>Actual labour</th><th>Forecast at completion</th><th>Price + changes</th><th>Forecast margin</th><th>Margin to date (job)</th><th>Planned days</th><th>Actual days</th><th>Factor</th></tr></thead>
+  <h2>Job forecast</h2>
+  <p>Price with changes <strong>${{ "{:,.2f}".format(report.totals.revenue) }}</strong>
+    {% if report.totals.forecast is not none and report.totals.forecast_margin is not none %}
+    · Forecast cost <strong>${{ "{:,.2f}".format(report.totals.forecast) }}</strong>
+    · Forecast margin <strong>${{ "{:,.2f}".format(report.totals.forecast_margin) }}</strong>
+    {% else %}· Forecast incomplete{% endif %}
+  </p>
+  <details data-package-details>
+  <summary style="cursor:pointer;padding:.8rem 0;font-weight:600">By work package ({{ report.rows|length }})</summary>
+  <div class="table-scroll"><table class="plan-table" data-cost-grid>
+    <thead><tr><th>Work package</th><th>Est. hours</th><th>Actual hours</th><th>Est. cost</th><th>Approved commitments</th><th>Actual labour</th><th>Forecast at completion</th><th>Price + changes</th><th>Forecast margin</th><th>Margin to date (job)</th><th>Planned days</th><th>Actual days</th><th>Factor</th></tr></thead>
     <tbody>
-    {% for r in report.rows %}<tr data-package-row="{{ r.package.id }}"><td>{{ r.package.display_name }}</td><td>{{ r.estimate_hours }}</td><td>{{ r.actual_hours }}</td><td>${{ "{:,.2f}".format(r.estimate_direct) }}</td><td>${{ "{:,.2f}".format(r.committed) }}</td><td>{% if r.actual_labour is not none %}${{ "{:,.2f}".format(r.actual_labour) }}{% else %}Incomplete{% endif %}</td><td>{% if r.forecast is not none %}${{ "{:,.2f}".format(r.forecast) }}{% else %}Incomplete{% endif %}</td><td>${{ "{:,.2f}".format(r.revenue) }}</td><td>{% if r.forecast_margin is not none %}${{ "{:,.2f}".format(r.forecast_margin) }}{% else %}Incomplete{% endif %}</td><td>—</td><td>{{ r.planned_days or "—" }}</td><td>{{ r.actual_days or "—" }}</td><td>{{ r.productivity_factor or "—" }}</td></tr>{% endfor %}
+    {% for r in report.rows %}<tr data-package-row="{{ r.package.id }}"><td data-label="Work package">{{ r.package.display_name }}</td><td data-label="Est. hours">{{ r.estimate_hours }}</td><td data-label="Actual hours">{{ r.actual_hours }}</td><td data-label="Est. cost">${{ "{:,.2f}".format(r.estimate_direct) }}</td><td data-label="Approved commitments">${{ "{:,.2f}".format(r.committed) }}</td><td data-label="Actual labour">{% if r.actual_labour is not none %}${{ "{:,.2f}".format(r.actual_labour) }}{% else %}Incomplete{% endif %}</td><td data-label="Forecast cost">{% if r.forecast is not none %}${{ "{:,.2f}".format(r.forecast) }}{% else %}Incomplete{% endif %}</td><td data-label="Price + changes">${{ "{:,.2f}".format(r.revenue) }}</td><td data-label="Forecast margin">{% if r.forecast_margin is not none %}${{ "{:,.2f}".format(r.forecast_margin) }}{% else %}Incomplete{% endif %}</td><td data-label="Margin to date (job)">—</td><td data-label="Planned days">{{ r.planned_days or "—" }}</td><td data-label="Actual days">{{ r.actual_days or "—" }}</td><td data-label="Factor">{{ r.productivity_factor or "—" }}</td></tr>{% endfor %}
     </tbody>
-    <tfoot><tr><th>Total</th><th>{{ report.totals.estimate_hours }}</th><th>{{ report.totals.actual_hours }}</th><th>${{ "{:,.2f}".format(report.totals.estimate_direct) }}</th><th>${{ "{:,.2f}".format(report.totals.committed) }}</th><th>{% if report.totals.actual_labour is not none %}${{ "{:,.2f}".format(report.totals.actual_labour) }}{% else %}Incomplete{% endif %}</th><th>{% if report.totals.forecast is not none %}${{ "{:,.2f}".format(report.totals.forecast) }}{% else %}Incomplete{% endif %}</th><th>${{ "{:,.2f}".format(report.totals.revenue) }}</th><th>{% if report.totals.forecast_margin is not none %}${{ "{:,.2f}".format(report.totals.forecast_margin) }}{% else %}Incomplete{% endif %}</th><th>{% if report.totals.actual_margin is not none %}${{ "{:,.2f}".format(report.totals.actual_margin) }}{% else %}Incomplete{% endif %}</th><th></th><th></th><th></th></tr></tfoot>
+    <tfoot><tr><th data-label="Work package">Total</th><th data-label="Est. hours">{{ report.totals.estimate_hours }}</th><th data-label="Actual hours">{{ report.totals.actual_hours }}</th><th data-label="Est. cost">${{ "{:,.2f}".format(report.totals.estimate_direct) }}</th><th data-label="Approved commitments">${{ "{:,.2f}".format(report.totals.committed) }}</th><th data-label="Actual labour">{% if report.totals.actual_labour is not none %}${{ "{:,.2f}".format(report.totals.actual_labour) }}{% else %}Incomplete{% endif %}</th><th data-label="Forecast cost">{% if report.totals.forecast is not none %}${{ "{:,.2f}".format(report.totals.forecast) }}{% else %}Incomplete{% endif %}</th><th data-label="Price + changes">${{ "{:,.2f}".format(report.totals.revenue) }}</th><th data-label="Forecast margin">{% if report.totals.forecast_margin is not none %}${{ "{:,.2f}".format(report.totals.forecast_margin) }}{% else %}Incomplete{% endif %}</th><th data-label="Margin to date (job)">{% if report.totals.actual_margin is not none %}${{ "{:,.2f}".format(report.totals.actual_margin) }}{% else %}Incomplete{% endif %}</th><th data-label="Planned days"></th><th data-label="Actual days"></th><th data-label="Factor"></th></tr></tfoot>
   </table></div>
+  </details>
   {% if report.unlinked.actual_hours or report.unlinked.committed or report.unlinked.change %}<p class="muted-copy" data-unallocated>Not tied to a work package (counted once, in the total): {{ report.unlinked.actual_hours }} h{% if report.unlinked.actual_labour is not none %}, ${{ "{:,.2f}".format(report.unlinked.actual_labour) }} labour{% endif %}{% if report.unlinked.inactive_hours %} ({{ report.unlinked.inactive_hours }} h sit on a package that is no longer part of the approved estimate){% endif %}, ${{ "{:,.2f}".format(report.unlinked.committed) }} committed, ${{ "{:,.2f}".format(report.unlinked.change) }} in changes.</p>{% endif %}
   <p class="muted-copy" data-posted-costs>Posted direct costs (recorded costs and approved receipts, before HST, counted once): ${{ "{:,.2f}".format(report.totals.posted_direct) }}. Cost to date = approved labour + posted costs{% if report.totals.actual_cost_to_date is not none %} = ${{ "{:,.2f}".format(report.totals.actual_cost_to_date) }}{% endif %}. Committed and forecast figures are promises and estimates, not cost.</p>
   {% for n in report.coverage_notes %}<p class="muted-copy" data-coverage-note>{{ n }}</p>{% endfor %}
   {% if report.rounding %}<p class="muted-copy" data-rounding>Rounding: the total labour is rounded once from the exact sum, so it is ${{ "{:,.2f}".format(report.rounding) }} from the rounded lines.</p>{% endif %}
   {% if report.state == 'INCOMPLETE' %}<p class="ge-warn" data-cost-incomplete>Actual labour cost is incomplete: {{ report.gap_hours }} approved hours cannot be priced because the worker has no linked person or no cost profile in force on the work date. Margin is not shown until that is fixed. <a href="{{ url_for('people_access.employees') }}" data-fix-pay-rate>Open People &rarr; Employees</a>, add the employee's cost profile (effective on or before the work date) and link them to their sign-in user.</p>{% endif %}
-  <p class="muted-copy">Actual labour is the approved hours at each person's own cost rate on the work date. The estimate (${{ report.labour_rate }}/h on its labour lines) is the frozen comparison. Forecast margin is the price less the forecast cost at completion; margin to date is the price less what has actually been spent (committed cost and approved labour). Factor = actual hours ÷ estimated hours.</p>
+  <p class="muted-copy">Actual labour is the approved hours at each person's own cost rate on the work date. The estimate (${{ report.labour_rate }}/h on its labour lines) is the frozen comparison. Forecast margin is the price less the forecast cost at completion; margin to date is the price less approved labour and posted direct costs. Commitments alone do not reduce margin to date. Factor = actual hours ÷ estimated hours.</p>
 </section>
 <section class="form-panel" data-closeout>
   <h2>Closeout</h2>
@@ -34,7 +43,7 @@
 </section>
 {% endif %}
 <section class="form-panel" data-calibration>
-  <h2>Calibration proposals (from recorded closeouts)</h2>
+  <h2>Suggestions from past jobs</h2>
   {% if calibration %}<ul>{% for c in calibration %}<li>{{ c.name }}: actual ÷ estimated hours averages {{ c.average_factor }} over {{ c.projects }} closeout{{ 's' if c.projects != 1 }}. A proposal to review; nothing is changed automatically.</li>{% endfor %}</ul>
   {% else %}<p class="muted-copy">None yet.</p>{% endif %}
 </section>

@@ -39,7 +39,10 @@ def as_decimal(value, default="0"):
     if value is None or value == "":
         return Decimal(default)
     try:
-        return Decimal(str(value))
+        result = Decimal(str(value))
+        if not result.is_finite():
+            raise PricingEngineError("Enter a valid number.")
+        return result
     except (InvalidOperation, TypeError, ValueError) as exc:
         raise PricingEngineError("Enter a valid number.") from exc
 
@@ -95,7 +98,7 @@ def true_gross_margin_exact(direct_cost, target_gross_margin):
     cost = as_decimal(direct_cost)
     gm = as_decimal(target_gross_margin)
     if gm < 0 or gm >= 1:
-        raise PricingEngineError("Target gross margin must be >= 0 and < 1.")
+        raise PricingEngineError("Enter a target gross margin of at least 0 and less than 1. For 15%, enter 0.15.")
     if gm == 0:
         return cost
     return cost / (Decimal("1") - gm)
@@ -560,14 +563,14 @@ def _validate_policy_fields(
     if method == "TRUE_GROSS_MARGIN":
         if target_gross_margin is None or target_gross_margin == "":
             raise PricingEngineError(
-                "TRUE_GROSS_MARGIN requires an explicit target gross margin."
+                "Enter a target gross margin, for example 0.15 for 15%."
             )
         gm = as_decimal(target_gross_margin)
         if gm < 0 or gm >= 1:
-            raise PricingEngineError("Target gross margin must be >= 0 and < 1.")
+            raise PricingEngineError("Enter a target gross margin of at least 0 and less than 1. For 15%, enter 0.15.")
     if method == "COST_PLUS_MARKUP":
         if markup_rate is None or markup_rate == "":
-            raise PricingEngineError("COST_PLUS_MARKUP requires an explicit markup rate.")
+            raise PricingEngineError("Enter a markup rate, for example 0.15 for 15%.")
         if as_decimal(markup_rate) < 0:
             raise PricingEngineError("Markup rate cannot be negative.")
     if method == LABOUR_AT_RATE_MATERIAL_MARGIN:
@@ -575,11 +578,30 @@ def _validate_policy_fields(
             raise PricingEngineError("Labour at rate with margin on materials requires the material margin.")
         gm = as_decimal(target_gross_margin)
         if gm < 0 or gm >= 1:
-            raise PricingEngineError("Material margin must be >= 0 and < 1.")
+            raise PricingEngineError("Enter a material margin of at least 0 and less than 1. For 15%, enter 0.15.")
         if as_decimal(subcontract_markup_rate or 0) < 0:
             raise PricingEngineError("Subcontract markup cannot be negative.")
         if contingency_visibility == "CUSTOMER_PRICED":
             raise PricingEngineError("Labour at rate with margin on materials does not price a contingency.")
+
+
+def _check_stored_policy(policy):
+    # Older drafts may have rounded up to a full 100% margin in storage.
+    _validate_policy_fields(**{key: getattr(policy, key) for key in (
+        "method", "target_gross_margin", "markup_rate", "overhead_treatment", "profit_treatment",
+        "contingency_visibility", "contingency_pricing_treatment", "subcontract_markup_rate",
+    )})
+
+
+def _check_rate_precision(label, raw, places):
+    if raw is None or raw == "":
+        return
+    value = as_decimal(raw)
+    limit = Decimal("10000" if places == 6 else "1000000")
+    if abs(value) >= limit:
+        raise PricingEngineError(f"Check the {label}. This value is too large.")
+    if value != value.quantize(Decimal(1).scaleb(-places)):
+        raise PricingEngineError(f"Check the {label}. Use at most {4 if places == 6 else 2} decimal places as a percentage.")
 
 
 def create_pricing_policy(
@@ -623,6 +645,11 @@ def create_pricing_policy(
         contingency_pricing_treatment=contingency_pricing_treatment,
         subcontract_markup_rate=subcontract_markup_rate,
     )
+    for label, raw in (("margin", target_gross_margin), ("markup", markup_rate),
+                       ("subcontract markup", subcontract_markup_rate), ("contingency", contingency_rate)):
+        _check_rate_precision(label, raw, 6)
+    for label, raw in (("overhead", stack_overhead_percent), ("profit", stack_profit_percent), ("tax", tax_percent)):
+        _check_rate_precision(label, raw, 2)
     if OrganizationPricingPolicy.query.filter_by(
         organization_id=org_id, policy_code=code, version_number=version_number
     ).first():
@@ -677,6 +704,7 @@ def approve_pricing_policy(policy_id, *, actor, organization_id=None):
         return policy
     if policy.approval_status not in ("DRAFT", "WITHDRAWN"):
         raise PricingEngineError("Only DRAFT or WITHDRAWN policies can be approved.")
+    _check_stored_policy(policy)
     policy.approval_status = "ORG_APPROVED"
     policy.approved_by = actor_name
     policy.approved_at = datetime.utcnow()
@@ -768,6 +796,7 @@ def set_default_pricing_policy(policy_id, *, actor, organization_id=None):
     policy = get_pricing_policy_for_org(policy_id, organization_id)
     if policy.approval_status != "ORG_APPROVED":
         raise PricingEngineError("Only ORG-APPROVED policies can be the organization default.")
+    _check_stored_policy(policy)
     others = OrganizationPricingPolicy.query.filter_by(
         organization_id=policy.organization_id, is_default=True
     ).all()

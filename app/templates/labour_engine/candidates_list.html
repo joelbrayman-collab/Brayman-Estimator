@@ -1,14 +1,15 @@
 {% extends "base.html" %}
 
-{% block title %}Calibration Candidates | {{ platform_name() }}{% endblock %}
-{% block page_title %}Calibration Candidates{% endblock %}
+{% block title %}Suggested rate updates | {{ platform_name() }}{% endblock %}
+{% block page_title %}Suggested rate updates{% endblock %}
 
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/labour-list.css') }}">{% endblock %}
 {% block content %}
 <div class="page-heading">
     <div>
         <p class="eyebrow">{{ contractor_copy.LABOUR_RATES_HEADING }}</p>
         <h1>Suggested rate updates</h1>
-        <p>AI cannot approve. Approval writes a new organization-approved standard version.</p>
+        <p>Review suggested changes before approving a new company rate.</p>
     </div>
     <a class="button" href="{{ url_for('labour_engine.create_candidate') }}">New suggested update</a>
 </div>
@@ -24,25 +25,23 @@
 </p>
 
 {% if candidates %}
-<table class="data-table">
+<table class="data-table labour-list">
     <thead>
         <tr>
-            <th>Entry</th>
-            <th>Kind</th>
+            <th>Rate type</th>
             <th>Task</th>
-            <th>State</th>
-            <th>Evidence</th>
+            <th>Status</th>
+            <th>Source</th>
             <th></th>
         </tr>
     </thead>
     <tbody>
         {% for candidate in candidates %}
         <tr>
-            <td>{{ candidate.id }}</td>
-            <td>{{ contractor_copy.office_status_label(candidate.standard_kind) }}</td>
-            <td>{{ candidate.labour_task.task_code if candidate.labour_task else "—" }}</td>
-            <td>{{ contractor_copy.office_status_label(candidate.state) }}</td>
-            <td>{{ contractor_copy.office_status_label(candidate.evidence_class) }}</td>
+            <td data-title="Rate type">{{ contractor_copy.office_status_label(candidate.standard_kind) }}</td>
+            <td data-title="Task">{{ candidate.labour_task.task_code if candidate.labour_task else "—" }}</td>
+            <td data-title="Status">{{ contractor_copy.office_status_label(candidate.state) }}</td>
+            <td data-title="Source">{{ contractor_copy.labour_source_label(candidate.evidence_class) }}</td>
             <td><a class="button-link" href="{{ url_for('labour_engine.candidate_detail', candidate_id=candidate.id) }}">Review</a></td>
         </tr>
         {% endfor %}
@@ -51,7 +50,7 @@
 {% else %}
 <div class="empty-state">
     <h2>No suggested rate updates</h2>
-    <p>Historical evidence does not become an operating standard until a person approves a suggested update.</p>
+    <p>Past work only changes your rates when someone approves an update.</p>
 </div>
 {% endif %}
 {% endblock %}

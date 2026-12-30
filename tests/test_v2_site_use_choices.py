@@ -162,3 +162,17 @@ def test_setup_and_training_name_the_actions_that_are_on_the_screen(newco):
     # and those words really are on the screens they point to
     _fresh()
     assert b"Import or export from a spreadsheet" in newco["admin"].get("/clients/").data
+
+
+def test_invalid_names_preserve_the_intended_site_use_and_main_contact(newco):
+    c = _customer(newco["org"])
+    admin = newco["admin"]
+    for use in ("billing", "both"):
+        response = _add_site(admin, c.id, "   ", use)
+        assert response.status_code == 400
+        page = lxml_html.fromstring(response.data)
+        assert page.xpath("//form[@data-add-site]//input[@name='use' and @checked]/@value") == [use]
+    form = _page(admin, c.id).xpath("//form[@data-add-contact]")[0]
+    response = admin.post(form.get("action"), data={"name": "  ", "is_primary": "yes"})
+    assert response.status_code == 400
+    assert lxml_html.fromstring(response.data).xpath("//input[@name='is_primary' and @checked]")

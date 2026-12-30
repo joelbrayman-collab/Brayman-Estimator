@@ -19,18 +19,19 @@
       <i class="bi bi-plus-square" aria-hidden="true"></i> Record time
     </a>
   </div>
-  <div class="tm-status{% if overdue %} tm-late{% endif %}" role="status">
-    {% if overdue %}<strong>{{ overdue }} overdue item{{ 's' if overdue != 1 }}</strong> <span>Overdue items appear first.</span>
+  <div class="tm-status{% if overdue or attention_partial %} tm-late{% endif %}" role="status">
+    {% if attention_partial %}<strong>Some items may be missing.</strong> <a href="{{ url_for('main.time_and_money', review=selected) }}" data-priority-retry>Try again</a>
+    {% elif overdue %}<strong>{{ overdue }} overdue item{{ 's' if overdue != 1 }}</strong> <span>Overdue items appear first.</span>
     {% elif counts.all %}<strong>Nothing overdue</strong> <span>Open items are ready for review.</span>
     {% else %}<strong>Review queue clear</strong>{% endif %}
     {% if alerts %}<a href="#tm-qb">{{ alerts|length }} QuickBooks issue{{ 's' if alerts|length != 1 }}</a>{% endif %}
   </div>
   <div class="tm-layout">
     <section class="tm-panel" data-ts-attention aria-labelledby="tm-heading">
-      <div class="tm-head"><h2 id="tm-heading">Review queue</h2><span>{{ counts.all }} open</span></div>
+      <div class="tm-head"><h2 id="tm-heading">Review queue</h2>{% if not attention_partial %}<span>{{ counts.all }} open</span>{% endif %}</div>
       <nav aria-label="Filter review queue" class="tm-tabs">
         {% for key, label in filters.items() %}
-        <a class="tm-filter" href="{{ url_for('main.time_and_money', review=key) }}" {% if selected == key %}aria-current="page"{% endif %}>{{ label }} <span>{{ counts[key] }}</span></a>
+        <a class="tm-filter" href="{{ url_for('main.time_and_money', review=key) }}" {% if selected == key %}aria-current="page"{% endif %}>{{ label }}{% if not attention_partial %} <span>{{ counts[key] }}</span>{% endif %}</a>
         {% endfor %}
       </nav>
       <ul class="tm-rows">
@@ -48,7 +49,7 @@
           </a>
         </li>
         {% else %}
-        <li class="tm-empty">No {{ 'open items' if selected == 'all' else {'time':'time entries','receipts':'receipts','invoices':'invoices'}[selected] }} to review.</li>
+        {% if not attention_partial %}<li class="tm-empty">No {{ 'open items' if selected == 'all' else {'time':'time entries','receipts':'receipts','invoices':'invoices'}[selected] }} to review.</li>{% endif %}
         {% endfor %}
       </ul>
       <ul class="tm-shortcuts">

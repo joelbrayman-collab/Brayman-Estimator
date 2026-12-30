@@ -106,7 +106,9 @@ def request_rows(result: Mapping, bought: Mapping) -> List[dict]:
     stud_stock_in = bought.get("stud_stock_length_in")
     add(
         "framing.studs",
-        bought["displays"]["studs"],
+        (bought["displays"]["studs"] if stud_stock_in is not None else
+         f"{bought['stud_pieces']} studs ({result['stud_size']}, cut to {_plain(bought['stud_length_in'])} in). "
+         "Please specify the stock length in General notes."),
         int(bought["stud_pieces"]),
         "EA",
         None if stud_stock_in is None else float(Decimal(str(stud_stock_in)) / 12),
@@ -127,7 +129,8 @@ def request_rows(result: Mapping, bought: Mapping) -> List[dict]:
     else:
         add(
             "framing.plates",
-            bought["displays"]["plates"] + " Please price per lineal foot and name your stock length.",
+            f"{_plain(bought['plate_order_lineal_ft'])} lineal ft of plates. "
+            "Please price per lineal foot and specify the stock length in General notes.",
             float(bought["plate_order_lineal_ft"]),
             "LF",
             None,
@@ -162,6 +165,7 @@ def build_framing_request(
     issued_by: str,
     estimate_reference: str = "",
     issued_at: Optional[datetime] = None,
+    contractor: Optional[Mapping] = None,
 ) -> Dict:
     """Build the supplier request and the manifest that matches a returned price line by line."""
     issued_at = issued_at or datetime.utcnow()
@@ -207,18 +211,21 @@ def build_framing_request(
         )[:24]
         rows.append(row)
     final = sum(1 for r in rows if r["complete"])
+    if contractor is None and organization_id != "ORG-001":
+        contractor = {"name": "Contractor", "legal": "", "address": ""}
     intro = (
         "Please provide your current contractor pricing for the framing materials listed below"
         + (" ({0}).".format(estimate_reference) if estimate_reference else ".")
-        + " Brayman Construction counted every quantity, unit and stock length on this request. Please do not change them.",
+        + " Please keep the quantities, units and stock lengths as shown.",
         "For each line, enter your SKU, the unit cost, and the contractor discount (enter 0 if there is none). "
-        "Brayman calculates every total from its quantity when this PDF is returned. A blank discount is not zero. "
+        "The contractor calculates totals when you return this PDF. A blank discount is not zero. "
         "For a substitution, write the original line number and your replacement SKU under General notes, "
-        "and price the replacement on that line. Please return this PDF to Brayman Construction.",
+        "and price the replacement on that line. Please return this PDF to the contractor.",
         "{0} of {1} lines have a final purchasing quantity and are marked {2}. Every other line is marked with what it is "
         "waiting for. Prices are CAD before HST.".format(final, len(rows), FINAL),
     )
     document = {
+        "contractor": contractor,
         "project_name": project_name,
         "project_address": project_address,
         "supplier_name": supplier_name,
@@ -274,11 +281,12 @@ def issue_and_send_framing_request(
     The same call a second time returns the request already issued. A supplier that has no
     Supplier Hub sign-in cannot be sent to; the PDF is still kept so the office can send it.
     """
-    from app.services.brayman_supplier_estimate import render_supplier_response_request
+    from app.services.brayman_supplier_estimate import render_supplier_response_request, supplier_request_identity
     from app.services.deck_takeoff import storage
     from app.services.supplier_hub import send_material_request
 
     built = build_framing_request(
+        contractor=supplier_request_identity(project.organization_id),
         result=result,
         bought=bought,
         project_id=project.id,

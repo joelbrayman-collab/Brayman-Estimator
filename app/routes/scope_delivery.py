@@ -230,8 +230,6 @@ def labour_quote_request(project_id):
     Quantities are the estimate's own. Quote and allowance stay blank; nothing is priced
     here and the returned quote is recorded as evidence on the Scope Delivery Review.
     """
-    from datetime import date
-
     project, org_id = _project(project_id)
     version = _selected_version(project, org_id)
     review_model = assemble_scope_delivery_review(
@@ -286,7 +284,7 @@ def receive_quote_row(project_id, line_id):
         return _review_redirect(project, _selected_version(project, org_id))
     except SubcontractQuoteError as exc:
         flash(str(exc), "error")
-        return _review_redirect(project, _selected_version(project, org_id))
+        return review(project_id)
 
 
 @scope_delivery_bp.route(

@@ -54,3 +54,17 @@ def browser_error(error):
     response.headers["Referrer-Policy"] = "no-referrer"
     current_app.logger.info("Recovery page status=%d endpoint=%s method=%s", code, request.endpoint, request.method)
     return response
+
+
+def supplier_copy_unavailable(*, destination, action):
+    """Return to the authorized project or store without replaying a signature."""
+    current_app.logger.warning("Supplier document unavailable at %s", request.endpoint)
+    template = current_app.jinja_env.get_template("errors/recovery.html")
+    response = current_app.response_class(template.render(
+        title="We couldn’t open this document",
+        guidance="The saved copy is unavailable. Contact the office for help. You don’t need to sign again.",
+        destination=destination, action=action, uncertain=False, signing=False,
+    ), status=503, mimetype="text/html")
+    response.cache_control.no_store = True
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response

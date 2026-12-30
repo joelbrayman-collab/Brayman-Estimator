@@ -27,7 +27,7 @@
     </div>
 </section>
 
-<details class="advanced-fold" data-advanced>
+<details class="advanced-fold" data-advanced{% if document.processing_status == "failed" %} open{% endif %}>
 <summary>Advanced: file details, processing and history</summary>
 <div class="form-actions" style="margin: 12px 0;">
     <a class="button" href="{{ url_for('plan_intelligence.revision_sheets', project_id=project.id, revision_id=revision.id) }}">Sheet Index</a>
@@ -48,15 +48,15 @@
     <p style="margin-top: 16px;"><strong>Notes:</strong> {{ document.notes }}</p>
     {% endif %}
     <p class="muted-copy" style="margin-top: 16px;">
-        Pages are PDF pagination units (0-based). Logical Sheets are deferred to Milestone 008 (ADR-014).
+        Check for missing pages or read the whole plan again.
     </p>
     <div class="form-actions" style="margin-top: 16px;">
         <form method="post" action="{{ url_for('plan_intelligence.reprocess_plan', project_id=project.id, document_id=document.id) }}" style="display:inline;">
-            <button type="submit">Reprocess (idempotent)</button>
+            <button type="submit">Reprocess if needed</button>
         </form>
         <form method="post" action="{{ url_for('plan_intelligence.reprocess_plan', project_id=project.id, document_id=document.id) }}" style="display:inline;">
             <input type="hidden" name="force" value="1">
-            <button type="submit">Force reprocess</button>
+            <button type="submit">Read pages again</button>
         </form>
     </div>
 </section>
@@ -64,10 +64,10 @@
 <section class="form-panel" style="margin-bottom: 24px;">
     <h2>Pages</h2>
     {% if pages %}
-    <table class="data-table">
+    <table class="data-table" data-catalogue-rows>
         <thead>
             <tr>
-                <th>Index</th>
+                <th>Page</th>
                 <th>Text</th>
                 <th>Blank</th>
                 <th>Preview</th>
@@ -76,10 +76,10 @@
         <tbody>
             {% for page in pages %}
             <tr>
-                <td>{{ page.page_index }}</td>
-                <td>{{ "Yes" if page.has_text else "No" }}</td>
-                <td>{{ "Yes" if page.is_blank else "No" }}</td>
-                <td class="muted-copy">{{ (page.extracted_text or "")[:120] }}{% if page.extracted_text and page.extracted_text|length > 120 %}…{% endif %}</td>
+                <td data-label="Page">{{ page.page_index + 1 }}</td>
+                <td data-label="Text">{{ "Yes" if page.has_text else "No" }}</td>
+                <td data-label="Blank">{{ "Yes" if page.is_blank else "No" }}</td>
+                <td data-label="Preview" class="muted-copy">{{ (page.extracted_text or "")[:120] }}{% if page.extracted_text and page.extracted_text|length > 120 %}…{% endif %}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -92,11 +92,9 @@
 <section class="form-panel" style="margin-bottom: 24px;">
     <h2>Processing attempts</h2>
     {% if attempts %}
-    <table class="data-table">
+    <table class="data-table" data-catalogue-rows>
         <thead>
             <tr>
-                <th>ID</th>
-                <th>Extractor</th>
                 <th>Status</th>
                 <th>Started</th>
                 <th>Result</th>
@@ -105,11 +103,9 @@
         <tbody>
             {% for attempt in attempts %}
             <tr>
-                <td>{{ attempt.id }}</td>
-                <td>{{ attempt.extractor_name }} {{ attempt.extractor_version }}</td>
-                <td>{{ attempt.status }}</td>
-                <td>{{ attempt.started_at|local_time("%Y-%m-%d %H:%M") }}</td>
-                <td>{% if attempt.result %}#{{ attempt.result.id }} (raw preserved){% else %}—{% endif %}</td>
+                <td data-label="Status">{{ attempt.status|capitalize }}</td>
+                <td data-label="Started">{{ attempt.started_at|local_time("%Y-%m-%d %H:%M") }}</td>
+                <td data-label="Result">{% if attempt.result %}Saved{% else %}—{% endif %}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -125,7 +121,7 @@
     <ul class="activity-list">
         {% for event in audit_events %}
         <li>
-            <span class="activity-title">{{ event.event_type }}</span>
+            <span class="activity-title">{{ event.event_type|replace("_", " ")|capitalize }}</span>
             <span class="activity-meta">{{ event.created_at|local_time("%Y-%m-%d %H:%M:%S") }}</span>
         </li>
         {% endfor %}
@@ -138,7 +134,7 @@
 {% if not document.is_archived %}
 <section class="form-panel">
     <h2>Archive</h2>
-    <p class="muted-copy">Documents are archived rather than hard-deleted once indexing data exists.</p>
+    <p class="muted-copy">Archiving hides this plan from the main list. You can still find it under archived drawings.</p>
     <form method="post" action="{{ url_for('plan_intelligence.delete_plan', project_id=project.id, document_id=document.id) }}" onsubmit="return confirm('Archive this plan document?');">
         <button type="submit">Archive document</button>
     </form>

@@ -3,7 +3,7 @@
 <meta name="robots" content="noindex"><title>Quotation {{ snap.number }} | {{ snap.company }}</title>
 <style>
 body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;margin:0;background:#f4f6f9;color:#1b2430;line-height:1.45}
-main{max-width:640px;margin:0 auto;padding:16px}
+main{overflow-wrap:anywhere;max-width:640px;margin:0 auto;padding:16px}
 .card{background:#fff;border:1px solid #d7dde6;border-radius:10px;padding:16px;margin:0 0 14px}
 h1{font-size:1.2rem;margin:0 0 4px;color:#1f3a5f}h2{font-size:1.05rem;margin:0 0 8px}
 table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;border-bottom:1px solid #e3e8ef;text-align:right;vertical-align:top}td:first-child,th:first-child{text-align:left}
@@ -21,16 +21,16 @@ button.secondary,.btn.secondary{background:#fff;color:#1f3a5f;border:2px solid #
 <tr><td colspan="3">Before tax</td><td>${{ snap.subtotal }}</td></tr><tr><td colspan="3">HST {{ snap.tax_percent }}%</td><td>${{ snap.tax }}</td></tr>
 <tr class="total"><td colspan="3">Total</td><td>${{ snap.total }}</td></tr></tbody></table>
 <a class="btn secondary" href="{{ url_for('quick_quote_link.pdf', credential=credential) }}">Download the PDF</a></div>
-{% if error %}<div class="err" data-error>{{ error }}</div>{% endif %}
+{% if error %}<div class="err" data-error role="alert" tabindex="-1" autofocus>{{ error }}</div>{% endif %}
 {% if answered or q.status != 'SENT' %}
-<div class="ok" data-answered>{% if q.status in ('ACCEPTED', 'CONVERTED') %}Accepted by {{ q.accepted_by_name }}. Thank you. {{ snap.company }} will be in touch to schedule the work.{% elif q.status == 'DECLINED' %}You declined this quotation. Thank you for letting us know.{% else %}This quotation is not open for an answer.{% endif %}</div>
+<div class="ok" data-answered role="status"{% if answered and not error %} tabindex="-1" autofocus{% endif %}>{% if q.status in ('ACCEPTED', 'CONVERTED') %}Accepted by {{ q.accepted_by_name }}. Thank you. {{ snap.company }} will be in touch to schedule the work.{% elif q.status == 'DECLINED' %}You declined this quotation. Thank you for letting us know.{% else %}This quotation is not open for an answer.{% endif %}</div>
 {% else %}
 <form method="post" action="{{ url_for('quick_quote_link.answer', credential=credential) }}" class="card" data-answer-form><h2>Your answer</h2>
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <label>Your full name<input type="text" name="customer_name" autocomplete="name" value="{{ typed_name or '' }}" required></label>
 <label><input type="checkbox" name="agree" value="yes"> I have read this quotation and accept it for ${{ snap.total }} including tax.</label>
 <button type="submit" name="answer" value="accept">Accept the quotation</button>
-<label>If you decline, tell us why (optional)<input type="text" name="reason"></label>
+<label>If you decline, tell us why (optional)<input type="text" name="reason" value="{{ typed_reason or '' }}"></label>
 <button type="submit" name="answer" value="decline" class="secondary">Decline</button></form>
 {% endif %}
 </main></body></html>

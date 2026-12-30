@@ -245,11 +245,11 @@ def _field_training_crew(org_id, project, field_users) -> None:
 
     from app.models.organization_crew import OrganizationCrew, OrganizationCrewMember
     from app.models.schedule import SCHEDULE_STATUS_ACTIVE, WorkScheduleAssignment, WorkScheduleItem
-    from app.models.work_structure import ProjectWorkElement
+    from app.models.work_structure import ProjectWorkElement, SCOPE_ORIGINAL
     from app.services.local_time import local_today
     from app.services.organization_crew import add_crew_member, create_crew
     from app.services.schedule import assign_crew, create_schedule_item
-    from app.services.work_structure import add_project_element
+    from app.services.work_structure import add_project_activity, add_project_element
 
     today = local_today()
     crew = OrganizationCrew.query.filter_by(organization_id=org_id, name=FIELD_CREW_NAME).first() or create_crew(
@@ -261,6 +261,11 @@ def _field_training_crew(org_id, project, field_users) -> None:
                                                  display_name=FIELD_WORK_ELEMENT).first()
     if element is None:
         element = add_project_element(project_id=project.id, display_name=FIELD_WORK_ELEMENT, organization_id=org_id)
+    # A scheduled work item needs an activity before a trainee can submit hours.
+    if not element.activities and project.operating_state == "ACTIVE":
+        add_project_activity(project_work_element_id=element.id, display_name="Frame the deck",
+                             organization_id=org_id, scope_origin=SCOPE_ORIGINAL,
+                             actor_display_name="Training site set-up")
     item = (WorkScheduleItem.query.filter_by(organization_id=org_id, project_id=project.id, project_work_element_id=element.id,
                                              status=SCHEDULE_STATUS_ACTIVE).order_by(WorkScheduleItem.id.desc()).first())
     if item is None or item.scheduled_end < today + timedelta(days=30):

@@ -89,6 +89,27 @@ def test_other_company_sees_no_warranties_and_pages_work(app, client):
     page = client.get("/projects/warranties/expiring")
     assert page.status_code == 200 and b"Boiler" in page.data and b"data-remind" in page.data
     r = client.post("/projects/warranties/expiring/remind", follow_redirects=True)
-    assert r.status_code == 200 and b"reminder(s) recorded" in r.data
+    assert r.status_code == 200 and b"New reminder records: 1" in r.data
+    assert b"Captured, not sent" in r.data and b"Customer reminded" not in r.data
     reg = client.get(f"/projects/{p.id}/warranty")
     assert reg.status_code == 200 and b"data-handover-send" in reg.data
+
+
+def test_failed_handover_does_not_claim_delivery(app, client, monkeypatch):
+    from app.services.transactional_email import TransportResult
+
+    class FailedTransport:
+        def send(self, payload):
+            return TransportResult(status="FAILED", provider="fake", error_code="TRANSPORT_ERROR")
+
+    monkeypatch.setitem(app.config, "TRANSACTIONAL_EMAIL_TRANSPORT", FailedTransport())
+    owner = _owner()
+    p = _job("Delivery", owner=owner)
+    with client.session_transaction() as session:
+        session["_user_id"] = str(owner.id)
+        session["_fresh"] = True
+    url = f"/projects/{p.id}/warranty"
+    assert 'value="owner@customer.test"' in client.get(url).text
+    page = client.post(url + "/handover/send", follow_redirects=True)
+    assert "Delivery unconfirmed" in page.text and "Handover emailed" not in page.text
+    assert "TRANSPORT_ERROR" not in page.text

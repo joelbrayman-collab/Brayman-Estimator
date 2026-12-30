@@ -16,7 +16,7 @@
 </div>
 
 <section class="form-panel" style="margin-bottom: 24px;">
-    <p>These are the costs Brayman has approved from supplier prices. Using one puts that cost on the estimate line and approves this version's costing again, recorded as {{ actor or "you" }}. Nothing is added until you choose it. A supplier price that has not been approved is not shown here.</p>
+    <p>Only approved supplier prices appear here. Adding or updating a line requests cost approval for this version as {{ actor or 'you' }}.</p>
     {% if version.is_locked %}
     <p><strong>This version is locked. Start a new version to change its costs.</strong></p>
     {% endif %}
@@ -29,21 +29,22 @@
 {% endif %}
 
 {% for row in rows %}
+{% set editing = retry and retry.approval == row.approval.id %}
 <section class="form-panel" style="margin-bottom: 18px;">
     <h2>{{ row.material.display_name if row.material else "Material" }}</h2>
-    <p>{{ row.approval.currency }} {{ "%.4f"|format(row.approval.resolved_amount) }} per {{ row.approval.unit }} · approved by {{ row.approval.approved_by }} on {{ row.approval.approved_at.strftime("%Y-%m-%d") }} · approval {{ row.approval.id }}{% if row.material %} · {{ row.material.code }}{% endif %}</p>
+    <p>{{ row.approval.currency }} {{ "%.4f"|format(row.approval.resolved_amount) }} per {{ row.approval.unit }} · approved by {{ row.approval.approved_by }} on {{ row.approval.approved_at.strftime("%Y-%m-%d") }}{% if row.material %} · {{ row.material.code }}{% endif %}</p>
 
     {% if row.lines %}
     <div class="table-wrap">
-    <table>
+    <table data-catalogue-rows>
         <thead><tr><th>Estimate line</th><th>Quantity</th><th>Unit cost now</th><th></th></tr></thead>
         <tbody>
         {% for entry in row.lines %}
         <tr>
-            <td>{{ entry.line.description }}</td>
-            <td>{{ entry.line.quantity }} {{ entry.line.unit }}</td>
-            <td>{{ "%.4f"|format(entry.line.unit_cost or 0) }}</td>
-            <td>
+            <td data-label="Estimate line">{{ entry.line.description }}</td>
+            <td data-label="Quantity">{{ entry.line.quantity }} {{ entry.line.unit }}</td>
+            <td data-label="Unit cost now">{{ "%.4f"|format(entry.line.unit_cost or 0) }}</td>
+            <td data-label="">
                 {% if entry.uses_this_approval %}
                 Uses this approved cost.
                 {% elif not entry.unit_matches %}
@@ -67,12 +68,12 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="approval_id" value="{{ row.approval.id }}">
         <label>Quantity ({{ row.approval.unit }})
-            <input type="text" inputmode="decimal" name="quantity" value="{{ row.offer_prefill if row.offer_prefill is not none else '' }}" required>
+            <input type="text" inputmode="decimal" name="quantity" value="{{ retry.quantity if editing else row.offer_prefill if row.offer_prefill is not none else '' }}" required>
         </label>
         {% if row.offer %}
         <p class="field-hint">
             {% if row.offer_prefill is not none %}
-            From the project's deck takeoff (request {{ row.offer.request_id }}): {{ row.offer.quantity }} {{ row.offer.unit }}, FINAL QUANTITY. Check it before adding.
+            From the project's deck takeoff: {{ row.offer.quantity }} {{ row.offer.unit }}, FINAL QUANTITY. Check it before adding.
             {% elif row.offer.quantity is not none %}
             The deck takeoff has {{ row.offer.quantity }} {{ row.offer.unit }}, but it is not a final quantity. Enter the quantity after it is verified.
             {% else %}
@@ -83,11 +84,11 @@
         <label>Section
             <select name="section_id">
                 <option value="">New section…</option>
-                {% for section in sections %}<option value="{{ section.id }}">{{ section.name }}</option>{% endfor %}
+                {% for section in sections %}<option value="{{ section.id }}"{% if editing and retry.section == section.id %} selected{% endif %}>{{ section.name }}</option>{% endfor %}
             </select>
         </label>
         <label>New section name (if new)
-            <input type="text" name="new_section_name" value="Materials">
+            <input type="text" name="new_section_name" value="{{ retry.name if editing else 'Materials' }}">
         </label>
         <div class="form-actions"><button type="submit">Add to the estimate at the approved cost</button></div>
     </form>

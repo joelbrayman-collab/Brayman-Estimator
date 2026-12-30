@@ -22,12 +22,18 @@
   var here = location.pathname + location.search;
   var trail = load(KEY, []);
   if (!Array.isArray(trail)) trail = [];
+  // Selecting a sidebar destination starts a new visit, even when it
+  // matches the previous screen. Only consume the intent on the next load.
+  var SIDE = "calibrayt.sidebarVisit.v1";
+  var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+  var sidebarVisit = load(SIDE, null) === here && (!nav || nav.type === "navigate");
+  save(SIDE, null);
   var n = trail.length;
   var arrivedByBack = false;
 
   if (n && trail[n - 1] === here) {
     /* reload: nothing to change */
-  } else if (n >= 2 && trail[n - 2] === here) {
+  } else if (!sidebarVisit && n >= 2 && trail[n - 2] === here) {
     trail.pop(); arrivedByBack = true; /* arrived by going back (Back button or browser back) */
   } else if (n && pathOf(trail[n - 1]) === pathOf(here)) {
     trail[n - 1] = here; /* same screen, different view of it */
@@ -48,13 +54,16 @@
     save(VIEW, all);
   }
   function restoreView() {
+    // A link to a specific section can look like Back when it returns to
+    // the preceding page. Honour that destination on forward navigation.
+    if (location.hash && nav && nav.type === "navigate" &&
+        document.getElementById(location.hash.slice(1))) return;
     var s = (load(VIEW, {}) || {})[viewKey()];
     if (!s) return;
     (s.open || []).forEach(function (id) { var d = document.getElementById(id); if (d && d.tagName === "DETAILS") d.open = true; });
     if (s.tab) { var t = document.getElementById(s.tab); if (t && t.getAttribute("aria-selected") !== "true") t.click(); }
     if (s.y) { window.scrollTo(0, s.y); requestAnimationFrame(function () { window.scrollTo(0, s.y); }); }
   }
-  var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
   if (arrivedByBack || (nav && nav.type === "back_forward")) {
     if (document.readyState === "complete") restoreView(); else window.addEventListener("load", restoreView);
   }
@@ -84,7 +93,12 @@
     var h = a.getAttribute("href");
     if (!h || h.charAt(0) === "#" || !sameOrigin(h)) return;
     if (!confirmLeave()) e.preventDefault();
-    else captureView();
+    else {
+      captureView();
+      if (a.closest("#shell-sidebar") && !e.altKey && !e.button) {
+        save(SIDE, a.pathname + a.search);
+      }
+    }
   }, true);
 
   /* ---- the Back control ---- */

@@ -44,6 +44,10 @@ class TrainingError(ValueError):
     pass
 
 
+class ResultConflict(TrainingError):
+    """Another tab already recorded this attempt."""
+
+
 def enabled(app=None) -> bool:
     app = app or current_app
     return bool(app.config.get("TRAINING_ENVIRONMENT")) or os.environ.get("TRAINING_ENVIRONMENT") == "1"
@@ -320,7 +324,9 @@ def uat_case_for_trainee(trainee, key: str) -> C.UatCase:
     return case
 
 
-def record_uat(trainee, key: str, status: str, notes: str = "", issue: str = "") -> TrainingUatResult:
+def record_uat(trainee, key: str, status: str, notes: str = "", issue: str = "", *, expected=None) -> TrainingUatResult:
+    from sqlalchemy.exc import IntegrityError
+
     uat_case_for_trainee(trainee, key)
     if status not in UAT_STATUSES:
         raise TrainingError("Choose Pass, Fail or Blocked.")
@@ -329,12 +335,21 @@ def record_uat(trainee, key: str, status: str, notes: str = "", issue: str = "")
         raise TrainingError("Say what went wrong, so it can be fixed and retested.")
     last = TrainingUatResult.query.filter_by(trainee_id=trainee.id, case_key=key) \
         .order_by(TrainingUatResult.attempt.desc()).first()
-    row = TrainingUatResult(trainee_id=trainee.id, case_key=key, attempt=(last.attempt + 1) if last else 1,
+    previous = last.attempt if last else 0
+    if expected is not None and expected != str(previous):
+        raise ResultConflict()
+    row = TrainingUatResult(trainee_id=trainee.id, case_key=key, attempt=previous + 1,
                             status=status, notes=notes[:4000] or None, issue=issue[:4000] or None,
                             release=release_label())
     db.session.add(row)
     trainee.uat_resume = key
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError as exc:
+        db.session.rollback()
+        if TrainingUatResult.query.filter_by(trainee_id=trainee.id, case_key=key, attempt=previous + 1).first():
+            raise ResultConflict() from exc
+        raise
     return row
 
 
@@ -455,7 +470,7 @@ GENERAL_HELP = (
     ("screenshot picture image bigger enlarge", "Press a picture to see it full size. Press it again, or Close, to "
                                                "go back to the lesson."),
     ("mistake wrong undo broke", "Nothing you do on the training site touches real customers or real money. Read "
-                                 "“If something goes wrong” under the step, or ask Joel."),
+                                 "“If something goes wrong” under the step, or ask your training administrator."),
     ("test uat acceptance pass fail blocked", "Acceptance tests are separate from lessons. Open Acceptance tests, do "
                                              "what the test says, then choose Pass, Fail or Blocked. A Fail or Blocked "
                                              "needs a short description of what went wrong."),
@@ -629,5 +644,5 @@ def tutor_answer(lesson: Optional[C.Lesson], step_index: int, question: str, *, 
             candidates.append((20 * score, answer))
     if not candidates:
         return ("I can help with this lesson: ask where something is, what to type, what you should see, what comes "
-                "next, or what to do if it went wrong. For anything else, ask Joel.")
+                "next, or what to do if it went wrong. For anything else, ask your training administrator.")
     return max(candidates, key=lambda c: c[0])[1]

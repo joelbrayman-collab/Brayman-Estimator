@@ -3,7 +3,8 @@
 {% macro dur(sec) %}{% if sec is none %}—{% elif sec < 60 %}{{ sec }} s{% else %}{{ sec // 60 }} min {{ "%02d"|format(sec % 60) }} s{% endif %}{% endmacro %}
 {% block content %}
 <div class="page-heading"><div><p class="eyebrow">PRO Desk · timing</p><h1>How long each quotation took</h1>
-<p class="muted-copy">Measured from the moments staff opened Quick Quote and pressed each button, so it is the time a person spent, not a computer. One-time store setup is shown separately and is not counted in any quotation.</p></div></div>
+<p class="muted-copy">Elapsed time between recorded steps includes pauses. Store setup is shown separately.</p></div>
+<a class="button button-secondary" href="{{ url_for('supplier_pro_desk.index', supplier_id=supplier.id) }}">Back to quotations</a></div>
 
 <div class="form-panel" data-setup-record="true">
     <h2>One-time store setup (not part of quotation time)</h2>

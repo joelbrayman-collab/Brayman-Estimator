@@ -446,10 +446,22 @@ def test_scheduled_today_work_item_without_a_single_work_still_makes_valid_time(
     _change_order_activity(project, activity)  # now two works under the item
     r = k.post(f"/field/projects/{project.id}/time", data={
         "project_work_element_id": activity.project_work_element_id, "project_work_activity_id": "",
-        "hours": "2", "work_date": TODAY.isoformat()}, follow_redirects=True)
+        "hours": "2", "worker_note": "West <beam>", "work_date": TODAY.isoformat()}, follow_redirects=True)
     page = r.get_data(as_text=True)
+    assert "West &lt;beam&gt;" in page and 'value="2"' in page
+    assert 'id="field-time-other-work" hidden' not in page
     assert "Choose the work you did on" in page and "Work not found" not in page
     assert LabourTimeEntry.query.filter_by(worker_user_id=kevin.id).count() == 1
 
     js = open("app/static/js/field.js", encoding="utf-8").read()
     assert 'box.removeAttribute("hidden")' in js and "choices.length === 1" in js
+
+
+def test_time_report_rejects_partial_days_without_recording_a_check(app):
+    ben, *_ = _setup()
+    first = b"Employee,Activity Date,Duration\nDemo,2026-01-02,2:00\n"
+    for row in (b"Demo,2026-01-02,1:70", b"Demo,2026-02-31,1:00", b"Demo,2026-01-02",
+                b",2026-01-02,1:00", b"Demo,2026-01-02,2:", b"Demo,2026-01-02," + b"9" * 5000 + b":00"):
+        with pytest.raises(acct.AccountingError, match="row 3"):
+            acct.reconcile_time(ORG, filename="time.csv", content=first + row, user=ben)
+        assert acct.last_time_reconciliation(ORG) is None

@@ -6,21 +6,23 @@
   <p class="page-purpose">Repeat visits at a flat price. Each visit becomes an ordinary service call for the technician, then is invoiced like any call.</p></div>
   <form method="post" action="{{ url_for('service_work_orders.maintenance_generate') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="button" data-generate>Make calls that are due</button></form></section>
 {% if not plans %}<p>No maintenance plans yet.</p>{% endif %}
-<ul data-plans>{% for p in plans %}<li data-plan="{{ p.id }}">{{ clients.get(p.client_id, 'Customer') }} · {{ p.summary }} · ${{ p.flat_rate }} every {{ p.interval_months }} month(s) · next {{ p.next_due }} · {{ p.status }} · {{ p.visits }} visit(s) made{% if p.skipped %} · {{ p.skipped }} earlier date(s) skipped{% endif %}
-  {% if p.status != 'ENDED' %}
-  <form method="post" action="{{ url_for('service_work_orders.maintenance_act', plan_id=p.id, action=('resume' if p.status == 'PAUSED' else 'pause')) }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="seen_status" value="{{ p.status }}"><button type="submit" class="button">{{ 'Resume' if p.status == 'PAUSED' else 'Pause' }}</button></form>
-  <form method="post" action="{{ url_for('service_work_orders.maintenance_act', plan_id=p.id, action='end') }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="seen_status" value="{{ p.status }}"><button type="submit" class="button">End</button></form>
-  <form method="post" action="{{ url_for('service_work_orders.maintenance_act', plan_id=p.id, action='change') }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="seen_next_due" value="{{ p.next_due }}"><input type="text" name="summary" value="{{ p.summary }}" aria-label="Work"> <input type="text" name="flat_rate" size="8" value="{{ p.flat_rate }}" aria-label="Price per visit"> <input type="text" name="interval_months" size="3" value="{{ p.interval_months }}" aria-label="Months between visits"><button type="submit" class="button">Change</button></form>
+<ul class="service-records" data-plans>{% for p in plans %}<li class="form-panel" data-plan="{{ p.id }}"><strong>{{ clients.get(p.client_id, 'Customer') }} · {{ p.summary }}</strong><p>${{ p.flat_rate }} every {{ p.interval_months }} {{ 'month' if p.interval_months == 1 else 'months' }} · next {{ p.next_due }} · {{ p.status }} · {{ p.visits }} {{ 'visit' if p.visits == 1 else 'visits' }} made{% if p.skipped %} · {{ p.skipped }} earlier date(s) skipped{% endif %}
+  </p>{% if p.status != 'ENDED' %}
+  <form method="post" action="{{ url_for('service_work_orders.maintenance_act', plan_id=p.id, action=('resume' if p.status == 'PAUSED' else 'pause')) }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="seen_status" value="{{ p.status }}"><button type="submit" class="button button-secondary">{{ 'Resume' if p.status == 'PAUSED' else 'Pause' }}</button></form>
+  <form method="post" action="{{ url_for('service_work_orders.maintenance_act', plan_id=p.id, action='end') }}" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="seen_status" value="{{ p.status }}"><button type="submit" class="button button-destructive">End</button></form>
+  <form method="post" action="{{ url_for('service_work_orders.maintenance_act', plan_id=p.id, action='change') }}" class="service-plan-edit"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="seen_next_due" value="{{ p.next_due }}"><label>Work <input type="text" name="summary" value="{{ p.summary }}"></label> <label>Price per visit <input type="text" name="flat_rate" size="8" value="{{ p.flat_rate }}"></label> <label>Months between visits <input type="text" name="interval_months" size="3" value="{{ p.interval_months }}"></label><button type="submit" class="button">Change</button></form>
   {% endif %}</li>{% endfor %}</ul>
 <form method="post" action="{{ url_for('service_work_orders.maintenance_new') }}" class="form-panel" data-new-plan>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="submission_token" value="{{ token }}">
+  <div class="form-grid">
   <label>Customer <select name="client_id" required><option value="">Choose…</option>{% for c in customers %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label>
   <label>Service address <select name="location_id" required><option value="">Choose…</option>{% for l in locations %}<option value="{{ l.id }}">{{ l.label }} ({{ l.client.name }})</option>{% endfor %}</select></label>
   <label>Work <input type="text" name="summary" maxlength="240" required></label>
   <label>Notes for the technician <textarea name="details" rows="2"></textarea></label>
   <label>Price per visit <input type="text" name="flat_rate" inputmode="decimal" required></label>
-  <label>Every <select name="interval_months">{% for m in intervals %}<option value="{{ m }}" {{ 'selected' if m == 12 }}>{{ m }} month(s)</option>{% endfor %}</select></label>
+  <label>Every <select name="interval_months">{% for m in intervals %}<option value="{{ m }}" {{ 'selected' if m == 12 }}>{{ m }} {{ 'month' if m == 1 else 'months' }}</option>{% endfor %}</select></label>
   <label>First visit <input type="date" name="first_due" required></label>
   <label>Technician (optional) <select name="assign_to"><option value="">Not assigned</option>{% for u in people %}<option value="{{ u.id }}">{{ u.display_name }}</option>{% endfor %}</select></label>
+  </div>
   <button type="submit" class="button">Save plan</button></form>
 {% endblock %}

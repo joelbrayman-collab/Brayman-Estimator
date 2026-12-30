@@ -3,29 +3,75 @@
 {% block page_title %}Getting started{% endblock %}
 {% block content %}
 <section class="form-panel getting-started" data-getting-started="{{ c.done }}/{{ c.total }}">
-    <p class="eyebrow">Ben's five-day adoption pathway</p>
-    <h1>Set up CalibraytAI, day by day</h1>
-    <p class="muted-copy">{{ c.done }} of {{ c.total }} done across 5 days. Steps tick themselves when the work is in CalibraytAI; the others you tick when you have done them. Your progress is saved for the whole company.</p>
-    <div class="getting-started-bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{ c.total }}" aria-valuenow="{{ c.done }}"><span style="width: {{ (100 * c.done / c.total)|round|int }}%"></span></div>
+    <style>
+      .welcome-trades { background: #18395d; color: white; padding: 16px 18px; border-radius: 12px; border-left: 5px solid #e4b34f; margin-bottom: 16px; overflow-wrap: anywhere; }
+      .welcome-trades strong { display: block; color: white; font-size: 1.35rem; }
+      .welcome-trades small { color: #ffe19b; font-size: .85rem; font-weight: 650; }
+      .welcome-trades span { display: inline-block; margin: 6px 4px 0 0; padding: 3px 10px; border-radius: 14px; background: #315476; }
+      .setup-help { border-top: 1px solid #d4dbe3; margin: 0; }
+      .setup-help summary, .getting-started-step { scroll-margin-top: 210px; }
+      .setup-help summary { padding: 12px 0; font-weight: 650; cursor: pointer; color: #18395d; }
+      .setup-help .setup-links { display: grid; grid-auto-rows: minmax(46px, auto); grid-template-columns: minmax(0, 1fr); gap: 4px; }
+      .setup-help .setup-links a { display: flex; margin: 0; scroll-margin-top: 210px; min-height: 44px; align-items: center; padding-right: 14px; text-decoration: underline; }
+    </style>
+    <div class="welcome-trades">
+      <small>{{ company_name or "Your company" }} · Main trade</small>
+      {% if primary %}<strong data-main-trade="{{ primary.key }}">{{ primary.name }}</strong>
+      {% else %}<strong>Choose your main trade with your platform administrator</strong>{% endif %}
+      {% for t in extras %}<span data-extra-trade="{{ t.key }}">+ {{ t.name }}</span>{% endfor %}
+    </div>
+    <p class="eyebrow">Five-day checklist</p>
+    <h1>Company setup</h1>
+    <p class="muted-copy">{{ c.done }} of {{ c.total }} done. We check off work we can confirm. Mark the rest as you go. Everyone in your company shares this progress.</p>
+    <div class="getting-started-bar" role="progressbar" aria-label="Company setup" aria-valuemin="0" aria-valuemax="{{ c.total }}" aria-valuenow="{{ c.done }}"><span style="width: {{ (100 * c.done / c.total)|round|int }}%"></span></div>
     {% if c.next %}<p><a class="button" href="{{ url_for(c.next.step.endpoint) }}" data-next-step="{{ c.next.step.key }}">Next: {{ c.next.step.title }}</a></p>{% else %}<p data-all-done="true"><strong>All done.</strong> CalibraytAI is set up for {{ company_name or 'your company' }}.</p>{% endif %}
+    <details class="setup-help" data-first-workflow>
+        <summary>Start your first job</summary>
+        <p>Save the customer and job address first. Then choose the work you’re doing.</p>
+        <div class="setup-links">
+        {% if primary and primary.key in ['electrical','plumbing','hvac'] %}
+        <a href="{{ url_for('service_work_orders.new') }}">Log a service call</a>
+        <a href="{{ url_for('service_work_orders.quote_new') }}">Quote a small job</a>
+        <a href="{{ url_for('projects.list_projects') }}">Open projects</a>
+        {% else %}
+        <a href="{{ url_for('projects.list_projects') }}">Open projects</a>
+        <a href="{{ url_for('service_work_orders.quote_new') }}">Quote a small job</a>
+        <a href="{{ url_for('service_work_orders.new') }}">Log a service call</a>
+        {% endif %}
+        </div>
+        <p>On a project, start an estimate. For a call, assign a technician and choose a time.</p>
+    </details>
+    <details class="setup-help">
+        <summary>Change a trade, correct a step or resume</summary>
+        <p>Ask your platform administrator to check your main trade or add another trade. Your existing prices stay in place.</p>
+        <p>Open a day below to revisit a step. Choose Undo for a step you marked yourself. For automatic steps, open the linked page and correct the original record.</p>
+        <p>Return to Getting started to continue at the first unfinished step. Your team shares the checklist.</p>
+        <div class="setup-links">
+        <a href="{{ url_for('settings.brand_profile') }}">Company profile</a>
+        <a href="{{ url_for('clients.list_clients') }}">Customers</a>
+        {% for row in c.rows if row.step.key == 'people' %}<a href="{{ url_for(row.step.endpoint) }}">Invite your crew</a>{% endfor %}
+        </div>
+    </details>
 </section>
 {% for day_group in c.rows|groupby('step.day') %}
-<h2 class="getting-started-day" data-adoption-day="{{ day_group.grouper }}">{{ day_group.list[0].step.day_title }}</h2>
+<details class="form-panel" data-adoption-day="{{ day_group.grouper }}"{% if c.next and c.next.step.day == day_group.grouper %} open{% endif %}>
+<summary>{{ day_group.list[0].step.day_title }} · {{ day_group.list|selectattr('done')|list|length }}/{{ day_group.list|length }}</summary>
 <ol class="getting-started-steps">
 {% for r in day_group.list %}
-    <li class="form-panel getting-started-step{{ ' is-done' if r.done }}" id="step-{{ r.step.key }}" data-step="{{ r.step.key }}" data-done="{{ 'yes' if r.done else 'no' }}">
+    <li class="getting-started-step{{ ' is-done' if r.done }}" id="step-{{ r.step.key }}" data-step="{{ r.step.key }}" data-done="{{ 'yes' if r.done else 'no' }}">
         <h3><span class="getting-started-number">{{ r.number }}</span> {{ r.step.title }} {% if r.done %}<span class="getting-started-tick" aria-label="Done">✓</span>{% endif %}</h3>
         <p class="muted-copy">{{ r.step.why }}</p>
         <p>{{ r.step.how }}</p>
-        <p class="getting-started-actions">
+        <div class="getting-started-actions">
             <a class="button button-secondary" href="{{ url_for(r.step.endpoint) }}">Go there</a>
             {% if r.auto %}<span class="muted-copy">Done: CalibraytAI can see it.</span>
             {% elif r.mark %}<span class="muted-copy">Marked done by {{ r.mark.done_by_name }} on {{ r.mark.done_at.strftime('%b %d, %Y') }}.</span>
             <form method="post" action="{{ url_for('getting_started.mark', key=r.step.key) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="done" value="no"><button type="submit" class="button-link">Undo</button></form>
             {% else %}<form method="post" action="{{ url_for('getting_started.mark', key=r.step.key) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="done" value="yes"><button type="submit" class="button-secondary">Mark done</button></form>{% endif %}
-        </p>
+        </div>
     </li>
 {% endfor %}
 </ol>
+</details>
 {% endfor %}
 {% endblock %}

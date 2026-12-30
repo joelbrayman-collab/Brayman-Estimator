@@ -109,6 +109,10 @@ class CalculationEstimateMappingError(EstimateServiceError):
     """Fail-closed calculation mapping error."""
 
 
+class DuplicateCalculationError(CalculationEstimateMappingError):
+    """This version already has a result using that reference."""
+
+
 def canonical_contract_unit(stored_unit):
     """Return the Contract V1 unit for a company unit, or None when unknown.
 
@@ -258,10 +262,10 @@ def ingest_contract_result(
     existing = CalculationResultIntake.query.filter_by(
         organization_id=organization_id,
         estimate_version_id=version.id,
-        result_id=payload["result_id"],
+        result_id=payload["result_id"].strip(),
     ).first()
     if existing is not None:
-        raise CalculationEstimateMappingError(
+        raise DuplicateCalculationError(
             "This calculation is already on this estimate version."
         )
     frozen = copy.deepcopy(payload)
@@ -341,13 +345,15 @@ def get_intake(*, organization_id, intake_id):
     return intake
 
 
-def _load_review(organization_id, review_id):
+def _load_review(organization_id, review_id, expected_version_id):
     review = CalculationQuantityReview.query.filter_by(
         id=review_id,
         organization_id=organization_id,
     ).first()
     if review is None or review.intake is None:
         raise CalculationEstimateMappingError("Quantity not found.")
+    if expected_version_id is not None and review.intake.estimate_version_id != expected_version_id:
+        raise CalculationEstimateMappingError("This quantity belongs to a different estimate version. Nothing changed.")
     if review.intake.organization_id != organization_id:
         raise CalculationEstimateMappingError("Quantity not found.")
     return review
@@ -373,7 +379,7 @@ def _compatible_choices(organization_id, unit_code):
         choices.append(
             {
                 "value": f"cost_item:{item.id}",
-                "label": f"{item.name} ({item.unit})",
+                "label": f"{item.name} ({contractor_unit_label(item.unit)})",
                 "kind": TARGET_KIND_COST_ITEM,
                 "target_id": item.id,
             }
@@ -384,7 +390,7 @@ def _compatible_choices(organization_id, unit_code):
         choices.append(
             {
                 "value": f"assembly:{row.id}",
-                "label": f"{row.name} ({row.unit})",
+                "label": f"{row.name} ({contractor_unit_label(row.unit)})",
                 "kind": TARGET_KIND_ASSEMBLY,
                 "target_id": row.id,
             }
@@ -394,14 +400,46 @@ def _compatible_choices(organization_id, unit_code):
 
 def _quantity_description(review):
     if review.quantity_label:
+        if review.quantity_code == "member_count":
+            # Keep individual model member IDs in the frozen result only.
+            return review.quantity_label.partition(". Stored member count. ")[0]
         return review.quantity_label
     return review.quantity_code.replace("_", " ").capitalize()
 
 
-def review_page(intake):
+def _member_length(intake, cache):
+    """Use only the offered revision, never the project's current model."""
+    from app.services.construction_model.views import read_stored_member_quantities
+    from app.services.deck_framing_handoff import stored_member_count_result_id
+    from app.services.project_construction_model import load_revision, ProjectConstructionModelError
+
+    estimate = intake.estimate_version.estimate
+    if estimate.organization_id != intake.organization_id:
+        return None
+    revision_id = intake.construction_model_revision_id
+    key = (intake.organization_id, estimate.project_id, revision_id)
+    if key not in cache:
+        try:
+            revision = load_revision(organization_id=intake.organization_id,
+                                     project_id=estimate.project_id, revision_id=revision_id)
+        except ProjectConstructionModelError:
+            return None
+        groups = read_stored_member_quantities(copy.deepcopy(revision.content_json))
+        cache[key] = {
+            stored_member_count_result_id(group, revision_id=revision_id): group["length_display"]
+            for group in groups if not group["missing_fact"]
+        }
+    return cache[key].get(intake.result_id)
+
+
+def review_page(intake, *, member_lengths=None):
     """Contractor view of one loaded calculation. No contract machinery."""
     rows = []
     for review in intake.reviews:
+        description = _quantity_description(review)
+        if review.quantity_code == "member_count" and intake.construction_model_revision_id:
+            length = _member_length(intake, member_lengths if member_lengths is not None else {})
+            description += f" · {length}" if length else " · Length unavailable"
         target_name = None
         if review.status == STATUS_CONFIRMED:
             if review.target_cost_item is not None:
@@ -416,7 +454,7 @@ def review_page(intake):
         rows.append(
             {
                 "id": review.id,
-                "description": _quantity_description(review),
+                "description": description,
                 "quantity": review.quantity_text,
                 "unit": review.unit_code,
                 "unit_label": contractor_unit_label(review.unit_code),
@@ -453,14 +491,14 @@ def record_page(intake):
         .order_by(CalculationMappingAcceptance.id.asc())
         .all()
     )
-    reviews_by_code = {review.quantity_code: review for review in intake.reviews}
+    descriptions = {review.quantity_code: row["description"] for review, row in zip(intake.reviews, page["rows"])}
     page["fingerprint"] = intake.fingerprint
     page["acceptances"] = [
         {
             "quantity_code": row.quantity_code,
             "description": (
-                _quantity_description(reviews_by_code[row.quantity_code])
-                if row.quantity_code in reviews_by_code
+                descriptions[row.quantity_code]
+                if row.quantity_code in descriptions
                 else row.quantity_code.replace("_", " ").capitalize()
             ),
             "actor": row.actor_display_name,
@@ -512,11 +550,12 @@ def confirm_quantity_mapping(
     actor,
     user_id=None,
     confirmed_quantity=None,
+    expected_version_id=None,
 ):
     """Insert one estimate line only after an explicit confirmation."""
     name = _require_actor(actor)
     kind, parsed_id = _parse_target(target_kind, target_id)
-    review = _load_review(organization_id, review_id)
+    review = _load_review(organization_id, review_id, expected_version_id)
     if review.status != STATUS_OPEN:
         raise CalculationEstimateMappingError(
             "This quantity is already on the estimate."
@@ -620,10 +659,10 @@ def confirm_quantity_mapping(
     return review
 
 
-def defer_labour_quantity(*, organization_id, review_id, actor, user_id=None):
+def defer_labour_quantity(*, organization_id, review_id, actor, user_id=None, expected_version_id=None):
     """Keep a labour quantity visible without creating a cost item or a line."""
     name = _require_actor(actor)
-    review = _load_review(organization_id, review_id)
+    review = _load_review(organization_id, review_id, expected_version_id)
     if not _is_labour_code(review.quantity_code):
         raise CalculationEstimateMappingError("This quantity is not a labour quantity.")
     if review.status != STATUS_OPEN:

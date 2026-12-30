@@ -88,8 +88,8 @@ body.sign-body {
 .sign-consent { white-space: pre-wrap; margin: 0 0 12px; font-size: 0.92rem; background: var(--cream); border-radius: 8px; padding: 10px 12px; }
 
 /* The steps: 1 Review · 2 Consent · 3 Adopt · 4 Sign & Accept · 5 Confirmation. */
-.sign-steps { list-style: none; margin: 0 0 12px; padding: 10px 12px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; background: var(--white); border: 1px solid var(--border); border-radius: 12px; font-size: 0.72rem; font-weight: 600; color: var(--muted); text-align: center; }
-.sign-steps li { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.sign-steps { list-style: none; margin: 0 0 12px; padding: 10px 12px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; background: var(--white); border: 1px solid var(--border); border-radius: 12px; font-size: 0.72rem; font-weight: 600; color: var(--muted); text-align: center; }
+.sign-steps li { min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .sign-step-num { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid #9aa0a8; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; color: var(--muted); background: var(--white); flex-shrink: 0; }
 .sign-steps li.is-current { color: var(--text); }
 .sign-steps li.is-current .sign-step-num { background: var(--gold); border-color: var(--gold); color: var(--black); }
@@ -229,3 +229,27 @@ body.sign-body {
     .sign-steps { padding: 8px 6px; }
     .sign-facts > div { grid-template-columns: 1fr; gap: 0; }
 }
+
+/* Keep the contractor and project readable alongside a fixed-width wordmark. */
+.sign-from { overflow-wrap: anywhere; }
+@media (max-width: 440px) {
+    .sign-top { flex-direction: column; align-items: flex-start; gap: 6px; }
+    .sign-brand { order: -1; }
+}
+
+/* Keep the signing sequence in reading order, including the optional start date. */
+@media (max-width: 639px) {
+    .sign-steps { display: flex; flex-wrap: wrap; justify-content: center; row-gap: 10px; }
+    .sign-steps li { flex: 0 0 calc((100% - 8px) / 3); }
+}
+
+[data-calisign-start-date] .sdp-field {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 46px;
+    padding: 8px 42px 8px 12px;
+    font-size: 1rem;
+}
+[data-calisign-start-date] .sdp-pop { box-sizing: border-box; padding: 8px; }
+[data-calisign-start-date] .sdp-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+[data-calisign-start-date] .sdp-day { padding: 0; min-height: 32px; }

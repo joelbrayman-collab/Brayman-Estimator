@@ -1,0 +1,23 @@
+.import-actions, [data-import-upload], [data-import-confirm] {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem;
+}
+.import-actions a, [data-import-upload] a {
+  display: inline-flex; align-items: center; min-height: 44px;
+}
+[data-import-upload] label { flex-basis: 100%; min-width: 0; }
+[data-import-confirm] label { display: flex; align-items: center; gap: .5rem; }
+table[data-import-rows] :is(td, th) { padding: .5rem; overflow-wrap: anywhere; }
+@media (max-width: 1100px) {
+  table[data-import-rows], table[data-import-rows] tbody { display: block; width: 100%; }
+  table[data-import-rows] thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  table[data-import-rows] tr {
+    display: block; margin-bottom: .75rem; padding: .5rem;
+    border: 1px solid var(--border, #d6dce2); border-radius: .5rem;
+  }
+  table[data-import-rows] td {
+    display: grid; grid-template-columns: 34% minmax(0, 1fr); gap: .5rem;
+    padding: .2rem; white-space: normal; border: 0;
+  }
+  table[data-import-rows] td::before { content: attr(data-label); font-weight: 600; }
+  table[data-import-rows] td:empty { display: none; }
+}

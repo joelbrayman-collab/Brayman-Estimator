@@ -286,3 +286,31 @@ body[data-ds="1"] .hc-top { padding: 8px var(--inset); gap: 0; }
         gap: 4px;
     }
 }
+/* Anchor the panel to the right edge of the phone search, spanning both columns. */
+@media (max-width: 540px) {
+    body[data-ds="1"] .shell-header[data-ds-header="1"] .cal-panel {
+        left: auto;
+        width: calc(100vw - 16px);
+        box-sizing: border-box;
+    }
+}
+@media (max-width: 720px), (max-height: 700px) {
+    .cal-panel:has(.cal-results:not(:empty)) .cal-examples { display: none; }
+    .cal-panel .cal-results { flex-shrink: 0; overflow: visible; }
+}
+/* Fit all six actions plus the account initial on narrow project screens. */
+@media (max-width: 359px) {
+    body[data-ds="1"] .shell-header[data-ds-header="1"] .header-ds-actions {
+        column-gap: 0;
+    }
+    body[data-ds="1"] .shell-header[data-ds-header="1"] .header-ds-actions .header-ds-plan {
+        width: 44px;
+        padding-inline: 0;
+        justify-content: center;
+    }
+    body[data-ds="1"] .shell-header[data-ds-header="1"] .header-ds-profile {
+        width: 32px;
+        min-width: 32px;
+        padding-inline: 0;
+    }
+}

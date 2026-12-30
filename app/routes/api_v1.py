@@ -45,6 +45,14 @@ from app.services.shared_api import (
 api_v1_bp = Blueprint("api_v1", __name__, url_prefix="/api/v1")
 
 
+@api_v1_bp.after_request
+def private_api_response(response):
+    """Keep account data and field captures out of shared and browser caches."""
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+
 def _json_object():
     payload = request.get_json(silent=True)
     if payload is None:

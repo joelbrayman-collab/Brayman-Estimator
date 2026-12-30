@@ -559,3 +559,18 @@ def test_pdf_download_uses_same_authority_and_does_not_mutate_state(client, app)
             for name in table_names
         }
     assert counts_after == counts_before
+
+
+@pytest.mark.no_office_auth
+def test_invalid_assumptions_cannot_be_shown_or_downloaded_as_zero(client):
+    for key, value in (
+        ("employment_annual_wages", "-40"),
+        ("employment_hourly_wage", "1,5"),
+        ("insurance_annual", "1e99"),
+        ("helper_count", "1.5"),
+        ("utilization_percent", "101"),
+    ):
+        for endpoint in (CALCULATE, PAGE + "/results.pdf"):
+            response = client.post(endpoint, json={key: value})
+            assert response.status_code == 422
+            assert response.get_json()["error"]

@@ -83,7 +83,12 @@ def test_prepare_page_off_state_and_cost_review_shows_the_run(env, monkeypatch):
     owner = env[1]["owner"]
     project = mk(owner, "Prepare page job")
     page = owner.get(f"/projects/{project.id}/guided/prepare-estimate", status=200)
-    assert "data-ai-off" in page and "PREPARE MY ESTIMATE" in page and "disabled" in page
+    assert "data-ai-off" in page and "data-manual-estimate" in page
+    assert 'name="drawings"' not in page and 'name="scope"' not in page
+    with monkeypatch.context() as enabled:
+        enabled.setenv("AI_ESTIMATING_ENABLED", "1")
+        page = owner.get(f"/projects/{project.id}/guided/prepare-estimate")
+        assert 'name="drawings"' in page and 'name="scope"' in page
     assert "data-working=" in page and "working.js" in page  # the saw indicator (a run can take two minutes)
     owner.post(f"/projects/{project.id}/guided/prepare-estimate", data={"scope": "x"})  # refused, nothing sent
     assert any("not enabled" in m for m in owner.flashes())
@@ -144,8 +149,12 @@ def test_a_failed_preparation_says_why_on_the_page(env, monkeypatch):
     monkeypatch.setattr(EP.ChatCompletionsInterpreter, "from_env", classmethod(lambda cls: Boom()))
     owner = env[1]["owner"]
     project = mk(owner, "Failed run job")
-    owner.post(f"/projects/{project.id}/guided/prepare-estimate", data={"scope": "x"})
-    assert any("did not finish" in m and "unsupported_content" in m for m in owner.flashes())
+    response = owner.post(f"/projects/{project.id}/guided/prepare-estimate",
+                          data={"scope": "Siding <local> & fascia"}, status=422)
+    page = response.get_data(as_text=True)
+    assert "did not finish" in page and "could not be read" in page
+    assert "unsupported_content" not in page and "provider answered" not in page
+    assert "Siding &lt;local&gt; &amp; fascia" in page
 
 
 def test_the_prepare_page_carries_no_report_and_no_spending(env):

@@ -19,6 +19,12 @@ from app.services.organizations import DEFAULT_ORGANIZATION_ID
 project_export_api_bp = Blueprint("project_export_api", __name__)
 
 
+@project_export_api_bp.after_request
+def private_export_response(response):
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
 def _guard():
     token = os.environ.get("PROJECT_EXPORT_TOKEN", "")
     if not token:

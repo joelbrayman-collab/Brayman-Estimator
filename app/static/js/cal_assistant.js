@@ -110,10 +110,10 @@
             signal: pending ? pending.signal : undefined
         }).then(function (response) {
             var type = response.headers.get("Content-Type") || "";
-            if (response.redirected || response.status === 401 || type.indexOf("application/json") === -1) {
+            if (response.status === 401 || (response.redirected && new URL(response.url).pathname === panel.dataset.calLogin)) {
                 throw new Error("signed-out");
             }
-            if (!response.ok) {
+            if (!response.ok || type.indexOf("application/json") === -1) {
                 throw new Error("error");
             }
             return response.json();
@@ -124,6 +124,11 @@
             results.textContent = "";
             var key = err && err.message === "signed-out" ? "data-cal-signed-out" : "data-cal-error";
             results.appendChild(el("p", "cal-message is-none", panel.getAttribute(key)));
+            if (key === "data-cal-signed-out") {
+                var login = el("a", "cal-result", "Sign in again");
+                login.href = panel.dataset.calLogin;
+                results.appendChild(login);
+            }
         });
     }
 

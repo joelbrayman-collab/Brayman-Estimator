@@ -43,3 +43,39 @@ def test_unsaved_changes_guard_reads_http_method_even_with_payment_method_field(
     js = (ROOT / "app/static/js/back_button.js").read_text()
     assert 'f.getAttribute("method")' in js
     assert 'f.method' not in js
+
+
+def test_sidebar_revisit_is_a_new_step_but_back_still_unwinds_the_trail():
+    import subprocess
+
+    subprocess.run(["node", "-e", """
+        const assert = require("node:assert/strict");
+        const vm = require("node:vm");
+        const script = require("node:fs").readFileSync("app/static/js/back_button.js", "utf8");
+        const data = new Map();
+        const sessionStorage = {getItem: k => data.get(k), setItem: (k, v) => data.set(k, v)};
+        function visit(pathname, next) {
+            const button = {getAttribute: () => null};
+            let click;
+            const document = {
+                getElementById: id => id === "header-back-btn" ? button : null,
+                querySelector: () => null, querySelectorAll: () => [],
+                addEventListener: (type, fn) => { if (type === "click") click = fn; }
+            };
+            const location = new URL(pathname, "https://example.invalid");
+            vm.runInNewContext(script, {document, location, sessionStorage, URL,
+                performance: {}, window: {addEventListener() {}}});
+            if (next) {
+                const target = {pathname: next, search: "", getAttribute: () => next,
+                    hasAttribute: () => false, closest: s => s === "[data-wizard-return]" ? null : target};
+                click({target});
+            }
+            return button.href;
+        }
+        visit("/accounting", "/projects/");
+        visit("/projects/", "/clients/");
+        visit("/clients/", "/projects/");
+        assert.equal(visit("/projects/"), "/clients/");
+        assert.equal(visit("/clients/"), "/projects/");
+        assert.equal(visit("/projects/"), "/accounting");
+    """], cwd=ROOT, check=True)

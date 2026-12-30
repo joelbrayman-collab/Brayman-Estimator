@@ -175,7 +175,8 @@ def _apply_logging(app: Flask) -> None:
 def _register_office_auth(app: Flask) -> None:
     login_manager.init_app(app)
     login_manager.login_view = "auth.login"
-    login_manager.login_message = "Please log in to access the office application."
+    login_manager.login_message = "Please sign in to continue."
+    login_manager.login_message_category = "login_required"
     # Useful Calculators pages send a signed-out phone to that app's own sign-in, not the office one, so the
     # Home Screen app never leaves its scope (22 Oct 2026). Same check, same "next" back to the page.
     # Site Plans (23 Oct 2026) does the same: its Home Screen app signs in at /site-plans/sign-in.
@@ -231,17 +232,22 @@ def _register_office_auth(app: Flask) -> None:
         page_settings,
     )
 
+    from app.services.mfa_enforcement import clear as clear_mfa, gate as _mfa_gate
+
+    # Office and standalone phone apps share a session. Second-factor state
+    # belongs only to the current sign-in, regardless of which app ends it.
     def _signed_in(_sender, **_extra):
+        clear_mfa()
         mark_activity()
 
     def _signed_out(_sender, **_extra):
+        clear_mfa()
         session.pop(SESSION_LAST_ACTIVITY_KEY, None)
 
     # weak=False: these handlers are local to create_app and would otherwise be garbage-collected.
     user_logged_in.connect(_signed_in, app, weak=False)
     user_logged_out.connect(_signed_out, app, weak=False)
     app.before_request(enforce_idle_timeout)
-    from app.services.mfa_enforcement import gate as _mfa_gate
 
     app.before_request(_mfa_gate)  # V2-101: administrators finish two-factor first (off unless V2_ENFORCE_ADMIN_MFA)
 
@@ -883,7 +889,7 @@ def create_app(config=None):
         # Safari requests this while showing a /sign PDF. It must not 302 to office login.
         return send_from_directory(
             os.path.join(app.static_folder, "branding"),
-            "calibraytai-logo-v2.png",
+            "calibraytai-app-icon-32.png",
             mimetype="image/png",
         )
 

@@ -21,6 +21,7 @@ conversions are ``unit_conversion``'s. Nothing here writes an estimate.
 
 from __future__ import annotations
 
+import re
 from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal, InvalidOperation, localcontext
 from typing import Dict, List, Optional, Sequence
 
@@ -40,13 +41,15 @@ class TradeAreaInputError(ValueError):
 # ---------------------------------------------------------------- parsing
 
 def _number(raw, label: str, *, allow_zero: bool = False, required: bool = True) -> Optional[Decimal]:
-    text = ("" if raw is None else str(raw)).strip().replace(",", "")
+    text = ("" if raw is None else str(raw)).strip()
     if not text:
         if required:
             raise TradeAreaInputError(f"Enter {label}.")
         return None
+    if not re.fullmatch(r"[+-]?(?:(?:[0-9]+|[1-9][0-9]{0,2}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+)", text):
+        raise TradeAreaInputError(f"{label[0].upper() + label[1:]} must be a number. Use a period for decimals.")
     try:
-        value = Decimal(text)
+        value = Decimal(text.replace(",", ""))
     except InvalidOperation:
         raise TradeAreaInputError(f"{label[0].upper() + label[1:]} must be a number.") from None
     if not value.is_finite():

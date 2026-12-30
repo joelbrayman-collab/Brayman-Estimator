@@ -101,12 +101,12 @@
     </label>
     <label>
         Notes (visible to customer)
-        <textarea name="notes" rows="3">{{ form.notes }}</textarea>
+        <textarea id="customer-notes" name="notes" rows="3">{{ form.notes }}</textarea>
     </label>
 
     {% if estimate and version and not change_order %}
     <label>
-        <input type="checkbox" name="copy_estimate_lines">
+        <input type="checkbox" name="copy_estimate_lines"{% if form.get("copy_estimate_lines") == "on" %} checked{% endif %}>
         Copy estimate version line items as a starting point
     </label>
     {% endif %}
@@ -114,9 +114,13 @@
     <div class="form-actions">
         <button type="submit">{{ "Save Change Order" if change_order else "Create Change Order" }}</button>
         {% if change_order %}
-        <a href="{{ url_for('project_controls.view_change_order', id=change_order.id) }}">Cancel</a>
+        <a href="{{ url_for('project_controls.view_change_order', id=change_order.id, tab='notes', _anchor='change-sections') if request.args.get('section') == 'notes' else url_for('project_controls.view_change_order', id=change_order.id) }}">Cancel</a>
+        {% else %}
+        {% if estimate and version %}
+        <a href="{{ url_for('estimates.view_version', id=estimate.id, version_id=version.id) }}">Cancel</a>
         {% else %}
         <a href="{{ cancel_url|default(url_for('project_controls.list_change_orders')) }}">Cancel</a>
+        {% endif %}
         {% endif %}
     </div>
 </form>

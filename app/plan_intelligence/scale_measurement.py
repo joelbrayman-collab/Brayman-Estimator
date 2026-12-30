@@ -264,6 +264,7 @@ def find_applicable_calibration(
     sheet: PlanSheet,
     points: List[Dict[str, float]],
     page_index: int,
+    plan_document_id: Optional[int] = None,
 ) -> Tuple[Optional[PlanScaleCalibration], Optional[str]]:
     """Determine the authoritative confirmed calibration for a given geometry on a sheet.
 
@@ -278,7 +279,12 @@ def find_applicable_calibration(
         c
         for c in sheet.scale_calibrations
         if c.calibration_status in ("confirmed", "nts") and c.page_index == page_index
+        and (plan_document_id is None or c.plan_document_id == plan_document_id)
     ]
+
+    for cal in applicable_calibrations:
+        if cal.is_nts:
+            return cal, None
 
     # Check viewports first
     matching_viewports: List[PlanScaleCalibration] = []
@@ -289,12 +295,17 @@ def find_applicable_calibration(
             if is_geometry_in_box(points, cal.region_box):
                 matching_viewports.append(cal)
         elif cal.calibration_type != "viewport_region":
-            default_cal = cal
+            default_cal = default_cal or cal
 
     if len(matching_viewports) == 1:
         return matching_viewports[0], None
     elif len(matching_viewports) > 1:
         return None, "ambiguous_viewports"
+
+    if any(c.calibration_type == "viewport_region" and c.region_box
+           and any(is_point_in_box(pt, c.region_box) for pt in points)
+           for c in applicable_calibrations):
+        return None, "mixed_scales"
 
     if default_cal is not None:
         return default_cal, None
@@ -307,6 +318,87 @@ def find_applicable_calibration(
 # =========================================================================
 
 
+def drawing_dimensions(sheet, document_id, page_index):
+    """Read the mapped PDF's visible bounds in points, including rotation and user units."""
+    from pypdf import PdfReader
+    from app.plan_intelligence.services import open_plan_document_file
+
+    mapping = next((m for m in sheet.page_mappings if m.plan_document_id == document_id
+                    and m.page_index == page_index), None)
+    if not mapping or mapping.document.project_id != sheet.revision.package.project_id:
+        raise PlanIntelligenceServiceError("Link this PDF page to the sheet before measuring.")
+    try:
+        with open_plan_document_file(mapping.document).open("rb") as stream:
+            page = PdfReader(stream).pages[page_index]
+            crop, media = page.cropbox, page.mediabox
+            unit = float(page.get("/UserUnit", 1))
+            width = float(min(crop.right, media.right) - max(crop.left, media.left)) * unit
+            height = float(min(crop.top, media.top) - max(crop.bottom, media.bottom)) * unit
+            if not all(math.isfinite(v) and v > 0 for v in (width, height)):
+                raise ValueError("Invalid drawing size")
+            return (height, width) if page.rotation % 180 else (width, height)
+    except Exception as exc:
+        import logging
+        logging.getLogger(__name__).exception("Could not confirm PDF dimensions")
+        raise PlanIntelligenceServiceError("Check that the linked PDF opens before measuring.") from exc
+
+
+def drawing_ratio(cal, dimensions):
+    """Use page widths as the common unit, including for older two-point references."""
+    width, height = dimensions
+    if cal.source_type == "two_point":
+        span = math.hypot(cal.point_b_x - cal.point_a_x,
+                          (cal.point_b_y - cal.point_a_y) * height / width)
+        if not span or not cal.known_distance_value:
+            raise PlanIntelligenceServiceError("Choose two different reference points.")
+        return cal.known_distance_value / span
+    if cal.source_type == "preset_ratio":
+        factor = 1 / 12 if cal.known_distance_unit == "ft" else 0.0254
+        return width / 72 * cal.known_distance_value * factor
+    return cal.scale_ratio
+
+
+def measurements_to_review(sheet, measurements, sizes=None):
+    """Compare stored measurements to the mapped PDF without rewriting history."""
+    sizes = {} if sizes is None else dict(sizes)
+    flagged = set()
+    for m in measurements:
+        if m.measurement_type == "count":
+            continue
+        key = (m.plan_document_id, m.page_index)
+        cal = m.calibration
+        if (not cal or not cal.is_confirmed or cal.sheet_id != sheet.id
+                or (cal.plan_document_id, cal.page_index) != key):
+            flagged.add(m.id)
+            continue
+        try:
+            if key not in sizes:
+                sizes[key] = None
+                sizes[key] = drawing_dimensions(sheet, *key)
+            if not sizes[key]:
+                flagged.add(m.id)
+                continue
+            width, height = sizes[key]
+            ratio = drawing_ratio(cal, sizes[key])
+            points = [{"x": float(p["x"]), "y": float(p["y"]) * height / width} for p in m.geometry_data]
+            if m.measurement_type == "area":
+                value, perimeter = calculate_polygon_area_and_perimeter(points, ratio)
+                if perimeter != m.perimeter_value:
+                    flagged.add(m.id)
+            elif m.measurement_type == "linear":
+                value = calculate_linear_distance(points[0], points[1], ratio)
+            elif m.measurement_type == "polyline":
+                value = calculate_polyline_length(points, ratio)
+            else:
+                flagged.add(m.id)
+                continue
+            if not math.isclose(value, m.computed_value, rel_tol=1e-9, abs_tol=0.00005):
+                flagged.add(m.id)
+        except (PlanIntelligenceServiceError, ArithmeticError, ValueError, TypeError, LookupError):
+            flagged.add(m.id)
+    return flagged
+
+
 def create_two_point_calibration(
     *,
     project_id: int,
@@ -316,6 +408,7 @@ def create_two_point_calibration(
     point_a: Dict[str, float],
     point_b: Dict[str, float],
     known_distance_str: str,
+    page_aspect: float = 1.0,
     label: Optional[str] = None,
     calibration_type: str = "sheet_default",
     region_box: Optional[Dict[str, float]] = None,
@@ -330,7 +423,8 @@ def create_two_point_calibration(
         if not (0.0 <= float(p["x"]) <= 1.0 and 0.0 <= float(p["y"]) <= 1.0):
             raise PlanIntelligenceServiceError(f"{name} coordinates must be normalized within [0.0, 1.0].")
 
-    norm_dist = euclidean_distance_2d(point_a, point_b)
+    norm_dist = math.hypot(float(point_b["x"]) - float(point_a["x"]),
+                           (float(point_b["y"]) - float(point_a["y"])) * page_aspect)
     if norm_dist < 0.001:
         raise PlanIntelligenceServiceError("Calibration points are too close together (minimum separation required).")
 
@@ -346,7 +440,8 @@ def create_two_point_calibration(
     # If this is confirmed and sheet_default, unconfirm prior default calibrations on this page
     if status == "confirmed" and calibration_type == "sheet_default":
         for existing in sheet.scale_calibrations:
-            if existing.page_index == page_index and existing.calibration_type == "sheet_default" and existing.calibration_status == "confirmed":
+            if (existing.plan_document_id == plan_document_id and existing.page_index == page_index
+                    and existing.calibration_type == "sheet_default" and existing.calibration_status in ("confirmed", "nts")):
                 existing.calibration_status = "void"
 
     calibration = PlanScaleCalibration(
@@ -434,7 +529,8 @@ def create_preset_calibration(
 
     if status == "confirmed":
         for existing in sheet.scale_calibrations:
-            if existing.page_index == page_index and existing.calibration_type == "sheet_default" and existing.calibration_status == "confirmed":
+            if (existing.plan_document_id == plan_document_id and existing.page_index == page_index
+                    and existing.calibration_type == "sheet_default" and existing.calibration_status in ("confirmed", "nts")):
                 existing.calibration_status = "void"
 
     calibration = PlanScaleCalibration(
@@ -481,13 +577,17 @@ def confirm_calibration(
     if cal is None:
         raise PlanIntelligenceServiceError("Calibration record not found.")
 
+    if cal.is_nts or not cal.scale_ratio:
+        raise PlanIntelligenceServiceError("Set a new scale for this page before measuring.")
     if cal.calibration_status == "void":
         raise PlanIntelligenceServiceError("Cannot confirm a void calibration.")
 
     # If confirming a sheet default, void other confirmed defaults on same page
     if cal.calibration_type != "viewport_region":
         for other in sheet.scale_calibrations:
-            if other.id != cal.id and other.page_index == cal.page_index and other.calibration_type != "viewport_region" and other.calibration_status == "confirmed":
+            if (other.id != cal.id and other.plan_document_id == cal.plan_document_id
+                    and other.page_index == cal.page_index and other.calibration_type != "viewport_region"
+                    and other.calibration_status in ("confirmed", "nts")):
                 other.calibration_status = "void"
 
     cal.calibration_status = "confirmed"
@@ -536,9 +636,12 @@ def mark_sheet_nts(
     """Explicitly mark a sheet as Not To Scale (NTS)."""
     sheet = get_sheet_or_404(project_id, sheet_id)
 
+    if not any(m.plan_document_id == plan_document_id and m.page_index == page_index for m in sheet.page_mappings):
+        raise PlanIntelligenceServiceError("Link a PDF page first.")
     # Void existing confirmed calibrations
     for existing in sheet.scale_calibrations:
-        if existing.page_index == page_index and existing.calibration_status == "confirmed":
+        if (existing.plan_document_id == plan_document_id and existing.page_index == page_index
+                and existing.calibration_status in ("confirmed", "nts")):
             existing.calibration_status = "void"
 
     cal = PlanScaleCalibration(
@@ -583,6 +686,7 @@ def create_measurement(
     label: Optional[str] = None,
     notes: Optional[str] = None,
     explicit_calibration_id: Optional[int] = None,
+    page_dimensions: Optional[Tuple[float, float]] = None,
 ) -> PlanMeasurement:
     """Create a manual measurement with fail-closed calibration validation."""
     sheet = get_sheet_or_404(project_id, sheet_id)
@@ -634,31 +738,44 @@ def create_measurement(
         )
         return measurement
 
-    # Determine calibration (dimensional types only)
-    cal: Optional[PlanScaleCalibration] = None
+    # An explicit choice may resolve an overlap, but never override the page or region.
+    cal, err = find_applicable_calibration(sheet, geometry_data, page_index, plan_document_id)
+    if err == "mixed_scales":
+        raise PlanIntelligenceServiceError("Measure one scale at a time. Keep all points in the same drawing detail.")
     if explicit_calibration_id is not None:
-        cal = PlanScaleCalibration.query.filter_by(
-            id=explicit_calibration_id, sheet_id=sheet.id
+        selected = PlanScaleCalibration.query.filter_by(
+            id=explicit_calibration_id, sheet_id=sheet.id, plan_document_id=plan_document_id,
+            page_index=page_index, calibration_status="confirmed",
         ).first()
-        if not cal or not cal.is_confirmed:
-            raise PlanIntelligenceServiceError("Explicit calibration is not confirmed or not found.")
-    else:
-        cal, err = find_applicable_calibration(sheet, geometry_data, page_index)
+        if not selected or (cal and cal.id != selected.id):
+            raise PlanIntelligenceServiceError("The scale has changed. Check the drawing and measure again.")
+        if selected.calibration_type == "viewport_region":
+            if not selected.region_box or not is_geometry_in_box(geometry_data, selected.region_box):
+                raise PlanIntelligenceServiceError("Keep all points inside the selected drawing detail.")
+            cal = selected
+    if not cal:
         if err == "ambiguous_viewports":
             raise PlanIntelligenceServiceError(
-                "Measurement spans multiple overlapping viewports with conflicting scales. Please select a specific calibration."
+                "These points fall in overlapping viewports. Check the scales before measuring again."
             )
-        elif err == "uncalibrated" or cal is None:
-            raise PlanIntelligenceServiceError(
-                "Drawing is not calibrated. A confirmed scale calibration is required before taking measurements."
-            )
+        raise PlanIntelligenceServiceError(
+            "Drawing is not calibrated. A confirmed scale calibration is required before taking measurements."
+        )
 
     if cal.is_nts:
         raise PlanIntelligenceServiceError(
             "Drawing is marked NTS (Not To Scale). Valid measurements cannot be derived."
         )
 
+    # Keep stored points and viewport tests in the original normalized PDF coordinates.
+    points = geometry_data
     scale_ratio = cal.scale_ratio
+    if page_dimensions:
+        if cal.plan_document_id != plan_document_id or cal.page_index != page_index:
+            raise PlanIntelligenceServiceError("Calibrate this PDF page before measuring.")
+        scale_ratio = drawing_ratio(cal, page_dimensions)
+        aspect = page_dimensions[1] / page_dimensions[0]
+        points = [{"x": float(pt["x"]), "y": float(pt["y"]) * aspect} for pt in geometry_data]
     unit = cal.known_distance_unit
 
     computed_value: float = 0.0
@@ -668,19 +785,19 @@ def create_measurement(
     if measurement_type == "linear":
         if len(geometry_data) < 2:
             raise PlanIntelligenceServiceError("Linear measurement requires 2 points.")
-        computed_value = calculate_linear_distance(geometry_data[0], geometry_data[1], scale_ratio)
+        computed_value = calculate_linear_distance(points[0], points[1], scale_ratio)
         display_unit = unit
 
     elif measurement_type == "polyline":
         if len(geometry_data) < 2:
             raise PlanIntelligenceServiceError("Polyline measurement requires at least 2 points.")
-        computed_value = calculate_polyline_length(geometry_data, scale_ratio)
+        computed_value = calculate_polyline_length(points, scale_ratio)
         display_unit = unit
 
     elif measurement_type == "area":
         if len(geometry_data) < 3:
             raise PlanIntelligenceServiceError("Area measurement requires at least 3 points.")
-        computed_value, perimeter_val = calculate_polygon_area_and_perimeter(geometry_data, scale_ratio)
+        computed_value, perimeter_val = calculate_polygon_area_and_perimeter(points, scale_ratio)
         # Area unit
         display_unit = f"sq_{unit}" if not unit.startswith("sq_") else unit
 

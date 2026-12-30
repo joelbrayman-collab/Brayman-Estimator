@@ -48,7 +48,9 @@
         done(result);
       } else status.textContent = result.error || 'Unable to open this chat.';
     } catch {
-      status.textContent = 'Check your connection and sign-in, then reopen History.';
+      status.textContent = body
+        ? 'Check your connection. Your question is still here. If it’s missing from History, select Ask again.'
+        : 'Check your connection and sign-in, then reopen History.';
     } finally {
       busy = input.readOnly = false;
     }

@@ -533,3 +533,19 @@ def test_alembic_fg035_tax_wbs_upgrade_downgrade_and_fresh(tmp_path):
                 )
             ).fetchall())
             assert bindings == {"SITE": None, "FOUND": "rectangular_footing", "STRUCT": "wall_framing"}
+
+
+def test_rejected_catalogue_edits_keep_only_the_submitted_draft(client, app):
+    work = create_org_work_type(display_name="Synthetic repair")
+    element = create_org_element_template(work_type_id=work.id, display_name="Synthetic element")
+    cases = [
+        ("types", {"code": work.code}),
+        ("elements", {"work_type_id": str(work.id), "code": element.code}),
+        ("activities", {"element_template_id": str(element.id), "labour_task_id": "invalid"}),
+    ]
+    for path, fields in cases:
+        response = client.post("/work-structure/" + path, data=dict(fields, display_name="Draft & repair"))
+        assert response.status_code == 200
+        page = response.get_data(as_text=True)
+        assert page.count('value="Draft &amp; repair"') == 1
+        assert "invalid literal" not in page

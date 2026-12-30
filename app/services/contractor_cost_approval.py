@@ -60,6 +60,7 @@ def record_contractor_cost_approval(
     as_of: datetime,
     approved_by: str,
     status: str,
+    expected_evidence_id: Optional[int] = None,
 ) -> ContractorCostApproval:
     """Append one historical decision for the cost resolved at as_of.
 
@@ -92,6 +93,10 @@ def record_contractor_cost_approval(
             "Only a contractor-confirmed price can be submitted for Brayman approval. " + detail
         )
     evidence_id = resolved.get("price_evidence_id")
+    if expected_evidence_id is not None and evidence_id != expected_evidence_id:
+        raise ContractorCostApprovalError(
+            "The current price comes from another response. Open the latest quote before deciding."
+        )
     evidence = (
         db.session.get(SupplierProductPriceEvidence, evidence_id)
         if evidence_id is not None

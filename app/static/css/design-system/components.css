@@ -180,6 +180,12 @@ body[data-ds="1"] .est-ident-panel .estimate-actions button.is-primary { order: 
 body[data-ds="1"] .est-ident-panel .estimate-next-step { margin: 8px 0 0; padding: 6px var(--inset); border-left: 3px solid var(--gold); background: var(--surface-muted); border-radius: var(--radius-sm); font-size: 14px; }
 body[data-ds="1"] section.form-panel:has(+ .est-tabs) .form-grid,
 body[data-ds="1"] .est-ident-panel:has(+ .est-tabs) .form-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--inset); margin-bottom: 8px; }
+@media (max-width: 700px) {
+  body[data-ds="1"] section.est-ident-panel:has(+ .est-tabs) .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow-wrap: anywhere;
+  }
+}
 body[data-ds="1"].est-tabs-on .est-ident-panel { margin-bottom: 8px; }
 body[data-ds="1"].est-tabs-on .section-panel table.line-items,
 body[data-ds="1"].est-tabs-on .section-panel .line-items-wrap { width: 100%; max-width: 100%; overflow-x: auto; }
@@ -266,3 +272,22 @@ body[data-ds="1"] section.form-panel[data-customer-issue-status] p { margin: 0; 
 body[data-ds="1"] section.form-panel[data-customer-issue-status] a { color: var(--gold-ink); font-weight: 600; }
 body[data-ds="1"] section.form-panel[data-customer-issue-status="APPROVED"] { background: var(--ok-soft); border-color: var(--ok-line); }
 body[data-ds="1"] section.form-panel[data-customer-issue-status="APPROVED"] p { color: var(--ok); }
+
+@media screen and (max-width: 600px) {
+  body[data-ds="1"] .ds-hubtabs[data-est-tabs]:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  body[data-ds="1"] .ds-hubtabs[data-est-tabs] [role=tab] {
+    white-space: normal;
+    padding: 4px;
+    margin: 0;
+    min-height: 44px;
+  }
+}
+
+/* Wrapped totals must leave the line editor and its actions unobstructed. */
+@media (max-width: 760px), (max-height: 540px) {
+    body[data-ds="1"] .est-totalsbar { position: static; }
+}

@@ -159,3 +159,28 @@ def test_labour_lines_are_suggested_as_our_crew_with_no_material_and_still_need_
     from app.services.estimate_scope_delivery import LABOUR_UNRESOLVED, MATERIAL_UNRESOLVED, SUGGESTION_NONE
 
     assert suggest_routing_for_line(footing) == (MATERIAL_UNRESOLVED, LABOUR_UNRESOLVED, SUGGESTION_NONE)
+
+
+@pytest.mark.parametrize("crew", ["2.5", "0", "-1"])
+def test_bad_second_crew_preserves_all_lines_and_rate(app, crew):
+    _, version, first, second = _version_with_items()
+    old_rate = version.labour_rate
+    before = EstimateLineItem.query.count()
+    with pytest.raises(labour.LabourHoursError, match="whole number"):
+        labour.save_hours(version, organization_id=DEFAULT_ORGANIZATION_ID,
+                          hours_by_item={first.id: "4", second.id: "5"},
+                          crew_by_item={second.id: crew}, override_rate="82", actor=ACTOR)
+    db.session.expire_all()
+    assert EstimateLineItem.query.count() == before
+    assert version.labour_rate == old_rate
+
+
+def test_new_hours_in_winter_include_new_line_before_commit(app):
+    _, version, first, _second = _version_with_items()
+    version.winter_job = True
+    version.winter_time_increase_percent = Decimal("25")
+    db.session.commit()
+    labour.save_hours(version, organization_id=DEFAULT_ORGANIZATION_ID,
+                      hours_by_item={first.id: "4"}, actor=ACTOR)
+    line = EstimateLineItem.query.filter_by(code=f"LAB-{first.id}").one()
+    assert line.base_quantity == 4 and line.quantity == 5

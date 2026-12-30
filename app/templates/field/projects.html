@@ -15,18 +15,18 @@
     {% endif %}
     {% if confirm_project.operating_state != 'ACTIVE' %}
     <p class="field-muted">{{ contractor_copy.PROJECT_LIST_CLOSED }}</p>
-    <a class="field-btn field-btn-ghost" href="{{ url_for('field.projects') }}">Choose a different Project</a>
+    <a class="field-btn field-btn-ghost" href="{{ url_for('field.projects') }}">Choose a different project</a>
     {% else %}
     <form method="post" action="{{ url_for('field.project_confirm', project_id=confirm_project.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        {% if wanted == "extra_work" %}<button type="submit" class="field-btn field-btn-primary" name="next" value="extra_work">Confirm and Extra work</button>{% endif %}
+        {% if wanted == "extra_work" %}<button type="submit" class="field-btn field-btn-primary" name="next" value="extra_work">Confirm and report extra work</button>{% endif %}
         <button type="submit" class="field-btn {{ 'field-btn-secondary' if wanted == 'extra_work' else 'field-btn-primary' }}" name="next" value="capture">Confirm and Capture</button>
-        <button type="submit" class="field-btn field-btn-secondary" name="next" value="time">Confirm and Time</button>
+        <button type="submit" class="field-btn field-btn-secondary" name="next" value="time">Confirm and record time</button>
         <button type="submit" class="field-btn field-btn-secondary">Confirm for Today</button>
     </form>
     <a class="field-btn field-btn-secondary" href="{{ url_for('field.drawings', project_id=confirm_project.id) }}" data-field-drawings-link="true">Drawings and plans</a>
     <a class="field-btn field-btn-secondary" href="{{ url_for('documents.field_project', project_id=confirm_project.id) }}" data-field-documents-link="true">Job documents</a>{# RDIMS insertion point (31 Oct 2026) #}
-    <a class="field-btn field-btn-ghost" href="{{ url_for('field.projects') }}">Choose a different Project</a>
+    <a class="field-btn field-btn-ghost" href="{{ url_for('field.projects') }}">Choose a different project</a>
     {% endif %}
 </section>
 {% if recent %}
@@ -46,7 +46,7 @@
 {% else %}
 <section class="field-panel">
     <h1>Projects</h1>
-    <p>Select the job you are standing on.</p>
+    {% if projects %}<p>Select the job you are standing on.</p>{% endif %}
     <ul class="field-project-list">
         {% for row in projects %}
         <li>
@@ -61,6 +61,7 @@
     {% if not projects %}
     <p class="field-muted">{{ contractor_copy.FIELD_NO_PROJECTS }}</p>
     {% endif %}
+    <a class="field-btn field-btn-ghost" href="{{ url_for('field.today') }}">Back to Today</a>
 </section>
 {% endif %}
 {% endblock %}

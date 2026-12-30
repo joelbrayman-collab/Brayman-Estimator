@@ -243,9 +243,10 @@ class _SignOff(Flowable):
 
     HEIGHT = 517
 
-    def __init__(self, number):
+    def __init__(self, number, sender="We"):
         super().__init__()
         self.number = number
+        self.sender = sender
         self.width, self.height = FRAME_W, self.HEIGHT
 
     def wrap(self, availWidth, availHeight):
@@ -263,16 +264,16 @@ class _SignOff(Flowable):
         def rect(x, y, w, h, **kw):
             c.rect(x - FRAME_X, y - 88, w, h, **kw)
 
-        txt(54, 598, f"You can accept proposal {number} online in about a minute. Brayman Construction will email you "
+        txt(54, 598, f"You can accept proposal {number} online in about a minute. {self.sender} will email you "
                      "a secure link.")
         txt(54, 583, "Proposals are accepted only through that link.")
         txt(54, 548, "How to accept", "Helvetica-Bold", 12)
         steps = [
-            ("1", "Open the secure link", "Use the link in the email from Brayman Construction.", ""),
+            ("1", "Open the secure link", "Use the secure link in our email." if self.sender == "We" else f"Use the link in the email from {self.sender}.", ""),
             ("2", "Read and sign", "Read the proposal, tick the box to agree to sign, and type your full name.",
              "Your typed name is your electronic signature."),
             ("3", "Tell us when you will be ready", "Pick the date your project will be ready for us to start, on the "
-             "calendar.", "Brayman Construction will then schedule the work and confirm the dates with you."),
+             "calendar.", f"{self.sender} will then schedule the work and confirm the dates with you."),
         ]
         top, h = 538, 50
         for i, (n, title, d1, d2) in enumerate(steps):
@@ -286,7 +287,7 @@ class _SignOff(Flowable):
             if d2:
                 txt(96, y0 - 44, d2, "Helvetica", 9, GRAY)
         txt(54, 364, "What happens next", "Helvetica-Bold", 12)
-        txt(54, 344, "Brayman Construction will then send the Construction Contract for your electronic signature.")
+        txt(54, 344, f"{self.sender} will then send the Construction Contract for your electronic signature.")
         txt(54, 320, "What you will see on the secure page", "Helvetica-Bold", 12)
         c.setStrokeColor(LINE)
         c.setLineWidth(0.8)
@@ -327,14 +328,21 @@ def generate_navy_proposal_pdf(proposal, *, valid_until=None, invariant: bool = 
     from app.services.proposal_pdf import _project_reference, get_proposal_brand_render_context
 
     brand = get_proposal_brand_render_context(proposal)
-    address = (getattr(brand, "address", None) or "").strip() or OFFICE_ADDRESS
+    from app.services.brand_profile import brand_logo_filesystem_path, _bundled_approved_logo_path
+    from app.services.organizations import DEFAULT_ORGANIZATION_ID
+
+    issuer = brand.customer_facing_name or brand.legal_name or "Your contractor"
+    default_company = brand.organization_id == DEFAULT_ORGANIZATION_ID
+    address = (brand.address or "").strip() or (OFFICE_ADDRESS if default_company else "")
     number = proposal.proposal_number or ""
-    logo = _logo_path()
+    logo = brand_logo_filesystem_path(brand)
+    if default_company and brand.has_logo and _bundled_approved_logo_path(brand.logo_sha256):
+        logo = _logo_path() or logo
     valid = valid_until or proposal.valid_until
     # The company's own identity (name, phone, email, website) from its brand profile, on every page footer.
     from reportlab.pdfbase.pdfmetrics import stringWidth
 
-    brand_bits = [getattr(brand, "customer_facing_name", None), getattr(brand, "phone", None),
+    brand_bits = [issuer, getattr(brand, "phone", None),
                   getattr(brand, "email", None), getattr(brand, "website", None)]
     brand_line = "  |  ".join(str(b).strip() for b in brand_bits if b and str(b).strip())
     while brand_line and stringWidth(brand_line, "Helvetica", 8) > 300:
@@ -348,8 +356,12 @@ def generate_navy_proposal_pdf(proposal, *, valid_until=None, invariant: bool = 
         canvas.rect(0, 717, 612, 3, stroke=0, fill=1)
         if logo is not None:
             canvas.drawImage(str(logo), 48.4, 728, width=131.19, height=56, mask="auto", preserveAspectRatio=True)
+        else:
+            canvas.setFillColor(colors.white)
+            canvas.setFont("Helvetica-Bold", min(14, 235 / max(1, stringWidth(issuer, "Helvetica-Bold", 1))))
+            canvas.drawString(48, 753, issuer)
         canvas.setFillColor(colors.white)
-        canvas.setFont("Helvetica", 9)
+        canvas.setFont("Helvetica", min(9, 259 / max(1, stringWidth(address, "Helvetica", 1))))
         canvas.drawString(305, 753, address)
         if office_copy:
             canvas.setFillColor(GRAY)
@@ -369,7 +381,7 @@ def generate_navy_proposal_pdf(proposal, *, valid_until=None, invariant: bool = 
     buffer = BytesIO()
     doc = BaseDocTemplate(
         buffer, pagesize=letter, title="Construction estimate " + number,
-        author=getattr(brand, "customer_facing_name", None) or "Brayman Construction",
+        author=issuer,
         leftMargin=FRAME_X, rightMargin=612 - FRAME_X - FRAME_W, topMargin=792 - FRAME_TOP, bottomMargin=FRAME_BOTTOM,
         **({"invariant": 1} if invariant else {}),
     )
@@ -466,7 +478,7 @@ def generate_navy_proposal_pdf(proposal, *, valid_until=None, invariant: bool = 
     notes = []
     scope = proposal.scope_snapshot
     if scope and scope.get("included"):
-        notes.append(Paragraph("Included in Brayman Construction scope", STYLES["heading"]))
+        notes.append(Paragraph(_escape(f"Included in {issuer} scope"), STYLES["heading"]))
         notes.append(Paragraph("<br/>".join("&#8226; " + _escape(i["name"]) for i in scope["included"]),
                                STYLES["body"]))
     if scope and scope.get("excluded"):
@@ -521,7 +533,8 @@ def generate_navy_proposal_pdf(proposal, *, valid_until=None, invariant: bool = 
     # ---- sign-off
     story.append(PageBreak())
     story.extend(titled("SIGN-OFF", "Accept this proposal"))
-    story.append(_SignOff(number))
+    # Preserve the approved wording for the original issuer. Approval checks exact PDF bytes.
+    story.append(_SignOff(number, issuer if default_company and issuer == "Brayman Construction" else "We"))
 
     doc.build(story)
     buffer.seek(0)

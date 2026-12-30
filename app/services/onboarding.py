@@ -175,7 +175,7 @@ STEPS: List[Step] = [
     # -------------------------------------------------------------------------- Day 1: Existing projects, contracts & COs
     Step("sign_in", "Sign in for the first time", "Your own sign-in keeps your work under your name.",
          "You are signed in. Change your password any time with the key button at the top right (Change password). "
-         "The same email and password work on both Production and the Training Centre.",
+         "Use your separate training account in the Training Centre.",
          "auth.change_password", lambda org, user: True, day=1, day_title=DAY_1),
     Step("company", "Set up your company", "Your logo, colours and contact details go on every proposal and contract.",
          "Admin (gear icon, top right) → Company profile: verify company name, logo, colours, address and phone, then "
@@ -215,12 +215,12 @@ STEPS: List[Step] = [
          "Calendar → Outlook · Google · Apple Calendar → Turn on my calendar feed, then add the private link to your "
          "phone's calendar (steps are on that page).",
          "schedule.calendar_feed_settings", _feed, day=2, day_title=DAY_2),
-    Step("crew_schedule", "Schedule the crew", "The boys see their assigned work on their iPhones.",
+    Step("crew_schedule", "Schedule the crew", "Crew members see their assignments on their phones.",
          "Project → Open project work → Add work item. Then Calendar → Set dates and assign a crew. It appears in "
-         "Field Today / This week automatically. (Note: automated SMS schedule texts are currently off on Production.)",
+         "Field Today / This week automatically. Check Field Today for assignments even if you have not received a text.",
          "schedule.company", _crew_scheduling, day=2, day_title=DAY_2),
     # -------------------------------------------------------------------------- Day 3: Employee access & Field operations
-    Step("people", "Invite the boys", "Each person gets their own sign-in; Field-only crew never see office pages or money.",
+    Step("people", "Invite your crew", "Each person gets their own sign-in; Field-only crew never see office pages or money.",
          "Admin (gear icon) → People & Access → Add a person. Tick Field only for crew. Send or text their one-time "
          "set-password link.",
          "people_access.index", _people, day=3, day_title=DAY_3),
@@ -235,7 +235,7 @@ STEPS: List[Step] = [
          "(CalibraytAI icon opens Field). Then open the CalibraytAI address ending in /useful-calculators/ in Safari, "
          "Share → Add to Home Screen, and keep the name Useful Calculators. Capture photos "
          "and Receipts work offline and sync when signal returns; Time and Extra Work require a connection. "
-         "(Automated SMS texts are currently off on Production.) Mark done.",
+         "Mark done once you have checked the phone.",
          "people_access.index", day=3, day_title=DAY_3),
     Step("hours_policy", "Hours and banked time", "Your own work-week rules decide regular hours and banked time.",
          "Admin (gear icon) → Hours policy: enter your normal work week (hours), overtime/banked threshold, banked "
@@ -266,8 +266,8 @@ STEPS: List[Step] = [
          "Compare estimated vs. actual labour hours and export clean CSV records to QuickBooks Online.",
          "Open each active Project → Performance to review estimated vs. actual hours. For QuickBooks: Time & Money → "
          "Accounting → Download CSV (Customers, Invoices, Bills) and import in QuickBooks (Gear → Import data), then "
-         "open Accounting → Check QuickBooks. Compare flagged payments with receipts before correcting them. (Live QBO OAuth API, QuickBooks Time auto-sync, and full Living Project P&L "
-         "net-profit rollup are still under development — do not rely on them yet.)",
+         "open Accounting → Check QuickBooks. Compare flagged payments with receipts before correcting them. "
+         "Confirm the import in QuickBooks before you repeat it.",
          "accounting.index", _accounting, day=5, day_title=DAY_5),
 ]
 STEP_BY_KEY = {s.key: s for s in STEPS}

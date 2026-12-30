@@ -20,6 +20,7 @@ Changing the labour rate changes labour cost, never hours; changing the margin c
 
 from __future__ import annotations
 
+import re
 from decimal import Decimal, InvalidOperation
 from typing import Optional
 
@@ -105,6 +106,23 @@ def _org(version) -> str:
     return version.estimate.project.organization_id
 
 
+def _rate_points(rate: Decimal) -> Decimal:
+    """Keep all stored precision when a percentage is displayed and resubmitted."""
+    points = rate * HUNDRED
+    return points.quantize(CENT) if points == points.quantize(CENT) else points.normalize()
+
+
+def pricing_form_state(version, rate, margin):
+    """Compare the saved inputs shared by guided pricing and the estimate editor."""
+    from hashlib import sha256
+
+    numbers = (rate, margin, version.winter_time_increase_percent, version.propane_per_crew_day)
+    fields = [str(version.id), str(bool(version.winter_job)), version.labour_rate_reason or "",
+              version.target_gross_margin_reason or ""]
+    fields.extend("" if n is None else str(Decimal(str(n)).normalize()) for n in numbers)
+    return sha256(repr(fields).encode()).hexdigest()
+
+
 def project_values(version, organization_id: Optional[str] = None) -> dict:
     """The version's labour rate and margin, the company defaults, and whether each is a project override."""
     org_id = organization_id or _org(version)
@@ -113,15 +131,16 @@ def project_values(version, organization_id: Optional[str] = None) -> dict:
     margin = (Decimal(str(version.target_gross_margin)) if version.target_gross_margin is not None
               else defaults["target_gross_margin"])
     return {
+        "pricing_form_state": pricing_form_state(version, rate, margin),
         "labour_rate": rate,
         "labour_rate_default": defaults["labour_rate"],
         "labour_rate_is_override": rate is not None and defaults["labour_rate"] is not None and rate != defaults["labour_rate"],
         "labour_rate_reason": version.labour_rate_reason,
         "labour_rate_captured": version.labour_rate is not None,
         "target_gross_margin": margin,
-        "margin_percent": (margin * HUNDRED).quantize(CENT) if margin is not None else None,
+        "margin_percent": _rate_points(margin) if margin is not None else None,
         "target_gross_margin_default": defaults["target_gross_margin"],
-        "margin_default_percent": (defaults["target_gross_margin"] * HUNDRED).quantize(CENT)
+        "margin_default_percent": _rate_points(defaults["target_gross_margin"])
         if defaults["target_gross_margin"] is not None else None,
         "margin_is_override": margin is not None and defaults["target_gross_margin"] is not None
         and margin != defaults["target_gross_margin"],
@@ -132,21 +151,33 @@ def project_values(version, organization_id: Optional[str] = None) -> dict:
 
 # ---------------------------------------------------------------------------------------------- validation
 def parse_labour_rate(raw) -> Decimal:
-    text = ("" if raw is None else str(raw)).strip().replace("$", "").replace(",", "")
+    text = ("" if raw is None else str(raw)).strip().removeprefix("$").strip()
+    if not re.fullmatch(r"[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+)", text):
+        raise EstimateEconomicsError("Enter the hourly labour rate in dollars, for example 75.50.")
+    text = text.replace(",", "")
     try:
         value = Decimal(text)
     except InvalidOperation:
         raise EstimateEconomicsError(f"Labour rate must be an amount of money per hour (you entered “{raw}”).") from None
     if not value.is_finite() or value <= 0:
         raise EstimateEconomicsError("Labour rate must be more than $0.00 an hour.")
+    if value >= Decimal("100000000"):
+        raise EstimateEconomicsError("Check the hourly labour rate. Enter fewer than nine digits before the decimal.")
     if value != value.quantize(CENT):
         raise EstimateEconomicsError("Labour rate is dollars and cents (two decimal places at most).")
     return value.quantize(CENT)
 
 
+def _percentage_text(raw):
+    text = ("" if raw is None else str(raw)).strip().removesuffix("%").strip()
+    if not re.fullmatch(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)", text):
+        raise EstimateEconomicsError("Enter a percentage like 15 or 2.5. Use a period for decimals.")
+    return text
+
+
 def parse_margin_percent(raw) -> Decimal:
     """A percentage (15 or 15.00 is 15 %), returned as the fraction the pricing engine uses (0.15)."""
-    text = ("" if raw is None else str(raw)).strip().replace("%", "")
+    text = _percentage_text(raw)
     try:
         value = Decimal(text)
     except InvalidOperation:
@@ -265,7 +296,7 @@ def set_project_pricing(version, *, actor: str, labour_rate=None, margin_percent
         version.target_gross_margin_reason = reason_text if new_margin != defaults["target_gross_margin"] else None
         old = before["margin_percent"]
         record_pricing_audit("estimate_target_margin_change", "EstimateVersion", version.id, actor=name,
-                             detail=f"Target gross margin {old}% -> {(new_margin * HUNDRED).quantize(CENT)}%"
+                             detail=f"Target gross margin {old}% -> {_rate_points(new_margin)}%"
                                     + (f"; reason: {version.target_gross_margin_reason}"
                                        if version.target_gross_margin_reason else "; company default"),
                              organization_id=org_id)
@@ -453,12 +484,12 @@ def set_company_default_margin(margin_percent, *, actor: str, reason: str, organ
     try:
         new_policy = supersede_pricing_policy(policy.id, actor=actor, organization_id=organization_id,
                                               target_gross_margin=value,
-                                              provenance=f"Company default margin {(value * HUNDRED).quantize(CENT)}%: {reason.strip()}")
+                                              provenance=f"Company default margin {_rate_points(value)}%: {reason.strip()}")
         approve_pricing_policy(new_policy.id, actor=actor, organization_id=organization_id)
         set_default_pricing_policy(new_policy.id, actor=actor, organization_id=organization_id)
         record_pricing_audit("company_default_margin_change", "OrganizationPricingPolicy", new_policy.id, actor=actor,
-                             detail=f"{(Decimal(str(policy.target_gross_margin)) * HUNDRED).quantize(CENT)}% -> "
-                                    f"{(value * HUNDRED).quantize(CENT)}%; reason: {reason.strip()}",
+                             detail=f"{_rate_points(Decimal(str(policy.target_gross_margin)))}% -> "
+                                    f"{_rate_points(value)}%; reason: {reason.strip()}",
                              organization_id=organization_id)
     except PricingEngineError as exc:
         raise EstimateEconomicsError(str(exc)) from exc
@@ -467,13 +498,15 @@ def set_company_default_margin(margin_percent, *, actor: str, reason: str, organ
 
 
 def _percent_fraction(raw, label):
-    text = ("" if raw is None else str(raw)).strip().replace("%", "")
+    text = _percentage_text(raw)
     try:
         value = Decimal(text)
     except InvalidOperation:
         raise EstimateEconomicsError(f"{label} must be a percentage (you entered “{raw}”).") from None
     if not value.is_finite() or value < 0 or value >= 1000:
-        raise EstimateEconomicsError(f"{label} must be 0% or more.")
+        raise EstimateEconomicsError(f"{label} must be at least 0% and below 1000%.")
+    if value != value.quantize(Decimal("0.0001")):
+        raise EstimateEconomicsError(f"{label} can have at most four decimal places.")
     return (value / HUNDRED).quantize(Decimal("0.000001"))
 
 
@@ -547,14 +580,7 @@ def set_company_subcontract_markup(markup_percent, *, actor: str, reason: str, o
         supersede_pricing_policy,
     )
 
-    text = ("" if markup_percent is None else str(markup_percent)).strip().replace("%", "")
-    try:
-        value = Decimal(text)
-    except InvalidOperation:
-        raise EstimateEconomicsError(f"Subcontract markup must be a percentage (you entered “{markup_percent}”).") from None
-    if not value.is_finite() or value < 0 or value >= 1000:
-        raise EstimateEconomicsError("Subcontract markup must be 0% or more.")
-    fraction = (value / HUNDRED).quantize(Decimal("0.000001"))
+    fraction = _percent_fraction(markup_percent, "Subcontract markup")
     if not (reason or "").strip():
         raise EstimateEconomicsError("Give a reason for changing the subcontract markup.")
     policy = company_defaults(organization_id)["pricing_policy"]
@@ -566,13 +592,13 @@ def set_company_subcontract_markup(markup_percent, *, actor: str, reason: str, o
     try:
         new_policy = supersede_pricing_policy(policy.id, actor=actor, organization_id=organization_id,
                                               subcontract_markup_rate=fraction,
-                                              provenance=f"Subcontract markup {(fraction * HUNDRED).quantize(CENT)}%: "
+                                              provenance=f"Subcontract markup {_rate_points(fraction)}%: "
                                                          f"{reason.strip()}")
         approve_pricing_policy(new_policy.id, actor=actor, organization_id=organization_id)
         set_default_pricing_policy(new_policy.id, actor=actor, organization_id=organization_id)
         record_pricing_audit("company_subcontract_markup_change", "OrganizationPricingPolicy", new_policy.id,
-                             actor=actor, detail=f"{(Decimal(str(policy.subcontract_markup_rate or 0)) * HUNDRED).quantize(CENT)}% -> "
-                                                 f"{(fraction * HUNDRED).quantize(CENT)}%; reason: {reason.strip()}",
+                             actor=actor, detail=f"{_rate_points(Decimal(str(policy.subcontract_markup_rate or 0)))}% -> "
+                                                 f"{_rate_points(fraction)}%; reason: {reason.strip()}",
                              organization_id=organization_id)
     except PricingEngineError as exc:
         raise EstimateEconomicsError(str(exc)) from exc

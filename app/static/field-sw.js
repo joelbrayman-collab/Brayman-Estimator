@@ -65,7 +65,7 @@ self.addEventListener("activate", function (event) {
         return Promise.all(
           keys
             .filter(function (key) {
-              return key !== CACHE;
+              return key.indexOf("calibrayt-field-shell-") === 0 && key !== CACHE;
             })
             .map(function (key) {
               return caches.delete(key);
@@ -96,6 +96,29 @@ function markOfflineCopy(response) {
   });
 }
 
+function offlineFieldPage() {
+  return caches.match("/field/today", { cacheName: CACHE }).then(function (cached) {
+    if (cached) {
+      return markOfflineCopy(cached);
+    }
+    return new Response(`<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Offline | CalibraytAI</title>
+<style>
+body{margin:0;background:#f4f6fa;color:#183252;font:1rem/1.5 system-ui}
+main{max-width:26rem;margin:10vh auto;background:white;border-top:5px solid #c99b29;padding:1.5rem}
+h1{font-size:1.6rem;margin:1rem 0 .4rem}p{margin:0 0 1.25rem}
+a{display:inline-block;background:#183252;color:white;border-radius:.4rem;padding:.8rem 1.4rem;font-weight:600}
+</style>
+<main><strong>CalibraytAI · Field</strong><h1>You’re offline</h1>
+<p>There’s no saved copy of this page on this device. Check your connection and try again.</p>
+<a href="">Try again</a></main></html>`, {
+      status: 504,
+      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+    });
+  });
+}
+
 function networkFirst(request) {
   return fetch(request)
     .then(function (response) {
@@ -119,12 +142,12 @@ function networkFirst(request) {
       return response;
     })
     .catch(function () {
-      return caches.match(request, { ignoreSearch: true }).then(function (cached) {
+      return caches.match(request, { cacheName: CACHE, ignoreSearch: request.mode !== "navigate" }).then(function (cached) {
         if (cached) {
           return markOfflineCopy(cached);
         }
         if (request.mode === "navigate") {
-          return caches.match("/field/today", { ignoreSearch: true }).then(markOfflineCopy);
+          return offlineFieldPage();
         }
         return new Response("", { status: 504, statusText: "Offline" });
       });
@@ -145,9 +168,7 @@ self.addEventListener("fetch", function (event) {
     // never stored; with no connection the app shows the Field page already kept for this user.
     event.respondWith(
       fetch(request).catch(function () {
-        return caches.match("/field/today", { ignoreSearch: true }).then(function (cached) {
-          return cached ? markOfflineCopy(cached) : new Response("", { status: 504, statusText: "Offline" });
-        });
+        return offlineFieldPage();
       })
     );
     return;

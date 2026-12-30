@@ -7,7 +7,7 @@
 <div class="page-heading">
     <div>
         <p class="eyebrow">BUILD</p>
-        <h1>Add text observation</h1>
+        <h1>Add a site note</h1>
         <p class="muted-copy">{{ project.name }}{% if project.project_number %} · {{ project.project_number }}{% endif %}</p>
     </div>
     <div>
@@ -27,9 +27,9 @@
             <input type="datetime-local" name="occurred_at" value="{{ form.occurred_at }}">
         </label>
     </div>
-    <p class="muted-copy">If occurred at is omitted, it is recorded as the save time. This saves an original text observation only. It does not create a Change Order or run AI.</p>
+    <p class="muted-copy">Leave the time blank to use the time you save this note. This won’t create a change order.</p>
     <div class="form-actions">
-        <button type="submit">Save original</button>
+        <button type="submit">Save note</button>
         <a href="{{ url_for('projects.view_project', id=project.id) }}#hub-build">Cancel</a>
     </div>
 </form>

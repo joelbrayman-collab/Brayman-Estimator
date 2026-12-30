@@ -35,6 +35,10 @@ def test_eighteen_steps_link_to_real_pages_and_progress_is_saved(app, client):
     assert page.status_code == 200
     html = page.get_data(as_text=True)
     assert 'data-getting-started="1/18"' in html  # signed in: step 1 is done by itself
+    assert html.count('data-adoption-day=') == 5
+    assert 'data-adoption-day="1" open' in html
+    assert "separate training account" in html and "Invite your crew" in html
+    assert "Ben's five-day" not in html
     for step in STEPS:
         assert f'data-step="{step.key}"' in html
     # A step the platform can see ticks itself: a client and a project.

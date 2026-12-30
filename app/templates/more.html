@@ -7,6 +7,18 @@
 {% import "partials/task_screen.html" as ts with context %}
 <div class="task-screen" data-link-hub="{{ 'admin' if admin else 'more' }}">
   {{ ts.purpose(heading, purpose) }}
+  {% if sections|length > 1 %}
+  <label hidden data-hub-filter>
+    <span class="sr-only">{{ heading }} category</span>
+    <select style="min-height:44px;width:100%;max-width:24rem;margin-bottom:12px">
+      <option value="">All categories</option>
+      {% for section in sections %}
+      <option value="{{ section.key }}">{{ section.title }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <script defer src="{{ url_for('static', filename='js/hub-category.js') }}"></script>
+  {% endif %}
   <div class="link-hub">
     {% for section in sections %}
     <section class="link-hub-section" id="{{ section.key }}" data-link-hub-section="{{ section.key }}" aria-labelledby="lh-{{ section.key }}">

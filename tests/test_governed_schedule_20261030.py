@@ -148,7 +148,14 @@ def test_planning_page_shows_the_governed_controls(app):
     login_office_user(http)
     page = http.get(f"/schedule/projects/{project.id}/planning").get_data(as_text=True)
     assert "data-preliminary-schedule" in page and "data-apply-preliminary" in page
-    http.post(f"/schedule/projects/{project.id}/planning", data={"action": "apply_preliminary", "crew_size": "2"})
+    import re
+
+    url = f"/schedule/projects/{project.id}/planning"
+    key = re.search(r'name="reviewed_key" value="([^"]+)"', page).group(1)
+    for size, token in (("4", key), ("0", key), ("2", "")):
+        http.post(url, data={"action": "apply_preliminary", "crew_size": size, "reviewed_key": token})
+        assert WorkScheduleItem.query.count() == 0
+    http.post(url, data={"action": "apply_preliminary", "crew_size": "2", "reviewed_key": key})
     page = http.get(f"/schedule/projects/{project.id}/planning").get_data(as_text=True)
     assert page.count("data-gantt-row=") == 8 and 'data-window-kind="ANTICIPATED"' in page
     assert "data-procurement-plan" in page and "Request quotes by" in page
@@ -177,3 +184,21 @@ def test_moving_the_whole_project_into_another_projects_crew_is_refused(app):
         shift_project_schedule(project.id, days=7, organization_id=project.organization_id)
     assert [(db.session.get(WorkScheduleItem, i.id).scheduled_start, db.session.get(WorkScheduleItem, i.id).scheduled_end)
             for i in items] == before
+
+
+
+def test_confirm_window_requires_the_dates_reviewed_and_records_only_once(app):
+    from app.models import WorkScheduleHistory
+
+    project = _seeded()
+    GS.set_anticipated_start(project, MONDAY.isoformat(), actor=JOEL)
+    item = GS.apply_preliminary_schedule(project)[0]
+    reviewed = (item.scheduled_start.isoformat(), item.scheduled_end.isoformat())
+    original_count = WorkScheduleHistory.query.count()
+    for changed in ((None, None), ("2027-04-30", reviewed[1]), (reviewed[0], "2027-06-12")):
+        with pytest.raises(GS.GovernedScheduleError, match="dates changed"):
+            GS.confirm_window(item, actor=JOEL, reviewed_dates=changed)
+        assert item.window_kind == "ANTICIPATED" and WorkScheduleHistory.query.count() == original_count
+    for _ in range(2):
+        GS.confirm_window(item, actor=JOEL, reviewed_dates=reviewed)
+        assert item.window_kind == "CONFIRMED" and WorkScheduleHistory.query.count() == original_count + 1

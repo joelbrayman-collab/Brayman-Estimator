@@ -200,7 +200,8 @@ def test_internal_breakdown_renders_for_org_version(client, app):
     assert str(version.id).encode() in html
     assert b"EstimateVersion" not in html
     assert b"COST_PLUS_MARKUP_STACK" not in html
-    assert b"Cost plus markup (legacy stack)" in html
+    assert b"Cost plus markup" in html and b"legacy stack" not in html
+    assert b'data-label="Line total"' in html and b"Entry reference" not in html
     assert b"$100.00" in html
 
 

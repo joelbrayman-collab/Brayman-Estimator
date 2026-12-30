@@ -62,6 +62,7 @@ def test_every_platform_calculator_offers_link_to_a_project_with_the_current_pro
     http, mine, theirs = env
     html = http.get(f"/calculators/{page}").get_data(as_text=True)
     assert "Link to a project" in html
+    assert f'data-project-url="/projects/{mine.id}#calculations"' in html
     assert mine.name in html
     assert theirs.name not in html  # only this company's projects, as on the Calendar
     assert "calculators.css" in html

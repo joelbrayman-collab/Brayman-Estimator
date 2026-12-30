@@ -160,6 +160,10 @@ def return_quote(supplier_id, share_id):
     except SupplierHubError as exc:
         db.session.rollback()
         flash(str(exc), "error")
+        if share.status in ("SENT", "OPENED"):
+            if request.files.get("response_pdf"):
+                flash("Choose the corrected PDF again before returning the quote.", "error")
+            return request_detail(supplier_id, share_id), 400
         return redirect(url_for("supplier_portal.request_detail", supplier_id=supplier.id, share_id=share.id))
     flash("Quote returned to the contractor. They review it before any order is placed.", "success")
     return redirect(url_for("supplier_portal.request_detail", supplier_id=supplier.id, share_id=share.id))
@@ -219,12 +223,33 @@ def workflow(supplier_id):
     return render_template("supplier/workflow.html", supplier=supplier, areas=_areas(), wf=wf)
 
 
+def _period_correction(supplier, period, heading):
+    """Never present default figures for an invalid custom range."""
+    from app.services.supplier_insights import PERIODS
+
+    if request.args.get("period") != "custom":
+        return None
+    if period.key == "custom":
+        try:
+            period.utc_bounds()
+        except (OverflowError, ValueError):
+            pass
+        else:
+            return None
+    return render_template("supplier/period_correction.html", supplier=supplier, areas=_areas(),
+                           heading=heading, periods=PERIODS, period={"key": "custom"},
+                           correcting_period=True), 422
+
+
 @supplier_portal_bp.route("/<int:supplier_id>/dashboard")
 def supplier_dashboard(supplier_id):
     from app.services.supplier_insights import PERIODS, attention, period_figures, resolve_period
 
     supplier = _supplier(supplier_id)
     period = resolve_period(request.args.get("period"), request.args.get("from"), request.args.get("to"))
+    correction = _period_correction(supplier, period, "Dashboard")
+    if correction:
+        return correction
     return render_template("supplier/dashboard.html", supplier=supplier, areas=_areas(), figures=dashboard(supplier.id),
                            period=period, periods=PERIODS, pf=period_figures(supplier.id, period),
                            attention=attention(supplier.id))
@@ -236,6 +261,9 @@ def supplier_demand(supplier_id):
 
     supplier = _supplier(supplier_id)
     period = resolve_period(request.args.get("period"), request.args.get("from"), request.args.get("to"))
+    correction = _period_correction(supplier, period, "Material demand")
+    if correction:
+        return correction
     return render_template("supplier/demand.html", supplier=supplier, areas=_areas(), period=period,
                            periods=PERIODS, demand=material_demand(supplier.id, period))
 
@@ -268,7 +296,7 @@ def logo(supplier_id):
     if brand is None or not brand.logo_bytes:
         abort(404)
     return Response(brand.logo_bytes, mimetype=brand.logo_mime,
-                    headers={"Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff"})
+                    headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
 
 
 def _supplier_change(supplier, change_id):
@@ -350,21 +378,29 @@ def supplier_deliveries(supplier_id):
 
 @supplier_portal_bp.route("/account", methods=["GET", "POST"])
 def account():
-    from app.services.text_messages import TextSettingsError, contact_for, save_contact
+    from app.services.text_messages import TextSettingsError, save_contact
 
     if request.method == "POST":
         try:
             save_contact(current_user, mobile_phone=request.form.get("mobile_phone", ""),
                          opt_in=request.form.get("sms_opt_in") == "yes")
         except TextSettingsError as exc:
-            flash(str(exc), "error")
-        else:
-            flash("Text settings saved.", "success")
+            return _text_preferences(draft_phone=request.form.get("mobile_phone", ""),
+                                     draft_choice=request.form.get("sms_opt_in") == "yes",
+                                     phone_error=str(exc)), 422
+        flash("Text settings saved.", "success")
         return redirect(url_for("supplier_portal.account"))
-    from app.services.supplier_hub import supplier_extra_numbers
+    return _text_preferences()
 
-    return render_template("supplier/account.html", areas=_areas(), contact=contact_for(current_user),
-                           extras={a.id: supplier_extra_numbers(a.id) for a in _areas()})
+
+def _text_preferences(**draft):
+    from app.services.supplier_hub import supplier_extra_numbers
+    from app.services.text_messages import contact_for, texting_live
+
+    areas = _areas()
+    return render_template("supplier/account.html", areas=areas, contact=contact_for(current_user),
+                           configured=texting_live(), extras={a.id: supplier_extra_numbers(a.id) for a in areas},
+                           **draft)
 
 
 @supplier_portal_bp.route("/<int:supplier_id>/text-numbers", methods=["POST"])
@@ -378,9 +414,11 @@ def add_text_number(supplier_id):
                                   mobile_phone=request.form.get("mobile_phone", ""),
                                   consent=request.form.get("consent") == "yes")
     except (SupplierHubError, TextSettingsError) as exc:
-        flash(str(exc), "error")
-    else:
-        flash("Number added. They will get the same delivery texts as you.", "success")
+        return _text_preferences(extra_area=supplier.id, extra_error=str(exc),
+                                 extra_name=request.form.get("name", ""),
+                                 extra_phone=request.form.get("mobile_phone", ""),
+                                 extra_consent=request.form.get("consent") == "yes"), 422
+    flash("Number added. Consent recorded.", "success")
     return redirect(url_for("supplier_portal.account"))
 
 
@@ -403,7 +441,16 @@ def signed_document(supplier_id, request_id):
     from app.services.supplier_signing import document_for_supplier
 
     supplier = _supplier(supplier_id)
-    found = document_for_supplier(supplier.id, request_id)
+    from app.presentation.recovery import supplier_copy_unavailable
+    from app.services.signing import SigningServiceError
+
+    try:
+        found = document_for_supplier(supplier.id, request_id)
+    except SigningServiceError:
+        return supplier_copy_unavailable(
+            destination=url_for("supplier_portal.inbox", supplier_id=supplier.id),
+            action="Back to Supplier Hub",
+        )
     if found is None:
         abort(404)
     data, filename = found

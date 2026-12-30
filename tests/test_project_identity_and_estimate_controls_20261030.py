@@ -401,7 +401,7 @@ def test_project_pricing_page_and_route_with_permissions(app):
     browser = _office(app)
     page = browser.get(f"/estimates/{estimate.id}/versions/{version.id}").get_data(as_text=True)
     assert "Project pricing" in page and 'value="75.00"' in page and 'value="15.00"' in page
-    browser.post(url, data={"labour_rate": "80", "margin_percent": "20", "reason": "Synthetic override"})
+    browser.post(url, data={"seen_pricing": project_values(version)["pricing_form_state"], "labour_rate": "80", "margin_percent": "20", "reason": "Synthetic override"})
     db.session.refresh(version)
     assert (version.labour_rate, version.target_gross_margin) == (Decimal("80.00"), Decimal("0.200000"))
     page = browser.get(f"/estimates/{estimate.id}/versions/{version.id}").get_data(as_text=True)
@@ -439,7 +439,13 @@ def test_identifiers_reach_the_proposal_change_order_and_supplier_documents(app)
     preview = browser.get(f"/proposals/{proposal.id}/preview").get_data(as_text=True)
     assert project.project_number in preview and "LB-0712" in preview
     breakdown = browser.get(f"/estimates/{estimate.id}/versions/{version.id}/internal-breakdown").get_data(as_text=True)
-    assert project.project_number in breakdown and "Project pricing" in breakdown and "$46,996.85" in breakdown
+    from lxml import html
+
+    page = html.fromstring(breakdown)
+    assert project.project_number in page.xpath("//*[@data-project-reference]")[0].text_content()
+    assert page.xpath("//h2[text()='Pricing basis']")
+    for label, amount in (("Pre-tax selling price", "$46996.85"), ("Customer total", "$53106.44")):
+        assert page.xpath("//p[text()=$label]/following-sibling::p[1]/strong/text()", label=label) == [amount]
 
 
 # ============================================================================================ migration
@@ -486,6 +492,69 @@ def test_rate_change_without_a_reason_is_never_blocked(app):
     _project_, estimate, version = _paulusse()
     url = f"/estimates/{estimate.id}/versions/{version.id}/project-pricing"
     browser = _office(app)
-    browser.post(url, data={"labour_rate": "90", "margin_percent": "18", "reason": ""})
+    browser.post(url, data={"seen_pricing": project_values(version)["pricing_form_state"], "labour_rate": "90", "margin_percent": "18", "reason": ""})
     db.session.refresh(version)
     assert (version.labour_rate, version.target_gross_margin) == (Decimal("90.00"), Decimal("0.180000"))
+
+
+def test_company_margin_rejects_malformed_and_stale_submissions(app):
+    from app.services.estimate_economics import company_defaults
+
+    browser = _office(app)
+    org_policy = company_defaults(ORG)["pricing_policy"]
+    data = dict(seen_policy=str(org_policy.id), reason="Synthetic adjustment", margin_percent="1%7")
+    url = "/pricing-engine/default-margin"
+    bad = browser.post(url, data=data)
+    assert bad.status_code == 400 and b"Synthetic adjustment" in bad.data
+    assert company_defaults(ORG)["pricing_policy"].id == org_policy.id
+    result = browser.post(url, data=dict(data, margin_percent="18.1234%"), follow_redirects=True)
+    assert b"18.1234%" in result.data
+    stale = browser.post(url, data=dict(data, margin_percent="22"), follow_redirects=True)
+    assert b"changed since" in stale.data
+    assert company_defaults(ORG)["target_gross_margin"] == Decimal("0.181234")
+
+
+def test_project_margin_survives_labour_only_edit(app):
+    import re
+
+    _, estimate, version = _paulusse()
+    browser = _office(app)
+    url = f"/estimates/{estimate.id}/versions/{version.id}"
+    browser.post(url + "/project-pricing", data={"seen_pricing": project_values(version)["pricing_form_state"], "margin_percent": "18.1234", "labour_rate": "75"})
+    page = browser.get(url).get_data(as_text=True)
+    shown = re.search(r'id="pp-margin"[^>]*value="([^"]+)"', page).group(1)
+    assert shown == "18.1234"
+    browser.post(url + "/project-pricing", data={"seen_pricing": project_values(version)["pricing_form_state"], "margin_percent": shown, "labour_rate": "80"})
+    db.session.refresh(version)
+    assert (version.target_gross_margin, version.labour_rate) == (Decimal("0.181234"), Decimal("80"))
+
+
+def test_pricing_refuses_missing_and_stale_forms(app):
+    _, estimate, version = _paulusse()
+    browser = _office(app)
+    url = f"/estimates/{estimate.id}/versions/{version.id}/project-pricing"
+    seen = project_values(version)["pricing_form_state"]
+    browser.post(url, data=dict(seen_pricing=seen, labour_rate="85", margin_percent="18.125"))
+    for stale in (seen, ""):
+        response = browser.post(url, data=dict(seen_pricing=stale, labour_rate="90", margin_percent="23"),
+                                follow_redirects=True)
+        assert b"Project pricing changed since" in response.data
+        db.session.refresh(version)
+        assert (version.labour_rate, version.target_gross_margin) == (Decimal("85"), Decimal("0.18125"))
+
+
+def test_invalid_hourly_rate_keeps_draft_and_never_changes_pricing(app):
+    from app.services.estimate_economics import parse_labour_rate
+
+    assert parse_labour_rate("$1,050.25") == Decimal("1050.25")
+    _, estimate, version = _paulusse()
+    browser = _office(app)
+    url = f"/estimates/{estimate.id}/versions/{version.id}/project-pricing"
+    for raw in ("75,50", "7$5", "1e5", "99999999999999999999999999999999"):
+        response = browser.post(url, data=dict(seen_pricing=project_values(version)["pricing_form_state"],
+                                              labour_rate=raw, margin_percent="18.1234", reason="New <rate>"))
+        assert response.status_code == 400
+        assert b"data-pricing-correction" in response.data and b"New &lt;rate&gt;" in response.data
+        assert b'value="18.1234"' in response.data and b'data-project-figures' not in response.data
+        db.session.refresh(version)
+        assert version.labour_rate == Decimal("75") and version.target_gross_margin == Decimal("0.15")

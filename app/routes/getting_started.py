@@ -5,6 +5,7 @@ from __future__ import annotations
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 
+from app.services import trade_profiles
 from app.services.onboarding import OnboardingError, checklist, mark_step
 from app.services.organizations import get_current_organization_id
 
@@ -13,7 +14,11 @@ getting_started_bp = Blueprint("getting_started", __name__, url_prefix="/getting
 
 @getting_started_bp.route("")
 def index():
-    return render_template("getting_started/index.html", c=checklist(get_current_organization_id(), current_user))
+    org = get_current_organization_id()
+    primary = trade_profiles.primary_profile(org)
+    extras = [t for t in trade_profiles.enabled_profiles(org) if t != primary]
+    return render_template("getting_started/index.html", c=checklist(org, current_user),
+                           primary=primary, extras=extras)
 
 
 @getting_started_bp.route("/steps/<key>", methods=["POST"])

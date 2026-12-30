@@ -85,6 +85,8 @@ def test_each_supplier_cell_says_its_own_quantity_and_unit_when_bases_differ(app
     assert [i for i, c in line["cells"].items() if c["lowest"]] == [0]  # the live $50, never the expired $1 bundle
     with app.test_request_context():
         html = _page(project, records)
+    assert html.count("<small>Lowest</small>") == 1 and "$50.00" in html
+    assert "$500.00" in html
     assert "data-bases-differ" in html and "differs by supplier" in html
     assert "per BDL, for 1 BDL (expired)" in html                      # the expired $1 bundle keeps its own label
     assert html.count("per EA, for 10 EA") == 2                         # the live prices say what they are per

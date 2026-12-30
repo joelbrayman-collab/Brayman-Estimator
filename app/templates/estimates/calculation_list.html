@@ -3,20 +3,62 @@
 {% block title %}Add from calculation | {{ platform_name() }}{% endblock %}
 {% block page_title %}Add from calculation{% endblock %}
 
+{% block extra_css %}
+<style>
+.member-counts { width: 100%; border-collapse: collapse; }
+.member-counts td, .member-counts th { text-align: left; padding: 8px 4px; overflow-wrap: anywhere; }
+.member-counts tr { border-bottom: 1px solid var(--border); }
+@media (max-width: 760px) {
+    .member-counts, .member-counts tbody { display: block; }
+    .member-counts thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+    .member-counts tr { display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 6px 0; }
+    .member-counts td { padding: 4px 0; min-width: 0; }
+    .member-counts td:first-child { font-weight: 700; }
+    .member-counts td:last-child { grid-column: 1/-1; }
+    .member-counts td[data-title]::before { content: attr(data-title) " "; }
+    .member-counts button { width: 100%; min-height: 44px; }
+}
+</style>
+{% endblock %}
 {% block content %}
 <div class="page-heading">
     <div>
         <p class="eyebrow">{{ estimate.estimate_number }} · {{ version.display_label }}</p>
-        <h1>Add from calculation</h1>
+        <h1>{{ "Calculations" if accepted or version.is_locked else "Add from calculation" }}</h1>
     </div>
     <div>
         <a class="button-link" href="{{ url_for('estimates.view_version', id=estimate.id, version_id=version.id) }}">Back to estimate</a>
     </div>
 </div>
 
+{% if cards %}
+<section class="form-panel">
+    <h2>Calculations on this estimate</h2>
+    <div class="register-list">
+        {% for card in cards %}
+        <p>
+            <a href="{{ url_for('estimates.calculation_review', id=estimate.id, version_id=version.id, intake_id=card.intake.id) }}">
+                {{ card.page.engine_name }}{% if card.page.variant_name %} — {{ card.page.variant_name }}{% endif %}
+                {% if card.page.rows %}
+                {% set first = card.page.rows[0] %}
+                · {{ first.description }} {{ first.quantity }} {{ first.unit_label }}
+                {% endif %}
+            </a>
+            <br><span class="muted-copy">{{ card.page.result_date|local_time }} · {{ card.page.mapped_count }} added to the estimate · {{ card.page.unresolved_count }} {{ 'not added' if accepted or version.is_locked else 'still to match' }}</span>
+        </p>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+{% if accepted %}
+<p>The customer accepted this proposal. Use a change order for changes.</p>
+<a class="button-primary" href="{{ url_for('project_controls.create_from_estimate_version', estimate_id=estimate.id, version_id=version.id) }}">Create Change Order</a>
+{% elif version.is_locked %}
+<p>This estimate is locked. Start a revision to add quantities.</p>
+{% else %}
 <section class="form-panel" style="margin-bottom: 24px;">
-    <p>Use a CalibraytAI calculation to work out project quantities and add the confirmed quantities to this estimate.</p>
-    <p>You review what was calculated. You choose the company cost or reusable work each quantity should use. Nothing is added until you confirm it.</p>
+    <p>Use a CalibraytAI calculation to work out project quantities.</p>
+    <p>Nothing is added until you confirm it.</p>
     <p class="muted-copy">Project work is chosen on Scope of work.</p>
     <p><a href="{{ url_for('estimates.wall_form_quantities', id=estimate.id, version_id=version.id) }}">ICF wall quantities</a></p>
     <p><a href="{{ url_for('estimates.footing_quantities', id=estimate.id, version_id=version.id) }}">Footing concrete</a></p>
@@ -24,19 +66,18 @@
 </section>
 
 <section class="form-panel" style="margin-bottom: 24px;">
-    <h2>Stored member counts</h2>
+    <details><summary style="padding:12px 0;cursor:pointer">Stored member counts</summary>
     {% if member_revision %}
     <p>Model revision {{ member_revision.revision_number }}</p>
     {% if member_groups %}
-    <table>
+    <table class="member-counts">
         <thead>
             <tr>
-                <th>Member role</th>
-                <th>Member size</th>
-                <th>Known count</th>
-                <th>Missing facts</th>
-                <th>Model revision</th>
-                <th></th>
+                <th>Member</th>
+                <th>Size</th>
+                <th>Length</th>
+                <th>Count</th>
+                <th>Review / Missing facts</th>
             </tr>
         </thead>
         <tbody>
@@ -44,11 +85,13 @@
             <tr>
                 <td>{{ group.role }}</td>
                 <td>{{ group.member_size }}</td>
-                <td>{{ group.quantity }}</td>
-                <td>{% if group.missing_fact %}{{ group.missing_fact }}{% else %}None{% endif %}</td>
-                <td>{{ member_revision.revision_number }}</td>
+                <td data-title="Length">{{ group.length_display or "—" }}</td>
+                <td data-title="Count">{{ group.quantity }}</td>
                 <td>
-                    {% if not group.missing_fact %}
+                    {% if group.missing_fact %}
+                    {{ "Member length missing" if group.missing_fact == "MISSING_SCHEDULE_FACT" else "Check the model" }}.
+                    <a href="{{ url_for('projects.construction_information', id=estimate.project_id, _anchor='deck-members') }}" data-review-members>Review construction information</a>
+                    {% else %}
                     <form method="post" action="{{ url_for('estimates.stored_member_count_offer', id=estimate.id, version_id=version.id) }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="revision_id" value="{{ member_revision.id }}">
@@ -70,23 +113,8 @@
     {% else %}
     <p>No construction model is stored for this project.</p>
     {% endif %}
+    </details>
 </section>
 
-<section class="form-panel">
-    <h2>Calculations on this estimate</h2>
-    {% if cards %}
-    <div class="register-list">
-        {% for card in cards %}
-        <p>
-            <a href="{{ url_for('estimates.calculation_review', id=estimate.id, version_id=version.id, intake_id=card.intake.id) }}">
-                {{ card.page.engine_name }}{% if card.page.variant_name %} — {{ card.page.variant_name }}{% endif %}
-            </a>
-            <span class="muted-copy">{{ card.page.mapped_count }} added to the estimate · {{ card.page.unresolved_count }} still to match</span>
-        </p>
-        {% endfor %}
-    </div>
-    {% else %}
-    <p>No calculation is on this estimate yet.</p>
-    {% endif %}
-</section>
+{% endif %}
 {% endblock %}

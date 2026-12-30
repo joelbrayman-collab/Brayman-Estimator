@@ -426,6 +426,8 @@ def test_failed_text_is_shown_and_retried_once(app, client):
     failed = _texts(kevin)[0]
     assert (failed.status, failed.error_code) == ("FAILED", "HTTP_500_20500")
     page = client.get("/schedule/text-notices").get_data(as_text=True)
+    assert "HTTP_500_20500" not in page and "PUBLIC_BASE_URL" not in page
+    assert "Check with the worker before trying again" in page
     assert f'data-sms-retry="{failed.id}"' in page and "Failed" in page and "•••-0101" in page
     assert "613-555-0101" not in page and "+16135550101" not in page
     assert 'data-text-notices-link="1"' in client.get("/schedule").get_data(as_text=True)
@@ -683,7 +685,9 @@ def _field_phone(app, email="kevin.sms@example.invalid"):
 
 
 @pytest.mark.no_office_auth
-def test_field_setup_asks_once_and_yes_records_consent_with_the_office_number(app):
+@pytest.mark.parametrize("available", [True, False])
+def test_field_setup_asks_once_and_yes_records_consent_with_the_office_number(app, monkeypatch, available):
+    monkeypatch.setattr("app.services.reminders.sms_available", lambda: available)
     kevin, phone = _field_phone(app)
     db.session.add(NotificationContact(user_id=kevin.id, mobile_phone="+16135550101", sms_opt_in=False))
     db.session.commit()  # the office saved his number, without consent
@@ -692,7 +696,9 @@ def test_field_setup_asks_once_and_yes_records_consent_with_the_office_number(ap
     assert 'value="+16135550101"' in today
     response = phone.post("/field/text-messages/setup", data={"answer": "yes", "mobile_phone": "+16135550101"},
                           follow_redirects=True)
-    assert b"Schedule texts are on" in response.data and b"data-field-texts-setup" not in response.data
+    assert (b"Schedule texts are on" in response.data) == available
+    assert (b"Consent saved. Text sending is off." in response.data) == (not available)
+    assert b"data-field-texts-setup" not in response.data
     contact = NotificationContact.query.filter_by(user_id=kevin.id).one()
     assert contact.sms_opt_in and contact.mobile_phone == "+16135550101"
     event = SmsConsentEvent.query.filter_by(user_id=kevin.id).one()

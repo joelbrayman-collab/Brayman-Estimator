@@ -2,7 +2,8 @@
 {% block title %}New walk-in quotation{% endblock %}
 {% block content %}
 <div class="page-heading"><div><p class="eyebrow">PRO Desk · step 1</p><h1>New walk-in quotation</h1>
-<p class="muted-copy">The customer does not need an account. Their details stay with {{ brand_for(supplier).name }}.</p></div></div>
+<p class="muted-copy">The customer does not need an account. Their details stay with {{ brand_for(supplier).name }}.</p></div>
+<a class="button button-secondary" href="{{ url_for('supplier_pro_desk.index', supplier_id=supplier.id) }}">Back to quotations</a></div>
 <form method="post" class="form-panel" data-walk-in-form="true">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="form_token" value="{{ form_token }}">
@@ -13,7 +14,7 @@
         <label>Email <input type="email" name="customer_email" maxlength="254" value="{{ form.get('customer_email', '') }}" autocomplete="off"></label>
         <label>Address <input type="text" name="customer_address" maxlength="300" value="{{ form.get('customer_address', '') }}" autocomplete="off"></label>
         <label>Town <input type="text" name="customer_town" maxlength="120" value="{{ form.get('customer_town', '') }}" autocomplete="off"></label>
-        {% if locations|length > 1 %}<label>Store <select name="location_id">{% for l in locations %}<option value="{{ l.id }}">{{ l.display_name }}</option>{% endfor %}</select></label>{% endif %}
+        {% if locations|length > 1 %}<label>Store <select name="location_id">{% for l in locations %}<option value="{{ l.id }}"{% if form.get('location_id') == l.id|string %} selected{% endif %}>{{ l.display_name }}</option>{% endfor %}</select></label>{% endif %}
     </div>
     <h2 class="pd-group">Consent</h2>
     <p class="muted-copy">Ask the customer. Nothing is sent without their yes.</p>

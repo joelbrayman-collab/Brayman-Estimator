@@ -6,10 +6,12 @@
 {% block content %}
 <section class="page-header">
     <div>
-        <h2 class="page-title">{{ contractor_copy.SCHEDULE_CREWS_HEADING }}</h2>
+        <h1 class="page-title">{{ contractor_copy.SCHEDULE_CREWS_HEADING }}</h1>
         <p class="page-purpose">{{ contractor_copy.SCHEDULE_CREWS_LEDE }}</p>
     </div>
+    {% if can_edit %}
     <a class="button-primary" href="{{ url_for('organization_crew.new') }}">{{ contractor_copy.SCHEDULE_ADD_CREW }}</a>
+    {% else %}<span class="muted-copy">View only</span>{% endif %}
 </section>
 
 {% if crews %}
@@ -21,7 +23,7 @@
     {% for crew in crews %}
     <a class="register-row" href="{{ url_for('organization_crew.detail', crew_id=crew.id) }}">
         <span class="projects-row-identity">
-            <span class="projects-row-name">{{ crew.name }}</span>
+            <span class="projects-row-name" style="white-space:normal;overflow-wrap:anywhere">{{ crew.name }}</span>
         </span>
         <span class="projects-row-stage">{% if crew.status != 'ACTIVE' %}Retired{% else %}Active{% endif %}</span>
     </a>
@@ -29,6 +31,5 @@
 </div>
 {% else %}
 <p class="projects-empty-title">No crews yet</p>
-<p class="page-purpose">{{ contractor_copy.SCHEDULE_CREWS_LEDE }}</p>
 {% endif %}
 {% endblock %}

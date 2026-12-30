@@ -301,6 +301,7 @@ def test_office_offers_one_group_and_confirmation_creates_one_line(client, app):
     assert size.encode() in page.data
     assert str(quantity).encode() in page.data
     assert b"Missing facts" in page.data
+    assert b'data-title="Length"' in page.data
     assert b"Offer this count" in page.data
     assert b"ICF wall quantities" in page.data
 
@@ -314,6 +315,12 @@ def test_office_offers_one_group_and_confirmation_creates_one_line(client, app):
         assert EstimateLineItem.query.count() == 0
         intake = CalculationResultIntake.query.one()
         assert intake.construction_model_revision_id == revision_id
+        from app.services.calculation_estimate_mapping import review_page
+        frozen_before = copy.deepcopy(intake.frozen_result)
+        description = review_page(intake)["rows"][0]["description"]
+        assert group["length_display"] and group["length_display"] in description
+        assert member_ids[0] not in description
+        assert intake.frozen_result == frozen_before
         assert intake.frozen_result["contract_version"] == "1"
         assert intake.frozen_result["quantities"][0]["quantity"] == str(quantity)
         review = intake.reviews[0]
@@ -453,7 +460,8 @@ def test_missing_groups_and_missing_facts_fail_closed(client, app):
 
     page = client.get(f"/estimates/{estimate_id}/versions/{version_id}/calculations")
     assert page.status_code == 200
-    assert b"MISSING_SCHEDULE_FACT" in page.data
+    assert b"Member length missing" in page.data
+    assert b"MISSING_SCHEDULE_FACT" not in page.data
     offered_missing = client.post(
         f"/estimates/{estimate_id}/versions/{version_id}/calculations/stored-member-count",
         data={"revision_id": revision_id, "member_ids": missing_ids},

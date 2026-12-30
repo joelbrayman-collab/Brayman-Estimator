@@ -65,20 +65,31 @@ def _money(value) -> str:
     return f"${q(value):,.2f}"
 
 
-def _num(value, *, name, minimum=ZERO, maximum=None, allow_blank_default=None) -> Decimal:
-    text = ("" if value is None else str(value)).strip().replace("$", "").replace(",", "").replace("%", "")
+def _num(value, *, name, minimum=ZERO, maximum=None, allow_blank_default=None, unit="money") -> Decimal:
+    text = ("" if value is None else str(value)).strip()
     if text == "":
         if allow_blank_default is not None:
             return allow_blank_default
         raise CostProfileError(f"{name} is required.")
+    if unit == "money" and text.startswith("$"):
+        text = text[1:].strip()
+    elif unit == "rate" and text.endswith("%"):
+        text = text[:-1].strip()
+    # Validate grouping before removing commas. A decimal comma can change pay costs tenfold.
+    if (len(text) > 64 or (unit == "rate" and "," in text)
+            or not re.fullmatch(r"[+-]?(?:(?:[0-9]+|[1-9][0-9]{0,2}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+)", text)):
+        raise CostProfileError(f"Check {name}. Use a period for decimals, like 2.5.")
     try:
-        number = Decimal(text)
+        number = Decimal(text.replace(",", ""))
     except InvalidOperation:
         raise CostProfileError(f"{name} must be a number (you entered “{value}”).") from None
     if not number.is_finite() or number < minimum:
         raise CostProfileError(f"{name} cannot be less than {minimum}.")
     if maximum is not None and number > maximum:
         raise CostProfileError(f"{name} cannot be more than {maximum}.")
+    places = 3 if unit == "rate" else 2
+    if unit != "money" and len(text.partition(".")[2].rstrip("0")) > places:
+        raise CostProfileError(f"Use up to {places} decimal places for {name}.")
     return number
 
 
@@ -126,27 +137,27 @@ def check_other_cost_note(amount: Decimal, note: str) -> str:
 def parse_inputs(form: dict, *, company_wsib: Decimal, year: int = CURRENT_YEAR) -> CostInputs:
     """Read a submitted form (strings). Blank optional amounts are 0; blank hours use the defaults."""
     wage = _num(form.get("hourly_wage"), name="Hourly wage", minimum=Decimal("0.01"), maximum=Decimal("1000"))
-    paid = _num(form.get("paid_hours_per_year"), name="Paid hours a year", minimum=Decimal("1"),
+    paid = _num(form.get("paid_hours_per_year"), unit="time", name="Paid hours a year", minimum=Decimal("1"),
                 maximum=Decimal("8784"), allow_blank_default=DEFAULTS["paid_hours_per_year"])
     override = (form.get("wsib_rate_per_100") or "").strip()
     inputs = CostInputs(
         hourly_wage=q(wage),
         paid_hours_per_year=paid,
-        vacation_weeks=_num(form.get("vacation_weeks"), name="Vacation weeks", maximum=Decimal("52"),
+        vacation_weeks=_num(form.get("vacation_weeks"), unit="time", name="Vacation weeks", maximum=Decimal("52"),
                             allow_blank_default=DEFAULTS["vacation_weeks"]),
-        paid_holidays=_num(form.get("paid_holidays"), name="Paid public holidays", maximum=Decimal("60"),
+        paid_holidays=_num(form.get("paid_holidays"), unit="time", name="Paid public holidays", maximum=Decimal("60"),
                            allow_blank_default=DEFAULTS["paid_holidays"]),
-        truck_monthly=q(_num(form.get("truck_monthly"), name="Company truck a month", allow_blank_default=ZERO)),
-        fuel_monthly=q(_num(form.get("fuel_monthly"), name="Fuel a month", allow_blank_default=ZERO)),
-        tool_allowance_annual=q(_num(form.get("tool_allowance_annual"), name="Tool allowance a year",
+        truck_monthly=q(_num(form.get("truck_monthly"), name="Company truck a month", maximum=Decimal("99999999.99"), allow_blank_default=ZERO)),
+        fuel_monthly=q(_num(form.get("fuel_monthly"), name="Fuel a month", maximum=Decimal("99999999.99"), allow_blank_default=ZERO)),
+        tool_allowance_annual=q(_num(form.get("tool_allowance_annual"), name="Tool allowance a year", maximum=Decimal("99999999.99"),
                                      allow_blank_default=ZERO)),
-        rrsp_percent=_num(form.get("rrsp_percent"), name="Company RRSP", maximum=HUNDRED, allow_blank_default=ZERO),
-        health_premium_monthly=q(_num(form.get("health_premium_monthly"), name="Health & dental premium a month",
+        rrsp_percent=_num(form.get("rrsp_percent"), name="Company RRSP", unit="rate", maximum=HUNDRED, allow_blank_default=ZERO),
+        health_premium_monthly=q(_num(form.get("health_premium_monthly"), name="Health & dental premium a month", maximum=Decimal("99999999.99"),
                                       allow_blank_default=ZERO)),
-        wsib_rate_per_100=_num(override, name="WSIB rate per $100", maximum=HUNDRED) if override else company_wsib,
+        wsib_rate_per_100=_num(override, name="WSIB rate per $100", unit="rate", maximum=HUNDRED) if override else company_wsib,
         statutory_year=year,
     )
-    other = q(_num(form.get("other_employment_cost_annual"), name="Other employment cost a year",
+    other = q(_num(form.get("other_employment_cost_annual"), name="Other employment cost a year", maximum=Decimal("9999999999.99"),
                    allow_blank_default=ZERO))
     note = check_other_cost_note(other, form.get("other_employment_cost_note", ""))
     inputs = CostInputs(**{**inputs.__dict__, "other_employment_cost_annual": other, "other_employment_cost_note": note})
@@ -258,7 +269,7 @@ def set_company_wsib(organization_id: str, *, rate, label: str, actor_user) -> o
     from app import db
     from app.models.person import OrganizationLabourCostSetting
 
-    value = _num(rate, name="WSIB rate per $100", maximum=HUNDRED)
+    value = _num(rate, name="WSIB rate per $100", unit="rate", maximum=HUNDRED)
     row = OrganizationLabourCostSetting(organization_id=organization_id, wsib_rate_per_100=value,
                                         wsib_class_label=(label or "").strip()[:120] or None,
                                         created_at=datetime.utcnow(), actor_user_id=actor_user.id,

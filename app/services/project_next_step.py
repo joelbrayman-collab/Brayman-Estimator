@@ -89,7 +89,7 @@ def next_step(project, organization_id: str, *, guided_summary=None, hub_contrac
     elif guided is not None:
         done, total = guided_summary.get("done", 0), guided_summary.get("included", 0)
         if guided_summary.get("selected") and not guided_summary.get("names"):
-            return _step("scope", "Choose the work in this job", "Is Brayman doing this work, and who builds it?",
+            return _step("scope", "Choose the work in this job", "Which work is included, and who will do it?",
                          "Choose the work", url_for("guided.scope", project_id=pid), "ts-estimate")
         # Slice C (1 Nov 2026): the step opens the Guided Task by name: Price This Job (the work items and the ONE
         # next item) and Review This Estimate (the ONE governed Approve).

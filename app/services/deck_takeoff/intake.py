@@ -82,7 +82,7 @@ def read_response_pdf(payload: bytes) -> Dict:
     values = {name: _text(field.get("/V")) for name, field in fields.items()}
     if not values.get("request_id"):
         raise SupplierResponseError(
-            "The returned PDF is not a Brayman supplier request with response boxes. If the supplier's PDF viewer "
+            "The returned PDF is not a supplier request with response boxes. If the supplier's PDF viewer "
             "flattened or stripped the form, enter the prices by hand from the request's Enter page."
         )
     return values
@@ -345,7 +345,7 @@ def reconcile(manifest: Mapping, answers: Mapping, *, project_id: int, organizat
     notes_review_required = bool(form == 2 and notes.strip())
     if notes_review_required:
         issues.append(
-            "The supplier wrote general notes. Brayman must read them and confirm before any price from this response is recorded."
+            "The supplier wrote general notes. You must read them and confirm before any price from this response is recorded."
             + (f" Lines named in the notes: {', '.join(str(n) for n in sorted(noted))}." if noted else " No line number was found in them.")
         )
     rows = []
@@ -388,7 +388,7 @@ def reconcile(manifest: Mapping, answers: Mapping, *, project_id: int, organizat
             result.update(status=NOT_QUOTED, recording=NOT_RECORDABLE)
             if form == 2 and number in noted:
                 result.update(status=SUBSTITUTION_REVIEW)
-                result["problems"].append("The supplier's general notes name this line. Brayman reviews it.")
+                result["problems"].append("The supplier's general notes name this line. Review it before recording.")
             rows.append(result)
             continue
         if form == 2:
@@ -396,7 +396,7 @@ def reconcile(manifest: Mapping, answers: Mapping, *, project_id: int, organizat
             if number in noted and status in (QUOTED, INCOMPLETE):
                 status = SUBSTITUTION_REVIEW
                 result["problems"].append(
-                    "The supplier's general notes name this line (a substitution). Brayman reviews it; this price is not recorded or approved from this response."
+                    "The supplier's general notes name this line (a substitution). Review it before recording; this price is not recorded or approved from this response."
                 )
             _finish(result, status, line, valid_until, catalogue_codes)
             rows.append(result)
@@ -438,7 +438,7 @@ def reconcile(manifest: Mapping, answers: Mapping, *, project_id: int, organizat
             result["problems"].append("No product or SKU.")
         if confirmed in ("SUBSTITUTE", "UNCLEAR") or a["substitution"]:
             status = SUBSTITUTION_REVIEW if status in (QUOTED, INCOMPLETE) else status
-            result["problems"].append("The supplier proposed a different product. Brayman decides before the price is used.")
+            result["problems"].append("The supplier proposed a different product. Review the substitution before using this price.")
         elif confirmed is None:
             status = INCOMPLETE if status == QUOTED else status
             result["problems"].append("The supplier did not confirm the product.")

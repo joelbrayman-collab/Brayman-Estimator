@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>{% block title %}Site Plans{% endblock %}</title>
     {% include "site_plans/_home_screen.html" %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='site-plans/site-plans.css', v='1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='site-plans/site-plans.css', v='2') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/tokens.css', v='ds-1') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system/standalone-ds.css', v='ds-1') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -39,7 +39,7 @@
         {% endwith %}
         {% block sp_content %}{% endblock %}
     </main>
-    <script src="{{ url_for('static', filename='site-plans/site-plans.js', v='1') }}"></script>
+    <script src="{{ url_for('static', filename='site-plans/site-plans.js', v='2') }}"></script>
     {% include "partials/session_timeout.html" %}
 </body>
 </html>

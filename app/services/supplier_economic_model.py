@@ -13,7 +13,8 @@ measured results.
 
 from __future__ import annotations
 
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+import re
+from decimal import Decimal, localcontext, ROUND_HALF_UP
 
 MODEL_ID = "supplier-program-economic-model"
 MODEL_VERSION = "2"
@@ -80,7 +81,9 @@ def calculate(payload):
     if not isinstance(payload, dict):
         payload = {}
     parsed = {key: _parse_field(key, payload.get(key)) for key in FIELDS}
-    results = _results(parsed)
+    with localcontext() as context:
+        context.prec = 96  # Products and ratios of several large assumptions.
+        results = _results(parsed)
     summary = _summary(parsed)
     return {
         "model_id": MODEL_ID,
@@ -104,7 +107,7 @@ def _parse_field(key, raw):
     text = raw.get("value")
     if text is None:
         text = ""
-    text = str(text).strip().replace(",", "").replace("$", "").replace("%", "")
+    text = str(text).strip()
     classification = raw.get("classification")
     if text == "":
         return {
@@ -115,22 +118,22 @@ def _parse_field(key, raw):
         }
     if classification != CLASS_KNOWN:
         classification = CLASS_ESTIMATED
-    try:
-        number = Decimal(text)
-    except (InvalidOperation, ValueError):
+    if key in PERCENT_FIELDS and text.endswith("%"):
+        text = text[:-1].strip()
+    if key in {
+        "estimator_cost_per_hour", "contribution_per_quote", "average_material_value",
+        "base_platform_cost", "active_contractor_cost", "unpriced_requested_value",
+    } and text.startswith("$"):
+        text = text[1:].strip()
+    if (len(text) > 32 or (key in PERCENT_FIELDS and "," in text)
+            or not re.fullmatch(r"-?(?:(?:[0-9]{1,12}|[1-9][0-9]{0,2}(?:,[0-9]{3}){1,3})(?:\.[0-9]{1,4})?|\.[0-9]{1,4})", text)):
         return {
             "label": label,
             "value": None,
             "classification": CLASS_UNESTABLISHED,
-            "error": "Enter a number.",
+            "error": "Use a period for decimals, like 1.5. Limit the number to 12 digits before the period and 4 after.",
         }
-    if not number.is_finite():
-        return {
-            "label": label,
-            "value": None,
-            "classification": CLASS_UNESTABLISHED,
-            "error": "Enter a number.",
-        }
+    number = Decimal(text.replace(",", ""))
     if number < ZERO:
         return {
             "label": label,

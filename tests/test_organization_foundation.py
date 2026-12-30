@@ -558,7 +558,7 @@ def test_ui_project_creation_rejected_when_reason_missing(client, app):
     )
 
     assert resp.status_code == 200
-    assert b"justification reason is required" in resp.data
+    assert b"Your company requires a reason for these settings. Enter a reason and save again." in resp.data
     assert Project.query.filter_by(name="Premium Project Without Reason").first() is None
 
 
@@ -600,7 +600,7 @@ def test_ui_project_context_edit_creates_new_version(client, app):
     )
 
     assert resp.status_code == 200
-    assert b"Project commercial decision context updated to new version" in resp.data
+    assert b"Project settings saved as a new version." in resp.data
 
     db.session.refresh(p)
     assert p.current_commercial_context.version_number == 2
@@ -760,7 +760,8 @@ def test_new_project_rejects_legacy_unknown_submission(client, app):
     )
 
     assert resp.status_code == 200
-    assert b"Invalid or missing Project Type" in resp.data
+    assert b"Choose an option for project type from the list." in resp.data
+    assert b"Must be one of" not in resp.data
     assert Project.query.filter_by(name="Invalid Legacy Selection Project").first() is None
 
 
@@ -830,7 +831,7 @@ def test_legacy_project_can_update_to_version_2_while_old_estimate_stays_pinned(
         follow_redirects=True,
     )
     assert resp_edit.status_code == 200
-    assert b"Project commercial decision context updated to new version" in resp_edit.data
+    assert b"Project settings saved as a new version." in resp_edit.data
 
     db.session.refresh(p)
     db.session.refresh(legacy_est_version)

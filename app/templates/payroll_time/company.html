@@ -3,8 +3,8 @@
 {% block page_title %}Shop / Company Work{% endblock %}
 {% block content %}
 {% include "accounting/_style.html" %}
-<section class="page-header"><div><h2 class="page-title">Shop / Company Work</h2>
-  <p class="page-purpose">Paid time that belongs to no customer: shop and yard, equipment upkeep, material runs, safety meetings, office work. It counts for payroll (and toward banked hours if the hours policy says so) and is never charged to a customer's job, invoiced, or shown as a job.</p></div>
+<section class="page-header"><div><h1 class="page-title">Shop / Company Work</h1>
+  <p class="page-purpose">Track shop, yard and office hours for payroll. These hours are never charged to a customer. Your hours policy determines whether this time counts toward banked hours.</p></div>
   <a class="button button-secondary" href="{{ url_for('time_entry.review') }}">Time review</a></section>
 {% if company is none %}
 <form class="form-panel" method="post" action="{{ url_for('time_entry.setup_company_time') }}">

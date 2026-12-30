@@ -773,3 +773,11 @@ def test_generation_after_staging_and_activation_records_interim_snapshot(app, m
     assert kinds["contract_provision"].object_version_number == 1
     assert SigningRequest.query.count() == before
     assert "Counsel approved" not in _pdf_text(retrieve_generated_contract_docx(snapshot))
+
+
+def test_contract_review_offers_location_recovery_before_a_proposal_exists(client, app):
+    project = _unresolved_project()
+    response = client.get(f"/projects/{project.id}/contract")
+    assert response.status_code == 200
+    assert f'data-contract-location href="/projects/{project.id}/location/edit"' in response.get_data(as_text=True)
+    assert SigningRequest.query.count() == 0

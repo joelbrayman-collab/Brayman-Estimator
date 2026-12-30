@@ -952,3 +952,13 @@ The active stop is Linda Bushel — governed geometry reconciliation. It is in p
 ### 25 December 2026 · V2 isolated recovery candidate
 
 [Recovery handoff](verification/V2-RECOVERY-20261225.md) covers the subcontract consent check, historical migration fixtures and QuickBooks balance conflict. Cursor review under the read-only review template must retest these on the integrated SHA. No operational release, deployment or milestone closure.
+
+
+### 29 Dec 2026 · Time & Money · local UI audit only
+
+Owner requested adapting the Figma workspace to the existing Flask route without deploying.
+Local 2d10b34ad preserves Office access, the sidebar, Record time and all existing destinations.
+Time and receipt counts represent attention tasks, including grouped submissions. Invoices show
+drafts and Accounting’s outstanding balances, excluding unreleased holdback from amounts due.
+QuickBooks issues remain under QuickBooks. Review links open the original workflows.
+The focused tests and desktop/mobile checks passed locally. Independent review is pending.

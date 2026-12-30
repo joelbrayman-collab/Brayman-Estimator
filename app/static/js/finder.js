@@ -9,11 +9,36 @@
   const fmt = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB");
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
-  function loadChildren(node) {
-    if (node.children || !node.lazy) return Promise.resolve(node.children || []);
-    return fetch(node.lazy, { credentials: "same-origin" }).then((r) => r.json()).then((c) => { node.children = c; return c; });
+  const up = document.querySelector("[data-finder-up]");
+  let selection = 0;
+  up.addEventListener("click", () => {
+    selection++;
+    path.pop();
+    render();
+  });
+
+  async function choose(n, depth) {
+    const current = ++selection;
+    path.length = depth;
+    path.push(n);
+    if (!n.lazy || n.children) return render();
+    render("loading");
+    try {
+      const response = await fetch(n.lazy, { credentials: "same-origin" });
+      if (!response.ok || response.redirected) throw new Error();
+      const children = await response.json();
+      if (!Array.isArray(children)) throw new Error();
+      if (current !== selection) return;
+      n.children = children;
+    } catch {
+      if (current === selection) render("error");
+      return;
+    }
+    render();
   }
-  function render() {
+
+  function render(state) {
+    up.hidden = !path.length;
     cols.innerHTML = "";
     let node = tree;
     cols.appendChild(column(tree.children, 0, path[0]));
@@ -22,7 +47,32 @@
       if (node.kind === "file") { cols.appendChild(preview(node)); break; }
       if (node.children) cols.appendChild(column(node.children, i + 1, path[i + 1], node));
     }
+    if (state) {
+      const panel = el("div", "finder-col");
+      const failed = state === "error";
+      const msg = el("p", "finder-empty", failed ? "We couldn’t open this folder. Check your connection and try again." : "Opening folder…");
+      msg.setAttribute("role", failed ? "alert" : "status");
+      panel.appendChild(msg);
+      if (failed) {
+        panel.setAttribute("data-finder-error", "");
+        const retry = el("button", "button-primary", "Try again");
+        retry.type = "button";
+        retry.addEventListener("click", () => choose(node, path.length - 1));
+        const controls = el("div", "finder-actions");
+        controls.appendChild(retry);
+        const open = el("a", "button-secondary", "Open project documents");
+        open.href = node.page;
+        controls.appendChild(open);
+        panel.appendChild(controls);
+      }
+      cols.appendChild(panel);
+    }
     cols.scrollLeft = cols.scrollWidth;
+    if (selection && state !== "loading") {
+      const active = cols.lastElementChild;
+      active.tabIndex = -1;
+      active.focus({preventScroll: true});
+    }
     const crumb = document.querySelector("[data-documents-finder-page] [data-finder-crumb]");
     if (crumb) crumb.textContent = [tree.name].concat(path.map((n) => n.name)).join("  ›  ");
   }
@@ -39,10 +89,7 @@
         if (n.children && n.children.length) row.appendChild(el("span", "finder-count", String(n.children.length)));
         row.appendChild(el("i", "bi bi-chevron-right finder-chev"));
       }
-      row.addEventListener("click", () => {
-        path.length = depth; path.push(n);
-        loadChildren(n).then(render);
-      });
+      row.addEventListener("click", () => choose(n, depth));
       c.appendChild(row);
     });
     return c;

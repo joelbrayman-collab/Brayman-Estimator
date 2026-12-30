@@ -6,14 +6,16 @@
 {% block content %}
 <div class="page-heading">
     <div>
-        <p class="eyebrow">PRICE</p>
+        <p class="eyebrow">{{ project.name }}</p>
         <h1>Pool Deck Material Takeoff</h1>
         <p class="muted-copy">
-            Brayman calculates. The supplier prices. Quantities come from the stored project information.
+            Check project quantities, then request supplier pricing.
             A missing fact stays visible on the line that needs it. Nothing here creates an estimate line.
         </p>
     </div>
     <div>
+        {% if takeoff %}<a class="button-link" href="#deck-requests">Supplier requests</a>{% endif %}
+        <a class="button-link" href="#deck-facts">Product facts</a>
         <a class="button-link" href="{{ url_for('projects.view_project', id=project.id) }}">Back to project</a>
     </div>
 </div>
@@ -36,10 +38,8 @@
     <p class="eyebrow">SOURCE</p>
     <p>
         Construction model revision {{ takeoff.source.construction_model_revision_number }}
-        ({{ takeoff.source.construction_model_sha256[:12] }}){% if takeoff.source.source_reference %} — {{ takeoff.source.source_reference }}{% endif %}.
-        Rule {{ takeoff.rule.id }} v{{ takeoff.rule.version }}.
+        {% if takeoff.source.source_reference %} — {{ takeoff.source.source_reference }}{% endif %}.
         Product facts {% if state.product_facts_record %}version {{ state.product_facts_record.version }}{% else %}not entered{% endif %}.
-        Takeoff {{ takeoff.fingerprint[:12] }}.
     </p>
     <p>
         {% for status, count in takeoff.status_counts.items() %}{{ status|replace('_', ' ')|lower|capitalize }}: {{ count }}{% if not loop.last %} · {% endif %}{% endfor %}.
@@ -49,15 +49,15 @@
 
 <div class="form-panel">
     <p class="eyebrow">GEOMETRY</p>
-    <div style="overflow-x: auto;"><table class="data-table">
+    <div style="overflow-x: auto;"><table class="data-table" data-catalogue-rows data-deck-rows>
         <thead><tr><th>Measure</th><th>Value</th></tr></thead>
         <tbody>
         {% for key, value in takeoff.geometry.items() if key != 'upper_courses' %}
-            <tr><td>{{ key|replace('_', ' ')|capitalize }}</td><td>{{ value }}</td></tr>
+            <tr><td data-label="Measure">{{ key|replace('_', ' ')|capitalize }}</td><td data-label="Value">{{ value }}</td></tr>
         {% endfor %}
         {% if takeoff.geometry.upper_courses %}
             {% for key, value in takeoff.geometry.upper_courses.items() %}
-            <tr><td>Upper courses — {{ key|replace('_', ' ') }}</td><td>{{ value }}</td></tr>
+            <tr><td data-label="Measure">Upper courses — {{ key|replace('_', ' ') }}</td><td data-label="Value">{{ value }}</td></tr>
             {% endfor %}
         {% endif %}
         </tbody>
@@ -66,15 +66,15 @@
 
 <div class="form-panel">
     <p class="eyebrow">TAKEOFF</p>
-    <div style="overflow-x: auto;"><table class="data-table">
+    <div style="overflow-x: auto;"><table class="data-table" data-catalogue-rows data-deck-rows>
         <thead>
             <tr><th>Group</th><th>Item</th><th>Quantity</th><th>Purchase</th><th>Status</th><th>Open facts</th></tr>
         </thead>
         <tbody>
         {% for item in takeoff.lines %}
             <tr>
-                <td>{{ item.group }}</td>
-                <td>
+                <td data-label="Group">{{ item.group }}</td>
+                <td data-label="Item">
                     {{ item.description }}
                     {% if item.cuts %}
                     <details><summary>Cuts and detail</summary>
@@ -87,12 +87,12 @@
                     </details>
                     {% endif %}
                 </td>
-                <td>{{ item.construction.quantity if item.construction.quantity is not none else '' }} {{ item.construction.unit }}</td>
-                <td>
+                <td data-label="Quantity">{{ item.construction.quantity if item.construction.quantity is not none else '' }} {{ item.construction.unit }}</td>
+                <td data-label="Purchase">
                     {% if item.purchasing.quantity is not none %}{{ item.purchasing.quantity }} {{ item.purchasing.unit }}{% if item.purchasing.stock_length_ft %} × {{ item.purchasing.stock_length_ft }} ft{% endif %}{% elif item.request %}TBD{% endif %}
                 </td>
-                <td>{{ item.status|replace('_', ' ')|lower|capitalize }}</td>
-                <td>{% for f in item.flags %}<div>{{ f.fact }} <span class="muted-copy">({{ f.needed_from }})</span></div>{% endfor %}</td>
+                <td data-label="Status">{{ item.status|replace('_', ' ')|lower|capitalize }}</td>
+                <td data-label="Open facts">{% for f in item.flags %}<div>{{ f.fact }} <span class="muted-copy">({{ "Your company" if f.needed_from == "Brayman" else f.needed_from }})</span></div>{% endfor %}</td>
             </tr>
         {% endfor %}
         </tbody>
@@ -101,11 +101,11 @@
 
 <div class="form-panel">
     <p class="eyebrow">PROJECT ITEMS</p>
-    <ul>{% for f in takeoff.project_items %}<li>{{ f.status|replace('_', ' ')|lower|capitalize }} — {{ f.fact }} ({{ f.needed_from }})</li>{% endfor %}</ul>
+    <ul>{% for f in takeoff.project_items %}<li>{{ f.status|replace('_', ' ')|lower|capitalize }} — {{ f.fact }} ({{ "Your company" if f.needed_from == "Brayman" else f.needed_from }})</li>{% endfor %}</ul>
 </div>
 
 <div class="form-panel">
-    <p class="eyebrow">SUPPLIER REQUEST</p>
+    <p class="eyebrow" id="deck-requests" style="scroll-margin-top: 10rem;">SUPPLIER REQUEST</p>
     <p class="muted-copy"><a href="{{ url_for('supplier_office.project_requests', project_id=project.id) }}">Requests sent in CalibraytAI, quotes returned and orders</a> · <a href="{{ url_for('supplier_office.suppliers') }}">Suppliers and their sign-ins</a></p>
     {% if accounts %}
     <form method="post" action="{{ url_for('deck_takeoff.issue_request', project_id=project.id) }}" class="form-grid">
@@ -115,7 +115,6 @@
                 {% for account in accounts %}<option value="{{ account.id }}">{{ account.supplier.legal_name }} — {{ account.supplier_location.display_name }}</option>{% endfor %}
             </select>
         </label>
-        <label>Issued by <input name="actor_display_name" value=""></label>
         <label>Needed by (optional) <input name="needed_by" type="date"></label>
         <div class="form-actions">
             <button type="submit" formaction="{{ url_for('deck_takeoff.issue_and_send', project_id=project.id) }}" data-request-framing-quote>Request framing quote</button>
@@ -126,15 +125,15 @@
     <p class="empty-state">No active supplier account for this organization. <a href="{{ url_for('supplier_office.suppliers') }}">Add a supplier</a>.</p>
     {% endif %}
     {% if requests %}
-    <div style="overflow-x: auto;"><table class="data-table">
+    <div style="overflow-x: auto;"><table class="data-table" data-catalogue-rows data-deck-rows>
         <thead><tr><th>Request</th><th>Supplier</th><th>Issued</th><th>Lines</th><th></th></tr></thead>
         <tbody>
         {% for r in requests %}
         <tr>
-            <td>{{ r.request_id }}</td><td>{{ r.supplier_name }}</td><td>{{ r.issued_at|local_time }} by {{ r.issued_by }}</td><td>{{ r.lines|length }}</td>
-            <td>
-                <a href="{{ url_for('deck_takeoff.download_request', project_id=project.id, request_id=r.request_id) }}">PDF</a> ·
-                <a href="{{ url_for('deck_takeoff.enter_response', project_id=project.id, request_id=r.request_id) }}">Enter response by hand</a>
+            <td data-label="Request">{{ r.request_id }}</td><td data-label="Supplier">{{ r.supplier_name }}</td><td data-label="Issued">{{ r.issued_at|local_time }} by {{ r.issued_by }}</td><td data-label="Lines">{{ r.lines|length }}</td>
+            <td data-label="Actions">
+                <a href="{{ url_for('deck_takeoff.download_request', project_id=project.id, request_id=r.request_id) }}" class="button-link">PDF</a>
+                <a href="{{ url_for('deck_takeoff.enter_response', project_id=project.id, request_id=r.request_id) }}" class="button-link">Enter response by hand</a>
                 {% if (r.response_form or 1)|int == 2 %}
                 <form method="post" action="{{ url_for('supplier_office.send_material', project_id=project.id, request_id=r.request_id) }}" class="inline-form" data-send-to-supplier="{{ r.request_id }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -150,20 +149,19 @@
     <form method="post" enctype="multipart/form-data" action="{{ url_for('deck_takeoff.import_response', project_id=project.id) }}" class="form-grid" data-working="Reading the response…" data-working-tool="hammer">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label>Returned supplier PDF <input type="file" name="response_pdf" accept="application/pdf"></label>
-        <label>Imported by <input name="actor_display_name" value=""></label>
         <div class="form-actions"><button type="submit">Import the supplier response</button></div>
     </form>
     {% endif %}
     {% set imported = responses|selectattr('stage', 'equalto', 'IMPORTED')|list %}
     {% if imported %}
-    <div style="overflow-x: auto;"><table class="data-table">
+    <div style="overflow-x: auto;"><table class="data-table" data-catalogue-rows data-deck-rows>
         <thead><tr><th>Response</th><th>Request</th><th>Imported</th><th>Lines</th></tr></thead>
         <tbody>
         {% for r in imported %}
         <tr>
-            <td><a href="{{ url_for('deck_takeoff.view_response', project_id=project.id, response_id=r.response_id) }}">{{ r.response_id }}</a></td>
-            <td>{{ r.request_id }}</td><td>{{ r.imported_at|local_time }} ({{ r.source }})</td>
-            <td>{% for k, v in r.summary.items() %}{{ k|replace('_', ' ')|lower }} {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}</td>
+            <td data-label="Response"><a href="{{ url_for('deck_takeoff.view_response', project_id=project.id, response_id=r.response_id) }}">{{ r.response_id }}</a></td>
+            <td data-label="Request">{{ r.request_id }}</td><td data-label="Imported">{{ r.imported_at|local_time }} ({{ r.source }})</td>
+            <td data-label="Lines">{% for k, v in r.summary.items() %}{{ k|replace('_', ' ')|lower }} {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}</td>
         </tr>
         {% endfor %}
         </tbody>
@@ -173,7 +171,7 @@
 {% endif %}
 
 <div class="form-panel">
-    <p class="eyebrow">PRODUCT FACTS</p>
+    <p class="eyebrow" id="deck-facts" style="scroll-margin-top: 10rem;">PRODUCT FACTS</p>
     <p class="muted-copy">Manufacturer and installer facts. Nothing has a default. A blank stays missing. Saving keeps every earlier version.</p>
     <form method="post" action="{{ url_for('deck_takeoff.save_facts', project_id=project.id) }}" class="form-grid">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -189,7 +187,6 @@
         </fieldset>
         {% endfor %}
         <label>Where these facts came from <input name="facts_source" value=""></label>
-        <label>Entered by <input name="actor_display_name" value=""></label>
         <div class="form-actions"><button type="submit">Save product facts</button></div>
     </form>
 </div>

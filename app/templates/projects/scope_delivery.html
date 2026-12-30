@@ -4,15 +4,25 @@
 {% block page_title %}Scope Delivery Review{% endblock %}
 
 {% block content %}
+<style>
+.scope-evidence { white-space: normal; overflow-wrap: anywhere; }
+.scope-evidence form:not([style]) { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:.75rem; align-items:end; }
+.scope-evidence form p { grid-column:1/-1; }
+.scope-evidence label { display:grid; min-width:0; }
+.scope-evidence :is(input,select) { min-width:0; max-width:100%; }
+@media screen and (max-width:1050px) {
+  td.scope-evidence { display:block; width:100%; box-sizing:border-box; }
+  [data-catalogue-rows] td form { min-width:0; max-width:100%; }
+  [data-catalogue-rows] select { max-width:100%; }
+}
+</style>
 <div class="page-heading">
     <div>
         <p class="eyebrow">PRICE</p>
         <h1>Scope Delivery Review</h1>
         <p class="muted-copy">
             Decide who provides material and who performs labour for each estimate line.
-            Confirmation does not approve costing, apply pricing, or create supplier or labour records.
-            When labour is performed by a subcontractor, record quote evidence here.
-            Selecting a quote does not set working cost or pricing.
+            Record subcontractor quotes here. Confirming the work or selecting a quote leaves costs and prices unchanged.
         </p>
         {% if review.estimate and review.version %}
         <p class="muted-copy">
@@ -57,7 +67,7 @@
 {% endif %}
 
 <div class="table-wrap">
-    <table class="data-table">
+    <table class="data-table" data-catalogue-rows>
         <thead>
             <tr>
                 <th>Scope</th>
@@ -71,14 +81,14 @@
         <tbody>
             {% for row in review.rows %}
             <tr>
-                <td>
+                <td data-label="Scope">
                     <strong>{{ row.line_item.description }}</strong>
                     <div class="muted-copy">
                         {{ row.section.name }} · {{ row.line_item.line_type }}
                         · {{ row.display_class }}
                     </div>
                 </td>
-                <td>
+                <td data-label="Material provided by">
                     {% if review.editable %}
                     <form method="post" action="{{ url_for('scope_delivery.save_row', project_id=project.id, line_id=row.line_item.id) }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -97,7 +107,7 @@
                     {{ contractor_copy.scope_material_label(row.material_procurement) }}
                     {% endif %}
                 </td>
-                <td>
+                <td data-label="Labour performed by">
                     {% if review.editable %}
                     <form method="post" action="{{ url_for('scope_delivery.save_row', project_id=project.id, line_id=row.line_item.id) }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -116,8 +126,8 @@
                     {{ contractor_copy.scope_labour_label(row.labour_delivery) }}
                     {% endif %}
                 </td>
-                <td>{{ contractor_copy.office_status_label(row.status) }}</td>
-                <td>
+                <td data-label="Status">{{ contractor_copy.office_status_label(row.status) }}</td>
+                <td data-label="Cost evidence">
                     {% if row.cost_evidence.source_kind %}
                     {{ contractor_copy.office_status_label(row.cost_evidence.source_kind) }}
                     {% else %}
@@ -125,7 +135,7 @@
                     {% endif %}
                     <div class="muted-copy">{{ row.cost_evidence.extended_cost }}</div>
                 </td>
-                <td>
+                <td data-label="Action">
                     {% if review.editable and row.can_confirm %}
                     <form method="post" action="{{ url_for('scope_delivery.confirm_row', project_id=project.id, line_id=row.line_item.id) }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -145,7 +155,7 @@
             {% set ls = row.labour_suggestion %}{% set ms = row.material_suggestion %}
             {% if ls or ms %}
             <tr data-suggested-cost>
-                <td colspan="6">
+                <td colspan="6" class="scope-evidence">
                     {% for sug in [ls, ms] if sug %}
                     <div class="muted-copy" style="margin-bottom: 6px;">
                         <strong>Suggested cost</strong>
@@ -179,10 +189,10 @@
             {% endif %}
             {% if row.quote_review and row.quote_review.eligible %}
             <tr>
-                <td colspan="6">
+                <td colspan="6" class="scope-evidence">
                     <div class="muted-copy" style="margin-bottom: 8px;"><strong>Subcontract quote evidence</strong> — evidence only; does not set cost or pricing.</div>
                     {% if row.quote_review.quotes %}
-                    <table class="data-table" style="margin-bottom: 12px;">
+                    <table class="data-table" data-catalogue-rows style="margin-bottom: 12px;">
                         <thead>
                             <tr>
                                 <th>Subcontractor</th>
@@ -201,21 +211,21 @@
                         <tbody>
                             {% for quote in row.quote_review.quotes %}
                             <tr {% if row.quote_review.selected and quote.id == row.quote_review.selected.id %}style="outline: 2px solid #1f4b3a; background: #f3f8f5;"{% endif %}>
-                                <td>{{ quote.subcontractor.legal_name }} ({{ quote.subcontractor.code }})</td>
-                                <td>{{ quote.quote_reference }}</td>
-                                <td>{{ quote.amount }} {{ quote.currency }}</td>
-                                <td>{{ quote.quote_date }}</td>
-                                <td>{{ quote.expires_on or "—" }}</td>
-                                <td>
+                                <td data-label="Subcontractor">{{ quote.subcontractor.legal_name }} ({{ quote.subcontractor.code }})</td>
+                                <td data-label="Quote reference">{{ quote.quote_reference }}</td>
+                                <td data-label="Quoted amount">{{ quote.amount }} {{ quote.currency }}</td>
+                                <td data-label="Quote date">{{ quote.quote_date }}</td>
+                                <td data-label="Expires">{{ quote.expires_on or "—" }}</td>
+                                <td data-label="Status">
                                     {{ contractor_copy.office_status_label(quote.selection_status) }}
                                     {% if row.quote_review.selected and quote.id == row.quote_review.selected.id %}
                                     · Selected quote
                                     {% endif %}
                                 </td>
-                                <td>{{ quote.included_scope or "—" }}</td>
-                                <td>{{ quote.exclusions or "—" }}</td>
+                                <td data-label="Scope included">{{ quote.included_scope or "—" }}</td>
+                                <td data-label="Exclusions">{{ quote.exclusions or "—" }}</td>
                                 {% if review.editable %}
-                                <td>
+                                <td data-label="Action">
                                     {% if quote.selection_status == "RECEIVED" %}
                                     <form method="post" action="{{ url_for('scope_delivery.select_quote_row', project_id=project.id, quote_id=quote.id) }}" style="display:inline;">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -244,6 +254,7 @@
                     <p class="muted-copy">No subcontract quotes recorded yet.</p>
                     {% endif %}
                     {% if review.editable %}
+                    {% set draft = request.form if request.endpoint == 'scope_delivery.receive_quote_row' and request.view_args.line_id == row.line_item.id else {} %}
                     <form method="post" action="{{ url_for('scope_delivery.receive_quote_row', project_id=project.id, line_id=row.line_item.id) }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="version_id" value="{{ review.version.id }}">
@@ -253,20 +264,20 @@
                             <select name="subcontractor_id">
                                 <option value="">New subcontractor</option>
                                 {% for party in row.quote_review.subcontractors %}
-                                <option value="{{ party.id }}">{{ party.legal_name }} ({{ party.code }})</option>
+                                <option value="{{ party.id }}" {% if draft.get('subcontractor_id') == party.id|string %}selected{% endif %}>{{ party.legal_name }} ({{ party.code }})</option>
                                 {% endfor %}
                             </select>
                         </label>
-                        <label>New subcontractor code <input type="text" name="subcontractor_code"></label>
-                        <label>Legal name <input type="text" name="subcontractor_legal_name"></label>
-                        <label>Quote reference <input type="text" name="quote_reference" required></label>
-                        <label>Quoted amount <input type="text" name="amount" required></label>
-                        <label>Currency <input type="text" name="currency" value="CAD" maxlength="3"></label>
-                        <label>Quote date <input type="date" name="quote_date" required></label>
-                        <label>Expires <input type="date" name="expires_on"></label>
-                        <label>Scope included <input type="text" name="included_scope"></label>
-                        <label>Exclusions <input type="text" name="exclusions"></label>
-                        <label>Provenance note <input type="text" name="provenance_note"></label>
+                        <label>New subcontractor code <input type="text" name="subcontractor_code" value="{{ draft.get('subcontractor_code', '') }}"></label>
+                        <label>Legal name <input type="text" name="subcontractor_legal_name" value="{{ draft.get('subcontractor_legal_name', '') }}"></label>
+                        <label>Quote reference <input type="text" name="quote_reference" value="{{ draft.get('quote_reference', '') }}" required></label>
+                        <label>Quoted amount <input type="text" name="amount" value="{{ draft.get('amount', '') }}" required></label>
+                        <label>Currency <input type="text" name="currency" value="{{ draft.get('currency', 'CAD') }}" maxlength="3"></label>
+                        <label>Quote date <input type="date" name="quote_date" value="{{ draft.get('quote_date', '') }}" required></label>
+                        <label>Expires <input type="date" name="expires_on" value="{{ draft.get('expires_on', '') }}"></label>
+                        <label>Scope included <input type="text" name="included_scope" value="{{ draft.get('included_scope', '') }}"></label>
+                        <label>Exclusions <input type="text" name="exclusions" value="{{ draft.get('exclusions', '') }}"></label>
+                        <label>Source note <input type="text" name="provenance_note" value="{{ draft.get('provenance_note', '') }}"></label>
                         <button type="submit">Record quote</button>
                     </form>
                     {% endif %}

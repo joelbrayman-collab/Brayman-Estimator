@@ -33,6 +33,9 @@
       <p class="ts-next-eyebrow">Your decision</p>
       {% if financial %}
         {% with summary=financial.summary %}{% include "guided/_decision_summary.html" %}{% endwith %}
+        {% if economics and economics.included_profit and financial.summary.total.profit is not none %}
+        <p class="ts-next-why" data-included-quote-profit>Profit already included in quotes <strong>{{ money(economics.included_profit) }}</strong></p>
+        {% endif %}
       {% endif %}
       <p class="ts-next-why" data-approval-total>Customer total <strong>{{ money(f.customer_total) }}</strong> including {{ money(f.tax) }} HST</p>
     </div>
@@ -121,7 +124,7 @@
      crew's loaded rates come from wages. Internal: never on the customer proposal. #}
   {% call ts.details("Internal Project Financial Summary (PDF)", "ts-review-financial-summary", hint=(financial.problem or (("Crew: " ~ (financial.crew|map(attribute="name")|join(", "))) if financial.employee_cost else "Crew assigned"))) %}
   <section class="ge-card" data-financial-summary>
-    <p><a class="ge-secondary" href="{{ financial.pdf_url }}" target="_blank" rel="noopener" data-financial-summary-pdf>Internal Project Financial Summary (PDF)</a>
+    <p><a class="ge-secondary" href="{{ financial.pdf_url }}" target="_blank" rel="noopener" data-financial-summary-pdf>Open summary PDF</a>
       <span class="ge-muted">Revenue, real cost and profit by work package. Internal: never shown to the customer.{% if review.approved %} The approved figures are frozen with the approval.{% endif %}</span></p>
     {% if financial.problem %}<p class="ge-warn" data-crew-not-assigned>{{ financial.problem }}. Labour is shown at the charge rate only until the crew is assigned.</p>{% endif %}
     {% if financial.employee_cost %}
@@ -153,6 +156,8 @@
   <section class="ge-card" data-live-pl data-labour-rate="{{ sc.labour_rate }}" data-margin="{{ sc.margin }}" data-markup="{{ sc.markup }}">
     <form method="post" action="{{ url_for('guided_tasks.save_scenario', project_id=project.id) }}" data-scenario-form>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="seen_scenario" value="{{ sc.scenario_state }}">
+      <p role="alert" data-budget-warning hidden>Check the client budget. Use a period for cents, for example 1,250.50. The preview will update when the amount is valid.</p>
       <table class="ge-table live-pl">
         <thead><tr><th>Work package</th><th>By others</th><th class="num">Internal price</th><th class="num">Client budget</th><th class="num">Revenue</th><th class="num">Real cost</th><th class="num">Profit</th><th class="num">Margin</th></tr></thead>
         <tbody>
@@ -161,7 +166,7 @@
           <td>{{ r.name }}{% if r.passthrough %}<br><span class="ge-muted">incl. {{ money(r.passthrough) }} billed at cost</span>{% endif %}{% if not r.included %}<br><span class="ge-muted" data-pl-responsible>{{ r.responsible }}</span>{% endif %}</td>
           <td>{% if r.stage_id %}<input type="hidden" name="present_{{ r.stage_id }}" value="1"><label><input type="checkbox" name="by_others_{{ r.stage_id }}" value="1" {{ "checked" if not r.included }} {{ "disabled" if not sc.editable }} data-pl-by-others> By others</label>{% else %}—{% endif %}</td>
           <td class="num" data-pl-internal>{{ money(r.internal_price) }}</td>
-          <td class="num">{% if r.fixed_quote %}Profit included{% elif r.stage_id %}<input name="budget_{{ r.stage_id }}" inputmode="decimal" size="9" value="{{ r.budget if r.budget is not none else '' }}" placeholder="—" {{ "disabled" if not sc.editable }} data-pl-budget aria-label="Client budget for {{ r.name }}"><input type="hidden" name="budget_label_{{ r.stage_id }}" value="{{ r.budget_label or 'client budget' }}">{% else %}—{% endif %}</td>
+          <td class="num">{% if r.fixed_quote %}Profit included{% elif r.stage_id %}<input name="budget_{{ r.stage_id }}" inputmode="decimal" size="9" value="{{ r.budget if r.budget is not none else '' }}" placeholder="—" {{ "disabled" if not sc.editable }} data-pl-budget aria-label="Client budget for {{ r.name }}" aria-describedby="budget-hint-{{ r.stage_id }}"><small id="budget-hint-{{ r.stage_id }}" data-budget-hint hidden>Use 1,250.50</small><input type="hidden" name="budget_label_{{ r.stage_id }}" value="{{ r.budget_label or 'client budget' }}">{% else %}—{% endif %}</td>
           <td class="num" data-pl-revenue>{{ money(r.revenue) }}</td>
           <td class="num" data-pl-cost>{{ money(r.cost) }}</td>
           <td class="num" data-pl-profit>{{ money(r.profit) }}</td>
@@ -171,7 +176,7 @@
         <tr class="live-pl-total"><th>Whole job</th><th></th><th></th><th></th><th class="num" data-pl-total-revenue>{{ money(sc.revenue) }}</th><th class="num" data-pl-total-cost>{{ money(sc.cost) }}</th><th class="num" data-pl-total-profit>{{ money(sc.profit) }}</th><th class="num" data-pl-total-margin></th></tr>
         </tbody>
       </table>
-      <p class="ge-muted">{% if sc.whole_job %}Internal prices use the whole estimate’s gross margin. A quote with profit included keeps its selling price.{% else %}Internal price = labour at {{ money(sc.labour_rate) }}/h (no margin) + materials at {{ '%.0f'|format(sc.margin|float * 100) }}% margin + equipment and pass-throughs at cost.{% endif %} Real cost uses the crew’s loaded labour rates for labour hours{% if sc.cost is none %} — <strong data-pl-no-crew>crew not assigned: real labour cost not available</strong>{% endif %}.</p>
+      <p class="ge-muted">{% if sc.whole_job %}Internal prices use the whole estimate’s gross margin. A quote with profit included keeps its selling price.{% else %}Internal price = labour at {{ money(sc.labour_rate) }}/h (no margin) + materials at {{ contractor_copy.stored_rate_percent(sc.margin) }} margin. Equipment follows the pricing rules. Pass-throughs are billed at cost.{% endif %} Real cost uses the crew’s loaded labour rates for labour hours{% if sc.cost is none %} — <strong data-pl-no-crew>crew not assigned: real labour cost not available</strong>{% endif %}.</p>
       {% if sc.editable %}<label>Reason (kept with the estimate)<input name="reason" maxlength="300"></label>
       <div class="ts-actions"><button type="submit" class="ge-secondary" data-save-scenario>Save the scenario and re-price</button></div>{% endif %}
     </form>
@@ -243,13 +248,22 @@
       return Number(cents) / 100;
     }
     function recalc() {
-      var b = blend(), R = 0, C = 0, missing = false;
+      var b = blend(), R = 0, C = 0, missing = false, invalid = false;
       box.querySelectorAll("[data-pl-row]").forEach(function (row) {
         var d = row.dataset, out = row.querySelector("[data-pl-by-others]"), budget = row.querySelector("[data-pl-budget]");
         var included = !(out && out.checked);
         var internal = parseFloat(d.internal), pt = parseFloat(d.passthrough);
-        var bv = budget && budget.value.trim() !== "" ? parseFloat(budget.value.replace(/[$,]/g, "")) : null;
-        var rev = included ? (bv !== null && !isNaN(bv) ? bv + pt : internal) : 0;
+        var text = budget ? budget.value.trim() : "";
+        var bv = text ? Number(text.replace(/[$,]/g, "")) : null;
+        var bad = !!text && (text.length > 32 || !/^\$?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]{1,2}0*)?|\.[0-9]{1,2}0*)$/.test(text) || bv > 999999999999.99);
+        if (budget) {
+          budget.setCustomValidity(bad ? "Enter a budget like 1,250.50." : "");
+          budget.setAttribute("aria-invalid", String(bad));
+          var hint = budget.parentNode.querySelector("[data-budget-hint]");
+          if (hint) hint.hidden = !bad;
+        }
+        if (bad) invalid = true;
+        var rev = bad ? NaN : included ? (bv !== null ? bv + pt : internal) : 0;
         var lab = included ? labourCost(d, b) : 0;
         if (included && lab === null) missing = true;
         var cost = lab === null ? null : (included ? parseFloat(d.materials) + lab + parseFloat(d.atCost) + parseFloat(d.sub) : 0);
@@ -260,6 +274,7 @@
         row.querySelector("[data-pl-margin]").textContent = cost === null || !rev ? "—" : ((rev - cost) / rev * 100).toFixed(1) + "%";
         R += rev; if (cost !== null) C += cost;
       });
+      box.querySelector("[data-budget-warning]").hidden = !invalid;
       box.querySelector("[data-pl-total-revenue]").textContent = money(R);
       var none = missing;
       box.querySelector("[data-pl-total-cost]").textContent = none ? "—" : money(C);
@@ -270,12 +285,46 @@
       if (e.target.closest("[data-crew-form]")) crewEdited = true;
       if (e.target.closest("[data-live-pl], [data-crew-form]")) recalc();
     }
+    box.addEventListener("invalid", function (event) {
+      if (!event.target.matches("[data-pl-budget]")) return;
+      event.preventDefault();
+      var first = box.querySelector("[data-pl-budget]:invalid");
+      if (event.target !== first) return;
+      first.focus({preventScroll: true});
+      first.scrollIntoView({block: "center", inline: "nearest"});
+    }, true);
     document.addEventListener("input", updatePreview);
     document.addEventListener("change", updatePreview);
     recalc();
   })();
   </script>
-  <style>.live-pl td, .live-pl th { padding: 3px 6px; } .live-pl .num { text-align: right; white-space: nowrap; } .live-pl tr.is-out td { color: var(--ink-soft, #6b7280); } .live-pl-total th { background: #FBF1D9; } .live-pl input[data-pl-budget] { width: 7.5em; text-align: right; }</style>
+  <style>.live-pl td, .live-pl th { padding: 3px 6px; } .live-pl .num { text-align: right; white-space: nowrap; } .live-pl tr.is-out td { color: var(--ink-soft, #6b7280); } .live-pl-total th { background: #FBF1D9; } .live-pl input[data-pl-budget] { width: 7.5em; text-align: right; }
+  @media (max-width: 960px) {
+    [data-live-pl] .live-pl, [data-live-pl] .live-pl tbody { display:block; width:100%; min-width:0; }
+    [data-live-pl] .live-pl thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+    [data-live-pl] .live-pl tbody tr {
+      display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 135px),1fr));
+      align-items:start; padding:10px 0; gap:6px; border-bottom:1px solid #ccd5df;
+    }
+    [data-live-pl] .live-pl tbody :is(td,th) {
+      display:block; padding:4px; min-width:0; width:auto; text-align:left; border:0;
+      white-space:normal; overflow-wrap:anywhere; font-variant-numeric:tabular-nums;
+    }
+    [data-live-pl] .live-pl tbody tr > :first-child { grid-column:1/-1; font-weight:700; }
+    [data-live-pl] .live-pl tbody tr > :nth-child(n+3)::before {
+      display:block; font-size:.85rem; font-weight:600; color:var(--ink-soft, #475569);
+    }
+    [data-live-pl] .live-pl td:nth-child(3)::before { content:"Internal price"; }
+    [data-live-pl] .live-pl td:nth-child(4)::before { content:"Client budget"; }
+    [data-live-pl] .live-pl tr > :nth-child(5)::before { content:"Revenue"; }
+    [data-live-pl] .live-pl tr > :nth-child(6)::before { content:"Real cost"; }
+    [data-live-pl] .live-pl tr > :nth-child(7)::before { content:"Profit"; }
+    [data-live-pl] .live-pl tr > :nth-child(8)::before { content:"Margin"; }
+    [data-live-pl] .live-pl .live-pl-total th:empty:nth-child(-n+4) { display:none; }
+    [data-live-pl] .live-pl input[data-pl-budget] { width:100%; max-width:100%; text-align:left; }
+    [data-live-pl] [data-budget-hint]:not([hidden]) { display:block; }
+  }
+  </style>
   {% endcall %}
   {# Internal approval on CaliSIGN (Joel, 3 Nov 2026): freeze the working summary as a saved copy, send it to an approver by
      the normal one-time email link; the signed copy is filed in Documents. A signed copy never changes. #}
@@ -283,17 +332,17 @@
   <section class="ge-card" data-internal-approval>
     <form method="post" action="{{ url_for('guided_tasks.freeze_summary_revision', project_id=project.id) }}" class="ts-inline">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit" class="ge-secondary" data-freeze-revision>Freeze the working summary as the next saved copy</button>
-      <span class="ge-muted">{% if financial.employee_cost %}With the crew's names and loaded rates.{% else %}Crew totals only (no loaded rates).{% endif %}</span>
+      <button type="submit" class="ge-secondary" data-freeze-revision>Save a fixed copy</button>
+      <span class="ge-muted">{% if financial.employee_cost and financial.crew %}Includes crew names and loaded rates.{% elif financial.employee_cost %}No crew assigned. This copy has no individual rates.{% else %}Crew totals only (no loaded rates).{% endif %}</span>
     </form>
     {% if financial.summary_revisions %}
     <table class="ge-table" data-summary-revisions>
       <tr><th>Saved copy</th><th>Frozen</th><th>Status</th><th></th></tr>
       {% for row in financial.summary_revisions %}{% set r = row.revision %}{% set st = row.status %}
       <tr data-summary-revision="{{ r.label }}" data-revision-state="{{ st.state }}">
-        <td><a href="{{ url_for('guided_tasks.summary_revision_pdf', project_id=project.id, revision_id=r.id) }}" target="_blank" rel="noopener">{{ r.display_name }}</a>{% if not r.employee_detail %} <span class="ge-muted">(crew totals)</span>{% endif %}</td>
-        <td>{{ r.created_at|local_time("%b %d, %Y %H:%M") }} · {{ r.created_by_name }}</td>
-        <td>{{ st.label }}{% if st.signed_by %} by {{ st.signed_by }}{% endif %}{% if st.request %} <span class="ge-muted">{{ st.request.request_number }}</span>{% endif %}</td>
+        <td data-label="Saved copy"><a href="{{ url_for('guided_tasks.summary_revision_pdf', project_id=project.id, revision_id=r.id) }}" target="_blank" rel="noopener">{{ r.display_name }}</a>{% if not r.employee_detail %} <span class="ge-muted">(crew totals)</span>{% endif %}</td>
+        <td data-label="Saved on">{{ r.created_at|local_time("%b %d, %Y %H:%M") }} · {{ r.created_by_name }}</td>
+        <td data-label="Status">{{ st.label }}{% if st.signed_by %} by {{ st.signed_by }}{% endif %}{% if st.request %} <span class="ge-muted">{{ st.request.request_number }}</span>{% endif %}</td>
         <td>
           {% if st.state in ("not_sent", "voided", "expired", "declined") %}
           <form method="post" action="{{ url_for('guided_tasks.send_summary_for_approval', project_id=project.id, revision_id=r.id) }}" class="ts-inline" data-send-approval="{{ r.label }}">

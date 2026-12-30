@@ -84,8 +84,13 @@ def test_preview_shows_cost_and_markup_and_survives_crlf_bom_and_retry_to_a_quot
     page = _preview_page(office, "pricebook", "\ufeff" + body)
     cells = lxml_html.fromstring(page.data).xpath("//tr[@data-line='2']/td/text()")
     assert "12.50" in cells and "15.00" in cells, cells
-    head = " ".join(lxml_html.fromstring(page.data).xpath("//thead//th/text()")).lower()
-    assert "unit_cost" in head and "default_markup_percent" in head
+    # Desktop and mobile must identify each amount in the same column.
+    preview = lxml_html.fromstring(page.data)
+    headings = preview.xpath("//table[@data-import-rows]/thead//th/text()")
+    row = preview.xpath("//tr[@data-line='2']/td")
+    for label, expected in (("Unit cost", "12.50"), ("Default markup percent", "15.00")):
+        cell = row[headings.index(label)]
+        assert cell.get("data-label") == label and cell.text_content().strip() == expected
     done = _press_confirm(office, "pricebook", page, crlf=True)       # browser CRLF in the textarea
     assert done.status_code == 200 and b"Added 1." in done.data
     again = _preview_page(office, "pricebook", body.replace("\r\n", "\n"))

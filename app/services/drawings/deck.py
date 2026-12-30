@@ -110,8 +110,8 @@ class DeckDrawingInput:
     date: str
     fingerprint: str
     lower_walk_in: Optional[float]
-    company: str = "Brayman Construction"
-    company_lines: Sequence[str] = ("Brayman Construction Inc.", "411 St. John Street, Merrickville, Ontario K0G 1N0")
+    company: str = ""
+    company_lines: Sequence[str] = ()
     logo_path: Optional[str] = None
 
 

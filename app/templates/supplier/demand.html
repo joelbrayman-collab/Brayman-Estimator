@@ -4,7 +4,7 @@
 {% set d = demand %}
 <div class="page-heading"><div><p class="eyebrow">{{ brand_for(supplier).name }}</p><h1>Material demand</h1>
 <p class="muted-copy">What contractors asked {{ brand_for(supplier).name }} to quote, added up by product. Requested is not purchased: this shows requests sent to you, what you priced, and what was ordered from you through CalibraytAI.</p></div>
-<div><a class="button button-secondary" href="{{ url_for('supplier_portal.supplier_dashboard', supplier_id=supplier.id) }}">Dashboard</a> <a class="button button-secondary" href="{{ url_for('supplier_portal.inbox', supplier_id=supplier.id) }}">Back to requests</a></div></div>
+<div><a class="button button-secondary" href="{{ url_for('supplier_portal.supplier_dashboard', supplier_id=supplier.id, period=period.key, **({'from': period.start.isoformat(), 'to': period.end.isoformat()} if period.key == 'custom' else {})) }}">Dashboard</a> <a class="button button-secondary" href="{{ url_for('supplier_portal.inbox', supplier_id=supplier.id) }}">Back to requests</a></div></div>
 
 <section class="form-panel" data-demand="{{ supplier.id }}">
     <h2>{{ period.label }}</h2>

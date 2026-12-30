@@ -1099,10 +1099,6 @@ def dashboard(supplier_id: int) -> dict:
 # ------------------------------------------------------------------ supplier branding (Joel, 17 Oct 2026)
 
 LOGO_MAX_BYTES = 2 * 1024 * 1024
-_LOGO_SIGNATURES = (
-    (b"\x89PNG\r\n\x1a\n", "image/png"),
-    (b"\xff\xd8\xff", "image/jpeg"),
-)
 _COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
@@ -1113,12 +1109,19 @@ def supplier_brand(supplier_id: int):
 
 
 def _logo_mime(data: bytes) -> str:
-    for signature, mime in _LOGO_SIGNATURES:
-        if data.startswith(signature):
-            return mime
-    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
-        return "image/webp"
-    raise SupplierHubError("The logo must be a PNG, JPEG or WebP image.")
+    from io import BytesIO
+
+    from PIL import Image
+
+    try:
+        with Image.open(BytesIO(data), formats=["PNG", "JPEG", "WEBP"]) as image:
+            kind = image.format
+            image.verify()
+        with Image.open(BytesIO(data), formats=[kind]) as image:
+            image.load()
+    except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as exc:
+        raise SupplierHubError("We could not open that logo. It must be a PNG, JPEG or WebP image.") from exc
+    return Image.MIME[kind]
 
 
 def save_supplier_brand(*, organization_id: str, supplier: Supplier, actor_name: str, display_name: str = "",
@@ -1135,7 +1138,7 @@ def save_supplier_brand(*, organization_id: str, supplier: Supplier, actor_name:
     brand = supplier_brand(supplier.id) or SupplierBrandProfile(supplier_id=supplier.id)
     brand.display_name = (display_name or "").strip()[:160] or None
     brand.primary_color = color.upper() or None
-    if logo:
+    if logo is not None:
         if len(logo) > LOGO_MAX_BYTES:
             raise SupplierHubError("The logo is larger than 2 MB.")
         brand.logo_mime = _logo_mime(logo)
@@ -1158,7 +1161,9 @@ def readable_text_color(hex_color: Optional[str]) -> str:
     channels = [int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
     lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
     luminance = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
-    return "#111111" if luminance > 0.4 else "#ffffff"
+    black_contrast = (luminance + 0.05) / 0.05
+    white_contrast = 1.05 / (luminance + 0.05)
+    return "#000000" if black_contrast > white_contrast else "#ffffff"
 
 
 

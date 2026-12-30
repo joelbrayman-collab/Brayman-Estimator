@@ -16,12 +16,13 @@
 
 <section class="form-panel">
     <p>This page is for testing a calculation file. It is not part of normal estimating.</p>
+    {% if problem %}<p role="alert" class="ge-warn">{{ problem }}</p>{% endif %}
     {% if not version.is_locked %}
     <form method="post" action="{{ url_for('estimates.calculation_load', id=estimate.id, version_id=version.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label>
             Test calculation
-            <textarea name="calculation_text" rows="8" required></textarea>
+            <textarea name="calculation_text" rows="8" required>{{ draft|default("") }}</textarea>
         </label>
         <div class="form-actions">
             <button type="submit">Load test calculation</button>

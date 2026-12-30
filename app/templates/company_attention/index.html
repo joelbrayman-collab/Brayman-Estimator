@@ -9,7 +9,9 @@
     <div>
         <p class="eyebrow">{{ contractor_copy.COMPANY_ATTENTION_EYEBROW }}</p>
         <h1>{{ contractor_copy.COMPANY_ATTENTION_QUESTION }}</h1>
+        <p>Labour, extra work and schedule issues by project.</p>
     </div>
+    <a class="button-link" data-open-priorities href="{{ url_for('operations.attention') }}">View all priorities</a>
 </div>
 
 {{ contextual_help(help_content.office_topic("company_attention")) }}

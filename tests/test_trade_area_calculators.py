@@ -110,6 +110,14 @@ def test_the_calculators_are_in_the_menu():
 
 
 @pytest.mark.parametrize("path, form, expected", [
+    ("/calculators/drywall", {"unit_system": "metric", "wall_length": "2.4384", "wall_height": "1.2192",
+                              "waste_percent": "0", "sheet_size": "4x8"}, "1 sheet of"),
+    ("/calculators/drywall", {"unit_system": "metric", "wall_length": "2.438401", "wall_height": "1.2192",
+                              "waste_percent": "0", "sheet_size": "4x8"}, "2 sheets of"),
+    ("/calculators/siding", {"unit_system": "metric", "wall_length": "1", "wall_height": "2", "waste_percent": "0",
+                             "piece_coverage": "2"}, "1 piece or box"),
+    ("/calculators/roofing", {"unit_system": "metric", "plane_length": "1", "plane_width": "4",
+                              "plane_pitch": "9", "waste_percent": "0", "bundle_coverage": "5"}, "1 shingle bundle<"),
     ("/calculators/roofing", {"unit_system": "imperial", "plane_length": ["30", ""], "plane_width": ["20", ""],
                               "plane_pitch": ["6", ""], "waste_percent": "10", "bundle_coverage": "33.3"}, "23 shingle bundles"),
     ("/calculators/siding", {"unit_system": "imperial", "wall_length": ["40"], "wall_height": ["9"], "waste_percent": "0",
@@ -197,3 +205,25 @@ def test_footing_concrete_goes_to_the_estimate_review_without_adding_a_line(app,
     intake = CalculationResultIntake.query.one()
     assert intake.estimate_version_id == version.id
     assert EstimateLineItem.query.count() == lines_before  # nothing added until the estimator confirms
+
+
+def test_trade_area_decimal_separator_does_not_multiply_measurements():
+    with pytest.raises(ta.TradeAreaInputError, match="period for decimals"):
+        ta.flooring(unit_system="metric", rooms=[{"length": "2,5", "width": "4"}], waste_percent="0")
+    result = ta.flooring(unit_system="imperial", rooms=[{"length": "1,000", "width": "2"}], waste_percent="0")
+    assert result["area"]["sqft"] == "2000.00"
+
+
+def test_metric_package_boundary_survives_unit_switch_but_edits_win(client):
+    form = dict(unit_system="imperial", room_length="32.808398950131", room_width="16.404199475066",
+                box_coverage="21.527820833419", waste_percent="0",
+                metric_room_length_1="10", metric_room_width_1="5", metric_box_coverage="2")
+
+    def calculate(**changes):
+        return client.post("/calculators/flooring", data={**form, **changes}).get_data(as_text=True)
+
+    assert "25 boxes" in calculate()
+    edited = calculate(room_length="33")
+    assert "26 boxes" in edited and 'name="metric_room_length_1"' not in edited
+    assert "51 boxes" in calculate(box_coverage="10.76")
+    assert "26 boxes" in calculate(metric_room_length_1="1", metric_room_width_1="1", metric_box_coverage="999")

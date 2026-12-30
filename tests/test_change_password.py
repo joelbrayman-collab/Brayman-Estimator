@@ -30,6 +30,7 @@ def test_the_current_password_is_required_and_the_new_one_replaces_it():
         _sign_in(client)
         page = _get(client, "/account/password")
         assert page.status_code == 200 and b"Current password" in page.data and b"uat@example.invalid" in page.data
+        assert b"calibraytai-logo-v2.png" in page.data and b"brayman-construction-logo.png" not in page.data
         wrong = _post(client, "/account/password", {"current_password": "nope", "password": "new-pass-123", "confirm_password": "new-pass-123"})
         assert b"current password is not correct" in wrong.data
         mismatch = _post(client, "/account/password", {"current_password": "office-test-password", "password": "new-pass-123", "confirm_password": "other-pass-123"})

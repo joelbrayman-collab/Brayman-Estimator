@@ -15,10 +15,9 @@
     <div class="page-heading"><div><p class="eyebrow">{{ frozen.supplier.name }}{% if frozen.supplier.location %} · {{ frozen.supplier.location }}{% endif %}</p><h1>Material quotation {{ q.number }}</h1>
     <p class="muted-copy">For {{ frozen.customer.name }} · {{ frozen.description }} · valid until {{ frozen.valid_until }}</p></div></div>
     {% if frozen.demo_synthetic or frozen.demo_prices %}<p class="pd-synthetic">Synthetic demonstration data — not a real quotation.</p>{% endif %}
-    {% if error %}<div class="flash flash-error" role="alert">{{ error }}</div>{% endif %}
     <section class="form-panel">
         <p class="pd-totals" style="max-width:none"><strong>Total ${{ frozen.totals.total }}</strong> including {{ frozen.totals.tax_label }} · materials only</p>
-        <p><a class="button" href="{{ url_for('supplier_quote_link.pdf', credential=credential) }}" target="_blank" rel="noopener">Open the quotation and drawing (PDF)</a></p>
+        <p><a class="button" href="{{ url_for('supplier_quote_link.pdf', credential=credential) }}" target="_blank" rel="noopener">View quotation and drawing (PDF)</a></p>
         <p class="muted-copy">The drawing is a preliminary sales drawing, not for construction. Labour, installation and permits are not included.</p>
     </section>
     <section class="form-panel" data-customer-answer="true">
@@ -29,11 +28,12 @@
         <h2>This quotation has expired</h2><p>Ask {{ frozen.supplier.name }} for a new quotation.</p>
         {% else %}
         <h2>Your answer</h2>
+        {% if error %}<div class="flash flash-error" role="alert" tabindex="-1" autofocus>{{ error }}</div>{% endif %}
         <form method="post" action="{{ url_for('supplier_quote_link.answer', credential=credential) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <label>Your full name <input type="text" name="customer_name" maxlength="160" required value="{{ typed_name or '' }}" autocomplete="name"></label>
             <label class="pd-inline"><input type="checkbox" name="agree" value="yes"> <span class="pd-inline-text">I accept material quotation {{ q.number }} for ${{ frozen.totals.total }} as shown in the PDF.</span></label>
-            <p><button type="submit" name="answer" value="accept" class="button">Accept</button> <button type="submit" name="answer" value="decline" class="button button-secondary" formnovalidate>Decline</button></p>
+            <p><button type="submit" name="answer" value="accept" class="button">Accept</button> <button type="submit" name="answer" value="decline" class="button button-secondary">Decline</button></p>
         </form>
         {% endif %}
     </section>

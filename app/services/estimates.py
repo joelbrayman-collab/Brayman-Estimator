@@ -207,6 +207,11 @@ def unlock_version(version):
 
 
 def ensure_version_editable(version):
+    from app.services.estimate_approval import has_accepted_proposal
+
+    # Older accepted proposals can reference an estimate without a lock flag.
+    if has_accepted_proposal(version):
+        raise EstimateServiceError("The customer accepted this proposal. Use a change order for changes.")
     if version.is_locked:
         raise EstimateServiceError(
             f"{version.display_label} is locked and cannot be edited."

@@ -552,7 +552,7 @@ def review_sections(ctx) -> list:
         f" (+{len(appointments) - 4} more)" if len(appointments) > 4 else "")
     return [
         ("Project information", "project_type", [
-            ("Name", project.name), ("Brayman Project #", project.project_number or "—"),
+            ("Name", project.name), ("Project #", project.project_number or "—"),
             ("Client Project #", project.client_project_number or "—"),
             ("What is being built", PROJECT_TYPE_LABELS.get(guided_type, "—")),
             ("Commercial type", commercial.project_type if commercial else "—"), ("Status", project.status),
@@ -622,22 +622,21 @@ def _finish(ctx, form):
 
 STEPS = (
     Step("project_type", "Project",
-         "Key information about the project. You can change it later on the project's own pages.",
+         "Name the project and choose what you’re building.",
          "Name the project and choose what is being built. The commercial type and status are pre-filled.",
          "Next, the customer.",
          _project_type, handle=_save_type, draft=True,
          manual=lambda ctx: ("Project page", url_for("projects.view_project", id=ctx.project.id))
          if ctx.project else ("New Project form", url_for("projects.create_project"))),
     Step("customer", "Customer",
-         "Select an existing customer or add a new one right here. Only the name is needed now.",
+         "Choose a customer or add one by name.",
          "Choose the customer from the list, or press Add New Customer and enter their name (email, phone and "
          "address can be added later; CalibraytAI reminds you).",
          "Next, the site and project details.",
          _customer, handle=_save_customer, draft=True,
          manual=lambda ctx: ("New Project form", url_for("projects.create_project"))),
     Step("location", "Details",
-         "The job site (for the permit report and the contract), the project settings, your role on the job and "
-         "the Project Lead. Continue creates the project, once.",
+         "Check the site address and choose your role before creating the project.",
          "Enter the job-site address (or use the customer's), check the pre-filled settings, choose your role, then "
          "Continue. The work itself is chosen later, in Guided Estimating.",
          "Next, the plans and drawings.",
@@ -645,14 +644,14 @@ STEPS = (
          manual=lambda ctx: ("Job location", url_for("projects.edit_project_location", id=ctx.project.id))
          if ctx.project else ("New Project form", url_for("projects.create_project"))),
     Step("documents", "Plans",
-         "Add the plan PDFs you have now, record that this job needs none, or carry on and add them later.",
+         "Upload a PDF now or add plans later.",
          "Choose a PDF to add it, or choose No drawings needed. Nothing here stops you going on.",
          "Last, review the project.",
          _documents, required=False, handle=_save_documents, continue_form=True,
          manual=lambda ctx: ("Project plans", url_for("plan_intelligence.list_plans", project_id=ctx.project.id))
          if ctx.project else None),
     Step("review", "Review",
-         "Everything the project has, by section, and anything still to add later.",
+         "Choose Edit to correct a section before finishing.",
          "Check each section (Edit goes back to it), then press Finish.",
          "Project Created: open the project, start Guided Estimating, or create another project.",
          _review, required=False, handle=_finish, continue_form=True,

@@ -1,0 +1,6 @@
+<div class="service-quote-line" role="group" aria-label="Price line {{ i + 1 }}">
+    <label>Menu item <select name="line_item" aria-label="Menu item (fills the description and price if you leave them blank)"><option value="">Menu item…</option>{% for m in menu %}<option value="{{ m.code }}"{% if i < picks|length and picks[i] == m.code %} selected{% endif %}>{{ m.name }}: ${{ m.price }}{% if m.margin is not none %} (cost ${{ m.cost }}, margin {{ (m.margin*100)|round(0)|int }}%){% endif %}</option>{% endfor %}</select></label>
+    <label>Description <input type="text" name="line_description" maxlength="300" value="{{ description }}"></label>
+    <label>Quantity <input type="text" name="line_quantity" inputmode="decimal" value="{{ quantity }}"></label>
+    <label>Price each ($) <input type="text" name="line_price" inputmode="decimal" value="{{ price }}"></label>
+</div>

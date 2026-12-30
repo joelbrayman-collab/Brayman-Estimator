@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 
-{% block title %}{{ "Edit Assembly" if assembly else "New Assembly" }} | {{ platform_name() }}{% endblock %}
+{% block title %}{{ "Edit reusable work" if assembly else "New reusable work" }} | {{ platform_name() }}{% endblock %}
 
-{% block page_title %}Assembly{% endblock %}
+{% block page_title %}Reusable work{% endblock %}
 
 {% block content %}
 <div class="page-heading">
     <div>
         <p class="eyebrow">Estimating</p>
-        <h1>{{ "Edit Assembly" if assembly else "New Assembly" }}</h1>
+        <h1>{{ "Edit reusable work" if assembly else "New reusable work" }}</h1>
     </div>
 </div>
 
@@ -20,7 +20,7 @@
         </label>
 
         <label>
-            Assembly name *
+            Work name *
             <input type="text" name="name" value="{{ form.name }}" required>
         </label>
 
@@ -42,11 +42,11 @@
 
     <label>
         Description
-        <textarea name="description" rows="5">{{ form.description }}</textarea>
+        <textarea name="description" rows="2">{{ form.description }}</textarea>
     </label>
 
     <div class="form-actions">
-        <button type="submit">{{ "Update Assembly" if assembly else "Save Assembly" }}</button>
+        <button class="button-primary" type="submit">{{ "Save changes" if assembly else "Save reusable work" }}</button>
         {% if assembly %}
         <a href="{{ url_for('assemblies.view_assembly', id=assembly.id) }}">Cancel</a>
         {% else %}

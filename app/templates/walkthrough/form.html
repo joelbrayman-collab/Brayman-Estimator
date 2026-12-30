@@ -37,7 +37,7 @@
             <p class="walk-ok">{{ received_label }}</p>
             {% else %}
             {% if error %}
-            <p class="walk-error">{{ error }}</p>
+            <p class="walk-error" role="alert">{{ error }}</p>
             {% endif %}
             <form method="post" action="{{ url_for('walkthrough.submit', credential=credential) }}" id="walkthrough-form">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

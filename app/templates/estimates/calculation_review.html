@@ -3,6 +3,21 @@
 {% block title %}{{ page.engine_name }} | {{ platform_name() }}{% endblock %}
 {% block page_title %}{{ page.engine_name }}{% endblock %}
 
+{% block extra_css %}
+<style>
+.quantity-review td { overflow-wrap: anywhere; }
+.quantity-review select { width: 100%; min-width: 0; }
+@media (max-width: 760px) {
+    .quantity-review, .quantity-review tbody, .quantity-review tr, .quantity-review td {
+        display: block; width: 100%; min-width: 0; white-space: normal;
+    }
+    .quantity-review thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    .quantity-review td { padding: 6px 0; border: 0; }
+    .quantity-review td:first-child { font-weight: 700; }
+    .quantity-review tr + tr { border-top: 1px solid var(--border); }
+}
+</style>
+{% endblock %}
 {% block content %}
 <div class="page-heading">
     <div>
@@ -10,47 +25,34 @@
         <h1>{{ page.engine_name }}{% if page.variant_name %} — {{ page.variant_name }}{% endif %}</h1>
     </div>
     <div>
+        <a class="button-link" data-review-estimate href="{{ url_for('estimates.view_version', id=estimate.id, version_id=version.id) }}">View estimate</a>
         {% if return_to %}<a class="button-link" href="{{ return_to }}" data-back-to-stage>Back to the estimating stage</a>{% endif %}
-        <a class="button-link" href="{{ url_for('estimates.calculation_list', id=estimate.id, version_id=version.id) }}">Back to Add from calculation</a>
+        <a class="button-link" href="{{ url_for('estimates.calculation_list', id=estimate.id, version_id=version.id) }}">All calculations</a>
         <a class="button-link" href="{{ url_for('estimates.calculation_record', id=estimate.id, version_id=version.id, intake_id=intake.id) }}">Calculation details</a>
     </div>
 </div>
 
 <section class="form-panel" style="margin-bottom: 24px;">
     <h2>What was calculated</h2>
+    {% if accepted %}
+    <p>The customer accepted this proposal. Use a change order to change the work.</p>
+    <a class="button-primary" href="{{ url_for('project_controls.create_from_estimate_version', estimate_id=estimate.id, version_id=version.id) }}">Create Change Order</a>
+    {% elif version.is_locked %}
+    <p>This estimate is locked. Open the estimate and start a revision to make changes.</p>
+    {% elif not page.unresolved_count %}
+    <p>Review complete. {{ page.mapped_count }} added to this estimate.</p>
+    {% else %}
     <p class="muted-copy">{{ page.mapped_count }} added to this estimate. {{ page.unresolved_count }} still to match. The estimate changes only when you add one.</p>
-    <table class="data-table">
-        <thead>
-            <tr>
-                <th>Calculated item</th>
-                <th>Quantity</th>
-                <th>Unit</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for row in page.rows %}
-            <tr>
-                <td>{{ row.description }}</td>
-                <td>{{ row.quantity }}</td>
-                <td>{{ row.unit_label }}</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-</section>
-
-<section class="form-panel">
-    <h2>Add to this estimate</h2>
-    <p>Choose the company cost or reusable work for each quantity you want on this estimate. Confirm it before it is added.</p>
+    <h3>Add to this estimate</h3>
     {% if version.sections|length == 0 %}
     <p>Add a section on the estimate before adding a quantity.</p>
     {% endif %}
-    <table class="data-table">
+    {% endif %}
+    <table class="data-table quantity-review">
         <thead>
             <tr>
                 <th>Calculated item</th>
                 <th>Quantity</th>
-                <th>Add as</th>
                 <th>Status</th>
             </tr>
         </thead>
@@ -61,20 +63,12 @@
                 <td>{{ row.quantity }} {{ row.unit_label }}</td>
                 <td>
                     {% if row.status == "confirmed" %}
-                    {{ row.target_name }}
-                    {% elif row.labour or row.status == "labour_deferred" %}
-                    Labour, later
-                    {% elif not row.choices %}
-                    No company item uses this unit yet
-                    {% else %}
-                    Choose below
-                    {% endif %}
-                </td>
-                <td>
-                    {% if row.status == "confirmed" %}
+                    <strong>{{ row.target_name }}</strong>
                     <p>Added to this estimate.</p>
+                    {% elif accepted or version.is_locked %}
+                    <p>Not added to this version.</p>
                     {% elif row.status == "labour_deferred" or row.labour %}
-                    <p>This quantity is labour. It stays off the estimate until labour has a rule. Labour mapping needs a labour rule.</p>
+                    <p>Labour needs a pricing rule before you can add it.</p>
                     {% if row.status != "labour_deferred" and not version.is_locked %}
                     <form method="post" action="{{ url_for('estimates.calculation_defer_labour', id=estimate.id, version_id=version.id, review_id=row.id) }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -85,9 +79,9 @@
                     </form>
                     {% endif %}
                     {% elif not row.choices %}
-                    <p>CalibraytAI calculated this quantity but does not yet know which company cost or reusable work item to use. Leave it for now. The estimate is unchanged.</p>
-                    {% elif version.is_locked %}
-                    <p>This estimate is locked, so this quantity stays off it.</p>
+                    <p>CalibraytAI does not yet know which company cost matches this unit. Set up a cost or reusable item in {{ row.unit_label }}, then return here.</p>
+                    {% elif not version.sections %}
+                    <p>Waiting for an estimate section.</p>
                     {% else %}
                     <form method="post" action="{{ url_for('estimates.calculation_confirm', id=estimate.id, version_id=version.id, review_id=row.id) }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -112,6 +106,7 @@
                                 {% endfor %}
                             </select>
                         </label>
+                        <div data-selected-cost role="status"></div>
                         <button type="submit">Add to estimate</button>
                     </form>
                     {% endif %}
@@ -121,4 +116,5 @@
         </tbody>
     </table>
 </section>
+<script src="{{ url_for('static', filename='js/quantity-review.js') }}" defer></script>
 {% endblock %}

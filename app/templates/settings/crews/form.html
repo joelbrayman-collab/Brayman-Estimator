@@ -8,7 +8,7 @@
     <div>
         <p class="eyebrow">Settings</p>
         <h1>{{ contractor_copy.SCHEDULE_ADD_CREW }}</h1>
-        <p>{{ contractor_copy.SCHEDULE_CREWS_LEDE }}</p>
+        <p>Name the crew, then open it from the list to add people and dates.</p>
     </div>
     <a href="{{ url_for('organization_crew.index') }}">Back to crews</a>
 </div>
@@ -18,7 +18,7 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label>
             Crew name
-            <input type="text" name="name" required maxlength="120">
+            <input type="text" name="name" value="{{ request.form.get('name', '') }}" required maxlength="120">
         </label>
         <div class="form-actions">
             <button type="submit" class="button">{{ contractor_copy.SCHEDULE_ADD_CREW }}</button>

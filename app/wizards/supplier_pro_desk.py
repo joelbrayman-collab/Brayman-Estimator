@@ -113,12 +113,13 @@ def _open(ctx):
     quotes = [q for q in supplier_quotes(_sid(ctx)) if q.status in ("DRAFT", "ISSUED", "ACCEPTED")
               and q.id not in taken_quotes]
     sid = _sid(ctx)
-    return StepView(TODO, "Which request or quotation are you working on?",
+    prompt = ("Choose a request or quotation below, or start a new one." if shares or quotes
+              else "Nothing to choose yet. Start a quotation, then return here to select it.")
+    return StepView(TODO, prompt,
                     missing=["Choose a contractor request or a quotation (or start one)."],
                     form="supplier_choose.html", form_ctx={"shares": shares, "quotes": quotes[:30]},
                     actions=[Action("Quick Quote (a standard building)", url_for("supplier_pro_desk.quick", supplier_id=sid),
-                                    primary=True, key="quick-quote",
-                                    note="Come back here and choose the quotation it made."),
+                                    primary=True, key="quick-quote"),
                              Action("New quotation", url_for("supplier_pro_desk.new_quote", supplier_id=sid),
                                     key="new-quote"),
                              Action("Contractor requests", url_for("supplier_portal.inbox", supplier_id=sid),

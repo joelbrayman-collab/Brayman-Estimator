@@ -298,11 +298,9 @@ def test_bundled_approved_logo_fallback_when_private_disk_is_empty(app, client):
     assert f"/proposals/{proposal.id}/brand-logo".encode() in preview_resp.data
 
     # An uploaded contractor logo always takes precedence over the bundled fallback
-    png_1x1 = (
-        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
-        b"\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\rIDATx\x9cc`\x00\x01"
-        b"\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82"
-    )
+    # Use the decodable image. The old bytes are covered by the damaged-logo regression.
+    from tests.test_brand_profile_fg017 import PNG_1X1 as png_1x1
+
     save_brand_profile(
         DEFAULT_ORGANIZATION_ID,
         legal_name=profile.legal_name,

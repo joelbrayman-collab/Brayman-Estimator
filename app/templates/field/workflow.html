@@ -7,5 +7,5 @@
 {% set nav_current = 'workflow' %}
 {% include "field/_field_nav.html" %}
 <div class="field-workflow">{{ workflow_map(wf) }}</div>
-<script src="{{ url_for('static', filename='js/workflow-map.js', v=wf.version) }}" defer></script>
+<script src="{{ url_for('static', filename='js/workflow-map.js', v=wf.version ~ '-focus') }}" defer></script>
 {% endblock %}

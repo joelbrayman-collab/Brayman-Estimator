@@ -136,3 +136,25 @@ def test_upload_from_computer_files_then_previews(app):
     again = staff.post(url, data={"file": (io.BytesIO(tes_bytes()), "My TES.xlsx")}, content_type="multipart/form-data")
     assert again.headers["Location"] == ok.headers["Location"]  # same file: no second copy
     assert ChangeOrder.query.count() == 0  # uploading never changes the estimate
+
+
+@pytest.mark.no_office_auth
+def test_import_failure_keeps_diagnostics_private_and_does_not_retry(app, monkeypatch):
+    world = make_world()
+    staff = signed_in(app, STAFF)
+    doc = _file(world, "Review.xlsx", tes_bytes())
+    path = f"/projects/{world['project'].id}/estimate/spreadsheet/{doc.public_id}?rate=sheet"
+    calls = []
+
+    def failure(*args, **kwargs):
+        calls.append(1)
+        raise RuntimeError("synthetic-internal-detail")
+
+    monkeypatch.setattr(si, "apply_import", failure)
+    response = staff.post(path, data={"choice": "change_order"})
+    assert response.status_code == 303 and response.location.endswith(path)
+    preview = staff.get(path).data
+    assert b"Check the project" in preview and b"synthetic-internal-detail" not in preview
+    assert b'data-label="Amount"' in preview and b'data-label="Cost each"' in preview
+    staff.get(path)
+    assert calls == [1] and ChangeOrder.query.count() == 0

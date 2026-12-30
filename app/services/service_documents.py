@@ -19,6 +19,10 @@ def _m(value) -> str:
     return f"${Decimal(str(value)):,.2f}"
 
 
+def _tax_label(percent):
+    return f"HST {Decimal(str(percent)).normalize():f}%"
+
+
 def _styles():
     base = getSampleStyleSheet()
     return {
@@ -39,13 +43,17 @@ def _table(rows, widths):
                            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"), ("FONTSIZE", (0, 0), (-1, -1), 9),
                            ("ALIGN", (1, 0), (-1, -1), "RIGHT"), ("VALIGN", (0, 0), (-1, -1), "TOP"),
                            ("LINEBELOW", (0, 0), (-1, -1), 0.25, colors.HexColor("#c9ced6"))]))
+    if len(widths) == 1:
+        t.setStyle(TableStyle([("ALIGN", (0, 0), (0, -1), "LEFT")]))
     return t
 
 
 def _totals(rows):
     t = Table(rows, colWidths=[4.9 * inch, 1.6 * inch])
     t.setStyle(TableStyle([("ALIGN", (1, 0), (1, -1), "RIGHT"), ("FONTSIZE", (0, 0), (-1, -1), 9.5),
-                           ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold")]))
+                           ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
+                           ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#edf2f7")),
+                           ("TEXTCOLOR", (0, -1), (-1, -1), INK)]))
     return t
 
 
@@ -86,7 +94,7 @@ def render_quote_pdf(snap: dict, *, approval_note: str = "", sha256: str = "") -
     rows = [["Description", "Qty", "Price each", "Amount"]] + [
         [Paragraph(escape(l["description"]), st["body"]), l["quantity"], _m(l["unit_price"]), _m(l["amount"])] for l in snap["lines"]]
     story += [Spacer(1, 10), _table(rows, [3.7 * inch, 0.7 * inch, 1.0 * inch, 1.1 * inch]), Spacer(1, 8),
-              _totals([["Before tax", _m(snap["subtotal"])], [f"HST {snap['tax_percent']}%", _m(snap["tax"])],
+              _totals([["Before tax", _m(snap["subtotal"])], [_tax_label(snap["tax_percent"]), _m(snap["tax"])],
                        ["Total", _m(snap["total"])]]), Spacer(1, 12),
               _p("This is a quotation for the work described. Anything not listed is not included. Extra work is quoted "
                  "and approved before it is done.", st["small"])]
@@ -102,9 +110,9 @@ def render_invoice_pdf(invoice, order, *, company: str, bill_to: str, site: str,
     story = [_p(company, st["brand"]), Spacer(1, 6), _p(f"INVOICE {invoice.number}", st["title"]), Spacer(1, 8),
              _p(f"Billed to {bill_to}", st["body"]), _p(f"Work at {site} ({order.number}: {order.summary})", st["body"]),
              _p(f"Invoice date {invoice.created_at:%Y-%m-%d}", st["body"]), Spacer(1, 10)]
-    rows = [["Description", "Amount"]] + [[Paragraph(escape(line), st["body"]), ""] for line in invoice.description.split("\n") if line.strip()]
-    story += [_table(rows, [5.4 * inch, 1.1 * inch]), Spacer(1, 8),
-              _totals([["Before tax", _m(invoice.subtotal)], [f"HST {invoice.tax_percent}%", _m(invoice.tax_amount)],
+    rows = [["Work and materials"]] + [[Paragraph(escape(line), st["body"])] for line in invoice.description.split("\n") if line.strip()]
+    story += [_table(rows, [6.5 * inch]), Spacer(1, 8),
+              _totals([["Before tax", _m(invoice.subtotal)], [_tax_label(invoice.tax_percent), _m(invoice.tax_amount)],
                        ["Total", _m(invoice.total)], ["Paid", _m(invoice.amount_paid)],
                        ["Balance due", _m(Decimal(invoice.total) - Decimal(invoice.amount_paid))]])]
     for line in paid_lines:
@@ -115,18 +123,20 @@ def render_invoice_pdf(invoice, order, *, company: str, bill_to: str, site: str,
 
 
 def render_handover_pdf(h: dict) -> bytes:
+    from app.services.warranty import STATUS_WORDS
+
     st = _styles()
     story = [_p(h["company"], st["brand"]), Spacer(1, 6), _p("JOB HANDOVER AND WARRANTY SUMMARY", st["title"]), Spacer(1, 8),
              _p(f"Job: {h['project'].name}", st["body"]),
              _p(f"Customer: {h['customer']}" + (f", {h['site']}" if h["site"] else ""), st["body"]),
              _p("Status: " + ("Closed out." if h["closed"] else "Not yet closed out."), st["body"])]
     if h["open_punch"]:
-        story.append(_p(f"{h['open_punch']} item(s) are still open on the punch list.", st["body"]))
+        story.append(_p(f"Open punch list items: {h['open_punch']}.", st["body"]))
     story.append(Spacer(1, 10))
     if h["warranties"]:
         rows = [["Covered", "Starts", "Ends", "Status"]] + [
             [Paragraph(escape(w.description + (f" ({w.provider})" if w.provider else "")), st["body"]), str(w.starts_on),
-             str(w.expires_on), {"ACTIVE": "In force", "EXPIRES_SOON": "Expires soon", "EXPIRED": "Expired"}[s]]
+             str(w.expires_on), STATUS_WORDS[s]]
             for w, s in h["warranties"]]
         story.append(_table(rows, [3.4 * inch, 1.0 * inch, 1.0 * inch, 1.1 * inch]))
         for w, _ in h["warranties"]:

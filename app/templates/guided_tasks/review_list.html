@@ -6,14 +6,15 @@
    approval. Each opens the job's Review This Estimate screen, where the ONE Approve is. #}
 {% import "partials/task_screen.html" as ts with context %}
 <div class="ts-screen" data-review-list>
-{{ ts.purpose("Review This Estimate", "Pick the job. Every estimate here is priced and waiting for your approval.") }}
+{{ ts.purpose("Review This Estimate", "Choose a priced estimate to review before approval.") }}
 {% if ready %}
 {% set first = ready[0] %}
-{{ ts.next_step({"key": "review", "title": first.project.name, "why": first.included ~ " work item" ~ ("" if first.included == 1 else "s") ~ " priced", "label": "Review This Estimate", "url": url_for('guided.pricing', project_id=first.project.id)}, eyebrow="Ready for your approval") }}
-<section class="ts-state" aria-label="Ready for your approval">
-  <h2>Ready for your approval <span class="na-count">{{ ready|length }}</span></h2>
+{{ ts.next_step({"key": "review", "title": first.project.name, "why": (first.project.project_number ~ " · " if first.project.project_number else "") ~ first.included ~ " work item" ~ ("" if first.included == 1 else "s") ~ " priced", "label": "Review This Estimate", "url": url_for('guided.pricing', project_id=first.project.id)}, eyebrow="Ready for your approval") }}
+{% if ready|length > 1 %}
+<section class="ts-state" aria-label="Other estimates">
+  <h2>Other estimates ready for approval <span class="na-count">{{ ready|length - 1 }}</span></h2>
   <ul class="ts-state-list">
-    {% for row in ready %}
+    {% for row in ready[1:] %}
     <li class="ts-state-row is-attention" data-review-ready="{{ row.project.id }}">
       <span class="ts-state-mark" aria-hidden="true">!</span>
       <span class="ts-state-text">{{ row.project.name }}{% if row.project.project_number %} ({{ row.project.project_number }}){% endif %} · {{ row.project.client.name if row.project.client else "" }} <a href="{{ url_for('guided.pricing', project_id=row.project.id) }}">Review</a></span>
@@ -21,6 +22,7 @@
     {% endfor %}
   </ul>
 </section>
+{% endif %}
 {% else %}
 <section class="ts-next" data-next-step="none" aria-label="Next step">
   <div><p class="ts-next-eyebrow">Nothing waiting</p><p class="ts-next-title">No estimate is waiting for your approval</p>

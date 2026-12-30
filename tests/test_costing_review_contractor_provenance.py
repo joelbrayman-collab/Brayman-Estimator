@@ -200,20 +200,21 @@ def test_review_shows_frozen_contractor_provenance_and_does_not_rewrite_it(app, 
 
     html = response.get_data(as_text=True)
     assert response.status_code == 200
-    assert "SOURCE: APPROVED CONTRACTOR COST" in html
+    assert "Approved contractor cost" in html and "SOURCE: APPROVED CONTRACTOR COST" not in html
     assert "Supplier Approved" not in html
     assert "BMR Approved" not in html
     assert "Proving Supplier A" in html
     assert "PROVE-A-2X8-12" in html
-    assert "CONTRACTOR_CONFIRMED_PRICE" in html
-    assert f"Evidence {october.id}" in html
-    assert f"Evidence {november.id}" not in html
-    assert f"Approval {approval.id}" in html
-    assert f"Approval {later.id}" not in html
+    assert "Contractor confirmed price" in html and "CONTRACTOR_CONFIRMED_PRICE" not in html
+    from app.services.estimate_costing import costing_review_context
+    approved = [r for r in costing_review_context(version)["frozen_lines"] if r["is_approved_contractor_cost"]]
+    assert [(r["evidence_id"], r["approval_id"]) for r in approved] == [(october.id, approval.id)]
+    assert november.id != october.id and later.id != approval.id
+    assert f"Evidence {october.id}" not in html and f"Approval {approval.id}" not in html
     assert "Approved by Joel Brayman" in html
     assert "100.0000" in html
     assert "95.0000" not in html
-    assert "MANUAL_CUSTOM" in html
+    assert "Manual entry" in html and "MANUAL_CUSTOM" not in html
     db.session.refresh(october)
     db.session.refresh(approval)
     frozen = EstimateCostingSnapshot.query.filter_by(estimate_version_id=version.id).one()
@@ -286,10 +287,10 @@ def test_other_cost_sources_stay_free_of_supplier_provenance(app, client):
     response = client.get(f"/estimates/{estimate.id}/versions/{version.id}")
     html = response.get_data(as_text=True)
     assert response.status_code == 200
-    assert "LIBRARY_COST_ITEM" in html
-    assert "MANUAL_OVERRIDE" in html
-    assert "MANUAL_CUSTOM" in html
-    assert "MANUAL_ALLOWANCE" in html
-    assert "SOURCE: APPROVED CONTRACTOR COST" not in html
+    assert "Cost library" in html and "LIBRARY_COST_ITEM" not in html
+    assert "Manually adjusted cost" in html and "MANUAL_OVERRIDE" not in html
+    assert "Manual entry" in html and "MANUAL_CUSTOM" not in html
+    assert "Manual allowance" in html and "MANUAL_ALLOWANCE" not in html
+    assert "Approved contractor cost" not in html
     assert "SKU " not in html
     assert "Evidence " not in html

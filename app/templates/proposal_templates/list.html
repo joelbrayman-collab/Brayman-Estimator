@@ -10,11 +10,12 @@
         <p class="eyebrow">Estimating</p>
         <h1>Proposal Templates</h1>
     </div>
-    <a class="button" href="{{ url_for('proposal_templates.create_template') }}">New Template</a>
+    <a class="button button-primary" href="{{ url_for('proposal_templates.create_template') }}">New Template</a>
 </div>
 
 {% if templates %}
-<table class="data-table">
+<div class="register-card ds-register-scroll">
+<table class="register-table" style="overflow-wrap:anywhere">
     <thead>
         <tr>
             <th>Name</th>
@@ -28,32 +29,37 @@
         {% for template in templates %}
         <tr>
             <td>{{ template.name }}</td>
-            <td>{{ template.company_name or "—" }}</td>
-            <td>
+            <td data-label="Company">{{ template.company_name or "—" }}</td>
+            <td data-label="Default">
                 {% if template.is_default %}
                 <span class="status status-current">Default</span>
                 {% else %}
                 —
                 {% endif %}
             </td>
-            <td>
+            <td data-label="Status">
                 <span class="status">{{ "Active" if template.is_active else "Inactive" }}</span>
             </td>
             <td>
-                <a class="button-link" href="{{ url_for('proposal_templates.edit_template', id=template.id) }}">Edit</a>
-                {% if not template.is_default %}
+                <a class="button button-secondary" href="{{ url_for('proposal_templates.edit_template', id=template.id) }}">Edit</a>
+                {% if template.is_active and not template.is_default %}
                 <form method="post" action="{{ url_for('proposal_templates.set_default', id=template.id) }}" style="display:inline;">
-                    <button type="submit">Set Default</button>
+                    <button type="submit" class="button button-secondary">Set Default</button>
                 </form>
                 {% endif %}
+                {% if not template.is_default %}
                 <form method="post" action="{{ url_for('proposal_templates.toggle_active', id=template.id) }}" style="display:inline;">
-                    <button type="submit">{{ "Deactivate" if template.is_active else "Activate" }}</button>
+                    <button type="submit" class="button {{ 'button-destructive' if template.is_active else 'button-secondary' }}">{{ "Deactivate" if template.is_active else "Activate" }}</button>
                 </form>
+                {% else %}
+                <small>Choose another default before deactivating this template.</small>
+                {% endif %}
             </td>
         </tr>
         {% endfor %}
     </tbody>
 </table>
+</div>
 {% else %}
 <div class="empty-state">
     <h2>No proposal templates yet</h2>

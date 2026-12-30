@@ -218,7 +218,7 @@
 
   {% if editable and check %}
   <details class="ge-card" id="manual" {% if stage.responsibility == 'INTERNAL' and not check.lines and limitation %}open{% endif %}>
-    <summary><strong>Enter a cost line</strong> (labour, equipment, delivery, disposal, supplies or other costs no calculator covers)</summary>
+    <summary><strong>Enter a cost line</strong></summary>
     <form method="post" action="{{ base }}add_cost" class="ge-form-row" data-manual-cost>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label>Kind<select name="kind" required>{% for key, label in manual_kinds %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>

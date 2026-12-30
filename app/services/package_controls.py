@@ -112,7 +112,7 @@ def package_cost_report(project) -> dict:
     version = approved_version(project)
     if version is None:
         return {"version": None, "rows": [], "totals": None,
-                "message": "Approve the estimate (Gate 1) to control cost against it."}
+                "message": "Approve the estimate to compare actual costs with the planned budget."}
     e = economics(version)
     rate = Decimal(str(e.get("labour_rate") or 0))
     actuals = _labour_actuals(project)

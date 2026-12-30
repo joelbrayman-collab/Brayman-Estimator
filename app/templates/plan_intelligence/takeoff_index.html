@@ -8,7 +8,7 @@
     <div>
         <p class="eyebrow">Plans · Revision {{ revision.label }}</p>
         <h1>AI Take-off Review</h1>
-        <p class="muted-copy">{{ project.name }} · Interior door count POC · Mock extractor only · No estimate insertion</p>
+        <p class="muted-copy">{{ project.name }} · Demo only · Sample door counts do not change your estimate.</p>
     </div>
     <div>
         <a class="button-link" href="{{ url_for('plan_intelligence.list_plans', project_id=project.id) }}">Drawings</a>
@@ -17,47 +17,46 @@
 </div>
 
 <section class="form-panel" style="margin-bottom: 24px;">
-    <h2>Start eligible extraction run</h2>
-    <p class="muted-copy">Requires a searchable architectural PDF already uploaded and mapped. Real external AI providers are not authorized.</p>
+    <h2>Try an interior door count</h2>
+    <p class="muted-copy">Choose a searchable PDF with linked architectural sheets. The demo uses simulated doors. Check the drawing yourself before using any count.</p>
     <form method="post" action="{{ url_for('plan_intelligence.takeoff_start_run', project_id=project.id) }}" class="form-grid">
         <label>
             Plan document
             <select name="plan_document_id" required>
                 <option value="">Select document</option>
                 {% for document in documents %}
-                <option value="{{ document.id }}">{{ document.original_filename }}{% if document.has_text_layer %} (searchable){% else %} (no text layer){% endif %}</option>
+                <option value="{{ document.id }}">{{ document.original_filename }}{% if document.has_text_layer %} (searchable){% else %} (not searchable){% endif %}</option>
                 {% endfor %}
             </select>
         </label>
-        <label>
-            Drawing revision id
-            <input type="number" name="drawing_revision_id" value="{{ revision.id }}" required>
-        </label>
-        <label>
-            Actor (required, not authenticated identity)
-            <input type="text" name="created_by" value="office-reviewer" required>
-        </label>
-        <label>
-            Optional sheet ids (comma-separated, max 2)
-            <input type="text" name="sheet_ids" placeholder="leave blank for eligible ARCH sheets">
-        </label>
+        <input type="hidden" name="drawing_revision_id" value="{{ revision.id }}">
+        {% if sheets %}
+        <details>
+            <summary>Choose sheets (optional)</summary>
+            <p>Select up to two sheets linked to this PDF. Leave blank to use all linked architectural sheets if there are two or fewer.</p>
+            {% for sheet in sheets %}
+            <label><input type="checkbox" name="sheet_ids" value="{{ sheet.id }}"> {{ sheet.number or "Unnumbered" }} {{ sheet.title or "" }}</label>
+            {% endfor %}
+        </details>
+        {% else %}
+        <p>Link an architectural sheet to your PDF in the Sheet Index first.</p>
+        {% endif %}
         <div class="form-actions">
-            <button type="submit">Start mock take-off run</button>
+            <button type="submit" {% if not sheets or not documents %}disabled{% endif %}>Start demo</button>
         </div>
     </form>
 </section>
 
 <section class="form-panel" style="margin-bottom: 24px;">
-    <h2>Extraction runs</h2>
+    <h2>Previous counts</h2>
     {% if runs %}
-    <table class="data-table">
+    <table class="data-table" data-catalogue-rows>
         <thead>
             <tr>
-                <th>Run</th>
+                <th>Count</th>
                 <th>Status</th>
                 <th>Element</th>
-                <th>Provider</th>
-                <th>Candidates</th>
+                <th>Openings</th>
                 <th>Created</th>
                 <th></th>
             </tr>
@@ -65,13 +64,12 @@
         <tbody>
             {% for run in runs %}
             <tr>
-                <td>#{{ run.id }}</td>
-                <td><span class="status">{{ run.status }}</span></td>
-                <td>{{ run.element_type }}</td>
-                <td>{{ run.provider }} / {{ run.model_name }} {{ run.model_version }}</td>
-                <td>{{ run.candidate_count }}</td>
-                <td>{{ run.created_at|local_time("%Y-%m-%d %H:%M") }}</td>
-                <td>
+                <td data-label="Count">#{{ run.id }}</td>
+                <td data-label="Status"><span class="status">{{ run.status }}</span></td>
+                <td data-label="Element">{{ run.element_type|replace("_", " ")|capitalize }}</td>
+                <td data-label="Openings">{{ run.candidate_count }}</td>
+                <td data-label="Created">{{ run.created_at|local_time("%Y-%m-%d %H:%M") }}</td>
+                <td data-label="Action">
                     <a class="button-link" href="{{ url_for('plan_intelligence.takeoff_run_detail', project_id=project.id, run_id=run.id) }}">Review</a>
                 </td>
             </tr>
@@ -79,14 +77,14 @@
         </tbody>
     </table>
     {% else %}
-    <p class="muted-copy">No take-off runs yet.</p>
+    <p class="muted-copy">No door counts yet.</p>
     {% endif %}
 </section>
 
 <section class="form-panel">
     <h2>Take-off packages</h2>
     {% if packages %}
-    <table class="data-table">
+    <table class="data-table" data-catalogue-rows>
         <thead>
             <tr>
                 <th>Package</th>
@@ -100,12 +98,12 @@
         <tbody>
             {% for package in packages %}
             <tr>
-                <td>#{{ package.id }}</td>
-                <td><span class="status">{{ package.status }}</span></td>
-                <td>v{{ package.version_number }}</td>
-                <td>{{ package.approved_total }} {{ package.approved_unit }}</td>
-                <td>{{ package.approved_by or "—" }}</td>
-                <td>
+                <td data-label="Package">#{{ package.id }}</td>
+                <td data-label="Status"><span class="status">{{ package.status }}</span></td>
+                <td data-label="Version">v{{ package.version_number }}</td>
+                <td data-label="Total">{{ package.approved_total }} {{ package.approved_unit }}</td>
+                <td data-label="Approved by">{{ package.approved_by or "—" }}</td>
+                <td data-label="Action">
                     <a class="button-link" href="{{ url_for('plan_intelligence.takeoff_package_detail', project_id=project.id, package_id=package.id) }}">View</a>
                 </td>
             </tr>

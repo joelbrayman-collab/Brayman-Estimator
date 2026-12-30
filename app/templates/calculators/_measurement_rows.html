@@ -1,0 +1,83 @@
+<script>
+(function () {
+  const form = document.querySelector('[data-trade-form], [data-wall-framing-calculator], [data-icf-wall-calculator]');
+  if (!form) return;
+  const groups = new Map();
+  form.querySelectorAll('fieldset[data-row-label]').forEach(row => {
+    const label = row.dataset.rowLabel;
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label).push(row);
+  });
+  groups.forEach((rows, label) => {
+    const unused = rows.filter((row, index) => index > 0 &&
+      !Array.from(row.querySelectorAll('input, select')).some(field => field.value !== ''));
+    if (!unused.length) return;
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'cc-add-row';
+    add.textContent = 'Add ' + label.toLowerCase();
+    rows[rows.length - 1].after(add);
+    unused.forEach(row => { row.hidden = true; });
+    // Restoring a saved calculation can fill a later row after page load.
+    form.addEventListener('input', event => {
+      const row = event.target.closest('fieldset[data-row-label]');
+      const index = unused.indexOf(row);
+      if (index < 0 || !event.target.value) return;
+      row.hidden = false;
+      unused.splice(index, 1);
+      if (!unused.length) add.remove();
+    });
+    add.addEventListener('click', () => {
+      const row = unused.shift();
+      row.hidden = false;
+      row.querySelector('input, select').focus();
+      if (!unused.length) add.remove();
+    });
+  });
+  {% if request.method == 'POST' %}
+  // A server result belongs to the submitted measurements. Browser history
+  // can restore edits before load, so compare with the rendered defaults.
+  const result = document.querySelector('.cc-summary .cc-result');
+  if (result) {
+    const original = form.cloneNode(true);
+    original.reset();
+    const measurements = node => JSON.stringify(Array.from(new FormData(node))
+      .filter(([name]) => name !== 'csrf_token'));
+    const baseline = measurements(original);
+    const options = {% if link_projects is defined %}document.querySelector('[data-result-options]'){% else %}null{% endif %};
+    const notice = document.createElement('div');
+    notice.className = 'cc-result';
+    notice.setAttribute('role', 'status');
+    notice.innerHTML = '<p>Your measurements changed. Calculate again to update the result.</p>' +
+      '<button type="button" data-recalculate>Calculate again</button>';
+    notice.querySelector('button').addEventListener('click', () => {
+      form.querySelector('button[type="submit"][value="calculate"], button[type="submit"]:not([value])').click();
+    });
+    result.after(notice);
+    function checkMeasurements() {
+      const stale = measurements(form) !== baseline;
+      notice.hidden = !stale;
+      result.hidden = stale;
+      if (options) options.hidden = stale;
+    }
+    form.addEventListener('input', checkMeasurements);
+    form.addEventListener('change', checkMeasurements);
+    window.addEventListener('pageshow', checkMeasurements);
+    options?.addEventListener('click', event => {
+      checkMeasurements();
+      if (result.hidden) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    }, true);
+    checkMeasurements();
+  }
+  const target = document.querySelector('.cc-form .form-error, .cc-summary .cc-result:not([hidden])');
+  if (target) {
+    target.tabIndex = -1;
+    target.focus({preventScroll: true});
+    (target.closest('.cc-summary') || target).scrollIntoView({block: 'start', behavior: 'instant'});
+  }
+  {% endif %}
+})();
+</script>

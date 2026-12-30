@@ -208,6 +208,7 @@ def test_every_field_crew_page_has_no_money_and_no_office_link(app):
 def test_owner_previews_field_crew_but_office_staff_and_crew_cannot(app):
     ben = _client(app, "ben")
     page = _get(ben, "/training/review/field-crew").get_data(as_text=True)
+    assert "data-field-tests" in page and "tc-module-list" in page
     for _m, lesson in _field_lessons():
         assert f"/training/review/lessons/{lesson.key}" in page
         assert _get(ben, f"/training/review/lessons/{lesson.key}?map=field").status_code == 200

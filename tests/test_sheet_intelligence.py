@@ -531,3 +531,36 @@ def test_flask_routes_sheet_review_workflow(client, project_with_doc):
     )
     assert resp.status_code == 200
     assert b"Sheet index finalized successfully" in resp.data
+
+
+@pytest.mark.parametrize("page", [-1, 1, None])
+def test_invalid_page_does_not_create_a_sheet_or_mapping(project_with_doc, page):
+    _, doc, revision = project_with_doc
+    assert doc.page_count == 1
+    before = PlanSheet.query.count()
+    with pytest.raises(PlanIntelligenceServiceError):
+        create_sheet(revision=revision, number="T1", plan_document_id=doc.id, page_index=page)
+    assert PlanSheet.query.count() == before
+    sheet = create_sheet(revision=revision, number="T1")
+    with pytest.raises(PlanIntelligenceServiceError):
+        map_page_to_sheet(sheet, plan_document_id=doc.id, page_index=page)
+    assert not sheet.page_mappings
+
+
+def test_no_finalization_event_for_empty_or_all_void_index(app, project_with_doc):
+    from app.plan_intelligence.models import PlanAuditEvent
+
+    project, _, revision = project_with_doc
+    events = PlanAuditEvent.query.filter_by(
+        project_id=project.id, event_type="sheet_index_finalized"
+    )
+    count = events.count()
+    with pytest.raises(PlanIntelligenceServiceError, match="no active sheets"):
+        finalize_revision_sheet_index(revision)
+    void_sheet(create_sheet(revision=revision, number="A-401"))
+    with pytest.raises(PlanIntelligenceServiceError, match="no active sheets"):
+        finalize_revision_sheet_index(revision)
+    assert events.count() == count
+    create_sheet(revision=revision, number="A-402")
+    assert finalize_revision_sheet_index(revision)["total_sheets"] == 1
+    assert events.count() == count + 1

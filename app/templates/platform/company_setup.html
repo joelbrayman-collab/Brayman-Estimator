@@ -3,23 +3,30 @@
 {% block page_title %}Setup{% endblock %}
 {% block content %}
 <section class="page-header"><div><h2 class="page-title">{{ org.display_name }}: setup</h2>
-  <p class="page-purpose">What is done and what comes next, read from the company's own records.</p></div>
+  <p class="page-purpose">{{ steps|selectattr("done")|list|length }} of {{ steps|length }} steps complete.</p></div>
   <a class="button button-secondary" href="{{ url_for('platform_companies.index') }}">Companies</a></section>
-<div class="form-panel"><ol data-setup-steps>{% for s in steps %}<li data-step="{{ s.key }}" data-done="{{ 'yes' if s.done else 'no' }}"><strong>{{ s.title }}</strong>: {{ 'Done' if s.done else s.hint }}</li>{% endfor %}</ol></div>
-<form class="form-panel" method="post" action="{{ url_for('platform_companies.details', org_id=org.id) }}" data-company-details>
+<style>
+  [data-setup-steps] { margin: 0; padding-left: 1.5rem; }
+  [data-setup-steps] li { padding: .4rem 0; }
+  [data-setup-steps] li + li { border-top: 1px solid var(--border, #ddd); }
+  [data-setup-steps] span { display: block; }
+  [data-company-trades] summary { cursor: pointer; padding: 12px 0; text-decoration: underline; }
+</style>
+<div class="form-panel"><ol data-setup-steps>{% for s in steps %}<li data-step="{{ s.key }}" data-done="{{ 'yes' if s.done else 'no' }}"><strong>{{ s.title }}</strong>{% if s.done %} · Done{% elif s.key == 'company' %}<span><a href="#company-address">Add the address and region</a></span>{% elif s.key == 'trade' %}<span><a href="#company-trades">Choose a trade</a></span>{% else %}<span>{{ s.hint }}</span>{% endif %}</li>{% endfor %}</ol></div>
+<form id="company-address" class="form-panel" method="post" action="{{ url_for('platform_companies.details', org_id=org.id) }}" data-company-details>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <h3>Company address and region</h3>
-  <label>Address <input type="text" name="address" maxlength="255" value="{{ org.primary_address or '' }}" required></label>
-  <label>Region <input type="text" name="region" maxlength="100" value="{{ org.default_region or '' }}" required></label>
-  <button type="submit" class="button">Save</button>
+  <label>Address <input type="text" name="address" maxlength="255" value="{{ org.primary_address or '' }}" required pattern=".*\S.*"></label>
+  <label>Region <input type="text" name="region" maxlength="100" value="{{ org.default_region or '' }}" required pattern=".*\S.*"></label>
+  <button type="submit" class="button">Save address and region</button>
 </form>
-<section class="form-panel" data-company-trades>
+<section class="form-panel" id="company-trades" data-company-trades>
   <h3>Trades</h3>
   <ul>{% for profile in enabled %}
     <li data-trade="{{ profile.key }}">{{ profile.name }}{% if profile == primary %} (main trade){% endif %}</li>
   {% else %}<li>No trade selected yet.</li>{% endfor %}</ul>
   {% if available %}
-  <details>
+  <details{% if not enabled %} open{% endif %}>
     <summary>{{ 'Add another trade' if enabled else 'Add a trade' }}</summary>
     <form method="post" action="{{ url_for('platform_companies.add_trade', org_id=org.id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

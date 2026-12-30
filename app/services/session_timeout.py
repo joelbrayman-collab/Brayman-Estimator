@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import time
 
-from flask import current_app, flash, jsonify, redirect, request, session, url_for
+from flask import current_app, flash, g, jsonify, redirect, request, session, url_for
 from flask_login import current_user, logout_user
 
 SESSION_LAST_ACTIVITY_KEY = "last_activity_at"
@@ -160,7 +160,10 @@ def page_settings():
     if not current_user.is_authenticated:
         return None
     supplier = _is_supplier()
+    # The same account can be reassigned. Never restore a tab draft into another company.
+    scope = (request.view_args or {}).get("supplier_id") if supplier else getattr(g, "organization_id", None)
     return {
+        "draft_scope": f"{'supplier' if supplier else 'office'}:{scope}" if scope else "",
         "timeout": idle_timeout_seconds(),
         "warning": warning_seconds(),
         "status_url": url_for("session_status.status"),

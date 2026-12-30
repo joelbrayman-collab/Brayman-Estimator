@@ -159,6 +159,7 @@ def test_the_client_declines_on_the_link_with_evidence_and_no_contract(app, clie
     assert "Decline Proposal" in view and 'name="csrf_token"' in view.split('data-proposal-decline="true"')[1]
     refused = public.post(path + "/decline", data={"declined_name": "  ", "reason": "Too high"})
     assert refused.status_code == 400 and "Type your full name to decline" in refused.get_data(as_text=True)
+    assert 'role="alert" tabindex="-1" autofocus' in refused.get_data(as_text=True)
     assert ProposalDecline.query.count() == 0
     content_hash = PA.proposal_content_sha256(proposal)
     done = public.post(path + "/decline", data={"declined_name": CLIENT[0], "reason": "Going with a smaller deck"},

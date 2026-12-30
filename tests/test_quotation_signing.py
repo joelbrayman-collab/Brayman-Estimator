@@ -163,6 +163,10 @@ def test_signing_a_quotation_asks_when_the_project_will_be_ready_and_will_not_si
     link = _link(_mail(app)[-1])
     page = c["public"].http.get(link).get_data(as_text=True)
     assert "When will you be ready to start?" in page and 'name="requested_start_date"' in page
+    assert 'data-step="start"><span class="sign-step-num">3</span>' in page
+    assert 'data-step="adopt"><span class="sign-step-num">4</span>' in page
+    assert 'data-step="sign"><span class="sign-step-num">5</span>' in page
+    assert 'data-step="done"><span class="sign-step-num">6</span>' in page
     assert "start-date-picker.js" in page  # the calendar pop-out
     refused = c["public"].http.post(link + "/sign", data={"consent_accepted": "yes",
                                                             "confirmed_signer_name": CUSTOMER[0]})

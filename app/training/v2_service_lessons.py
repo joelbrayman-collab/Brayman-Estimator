@@ -51,7 +51,7 @@ C18 = Module(
                      expect="A call with the same customer, site and price. Pressing it twice never makes a second call.",
                      if_wrong="Not accepted yet? Accept or record the acceptance first."),
                 Step(title="Assign the technician", app=APP_OFFICE, where="Service → the call", endpoint="service_work_orders.index",
-                     do="If unassigned, choose Who and When under Send someone and press Save. Otherwise check the scheduled technician and time",
+                     do="If unassigned, choose Who and When under Send someone and press Save assignment. Otherwise check the scheduled technician and time",
                      expect="The call shows on that person's Field Today (Field module 10).",
                      if_wrong="The person is not in the list? Only active people with Field access can be assigned."),
                 Step(title="Approve time and parts", app=APP_OFFICE, where="The call → Time, parts and photos",
@@ -82,7 +82,7 @@ C18 = Module(
             steps=(
                 Step(title="Send the second call to the technician", app=APP_OFFICE, where="Service → SC-0002 (Burst pipe) → Send someone",
                      endpoint="service_work_orders.index",
-                     do="Assign the call to Synthetic Tech under Who, set When to a time today and press Save",
+                     do="Assign the call to Synthetic Tech under Who, set When to a time today and press Save assignment",
                      expect="SC-0002 shows as scheduled for the technician and appears on their Field Today. SC-0001 is not used here; it is already finished.",
                      if_wrong="Asked to confirm a double booking? Choose another time; the technician is booked near then."),
                 Step(title="Note one", app=APP_OFFICE, where="Service → the call → Deficiencies", endpoint="service_work_orders.index",

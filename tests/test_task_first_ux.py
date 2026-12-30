@@ -606,3 +606,33 @@ def test_workflow_navigation_covers_legacy_links_without_more(client, app):
     for parent, links in WORKFLOW_LINKS.items():
         assert f'data-sidebar-group="{parent}"' in sidebar
         assert all(nav_area(item["endpoint"]) == parent for item in links)
+
+
+def test_incomplete_priorities_never_look_like_an_empty_day(client, app, monkeypatch):
+    from app.services import needs_attention as attention
+
+    def unavailable(ctx):
+        raise RuntimeError("synthetic unavailable provider")
+
+    monkeypatch.setitem(app.config, "TESTING", False)
+    broken = attention.AttentionProvider("test", "test", attention.SCOPE_OFFICE, unavailable)
+    monkeypatch.setattr(attention, "all_providers", lambda: [broken])
+    html = _html(client.get("/"))
+    assert "data-priority-retry" in html and "synthetic unavailable provider" not in html
+    assert "Nothing is waiting on you" not in html and "0 open" not in html
+    assert client.get("/attention/count").get_json()["count"] is None
+    filtered = _html(client.get("/operations/attention?kind=customers"))
+    assert 'href="/operations/attention?kind=customers" data-priority-retry' in filtered
+    assert "Nothing needs your attention" not in filtered and "synthetic unavailable provider" not in filtered
+    paths = ("/purchasing", "/time-and-money?review=time")
+    for path in paths:
+        page = _html(client.get(path))
+        assert f'href="{path}" data-priority-retry' in page
+        for misleading in ("Nothing in Purchasing", "Nothing overdue", "Review queue clear",
+                           "No time entries to review", "synthetic unavailable provider", "0 open"):
+            assert misleading not in page
+    monkeypatch.setattr(attention, "all_providers", lambda: [])
+    for path in paths:
+        assert "data-priority-retry" not in _html(client.get(path))
+    assert "data-priority-retry" not in _html(client.get("/"))
+    assert client.get("/attention/count").get_json()["count"] == 0

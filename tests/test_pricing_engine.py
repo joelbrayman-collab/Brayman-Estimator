@@ -259,14 +259,14 @@ def test_gm_and_markup_are_not_equal():
 
 
 def test_margin_below_zero_rejected():
-    with pytest.raises(PricingEngineError, match=">= 0 and < 1"):
+    with pytest.raises(PricingEngineError, match="at least 0 and less than 1"):
         true_gross_margin_pre_tax(Decimal("100"), Decimal("-0.01"))
 
 
 def test_margin_at_or_above_one_rejected():
-    with pytest.raises(PricingEngineError, match=">= 0 and < 1"):
+    with pytest.raises(PricingEngineError, match="at least 0 and less than 1"):
         true_gross_margin_pre_tax(Decimal("100"), Decimal("1"))
-    with pytest.raises(PricingEngineError, match=">= 0 and < 1"):
+    with pytest.raises(PricingEngineError, match="at least 0 and less than 1"):
         true_gross_margin_pre_tax(Decimal("100"), Decimal("1.15"))
 
 
@@ -928,9 +928,19 @@ def test_proposal_immutability_survives_later_pricing_apply(app):
         update_proposal_status(proposal, "Accepted")
     original_total = proposal.total
     original_title = proposal.title
+    from app.services.estimate_costing import EstimateCostingError
+    from app.services.estimates import EstimateServiceError
+
+    snapshot = version.pricing_snapshot
     _true_gm_policy()
-    _apply_priced(version)
+    # Even legacy acceptance now closes the source version to repricing.
+    with pytest.raises(EstimateCostingError, match="customer accepted"):
+        approve_all_costing(version, actor="Synthetic office")
+    with pytest.raises(EstimateServiceError, match="customer accepted"):
+        apply_resolved_pricing_to_version(version, actor="Synthetic office")
     db.session.commit()
+    db.session.refresh(version)
+    assert version.pricing_snapshot == snapshot
     db.session.refresh(proposal)
     assert proposal.status == "Accepted"
     assert proposal.total == original_total
@@ -1190,3 +1200,48 @@ def test_alembic_fg009_upgrade_and_downgrade_preserves_legacy_totals(tmp_path):
                 sa.text("SELECT hourly_rate FROM historical_labour_items WHERE id=1")
             ).scalar()
             assert Decimal(str(labour)) == Decimal("0.13")
+
+
+@pytest.mark.parametrize("invalid", ["", "1.1", "NaN", "Infinity"])
+def test_pricing_draft_recovers_inputs_without_creating_a_policy(client, invalid):
+    form = dict(policy_code="Test draft", method="TRUE_GROSS_MARGIN", target_gross_margin=invalid,
+                tax_percent="13", overhead_treatment="NOT_APPLIED", provenance="<draft>")
+    response = client.post("/pricing-engine/policies/new", data=form)
+    assert response.status_code == 200
+    page = response.get_data(as_text=True)
+    assert 'value="Test draft"' in page and 'value="13"' in page
+    assert 'value="NOT_APPLIED" selected' in page and "&lt;draft&gt;" in page
+    assert "TRUE_GROSS_MARGIN requires" not in page
+    assert OrganizationPricingPolicy.query.filter_by(policy_code="Test draft").count() == 0
+
+
+def test_saved_pricing_shows_estimate_and_percentage_only_with_matching_company(client, org_b):
+    _true_gm_policy()
+    estimate = _direct_100_estimate()
+    snapshot = _apply_priced(estimate.current_version)
+    db.session.commit()
+    path = f"/pricing-engine/snapshots/{snapshot.id}"
+    response = client.get(path)
+    assert response.status_code == 200
+    assert b"EST-2026-9001" in response.data and b"15%" in response.data and b"$132.94" in response.data
+    # Simulate a historical record with a mismatched parent without changing the locked pricing.
+    estimate.organization_id = org_b.id
+    db.session.commit()
+    refused = client.get(path)
+    assert refused.status_code == 404 and b"EST-2026-9001" not in refused.data
+
+
+def test_draft_percent_precision_and_legacy_full_margin_guard(client):
+    url = "/pricing-engine/policies/new"
+    form = dict(policy_code="Precision", method="TRUE_GROSS_MARGIN", tax_percent="13%")
+    for raw in ("0.9999999", "99.99999%", "1_5%"):
+        client.post(url, data=dict(form, target_gross_margin=raw))
+        assert not OrganizationPricingPolicy.query.filter_by(policy_code="Precision").first()
+    client.post(url, data=dict(form, target_gross_margin="18.1234%"))
+    policy = OrganizationPricingPolicy.query.filter_by(policy_code="Precision").one()
+    assert policy.target_gross_margin == Decimal("0.181234") and policy.tax_percent == 13
+    policy.target_gross_margin = Decimal("1")
+    db.session.commit()
+    with pytest.raises(PricingEngineError):
+        approve_pricing_policy(policy.id, actor="Synthetic office")
+    assert policy.approval_status == "DRAFT"

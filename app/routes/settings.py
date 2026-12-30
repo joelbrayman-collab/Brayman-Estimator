@@ -1,5 +1,6 @@
 from flask import (
     Blueprint,
+    current_app,
     abort,
     flash,
     redirect,
@@ -72,6 +73,9 @@ def settings_index():
 
 @settings_bp.route("/brand-profile", methods=["GET", "POST"])
 def brand_profile():
+    from flask_login import current_user
+    from app.services.instance_authority import is_instance_owner, is_system_administrator
+
     org_id = get_current_organization_id()
     try:
         profile = ensure_current_brand_profile(org_id, commit=True)
@@ -91,7 +95,7 @@ def brand_profile():
         logo_filename = None
         if upload and upload.filename:
             logo_filename = upload.filename
-            logo_bytes = upload.read()
+            logo_bytes = upload.read(max_logo_bytes() + 1)
         try:
             profile = save_brand_profile(
                 org_id,
@@ -110,10 +114,15 @@ def brand_profile():
             )
             flash("Brand Profile saved.", "success")
             return redirect(url_for("settings.brand_profile"))
-        except (BrandProfileServiceError, BrandLogoStorageError) as exc:
-            flash(str(exc), "error")
+        except (BrandProfileServiceError, BrandLogoStorageError, OSError) as exc:
+            if isinstance(exc, OSError):
+                current_app.logger.exception("Unable to store brand profile logo")
+                flash("Your logo could not be saved. Select the file and try again.", "error")
+            else:
+                flash(str(exc), "error")
             return render_template(
                 "settings/brand_profile.html",
+                can_edit=True,
                 form=form,
                 profile=profile,
                 max_logo_bytes=max_logo_bytes(),
@@ -122,6 +131,7 @@ def brand_profile():
     form = _form_values(profile)
     return render_template(
         "settings/brand_profile.html",
+        can_edit=is_instance_owner(current_user, org_id) or is_system_administrator(current_user, org_id),
         form=form,
         profile=profile,
         max_logo_bytes=max_logo_bytes(),
@@ -141,9 +151,12 @@ def current_brand_logo():
     path = brand_logo_filesystem_path(context)
     if path is None:
         abort(404)
-    return send_file(
+    response = send_file(
         path,
         mimetype=brand_logo_mimetype(context),
         as_attachment=False,
         max_age=0,
     )
+    response.cache_control.private = True
+    response.cache_control.no_store = True
+    return response

@@ -54,6 +54,11 @@ def _trainee_or_register():
     return trainee, None
 
 
+def _brayman_guide(trainee):
+    from app.services.organizations import DEFAULT_ORGANIZATION_ID
+    return trainee is not None and trainee.organization_id == DEFAULT_ORGANIZATION_ID
+
+
 @training_bp.context_processor
 def _review_nav():
     """Training administrators see Owner review in the Training Centre menu (21 Oct 2026)."""
@@ -62,7 +67,7 @@ def _review_nav():
     user = current_user._get_current_object()
     trainee = svc.trainee_for(user)
     # Change training pathway (Joel, 24 Oct 2026): the roles this sign-in may take, shown in the header.
-    return {"training_admin": svc.is_admin(user) is not None,
+    return {"brayman_guide": _brayman_guide(trainee), "training_admin": svc.is_admin(user) is not None,
             "pathway_roles": tuple((r, PATHWAY_LABELS.get(r, ROLE_LABELS.get(r, r))) for r in svc.allowed_roles(user)),
             "pathway_current": trainee.role if trainee is not None else None}
 
@@ -310,7 +315,7 @@ def ben_guide_feedback():
         return other
     try:
         svc.add_feedback(trainee, "ben-guide", request.form.get("body", ""))
-        flash("Your note is saved for Joel and Devin.", "success")
+        flash("Your note is saved for Joel and Devin." if _brayman_guide(trainee) else "Your note is saved.", "success")
     except svc.TrainingError as exc:
         flash(str(exc), "error")
     return redirect(url_for("training.ben_guide"))
@@ -417,7 +422,17 @@ def uat():
     trainee, back = _trainee_or_register()
     if back:
         return back
-    return render_template("training/uat.html", trainee=trainee, uat=svc.uat_overview(trainee))
+    overview = svc.uat_overview(trainee)
+    query = request.args.get("q", "").strip()[:100]
+    rows = [row for row in overview["rows"] if query.casefold() in row["case"].title.casefold()]
+    # Group only the trainee's authorized rows, preserving the course order.
+    titles = {module.key: module.title for module in C.modules()}
+    groups = {}
+    for row in rows:
+        key = row["case"].module_key
+        groups.setdefault(key, []).append(row)
+    return render_template("training/uat.html", trainee=trainee, uat=overview,
+                           groups=groups, titles=titles, query=query)
 
 
 @training_bp.route("/uat/<key>", methods=["GET", "POST"])
@@ -430,14 +445,19 @@ def uat_case(key):
     except svc.TrainingError:
         abort(404)
     attempts = svc.uat_history(trainee).get(key, [])
+    conflict = False
     if request.method == "POST":
         status = request.form.get("status", "")
         expected = request.form.get("previous_attempts")
-        if expected is not None and expected != str(len(attempts)):
-            flash("A result was already saved. Check earlier results before retesting.", "error")
-            return redirect(url_for("training.uat_case", key=key))
         try:
-            svc.record_uat(trainee, key, status, request.form.get("notes", ""), request.form.get("issue", ""))
+            if request.form.get("review_required") and request.form.get("confirm_retest") != "yes":
+                raise svc.ResultConflict()
+            svc.record_uat(trainee, key, status, request.form.get("notes", ""), request.form.get("issue", ""),
+                           expected=expected)
+        except svc.ResultConflict:
+            attempts = svc.uat_history(trainee).get(key, [])
+            conflict = True
+            flash("Another result was saved. Your draft is still here. Check the earlier results before saving a retest.", "error")
         except svc.TrainingError as exc:
             flash(str(exc), "error")
             if status not in UAT_STATUSES:
@@ -463,7 +483,7 @@ def uat_case(key):
         login = P.practice_login_for(current_user._get_current_object())
         practice_uat = ({"name": login.display_name, "back": url_for("training.uat_case", key=key)} if login
                         else {"missing": True, "message": P.NOT_SET_UP})
-    return render_template("training/uat_case.html", trainee=trainee, case=case, attempts=attempts, module=module,
+    return render_template("training/uat_case.html", trainee=trainee, case=case, attempts=attempts, module=module, conflict=conflict,
                            statuses=UAT_STATUSES, tutor_mode="uat", practice_uat=practice_uat,
                            workflow_stages=[s for s in WD.stages_for_uat(key) if s.id in on_map])
 

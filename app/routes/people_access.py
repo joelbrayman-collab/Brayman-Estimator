@@ -11,9 +11,11 @@ Everyone else is refused (403) by require_instance_owner_or_system_administrator
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.services.local_time import local_today
 from app.models.user import UserMembership
@@ -54,10 +56,10 @@ LINK_SENT = ("A link to choose a password was emailed to {email}. It works once 
 LINK_NOT_EMAILED = ("The email to {email} was not delivered ({reason}). Give {name} the one-time link shown "
                     "below yourself, in person or by text. It works once and expires in {expires}.")
 NOT_DELIVERED_REASONS = {
-    "SKIPPED_ALLOWLIST": "this office only emails the test addresses on its allowlist",
+    "SKIPPED_ALLOWLIST": "this address is not approved for test email",
     "FAILED_CONFIG": "email delivery is not set up",
     "FAILED": "the mail service refused or could not be reached",
-    "LOCAL_CAPTURED": "email delivery is not set up on this server",
+    "LOCAL_CAPTURED": "test mode saved a copy without sending it",
 }
 LINK_RATE_LIMITED = "Several links were already sent to {email} in the last hour. Try again later."
 
@@ -238,14 +240,6 @@ def _confirm_to_sender(user, is_invitation, outcome):
 EMAIL_KINDS = {
     "ACCOUNT_INVITATION": "Invitation",
     "PASSWORD_RESET": "Set-password link",
-    "INVITATION_SENT_CONFIRMATION": "Confirmation of a link they sent",
-    "PROPOSAL_INVITATION": "Proposal",
-    "SIGNING_INVITATION": "Signing invitation",
-    "SIGNING_RESEND": "Signing reminder",
-    "SIGNING_COMPLETE": "Signed copy",
-    "DELIVERY_SCHEDULE": "Delivery schedule",
-    "SUPPLIER_QUOTE": "Quotation",
-    "DELIVERY_TEST": "Email test",
 }
 
 
@@ -256,7 +250,23 @@ def _email_rows(email, limit=5):
     address = (email or "").strip().lower()
     if not address:
         return []
-    return (TransactionalMessage.query.filter(db.func.lower(TransactionalMessage.to_email) == address)
+    # Sign-in is shared across sites. A matching recipient alone never proves
+    # ownership of a proposal, signature or any other company's correspondence.
+    from app.models.user import User
+
+    identity = User.query.filter(db.func.lower(User.email) == address).first()
+    if identity is None:
+        return []
+    return (TransactionalMessage.query.filter(
+                db.func.lower(TransactionalMessage.to_email) == address,
+                TransactionalMessage.template_id.in_(tuple(EMAIL_KINDS)),
+                db.or_(
+                    db.and_(TransactionalMessage.related_type == "user",
+                            TransactionalMessage.related_id == str(identity.id)),
+                    # Legacy sign-in messages predate user references.
+                    db.and_(TransactionalMessage.related_type.is_(None),
+                            TransactionalMessage.related_id.is_(None)),
+                ))
             .order_by(TransactionalMessage.created_at.desc(), TransactionalMessage.id.desc()).limit(limit).all())
 
 
@@ -273,6 +283,8 @@ def _remote_email_history(email, check=False):
         return []
     out = []
     for e in answer.get("emails") or []:
+        if e.get("kind") not in EMAIL_KINDS.values():
+            continue
         at = datetime.fromisoformat(str(e["at"]).rstrip("Z")) if e.get("at") else None
         state = SimpleNamespace(code=e.get("state"), label=e.get("label"), at=None, detail="",
                                 checkable=bool(e.get("checkable")))
@@ -585,12 +597,29 @@ def _profile_values(profile):
     return values
 
 
+def _recover_employee_save(exc, guidance):
+    from flask import current_app
+    from app import db
+
+    db.session.rollback()
+    current_app.logger.error("Save failed on %s (%s)", request.endpoint, type(exc).__name__)
+    flash("We couldn’t confirm the save. " + guidance, "error")
+
+
+def _wsib_display():
+    from app.services import labour_cost_profile as LCP
+
+    wsib = LCP.company_wsib(_org())
+    wsib["display"] = format(wsib["rate"], ".3f" if wsib["rate"] % Decimal("0.01") else ".2f")
+    return wsib
+
+
 @people_access_bp.route("/employees")
 def employees():
     from app.services import labour_cost_profile as LCP
 
     rows = LCP.employees(_org())
-    return render_template("settings/people/employees.html", rows=rows, wsib=LCP.company_wsib(_org()),
+    return render_template("settings/people/employees.html", rows=rows, wsib=_wsib_display(),
                            missing=sum(1 for r in rows if r["person"].is_active and not r["complete"]))
 
 
@@ -605,6 +634,10 @@ def employees_wsib():
               "success")
     except LCP.CostProfileError as exc:
         flash(str(exc), "error")
+        return employees(), 400
+    except SQLAlchemyError as exc:
+        _recover_employee_save(exc, "Check the company rate above the form before trying again.")
+        return employees(), 503
     return redirect(url_for("people_access.employees"))
 
 
@@ -634,7 +667,7 @@ def _employee_form(person=None, *, values=None, preview=None, status=200):
                            link_candidates=candidates, linked_user=linked_user,
                            profile=profile, current=current, complete=LCP.is_complete(profile, person),
                            history=LCP.profile_history(person.id) if person is not None else [],
-                           wsib=LCP.company_wsib(_org()), defaults=LCP.DEFAULTS)
+                           wsib=_wsib_display(), defaults=LCP.DEFAULTS)
     return page, status
 
 
@@ -657,13 +690,16 @@ def employee_new():
         identity = create_person(organization_id=_org(), actor=current_user, full_name=values["full_name"],
                                  address=values["address"], mobile_number=values["mobile_number"],
                                  email_address=values["email_address"], hourly_wage=inputs.hourly_wage,
-                                 require_contact=False)
+                                 require_contact=False, commit=False)
+        person = _employee_or_404(identity.id)
+        LCP.save_profile(person, inputs, actor_user=current_user, wsib_override=bool(values["wsib_rate_per_100"]),
+                         reason="First cost profile")
+    except SQLAlchemyError as exc:
+        _recover_employee_save(exc, "Check Employees before trying again. Your entries are still here.")
+        return _employee_form(values=values, preview=LCP.calculate(inputs), status=503)
     except PersonAuthorityError as exc:
         flash(str(exc), "error")
         return _employee_form(values=values, preview=LCP.calculate(inputs), status=400)
-    person = _employee_or_404(identity.id)
-    LCP.save_profile(person, inputs, actor_user=current_user, wsib_override=bool(values["wsib_rate_per_100"]),
-                     reason="First cost profile")
     flash(f"{person.full_name} added. Loaded labour rate {LCP._money(LCP.calculate(inputs)['loaded_rate'])} per "
           "working hour.", "success")
     return redirect(url_for("people_access.employee", person_id=person.id))
@@ -692,9 +728,13 @@ def employee(person_id):
         except ValueError:
             flash("Effective from must be a date (YYYY-MM-DD).", "error")
             return _employee_form(person, values=values, status=400)
-    _profile, result = LCP.save_profile(person, inputs, actor_user=current_user,
-                                        wsib_override=bool(values["wsib_rate_per_100"]),
-                                        reason=request.form.get("reason", ""), effective_from=effective_from)
+    try:
+        _profile, result = LCP.save_profile(
+            person, inputs, actor_user=current_user, wsib_override=bool(values["wsib_rate_per_100"]),
+            reason=request.form.get("reason", ""), effective_from=effective_from)
+    except SQLAlchemyError as exc:
+        _recover_employee_save(exc, "Check the cost history below before trying again. Your entries are still here.")
+        return _employee_form(person, values=values, status=503)
     flash(f"Cost profile saved for {person.full_name}: loaded labour rate {LCP._money(result['loaded_rate'])} per "
           "working hour. The earlier profile is kept in the history.", "success")
     return redirect(url_for("people_access.employee", person_id=person.id))
@@ -709,8 +749,11 @@ def employee_user_link(person_id):
     raw = (request.form.get("user_id") or "").strip()
     try:
         link_person_to_user(_org(), person.id, int(raw) if raw else None, actor=current_user)
-        flash("Time entered by that user now uses this employee's loaded labour rate." if raw
+        flash("The sign-in account was linked to this employee." if raw
               else "The sign-in link was removed.", "success")
+    except SQLAlchemyError as exc:
+        _recover_employee_save(exc, "Check the sign-in user below before trying again.")
+        return redirect(url_for("people_access.employee", person_id=person_id), code=303)
     except (EmployeeLinkError, ValueError) as exc:
         flash(str(exc) if isinstance(exc, EmployeeLinkError) else "Choose a user from the list.", "error")
     return redirect(url_for("people_access.employee", person_id=person.id))

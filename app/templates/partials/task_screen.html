@@ -50,12 +50,15 @@
 {%- endmacro %}
 
 {# items: the attention item dicts from app.services.attention (title/why/when/href/action). #}
-{% macro attention(items, heading="Needs your attention", empty="Nothing here needs you right now.") -%}
+{% macro attention(items, heading="Needs your attention", empty="Nothing here needs you right now.", retry_url=None) -%}
 <section class="ts-attention" data-ts-attention aria-label="{{ heading }}">
-    <h2>{{ heading }} <span class="na-count">{{ items|length }}</span></h2>
+    <h2>{{ heading }}{% if not retry_url %} <span class="na-count">{{ items|length }}</span>{% endif %}</h2>
+    {% if retry_url %}
+    <p role="status">Some items may be missing. <a href="{{ retry_url }}" data-priority-retry>Try again</a></p>
+    {% endif %}
     {% if items %}
     {% include "operations/_attention_list.html" %}
-    {% else %}
+    {% elif not retry_url %}
     <p class="na-empty">{{ empty }}</p>
     {% endif %}
 </section>

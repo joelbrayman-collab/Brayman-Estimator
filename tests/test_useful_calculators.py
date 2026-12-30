@@ -396,6 +396,8 @@ def test_office_user_reaches_every_calculator_and_the_job_calculators(app):
 
     for calc in UC.CALCULATORS:
         assert f'data-uc-calc="{calc.key}"' in html
+    assert html.count('data-uc-calc="jobs"') == 1
+    assert html.index('data-uc-calc="jobs"') < html.index('class="uc-group"')
     links = re.findall(r'href="([^"]+)"[^>]*data-uc-calc="([^"]+)" data-uc-state="(open|office|choose-job)"', html)
     assert len(links) == len(UC.CALCULATORS) + 1
     for href, key, _state in links:

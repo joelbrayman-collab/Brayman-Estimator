@@ -233,6 +233,8 @@ def create_invoice(org, project, *, user, proposal_id=None, change_order_id=None
     from app.services.time_entry import raise_if_company_time
 
     raise_if_company_time(project, AccountingError)  # Shop / Company Work is never invoiced
+    if amount not in (None, "") and percent not in (None, ""):
+        raise AccountingError("Enter a percentage or an amount, not both. Clear one and try again.")
     proposal = change_order = None
     job_tax_left = None
     if change_order_id:
@@ -485,7 +487,7 @@ def export(org, kind, *, user, include_exported=False, reason="") -> tuple:
     """Build the file and record every row in it. Re-including exported rows needs a reason."""
     p = preview(org, kind, include_exported=include_exported)
     if include_exported and p["again"] and not " ".join((reason or "").split()):
-        raise AccountingError("Say why records already in QuickBooks go into this file again.")
+        raise AccountingError("Say why you need to include previously exported records again.")
     if not p["rows"]:
         raise AccountingError("Nothing new to export. Everything here is already in a QuickBooks file.")
     outcome = {"new": 0, "again": 0}
@@ -644,16 +646,26 @@ def _decimal(text) -> Optional[Decimal]:
         return None
 
 
+def _report_rows(content: bytes) -> List[List[str]]:
+    """Validate the whole file before comparing rows or recording a check."""
+    if not content:
+        raise AccountingError("Choose the CSV you exported from QuickBooks.")
+    if len(content) > MAX_REPORT_BYTES:
+        raise AccountingError("The file is larger than 5 MB. Choose a shorter date range and export a new CSV.")
+    message = "The report could not be read in full. In QuickBooks, export a new CSV and choose it here."
+    if b"\x00" in content:
+        raise AccountingError(message)
+    try:
+        return list(csv.reader(io.StringIO(content.decode("utf-8-sig", errors="replace")), strict=True))
+    except csv.Error as exc:
+        raise AccountingError(message) from exc
+
+
 def reconcile(org, *, filename, content: bytes, user) -> Dict:
     """Read QuickBooks' Invoice List (or Transaction List by Customer) CSV and compare with CalibraytAI's
     exported invoices. A cumulative balance is evidence, never a second local transaction."""
     from app.models.customer_payment import CustomerPayment
-    if not content:
-        raise AccountingError("Choose the CSV you exported from QuickBooks.")
-    if len(content) > MAX_REPORT_BYTES:
-        raise AccountingError("The file is larger than 5 MB.")
-    text = content.decode("utf-8-sig", errors="replace")
-    reader = list(csv.reader(io.StringIO(text)))
+    reader = _report_rows(content)
     header_at = next((i for i, row in enumerate(reader[:15]) if _find(row, _NUM_HEADERS) is not None
                       and _find(row, _AMOUNT_HEADERS) is not None), None)
     if header_at is None:
@@ -662,14 +674,19 @@ def reconcile(org, *, filename, content: bytes, user) -> Dict:
     i_num, i_amt = _find(header, _NUM_HEADERS), _find(header, _AMOUNT_HEADERS)
     i_open, i_cust, i_type = _find(header, _OPEN_HEADERS), _find(header, _CUSTOMER_HEADERS), _find(header, _TYPE_HEADERS)
     seen: Dict[str, List[dict]] = {}
-    for row in reader[header_at + 1:]:
-        if len(row) <= max(i_num, i_amt):
-            continue
+    for number, row in enumerate(reader[header_at + 1:], start=header_at + 2):
         if i_type is not None and len(row) > i_type and row[i_type].strip() and row[i_type].strip().lower() != "invoice":
             continue
-        num = row[i_num].strip()
+        num = row[i_num].strip() if i_num < len(row) else ""
         if not num:
             continue
+        if i_amt >= len(row):
+            if num.lower() in ("total", "grand total") or num.lower().startswith("total for "):
+                continue
+            raise AccountingError(
+                f"No invoices were checked. The amount is missing on row {number}. "
+                "In QuickBooks, export a new CSV and choose it here."
+            )
         seen.setdefault(num, []).append({"amount": _decimal(row[i_amt]),
                                          "open": _decimal(row[i_open]) if i_open is not None and len(row) > i_open else None,
                                          "customer": row[i_cust].strip() if i_cust is not None and len(row) > i_cust else ""})
@@ -878,10 +895,10 @@ def _parse_hours(text) -> Optional[Decimal]:
     if not t:
         return None
     if ":" in t:
-        parts = t.split(":")
-        if len(parts) != 2 or not all(p.isascii() and p.isdigit() for p in parts[:1] + [parts[1] or "0"]) or int(parts[1] or 0) > 59 or int(parts[0]) > 999:
+        if not re.fullmatch(r"[0-9]{1,3}:[0-5][0-9]", t):
             return None
-        return (Decimal(int(parts[0])) + Decimal(int(parts[1] or 0)) / 60).quantize(CENT, rounding=ROUND_HALF_UP)
+        hours, minutes = map(int, t.split(":"))
+        return (Decimal(hours) + Decimal(minutes) / 60).quantize(CENT, rounding=ROUND_HALF_UP)
     value = _decimal(t)
     return value if value is not None and Decimal("0") <= value <= Decimal("999") else None
 
@@ -899,12 +916,7 @@ def _parse_day(text) -> Optional[date]:
 def reconcile_time(org, *, filename, content: bytes, user) -> Dict:
     """Compare QuickBooks' time report CSV (Reports → Time Activities by Employee Detail → Export to CSV)
     with the approved hours CalibraytAI exported, by worker and day. Reads only; changes nothing."""
-    if not content:
-        raise AccountingError("Choose the CSV you exported from QuickBooks.")
-    if len(content) > MAX_REPORT_BYTES:
-        raise AccountingError("The file is larger than 5 MB.")
-    text = content.decode("utf-8-sig", errors="replace")
-    reader = list(csv.reader(io.StringIO(text)))
+    reader = _report_rows(content)
     header_at = next((i for i, row in enumerate(reader[:15]) if _find(row, _T_DATE_HEADERS) is not None
                       and _find(row, _T_HOURS_HEADERS) is not None), None)
     if header_at is None:
@@ -915,21 +927,30 @@ def reconcile_time(org, *, filename, content: bytes, user) -> Dict:
     theirs: Dict[tuple, Decimal] = {}
     refs_seen: Dict[str, int] = {}
     group_name = ""
-    for row in reader[header_at + 1:]:
+    for number, row in enumerate(reader[header_at + 1:], start=header_at + 2):
         cells = [c.strip() for c in row]
         if not any(cells):
             continue
-        # QuickBooks groups the detail report: a row with only the employee's name, later "Total for ...".
-        if cells[0] and not any(cells[1:]) and not cells[0].lower().startswith("total"):
+        # Group labels and subtotals are not activities. Never drop an unreadable detail
+        # row and then report a partial day as a successful comparison.
+        date_text = cells[i_date] if i_date < len(cells) else ""
+        if (not date_text or i_date == 0) and (
+            cells[0].lower() in ("total", "grand total") or cells[0].lower().startswith("total for ")
+        ):
+            group_name = ""
+            continue
+        if i_date != 0 and i_hours != 0 and cells[0] and not any(cells[1:]):
             group_name = cells[0]
             continue
-        if len(cells) <= max(i_date, i_hours):
-            continue
-        day = _parse_day(cells[i_date])
-        hours = _parse_hours(cells[i_hours])
-        if day is None or hours is None:
-            continue
+        day = _parse_day(date_text)
+        hours = _parse_hours(cells[i_hours]) if i_hours < len(cells) else None
         name = cells[i_emp] if i_emp is not None and len(cells) > i_emp and cells[i_emp] else group_name
+        if day is None or hours is None or not name:
+            field = "activity date" if day is None else "duration" if hours is None else "employee"
+            raise AccountingError(
+                f"Time was not compared. Check the {field} on row {number} in QuickBooks, "
+                "then export a new CSV and choose it here."
+            )
         key = (" ".join(name.split()).lower(), day)
         theirs[key] = theirs.get(key, Decimal("0")) + hours
         if i_memo is not None and len(cells) > i_memo:

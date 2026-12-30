@@ -22,12 +22,12 @@
 
 {% include "estimates/partials/customer_issue_status.html" %}
 
-<section class="form-panel {% if _ds %}est-ident-panel{% endif %} {% if estimate.current_version_id == version.id %}version-current{% endif %}{% if version.is_locked %} version-locked{% endif %}"{% if not _ds %} style="margin-bottom: 24px;"{% endif %}>
+<section class="form-panel {% if _ds %}est-ident-panel{% endif %} {% if estimate.current_version_id == version.id %}version-current{% endif %}{% if accepted or version.is_locked %} version-locked{% endif %}"{% if not _ds %} style="margin-bottom: 24px;"{% endif %}>
     <div class="form-actions" style="margin-bottom: 20px;">
         {% if estimate.current_version_id == version.id %}
         <span class="status status-current">Current</span>
         {% endif %}
-        {% if version.is_locked %}
+        {% if accepted or version.is_locked %}
         <span class="status status-locked">Locked — read only</span>
         {% else %}
         <span class="status">Unlocked</span>
@@ -50,7 +50,7 @@
         </div>
         <div>
             <p class="eyebrow">Version status</p>
-            <p>{{ version.status }}</p>
+            <p>{{ "Proposal accepted" if accepted else version.status }}</p>
         </div>
     </div>
 
@@ -68,7 +68,7 @@
         {% if signed_proposal %}
         <a class="button is-primary" href="{{ url_for('proposals.view_proposal', id=signed_proposal.id) }}">Open proposal {{ signed_proposal.proposal_number }}</a>
         {% endif %}
-        {% elif not sign_off_blockers and version.status not in ['Rejected', 'Superseded'] %}
+        {% elif not accepted and not sign_off_blockers and version.status not in ['Rejected', 'Superseded'] %}
         <form method="post" action="{{ url_for('proposals.sign_off_estimate_route', estimate_id=estimate.id, version_id=version.id) }}" data-estimate-sign-off="true">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="button is-primary">Sign off estimate</button>
@@ -86,7 +86,7 @@
             <button type="submit" class="button button-secondary">Withdraw review request</button>
         </form>
         {% endif %}
-        {% elif approval_email and approval_email.can and not version.signed_off_at %}
+        {% elif not accepted and approval_email and approval_email.can and not version.signed_off_at %}
         <form method="post" action="{{ url_for('proposals.email_estimate_for_approval_route', estimate_id=estimate.id, version_id=version.id) }}" data-email-estimate-for-approval="true" class="estimate-email-approval">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             {% if approval_email.candidates|length > 1 %}
@@ -99,7 +99,9 @@
             <button type="submit" class="button is-primary">Email {{ (approval_email.default.name if approval_email.default else approval_email.candidates[0].name).split(' ')[0] }} for approval</button>
         </form>
         {% endif %}
+        {% if not accepted %}
         <a class="button button-secondary" href="{{ url_for('proposals.create_proposal_route', estimate_id=estimate.id, version_id=version.id) }}">Create Proposal</a>
+        {% endif %}
         <span class="action-divider" aria-hidden="true"></span>
         <a class="button button-secondary" href="{{ url_for('estimates.internal_cost_breakdown', id=estimate.id, version_id=version.id) }}">Internal Detailed Cost Breakdown</a>
         <a class="button button-secondary" href="{{ url_for('estimates.contractor_estimate_package', id=estimate.id, version_id=version.id) }}" data-contractor-package>Contractor Estimate Package (PDF)</a>
@@ -111,7 +113,9 @@
             <button type="submit" class="button-secondary">Set as Current</button>
         </form>
         {% endif %}
-        {% if version.signed_off_at %}
+        {% if accepted %}
+        <p data-accepted-next>The customer accepted this proposal. Use a change order for any changes.</p>
+        {% elif version.signed_off_at %}
         {% if estimate.current_version_id == version.id %}
         <form method="post" action="{{ url_for('estimates.revise_approved_version', id=estimate.id, version_id=version.id) }}" class="estimate-revise" data-revise-approved>
             <input type="text" name="reason" required maxlength="300" placeholder="Why it is changing" aria-label="Why the approved estimate is changing">
@@ -242,12 +246,14 @@
 
 <section class="form-panel" id="costing-review" style="margin-bottom: 24px;" data-est-tab="pricing">
     <h2>{{ contractor_copy.COSTING_REVIEW_HEADING }}</h2>
+    {% if not accepted %}
     <div class="estimate-actions">
         <a class="button button-secondary" href="{{ url_for('approved_costs.review', id=estimate.id, version_id=version.id) }}">Use approved supplier costs on this estimate</a>
         <a class="button button-secondary" href="{{ url_for('estimate_labour.hours', id=estimate.id, version_id=version.id) }}">Enter labour hours</a>
     </div>
+    {% endif %}
     {% if costing_review.has_current_costing and costing_review.working_matches_current %}
-    <p>Approved costing {{ costing_review.current_snapshot.id }} — direct cost ${{ "%.2f"|format(costing_review.current_snapshot.approved_direct_cost_total) }} · {{ costing_review.current_snapshot.actor_display_name }} · {{ costing_review.current_snapshot.approved_at|local_time }}.</p>
+    <p>Approved costing — pricing basis ${{ "%.2f"|format(costing_review.current_snapshot.approved_direct_cost_total) }} · {{ costing_review.current_snapshot.actor_display_name }} · {{ costing_review.current_snapshot.approved_at|local_time }}.</p>
     {% elif costing_review.has_current_costing %}
     <p><strong>{{ contractor_copy.WORKING_COSTING_CHANGED }}</strong></p>
     {% else %}
@@ -255,7 +261,7 @@
     {% endif %}
 
     {% if costing_review.block_codes %}
-    <p><strong>Blocking exceptions</strong></p>
+    <p><strong>Before you approve</strong></p>
     <ul>
         {% for code in costing_review.block_codes %}
         <li>
@@ -272,7 +278,7 @@
     <p>Warnings (do not block approval)</p>
     <ul>
         {% for code in costing_review.warning_codes %}
-        <li>{{ code }}</li>
+        <li>{{ contractor_copy.costing_warning_label(code) }}</li>
         {% endfor %}
     </ul>
     {% endif %}
@@ -280,11 +286,10 @@
     {% if costing_review.frozen_lines %}
     <p><strong>Where the approved figures came from</strong></p>
     {% for row in costing_review.frozen_lines %}
-    <p>{{ row.line_description }} — {{ row.source_label }} — frozen ${{ "%.4f"|format(row.frozen_unit_cost) }} {{ row.unit }}</p>
+    <p>{{ row.line_description }} — {{ contractor_copy.costing_source_label(row.source_kind) }} — approved at ${{ "%.4f"|format(row.frozen_unit_cost) }} {{ row.unit }}</p>
     {% if row.is_approved_contractor_cost %}
-    <p>SOURCE: APPROVED CONTRACTOR COST</p>
     <p>Supplier {{ row.supplier_name }}. Product {{ row.supplier_product }}. SKU {{ row.sku }}.</p>
-    <p>Price class {{ row.price_class }}. Evidence {{ row.evidence_id }}. Approval {{ row.approval_id }}.</p>
+    <p>{{ contractor_copy.sentence_label(row.price_class)|capitalize }}.</p>
     <p>Approved by {{ row.approved_by }} on {{ row.approved_at|local_time }}. Amount {{ row.currency }} {{ "%.4f"|format(row.frozen_unit_cost) }} per {{ row.unit }}.</p>
     <p>Effective {{ row.effective_from }} to {{ row.effective_to or "open" }}.</p>
     {% endif %}
@@ -292,26 +297,26 @@
     {% endif %}
 
     {% if costing_review.line_results %}
-    <table>
+    <table class="internal-breakdown-table">
         <thead>
             <tr>
                 <th>Line</th>
                 <th>Source</th>
                 <th>Unit cost</th>
-                <th>Extended</th>
-                <th>Exceptions</th>
+                <th>Line total</th>
+                <th>Review</th>
             </tr>
         </thead>
         <tbody>
             {% for row in costing_review.line_results %}
             <tr>
-                <td>{{ row.line_item.description }}</td>
-                <td>{{ row.source_kind }}{% if row.is_manual_override %} · override{% endif %}</td>
-                <td>${{ "%.4f"|format(row.line_item.unit_cost) }}</td>
-                <td>${{ "%.2f"|format(row.line_item.extended_cost) }}</td>
-                <td>
-                    {% if row.block_codes %}{% for code in row.block_codes %}{{ contractor_copy.costing_block_copy(code) }}{% if not loop.last %}; {% endif %}{% endfor %}{% endif %}
-                    {% if row.warning_codes %}{{ row.warning_codes|join(", ") }}{% endif %}
+                <td data-label="Description">{{ row.line_item.description }}</td>
+                <td data-label="Source">{{ contractor_copy.costing_source_label(row.source_kind) }}</td>
+                <td data-label="Unit cost">${{ "%.4f"|format(row.line_item.unit_cost) }}</td>
+                <td data-label="Line total">${{ "%.2f"|format(row.line_item.extended_cost) }}</td>
+                <td data-label="Review">
+                    {% if row.block_codes %}{% for code in row.block_codes %}{{ "Confirm who supplies and installs this item." if code == "SCOPE_DELIVERY_UNRESOLVED" else contractor_copy.costing_block_copy(code) }}{% if not loop.last %} {% endif %}{% endfor %}{% endif %}
+                    {% if row.warning_codes %}{% for code in row.warning_codes %} {{ contractor_copy.costing_warning_label(code) }}{% endfor %}{% endif %}
                     {% if not row.block_codes and not row.warning_codes %}—{% endif %}
                 </td>
             </tr>
@@ -497,7 +502,7 @@
     {% endif %}
 
     {% if section.line_items %}
-    <table class="data-table" style="margin-bottom: 18px;">
+    <table class="data-table" data-catalogue-rows style="margin-bottom: 18px;">
         <thead>
             <tr>
                 <th>Code</th>
@@ -516,7 +521,7 @@
             {% for item in section.line_items %}
             <tr>
                 {% if editable and editing_item_id is defined and editing_item_id == item.id and item_edit_form is defined %}
-                <td colspan="{% if editable %}10{% else %}9{% endif %}">
+                <td data-label="" colspan="{% if editable %}10{% else %}9{% endif %}">
                     <form method="post" action="{{ url_for('estimates.edit_line_item_route', id=estimate.id, version_id=version.id, section_id=section.id, item_id=item.id) }}" class="form-panel">
                         <div class="form-grid">
                             <label>Code <input type="text" name="code" value="{{ item_edit_form.code }}"></label>
@@ -536,20 +541,20 @@
                     </form>
                 </td>
                 {% else %}
-                <td>{{ item.code or "—" }}</td>
-                <td>
+                <td data-label="Code">{{ item.code or "—" }}</td>
+                <td data-label="Description">
                     {{ item.description }}
                     <div class="muted-copy">{{ item.line_type }}</div>
                 </td>
-                <td>{{ item.quantity }}</td>
-                <td>{{ item.unit }}</td>
-                <td>${{ "%.2f"|format(item.unit_cost) }}</td>
-                <td>{{ "%.2f"|format(item.waste_percent) }}</td>
-                <td>{{ "%.2f"|format(item.markup_percent) }}</td>
-                <td>${{ "%.2f"|format(item.extended_cost) }}</td>
-                <td>${{ "%.2f"|format(item.sell_price) }}</td>
+                <td data-label="Qty">{{ item.quantity }}</td>
+                <td data-label="Unit">{{ item.unit }}</td>
+                <td data-label="Unit cost">${{ "%.2f"|format(item.unit_cost) }}</td>
+                <td data-label="Waste %">{{ "%.2f"|format(item.waste_percent) }}</td>
+                <td data-label="Markup %">{{ "%.2f"|format(item.markup_percent) }}</td>
+                <td data-label="Extended cost">${{ "%.2f"|format(item.extended_cost) }}</td>
+                <td data-label="Sell">${{ "%.2f"|format(item.sell_price) }}</td>
                 {% if editable %}
-                <td>
+                <td data-label="Actions">
                     <a class="button-link" href="{{ url_for('estimates.view_version', id=estimate.id, version_id=version.id) }}?edit_item={{ item.id }}">Edit</a>
                     <form method="post" action="{{ url_for('estimates.reorder_line_items_route', id=estimate.id, version_id=version.id, section_id=section.id) }}" style="display:inline;">
                         <input type="hidden" name="item_id" value="{{ item.id }}">
@@ -655,15 +660,15 @@
 {# Summary by section and Version History (Figma Estimator tabs), from the version's own sections and the estimate's versions. #}
 {% if _ds %}<section class="form-panel est-by-section" data-est-tab="summary" data-est-by-section>
     <h2>By section</h2>
-    <table class="data-table">
+    <table class="data-table" data-catalogue-rows>
         <thead><tr><th>Section</th><th>Line items</th><th>Extended cost</th><th>Sell</th></tr></thead>
         <tbody>
         {% for section in version.sections %}
-        <tr><td>{{ section.name }}</td><td>{{ section.line_items|length }}</td>
-            <td>${{ "%.2f"|format(section.line_items|sum(attribute="extended_cost")) }}</td>
-            <td>${{ "%.2f"|format(section.line_items|sum(attribute="sell_price")) }}</td></tr>
+        <tr><td data-label="Section">{{ section.name }}</td><td data-label="Line items">{{ section.line_items|length }}</td>
+            <td data-label="Extended cost">${{ "%.2f"|format(section.line_items|sum(attribute="extended_cost")) }}</td>
+            <td data-label="Sell">${{ "%.2f"|format(section.line_items|sum(attribute="sell_price")) }}</td></tr>
         {% else %}
-        <tr><td colspan="4">No sections yet.</td></tr>
+        <tr><td data-label="" colspan="4">No sections yet.</td></tr>
         {% endfor %}
         </tbody>
     </table>
@@ -671,15 +676,15 @@
 <section class="form-panel est-history" data-est-tab="history" data-est-history>
     <h2>Version History</h2>
     <p class="muted-copy">{{ estimate.estimate_number }} &middot; every saved version of this estimate.</p>
-    <table class="data-table">
+    <table class="data-table" data-catalogue-rows>
         <thead><tr><th>Version</th><th>Status</th><th>Total</th><th>Created</th></tr></thead>
         <tbody>
         {% for v in estimate.versions %}
         <tr{% if v.id == version.id %} aria-current="true"{% endif %}>
-            <td><a href="{{ url_for('estimates.view_version', id=estimate.id, version_id=v.id) }}">{{ v.display_label }}</a>{% if estimate.current_version_id == v.id %} <span class="status status-current">Current</span>{% endif %}</td>
-            <td>{{ v.status }}{% if v.is_locked %} <span class="status status-locked">Locked</span>{% endif %}</td>
-            <td>{% if version_named_method_governs(v.pricing_snapshot) %}${{ "%.2f"|format(v.pricing_snapshot.customer_total) }}{% else %}${{ "%.2f"|format(v.total) }}{% endif %}</td>
-            <td>{{ v.created_at.strftime("%Y-%m-%d") }}</td>
+            <td data-label="Version"><a href="{{ url_for('estimates.view_version', id=estimate.id, version_id=v.id) }}">{{ v.display_label }}</a>{% if estimate.current_version_id == v.id %} <span class="status status-current">Current</span>{% endif %}</td>
+            <td data-label="Status">{{ "Proposal accepted" if v.id in accepted_ids else v.status }}{% if v.id in accepted_ids or v.is_locked %} <span class="status status-locked">Locked</span>{% endif %}</td>
+            <td data-label="Total">{% if version_named_method_governs(v.pricing_snapshot) %}${{ "%.2f"|format(v.pricing_snapshot.customer_total) }}{% else %}${{ "%.2f"|format(v.total) }}{% endif %}</td>
+            <td data-label="Created">{{ v.created_at.strftime("%Y-%m-%d") }}</td>
         </tr>
         {% endfor %}
         </tbody>

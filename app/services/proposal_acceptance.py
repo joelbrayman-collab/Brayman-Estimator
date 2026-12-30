@@ -46,9 +46,9 @@ DEFAULT_LINK_DAYS = 30
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _CREDENTIAL_RE = re.compile(r"^([A-Za-z0-9_-]{8,40})\.([A-Za-z0-9_-]{20,80})$")
 
-LINK_INVALID = "This proposal link is not valid. Ask Brayman Construction for the current link."
-LINK_EXPIRED = "This proposal link has expired. Ask Brayman Construction for a new link."
-LINK_REPLACED = "This proposal link has been replaced or withdrawn. Ask Brayman Construction for the current link."
+LINK_INVALID = "This proposal link is not valid. Ask your contractor for the current link."
+LINK_EXPIRED = "This proposal link has expired. Ask your contractor for a new link."
+LINK_REPLACED = "This proposal link has been replaced or withdrawn. Ask your contractor for the current link."
 
 
 class ProposalAcceptanceError(ProposalServiceError):
@@ -384,7 +384,7 @@ def _send_mail(proposal, link, path, *, reminder=None):
             link.sent_to_email,
             variables={
                 "organization_id": proposal.organization_id,
-                "organization_name": (getattr(org, "display_name", None) or getattr(org, "name", None) or "Brayman Construction"),
+                "organization_name": (getattr(org, "display_name", None) or getattr(org, "legal_name", None) or "CalibraytAI"),
                 "client_name": link.sent_to_name,
                 "project_name": (proposal.project_name or "").strip(),
                 "proposal_number": (proposal.proposal_number or "").strip(),
@@ -794,7 +794,7 @@ def send_accepted_alert(acceptance: ProposalAcceptance) -> list:
         org = db.session.get(Organization, proposal.organization_id)
         variables = {
             "organization_id": proposal.organization_id,
-            "organization_name": (getattr(org, "display_name", None) or getattr(org, "name", None) or "Brayman Construction"),
+            "organization_name": (getattr(org, "display_name", None) or getattr(org, "legal_name", None) or "CalibraytAI"),
             "client_name": (acceptance.accepted_name or proposal.client_name or "").strip(),
             "project_name": (proposal.project_name or "").strip(),
             "proposal_number": (proposal.proposal_number or "").strip(),

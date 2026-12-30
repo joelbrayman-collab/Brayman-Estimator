@@ -18,6 +18,7 @@ preliminary schedule all use the adjusted hours. Nothing here is computed for a 
 
 from __future__ import annotations
 
+import re
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from typing import Optional
 
@@ -186,15 +187,21 @@ def summary(version) -> dict:
     }
 
 
-def _parse(value, label, *, places=CENT, minimum=Decimal("0"), maximum=None) -> Decimal:
+def _parse(value, label, *, percent=False, places=CENT, minimum=Decimal("0"), maximum=None) -> Decimal:
+    text = str(value).strip()
+    text = text.removesuffix("%").strip() if percent else text.removeprefix("$").strip()
+    if not re.fullmatch(r"[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]*)?|\.[0-9]+)", text):
+        raise WinterJobError(f"Check the {label}. Use a period for decimals, for example 15.50.")
     try:
-        number = Decimal(str(value).replace(",", "").replace("$", "").replace("%", "").strip())
+        number = Decimal(text.replace(",", ""))
         if not number.is_finite():
             raise InvalidOperation
     except (InvalidOperation, AttributeError):
         raise WinterJobError(f"Enter the {label} as a number.")
     if number < minimum or (maximum is not None and number > maximum):
         raise WinterJobError(f"The {label} is out of range.")
+    if number != number.quantize(places):
+        raise WinterJobError(f"Enter the {label} with at most two decimal places.")
     return number.quantize(places)
 
 
@@ -226,7 +233,7 @@ def set_winter_settings(version, *, actor: str, winter_job: Optional[bool] = Non
         version.winter_job = bool(winter_job)
     if increase_percent not in (None, ""):
         version.winter_time_increase_percent = _parse(increase_percent, "winter time increase",
-                                                      maximum=Decimal("200"))
+                                                      percent=True, maximum=Decimal("200"))
     if propane_per_crew_day not in (None, ""):
         version.propane_per_crew_day = _parse(propane_per_crew_day, "propane per crew day",
                                               maximum=Decimal("100000"))

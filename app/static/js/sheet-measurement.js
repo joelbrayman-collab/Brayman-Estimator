@@ -11,6 +11,8 @@
     const overlay = document.getElementById("measurement-overlay");
     const loadingText = document.getElementById("viewer-loading");
     const hintText = document.getElementById("interaction-hint");
+    const feedback = document.getElementById("drawing-feedback");
+    const scaleStatus = document.getElementById("drawing-scale-status");
     const coordsText = document.getElementById("cursor-coords");
     const toolSelect = document.getElementById("tool-select");
     const liveValueText = document.getElementById("live-value-text");
@@ -25,8 +27,6 @@
     let scrollLeft = 0, scrollTop = 0;
 
     let activePoints = []; // [{x, y}] normalized
-    let activeCalRatio = config.activeCalRatio || null;
-    let activeCalUnit = config.activeCalUnit || "ft";
     let isNts = config.isNts || false;
 
     // PDF.js worker setup
@@ -41,67 +41,66 @@
         setupZoomControls();
         setupCanvasEvents();
 
-        if (config.pdfUrl && config.pdfUrl !== "null" && window.pdfjsLib) {
-            loadPdf(config.pdfUrl);
-        } else {
-            drawFallbackGrid();
+        lockDrawing(true);
+        if (!config.pageAspect || !config.pdfUrl || config.pdfUrl === "null" || !window.pdfjsLib) {
+            showUnavailable();
+            return;
+        }
+        loadPdf();
+    }
+
+    function lockDrawing(locked) {
+        overlay.style.pointerEvents = locked ? "none" : "auto";
+        document.querySelectorAll("#tool-select, [id^=btn-zoom-], #btn-start-2pt-cal, #panel-preset button").forEach(el => {
+            el.disabled = locked;
+        });
+        if (locked) {
+            document.getElementById("btn-save-measurement").disabled = true;
+            document.getElementById("btn-save-2pt-cal").disabled = true;
         }
     }
 
-    function loadPdf(url) {
-        loadingText.style.display = "block";
-        pdfjsLib.getDocument(url).promise.then(function (pdf) {
-            pdfDoc = pdf;
-            renderPage(pageNum);
-        }).catch(function (err) {
-            console.error("Error loading PDF via PDF.js:", err);
-            drawFallbackGrid();
-        });
+    function showUnavailable() {
+        lockDrawing(true);
+        stage.hidden = true;
+        loadingText.style.display = "none";
+        document.getElementById("viewer-recovery").hidden = false;
+        hintText.textContent = "Measurement tools need a visible drawing.";
     }
 
-    function renderPage(num) {
+    async function loadPdf() {
+        try {
+            pdfDoc = await pdfjsLib.getDocument({url: config.pdfUrl, isEvalSupported: false}).promise;
+            await renderPage(pageNum, true);
+        } catch (err) {
+            console.error("Plan loading failed", err);
+            showUnavailable();
+        }
+    }
+
+    async function renderPage(num, fit = false) {
         if (!pdfDoc) return;
-        pdfDoc.getPage(num).then(function (page) {
-            const viewport = page.getViewport({ scale: scaleFactor });
+        lockDrawing(true);
+        try {
+            const page = await pdfDoc.getPage(num);
+            if (fit) {
+                const base = page.getViewport({scale: 1});
+                scaleFactor = Math.min(1, container.clientWidth / base.width, container.clientHeight / base.height);
+            }
+            const viewport = page.getViewport({scale: scaleFactor});
             canvas.height = viewport.height;
             canvas.width = viewport.width;
-            overlay.setAttribute("viewBox", `0 0 ${viewport.width} ${viewport.height}`);
-
-            const renderContext = {
-                canvasContext: canvas.getContext("2d"),
-                viewport: viewport
-            };
-
-            page.render(renderContext).promise.then(function () {
-                loadingText.style.display = "none";
-                redrawOverlay();
-            });
-        });
-    }
-
-    function drawFallbackGrid() {
-        loadingText.style.display = "none";
-        canvas.width = 1000;
-        canvas.height = 700;
-        overlay.setAttribute("viewBox", `0 0 1000 700`);
-        const ctx = canvas.getContext("2d");
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // Grid lines
-        ctx.strokeStyle = "#e2e8f0";
-        ctx.lineWidth = 1;
-        for (let x = 0; x < canvas.width; x += 50) {
-            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+            overlay.setAttribute("viewBox", "0 0 " + viewport.width + " " + viewport.height);
+            await page.render({canvasContext: canvas.getContext("2d"), viewport}).promise;
+            loadingText.style.display = "none";
+            document.getElementById("zoom-level-text").textContent = Math.round(scaleFactor * 100) + "%";
+            lockDrawing(false);
+            redrawOverlay();
+            updateLiveValues();
+        } catch (err) {
+            console.error("Plan rendering failed", err);
+            showUnavailable();
         }
-        for (let y = 0; y < canvas.height; y += 50) {
-            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
-        }
-
-        ctx.fillStyle = "#64748b";
-        ctx.font = "16px sans-serif";
-        ctx.fillText("Plan Sheet Vector Stage", 40, 50);
-        redrawOverlay();
     }
 
     // Normalized Coordinate Helpers
@@ -123,13 +122,32 @@
     // Geometry Calculations (Client-Side)
     function calcDistance(p1, p2) {
         const dx = p2.x - p1.x;
-        const dy = p2.y - p1.y;
+        const dy = (p2.y - p1.y) * config.pageAspect;
         return Math.sqrt(dx * dx + dy * dy);
     }
 
     function updateLiveValues() {
         if (!liveValueText) return;
+        document.getElementById("btn-save-measurement").disabled = true;
+        document.getElementById("btn-save-2pt-cal").disabled = true;
+        document.getElementById("meas-geometry-input").value = "[]";
+        for (const id of ["cal-p1-x", "cal-p1-y", "cal-p2-x", "cal-p2-y"]) {
+            document.getElementById(id).value = "";
+        }
+        feedback.hidden = true;
+        hintText.hidden = false;
+        scaleStatus.hidden = false;
+        const selectedScale = document.getElementById("measurement-scale");
+        selectedScale.value = "";
+        liveValueText.textContent = "—";
+        liveSubvalueText.textContent = "";
 
+        if (currentTool === "count" && activePoints.length) {
+            liveValueText.innerText = String(activePoints.length);
+            liveSubvalueText.innerText = "Points counted";
+            enableSaveMeasurement("count", activePoints, activePoints.length);
+            return;
+        }
         if (isNts) {
             liveValueText.innerText = "NTS";
             liveSubvalueText.innerText = "Drawing is flagged Not To Scale";
@@ -146,7 +164,7 @@
             if (activePoints.length === 2) {
                 const normD = calcDistance(activePoints[0], activePoints[1]);
                 liveValueText.innerText = `${(normD * 100).toFixed(2)}% of canvas`;
-                liveSubvalueText.innerText = "Enter known distance in sidebar";
+                liveSubvalueText.innerText = "Enter the known distance.";
                 document.getElementById("cal-p1-x").value = activePoints[0].x;
                 document.getElementById("cal-p1-y").value = activePoints[0].y;
                 document.getElementById("cal-p2-x").value = activePoints[1].x;
@@ -156,6 +174,30 @@
             return;
         }
 
+        const matches = [];
+        let insideDetail = false;
+        for (const detail of config.detailScales) {
+            const {x1, x2, y1, y2} = detail.box;
+            const inside = activePoints.filter(({x, y}) =>
+                x >= Math.min(x1, x2) && x <= Math.max(x1, x2) &&
+                y >= Math.min(y1, y2) && y <= Math.max(y1, y2));
+            if (inside.length) insideDetail = true;
+            if (inside.length === activePoints.length) matches.push(detail);
+        }
+        if (matches.length > 1 || (!matches.length && insideDetail)) {
+            scaleStatus.hidden = true;
+            feedback.hidden = false;
+            hintText.hidden = true;
+            feedback.textContent = "Scales overlap. Clear the points and measure in one detail.";
+            liveValueText.textContent = "Check the scale";
+            liveSubvalueText.textContent = "Clear the points and measure within one drawing detail.";
+            return;
+        }
+        const detail = matches[0];
+        scaleStatus.hidden = Boolean(detail);
+        const activeCalRatio = detail ? detail.ratio : config.activeCalRatio;
+        const activeCalUnit = detail ? detail.unit : config.activeCalUnit;
+        selectedScale.value = (detail ? detail.id : config.defaultScaleId) || "";
         if (!activeCalRatio) {
             liveValueText.innerText = "Uncalibrated";
             liveSubvalueText.innerText = "Please calibrate scale before measuring";
@@ -166,7 +208,7 @@
             const normD = calcDistance(activePoints[0], activePoints[1]);
             const val = normD * activeCalRatio;
             liveValueText.innerText = `${val.toFixed(2)} ${activeCalUnit}`;
-            liveSubvalueText.innerText = `Linear Distance (${(normD).toFixed(4)} norm)`;
+            liveSubvalueText.innerText = `Distance`;
             enableSaveMeasurement("linear", activePoints, val);
         } else if (currentTool === "polyline" && activePoints.length >= 2) {
             let totalNorm = 0;
@@ -187,21 +229,22 @@
                 accum += p1.x * p2.y - p2.x * p1.y;
                 periNorm += calcDistance(p1, p2);
             }
-            const normArea = 0.5 * Math.abs(accum);
+            const normArea = 0.5 * Math.abs(accum) * config.pageAspect;
             const realArea = normArea * (activeCalRatio * activeCalRatio);
             const realPeri = periNorm * activeCalRatio;
             const areaUnit = activeCalUnit.startsWith("sq_") ? activeCalUnit : `sq_${activeCalUnit}`;
             liveValueText.innerText = `${realArea.toFixed(2)} ${areaUnit}`;
             liveSubvalueText.innerText = `Perimeter: ${realPeri.toFixed(2)} ${activeCalUnit}`;
             enableSaveMeasurement("area", activePoints, realArea);
-        } else if (currentTool === "count" && activePoints.length >= 1) {
-            liveValueText.innerText = `${activePoints.length}`;
-            liveSubvalueText.innerText = `Point count marker`;
-            enableSaveMeasurement("count", activePoints, activePoints.length);
         }
     }
 
     function enableSaveMeasurement(type, points, val) {
+        feedback.hidden = false;
+        hintText.hidden = true;
+        const scale = document.getElementById("measurement-scale").value;
+        const region = config.detailScales.some(entry => String(entry.id) === scale);
+        feedback.textContent = (region ? "Detail scale · " : "") + liveValueText.textContent.replace("sq_", "sq ");
         document.getElementById("meas-type-input").value = type;
         document.getElementById("meas-geometry-input").value = JSON.stringify(points);
         document.getElementById("btn-save-measurement").disabled = false;
@@ -261,7 +304,7 @@
 
     // Events & Interactivity
     function setupCanvasEvents() {
-        overlay.addEventListener("mousemove", function (e) {
+        overlay.addEventListener("pointermove", function (e) {
             const coords = getNormalizedCoords(e);
             coordsText.innerText = `X: ${coords.x.toFixed(4)}, Y: ${coords.y.toFixed(4)} (norm)`;
 
@@ -271,7 +314,7 @@
             }
         });
 
-        overlay.addEventListener("mousedown", function (e) {
+        overlay.addEventListener("pointerdown", function (e) {
             if (currentTool === "pan") {
                 isPanning = true;
                 startX = e.clientX;
@@ -295,7 +338,7 @@
             updateLiveValues();
         });
 
-        window.addEventListener("mouseup", function () {
+        window.addEventListener("pointerup", function () {
             if (isPanning) {
                 isPanning = false;
                 container.style.cursor = currentTool === "pan" ? "grab" : "crosshair";
@@ -373,9 +416,7 @@
         });
 
         document.getElementById("btn-zoom-fit").addEventListener("click", function () {
-            scaleFactor = 0.75;
-            zoomText.innerText = "75%";
-            renderPage(pageNum);
+            renderPage(pageNum, true);
         });
     }
 

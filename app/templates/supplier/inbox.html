@@ -3,17 +3,9 @@
 {% block content %}
 <div class="page-heading">
     <div><p class="eyebrow">Supplier Hub</p><h1>{{ brand_for(supplier).name }}</h1>
-    <p class="muted-copy">Requests contractors sent to {{ brand_for(supplier).name }}. You see only what each contractor chose to send.</p></div>
+    <p class="muted-copy">Open a request to quote or review an order.</p></div>
     <div><a class="button" href="{{ url_for('supplier_pro_desk.index', supplier_id=supplier.id) }}" data-pro-desk-link="true">PRO Desk quotations</a> <a class="button button-secondary" href="{{ url_for('supplier_portal.supplier_deliveries', supplier_id=supplier.id) }}">Deliveries</a> <a class="button button-secondary" href="{{ url_for('supplier_portal.supplier_dashboard', supplier_id=supplier.id) }}">Dashboard</a> <a class="button button-secondary" href="{{ url_for('supplier_portal.supplier_demand', supplier_id=supplier.id) }}">Material demand</a></div>
 </div>
-<link rel="stylesheet" href="{{ url_for('static', filename='css/wizards.css') }}">
-{% set wizard_list = supplier_wizard_list() %}
-{% set summaries = supplier_wizard_summaries(supplier, 6) %}
-{% macro _start(w) %}{{ url_for('supplier_portal.wizard_start', supplier_id=supplier.id) }}{% endmacro %}
-{% set start_url = _start %}
-{% macro _manual(w) %}{{ url_for('supplier_pro_desk.index', supplier_id=supplier.id) }}{% endmacro %}
-{% set manual_url = _manual %}
-{% include "wizards/_cards.html" %}
 {% include "supplier/_attention.html" %}
 {% if changes_waiting %}
 <section class="form-panel delivery-alert" id="changes" data-changes-waiting="{{ changes_waiting|length }}">
@@ -32,7 +24,7 @@
         {% set order = orders_by_share.get(share.id) %}
         <tr data-share="{{ share.number }}">
             <td><a href="{{ url_for('supplier_portal.request_detail', supplier_id=supplier.id, share_id=share.id) }}">{{ share.number }}</a></td>
-            <td data-label="From">{{ share.shared_json.company }}<br><span class="muted-copy">{{ share.shared_json.contact_name }}</span></td>
+            <td data-label="From"><span>{{ share.shared_json.company }}<br><span class="muted-copy">{{ share.shared_json.contact_name }}</span></span></td>
             <td data-label="Type">{{ "Concrete" if share.request_kind == "CONCRETE" else "Materials (" ~ (share.shared_json.lines|length) ~ " lines)" }}</td>
             <td data-label="Needed by">{{ share.shared_json.needed_by or "—" }}</td>
             <td data-label="Delivery town">{{ share.shared_json.delivery_town }}</td>
@@ -47,4 +39,12 @@
     <p class="muted-copy">No requests yet.</p>
     {% endif %}
 </section>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/wizards.css') }}">
+{% set wizard_list = supplier_wizard_list() %}
+{% set summaries = supplier_wizard_summaries(supplier, 6) %}
+{% macro _start(w) %}{{ url_for('supplier_portal.wizard_start', supplier_id=supplier.id) }}{% endmacro %}
+{% set start_url = _start %}
+{% macro _manual(w) %}{{ url_for('supplier_pro_desk.index', supplier_id=supplier.id) }}{% endmacro %}
+{% set manual_url = _manual %}
+{% include "wizards/_cards.html" %}
 {% endblock %}

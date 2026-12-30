@@ -493,6 +493,10 @@ def stage_action(project_id, stage_id, action):
                                     reason=form.get("reason", ""), user_id=_uid())
             flash("Responsibility changed. The change is in the stage history.", "success")
             return redirect(here)
+    except G.GuidedAmountError as exc:
+        db.session.rollback()
+        return render_template("guided/amount_correction.html", project=project, stage=row,
+                               allowance=True, back=here, error=str(exc)), 400
     except (G.GuidedEstimatingError, AuthServiceError) as exc:
         db.session.rollback()
         flash(str(exc), "error")
@@ -523,10 +527,20 @@ def prepare_my_estimate(project_id):
     from app.services import estimate_preparation as EP
 
     project, guided = _project_and_guided(project_id, required=False)
+    import os
+    from flask import current_app
+
+    enabled = os.environ.get("AI_ESTIMATING_ENABLED") == "1"
+
+    def page(problem=None):
+        return render_template("guided/prepare_estimate.html", project=project, enabled=enabled,
+                               problem=problem, notes=request.form.get("scope", "") if problem else "")
+
     if request.method == "GET":
-        return render_template("guided/prepare_estimate.html", project=project,
-                               enabled=__import__("os").environ.get("AI_ESTIMATING_ENABLED") == "1",
-                               spent=EP.spent_this_month_cents(_org()), cap=EP.monthly_cap_cents())
+        return page()
+    if not enabled:
+        flash("AI preparation is not enabled. Continue with a manual estimate.", "error")
+        return redirect(url_for("guided.prepare_my_estimate", project_id=project.id))
     attachments = []
     for f in request.files.getlist("drawings"):
         if f and f.filename:
@@ -536,12 +550,18 @@ def prepare_my_estimate(project_id):
         run = EP.prepare_estimate(project, user=current_user, interpreter=interpreter,
                                   scope_text=request.form.get("scope", ""), attachments=attachments)
     except EP.PreparationError as exc:
-        flash(str(exc), "error")
-        return redirect(url_for("guided.prepare_my_estimate", project_id=project.id))
-    if run.status == "FAILED":  # say why, on screen: the reason is in the run's own record
-        why = next((s.get("error") for s in reversed(json.loads(run.steps_json or "[]")) if s.get("error")), "")
-        flash("The preparation did not finish. Nothing was changed." + (f" Reason: {why}" if why else ""), "error")
-        return redirect(url_for("guided.prepare_my_estimate", project_id=project.id))
+        current_app.logger.warning("Estimate preparation unavailable: %s", exc)
+        return page("AI preparation is unavailable. Continue manually or try again later."), 422
+    if run.status == "FAILED":
+        why = next((s.get("error", "") for s in reversed(json.loads(run.steps_json or "[]")) if s.get("error")), "")
+        current_app.logger.warning("Estimate preparation failed for run %s. See recorded steps.", run.id)
+        if "unsupported_content" in why or "file type" in why:
+            reason = "The drawings or notes could not be read. Check your notes and use a PDF or image."
+        elif "cap" in why.lower().split():
+            reason = "The preparation limit was reached. Continue manually or contact your administrator."
+        else:
+            reason = "Check your notes and drawings or continue manually."
+        return page("Preparation did not finish. " + reason), 422
     flash({"COMPLETED": "The estimate was prepared. Review the internal costs next.",
            "NEEDS_INPUT": "The estimate was prepared with questions for you. Review them with the internal costs."}[run.status],
           "success")
@@ -668,25 +688,76 @@ def compare(project_id):
         return redirect(url_for("guided.workflow", project_id=project.id))
     versions = sorted(guided.estimate.versions, key=lambda v: v.version_number)
     by_id = {v.id: v for v in versions}
-    newer = by_id.get(request.args.get("newer", type=int)) or (versions[-1] if versions else None)
-    older = by_id.get(request.args.get("older", type=int)) or (versions[-2] if len(versions) > 1 else None)
-    rows = G.compare_versions(guided.estimate, older, newer) if older and newer else []
-    return render_template("guided/compare.html", project=project, guided=guided, versions=versions, older=older,
-                           newer=newer, rows=rows)
+    def selected(key, default):
+        return by_id.get(request.args.get(key, type=int)) if key in request.args else default
+
+    newer = selected("newer", versions[-1] if versions else None)
+    older = selected("older", versions[-2] if len(versions) > 1 else None)
+    problem = None
+    if len(versions) >= 2:
+        if not older or not newer:
+            problem = "That version is unavailable. Choose two versions of this estimate."
+        elif older.version_number >= newer.version_number:
+            problem = "Choose two different versions with the earlier one first."
+    rows = G.compare_versions(guided.estimate, older, newer) if older and newer and not problem else []
+    return render_template("guided/compare.html", project=project, guided=guided, versions=versions,
+                           older=older, newer=newer, rows=rows, problem=problem)
 
 
 # ---------------------------------------------------------------------------------------------- calculations on a project
+def _saved_review(project, guided, record):
+    """Open the original review without creating sections or resolving a new draft."""
+    from app.models.calculation_estimate_mapping import CalculationResultIntake
+
+    if not record.calculation_result_intake_id:
+        return None, None
+    intake = CalculationResultIntake.query.filter_by(
+        id=record.calculation_result_intake_id, organization_id=_org(), project_id=project.id,
+        estimate_version_id=record.estimate_version_id, result_id=record.result_id,
+    ).first()
+    if not intake or not intake.estimate_version:
+        return None, None
+    version = intake.estimate_version
+    if (version.estimate_id != intake.estimate_id or version.estimate is None
+            or version.estimate.organization_id != _org() or version.estimate.project_id != project.id):
+        return None, None
+    params = {}
+    if guided and record.guided_stage_id and guided.estimate_id == intake.estimate_id:
+        stage = next((s for s in guided.stages if s.id == record.guided_stage_id), None)
+        if stage:
+            params["return_to"] = _stage_url(project, stage)
+            section = next((s for s in version.sections if s.guided_stage_id == stage.id), None)
+            if section:
+                params["section_id"] = section.id
+    return version, url_for("estimates.calculation_review", id=intake.estimate_id,
+                            version_id=version.id, intake_id=intake.id, **params)
+
+
 @guided_bp.route("/projects/<int:project_id>/calculations/<int:calculation_id>")
 def calculation(project_id, calculation_id):
     """A calculator result kept on the project: review it, choose its stage, send it to the estimate review."""
     from app.models.project_calculation import ProjectCalculation
+    from app.services.calculation_estimate_mapping import contractor_unit_label
     from app.services.calculator_projects import stage_choices, suggested_stage_for
 
     project, guided = _project_and_guided(project_id, required=False)
     record = ProjectCalculation.query.filter_by(id=calculation_id, project_id=project.id,
                                                 organization_id=_org()).first_or_404()
+    from app.services import calculator_projects as CP
+
+    saved_version, saved_url = _saved_review(project, guided, record)
+    target = accepted_version = unavailable = None
+    if record.payload:
+        try:
+            target = CP.target_version(_org(), record)
+        except CP.AcceptedCalculationTarget as exc:
+            accepted_version = exc.version
+        except CP.CalculatorProjectError as exc:
+            unavailable = str(exc)
     suggested = None if record.guided_stage_id else suggested_stage_for(record)
-    return render_template("guided/calculation.html", project=project, guided=guided, record=record,
+    return render_template("guided/calculation.html", unit_label=contractor_unit_label, project=project, guided=guided, record=record,
+                           accepted_version=accepted_version, unavailable=unavailable,
+                           saved_version=saved_version, saved_url=saved_url, target=target,
                            stages=stage_choices(_org(), project.id), suggested=suggested)
 
 
@@ -700,11 +771,19 @@ def send_calculation(project_id, calculation_id):
                                                 organization_id=_org()).first_or_404()
     back = url_for("guided.calculation", project_id=project.id, calculation_id=record.id)
     try:
+        # Older open-review buttons used a POST. Keep them on their saved version.
+        expected = request.form.get("target_version_id")
+        if expected is None and record.calculation_result_intake_id:
+            _, saved_url = _saved_review(project, guided, record)
+            if saved_url:
+                return redirect(saved_url)
+            raise CP.CalculatorProjectError("The original review is unavailable. Check the project.")
+        if expected is not None and str(CP.target_version(_org(), record).id) != expected:
+            raise CP.CalculatorProjectError("The draft changed. Check the version before sending quantities.")
         stage_id = request.form.get("stage_id", type=int)
         if stage_id:
             stage = CP.stage_for_project(_org(), project.id, stage_id)
             record.guided_stage_id = stage.id
-            db.session.commit()
         intake = CP.send_to_review(organization_id=_org(), record=record, actor=_actor(), user_id=_uid())
     except CP.CalculatorProjectError as exc:
         db.session.rollback()

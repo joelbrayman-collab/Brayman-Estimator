@@ -344,3 +344,230 @@
     .ts-review-decision .decision-pl :is(th, td) { padding-block: 3px; }
     [data-guided-pricing] .project-pricing .pp-figures div { padding-block: 2px; }
 }
+
+/* Keep the linked supplier request clear of the fixed office toolbar. */
+.supplier-share[id^="share-"] { scroll-margin-top: 84px; }
+@media (max-width: 960px) {
+    .supplier-share[id^="share-"] { scroll-margin-top: 128px; }
+    :is([data-all-deliveries], [data-change-list], [data-material-review]) .data-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    :is([data-all-deliveries], [data-change-list], [data-material-review]) .data-table tbody,
+    :is([data-all-deliveries], [data-change-list], [data-material-review]) .data-table tr { display: block; width: 100%; }
+    :is([data-all-deliveries], [data-change-list], [data-material-review]) .data-table td[data-label] {
+        display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: .5rem;
+        text-align: left; overflow-wrap: anywhere; white-space: normal;
+    }
+    :is([data-all-deliveries], [data-change-list], [data-material-review]) td[data-label]::before { content: attr(data-label); font-weight: 600; }
+    :is([data-all-deliveries], [data-change-list], [data-material-review]) tr + tr { margin-top: 1rem; border-top: 2px solid var(--line); }
+}
+
+/* Let the two-row toolbar scroll away on narrow purchasing detail pages.
+   Native form validation can otherwise focus a field behind the toolbar. */
+@media (max-width: 600px) {
+    body:has([data-material-status], [data-delivery-state], .supplier-share[id^="share-"]) .shell-header {
+        position: relative;
+    }
+    .supplier-share[id^="share-"] { scroll-margin-top: 12px; }
+    .ops-form :is(input, select, textarea) { scroll-margin-top: 40px; }
+}
+
+@media (max-width: 600px) {
+    body:has([data-change-detail]) .form-actions > *,
+    [data-change-detail] > div, [data-change-detail] button {
+        min-width: 0;
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (max-width: 600px) {
+    body:has([data-change-detail]) .form-panel > form.form-actions {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: start;
+    }
+    body:has([data-change-detail]) .form-panel > form.form-actions > button {
+        justify-self: start;
+        overflow-wrap: normal;
+    }
+}
+
+[data-co-extra-pdfs] {
+    scroll-margin-top: 148px;
+    overflow-wrap: anywhere;
+}
+[data-co-extra-pdfs] input[type=file] { min-width: 0; max-width: 100%; }
+[data-co-receipts-panel] input[type=checkbox] { flex: 0 0 1.25rem; }
+@media (max-width: 960px) {
+    [data-co-extra-pdfs] .form-actions, [data-co-receipts-panel] .form-actions {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+    }
+    [data-co-extra-pdfs] button, [data-co-receipts-panel] button {
+        justify-self: start;
+        overflow-wrap: normal;
+    }
+}
+
+#change-sections, #customer-notes { scroll-margin-top: 155px; }
+#change-sections + section { overflow-wrap: anywhere; }
+.co-customer-notes { white-space: pre-wrap; }
+[data-co-history-panel] .data-table td { white-space: normal; overflow-wrap: anywhere; }
+
+[data-commitment-queue], [data-early-exceptions], [data-committed-by-package] {
+    overflow-wrap: anywhere;
+}
+[data-commitment-queue] [role=alert] { scroll-margin-top: 140px; }
+
+[data-material-review] :is(input, select, button) { min-width: 0; max-width: 100%; white-space: normal; }
+@media (max-width: 600px) {
+    [data-material-review] .data-table td[data-label]:has(form, input) { grid-template-columns: minmax(0, 1fr); }
+}
+#package-actions .form-actions { flex-wrap: wrap; }
+#package-actions .form-actions > * { min-width: 0; max-width: 100%; white-space: normal; }
+@media (max-width: 640px) {
+    #package-actions .form-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 960px) {
+    [data-material-review] .data-table td[data-label] > .muted-copy { grid-column: -2 / -1; }
+}
+
+/* Saved financial copies include a private approval form. Stack actions before columns get cramped. */
+[data-financial-summary-pdf], [data-freeze-revision] { height: auto; min-height: 44px; }
+[data-financial-summary-pdf] { display: inline-flex; align-items: center; }
+[data-financial-summary] [data-financial-summary-pdf] + span, [data-internal-approval] [data-freeze-revision] + span { display: block; margin-top: .75rem; }
+@media (max-width: 1050px) {
+    [data-internal-approval] [data-summary-revisions] :is(tbody,tr,td), [data-internal-approval] table[data-summary-revisions] {
+        display: block; width: 100%; box-sizing: border-box;
+    }
+    [data-internal-approval] [data-summary-revisions] tr:first-child { display: none; }
+    [data-summary-revisions] td[data-label]::before { content: attr(data-label); display: block; font-weight: 600; }
+    [data-summary-revisions] .ts-inline :is(input,button) { width: 100%; min-width: 0; height: auto; min-height: 44px; }
+}
+@media (max-width: 850px) {
+    [data-profit-packages] td { flex-wrap: wrap; }
+}
+
+@media (max-width: 600px) {
+    table[data-pricing-record] { table-layout: fixed; width: 100%; }
+    table[data-pricing-record] :is(th, td) { overflow-wrap: anywhere; white-space: normal; padding: .5rem; }
+    table[data-pricing-record] th { width: 46%; }
+}
+
+/* Cost and baseline comparisons keep each amount next to its label on small screens. */
+:is([data-baseline-list], [data-baseline-lines], [data-baseline-labour], [data-baseline-open-items]) :is(input,select,label,button) {
+    min-width: 0; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere;
+}
+:is([data-cost-grid],[data-baseline-grid]) :is(th,td) { padding: .4rem; }
+@media (max-width: 1200px) {
+    [data-cost-grid]:is(table), [data-cost-grid] :is(tbody,tfoot,tr) { display: block; width: 100%; }
+    [data-cost-grid] thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    [data-cost-grid] tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+    [data-cost-grid] [data-label] { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: space-between; overflow-wrap: anywhere; }
+    [data-cost-grid] [data-label]:first-child { grid-column: 1 / -1; background: #edf3f9; color: #173452; font-weight: 700; }
+    [data-cost-grid] [data-label]:not(:first-child)::before { content: attr(data-label); font-weight: 600; }
+    [data-cost-grid] [data-label]:empty, [data-cost-grid] tbody [data-label="Margin to date (job)"] { display: none; }
+}
+@media (max-width: 800px) {
+    table[data-baseline-grid], [data-baseline-grid] :is(tbody,tr) { display: block; width: 100%; }
+    [data-baseline-grid] thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    [data-baseline-grid] td { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: space-between; overflow-wrap: anywhere; }
+    [data-baseline-grid] td:first-child { background: #edf3f9; color: #173452; font-weight: 700; }
+    [data-baseline-grid] td[data-label]:not(:first-child)::before { content: attr(data-label); font-weight: 600; }
+    [data-baseline-grid] td:empty { display: none; }
+}
+
+[data-job-documents] .projects-workspace > :is(a,div) { padding-inline: .8rem; }
+[data-job-documents] .projects-workspace a.register-row .projects-row-stage { background: #e8f1fb; color: #183554; }
+[data-job-documents] .projects-workspace a.register-row .projects-row-name { color: #183554; text-underline-offset: .18em; }
+
+@media (max-width: 600px) {
+    .page-heading .scope-heading-actions .button-link { flex: 1 1 auto; width: auto; padding-inline: .6rem; }
+    table[data-project-scope], [data-project-scope] :is(tbody,tr,td) {
+        display: block; width: 100%; box-sizing: border-box; white-space: normal; overflow-wrap: anywhere;
+    }
+    [data-project-scope] thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    [data-project-scope] tbody td:first-child { font-weight: 700; }
+    [data-project-scope] tbody td { padding: .35rem .6rem; }
+}
+
+@media (max-width: 600px) {
+    #contract-snapshots :is(.calisign-panel, .calisign-send-card, .calisign-facts, .calisign-fields) {
+        grid-template-columns: minmax(0, 1fr); padding-inline: .6rem;
+    }
+    #contract-snapshots .calisign-fields { padding-inline: 0; }
+    #contract-snapshots .calisign-panel :is(form, input, select, label, button, summary) {
+        box-sizing: border-box; min-width: 0; max-width: 100%; overflow-wrap: anywhere; white-space: normal;
+    }
+}
+
+@media (max-width: 1050px) {
+    table[data-catalogue-rows], [data-catalogue-rows] :is(tbody,tr) {
+        display: block; width: 100%; box-sizing: border-box;
+    }
+    [data-catalogue-rows] thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    [data-catalogue-rows] tr { padding: .5rem; border-bottom: 1px solid #ddd; }
+    [data-catalogue-rows] tbody td[data-label] {
+        display: flex; justify-content: space-between; flex-wrap: wrap; gap: .4rem; padding: .3rem;
+        border: 0; white-space: normal; overflow-wrap: anywhere; width: 100%; box-sizing: border-box;
+    }
+    [data-catalogue-rows] td[data-label]:not([data-label=""])::before { content: attr(data-label); font-weight: 600; }
+}
+
+.past-jobs { overflow-wrap: anywhere; }
+.past-jobs :is(div,form,select,textarea) { min-width: 0; max-width: 100%; box-sizing: border-box; }
+@media (max-width: 650px) {
+    .past-jobs.content-container { padding: 0 !important; }
+    .past-jobs .card, .past-jobs #historical-dropzone { padding: .75rem !important; }
+}
+#historical-dropzone label:focus-within { outline: 3px solid currentColor; outline-offset: 3px; }
+
+.plan-uploaded-small { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1rem; }
+.plan-uploaded-small a { display: inline-flex; align-items: center; min-height: 44px; }
+[data-plan-uploaded-file], main:has([data-plan-summary]) h1 { overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+    main:has([data-plan-summary]) .form-actions {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+        gap: .5rem; align-items: stretch;
+    }
+    main:has([data-plan-summary]) .form-actions :is(a,button) {
+        width: 100%; min-height: 44px; white-space: normal; box-sizing: border-box; text-align: center;
+    }
+    main .plan-uploaded h1 { line-height: 1.17; }
+    main .plan-uploaded-small { display: grid; justify-items: center; gap: .25rem; }
+    main .plan-uploaded-small a { display: inline-flex !important; min-height: 44px !important; align-items: center; }
+}
+
+main:has([data-drawing-sheet]) :is(.two-column-layout > div, .form-panel, label, select) {
+    min-width: 0; max-width: 100%; overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+    main:has([data-drawing-sheet]) :is(.form-grid, .form-actions, .two-column-layout) {
+        display: grid; grid-template-columns: minmax(0,1fr) !important; gap: .75rem;
+    }
+}
+
+.measure-workspace :is(div, section, form, input, select) { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.measure-workspace #drawing-stage { flex: none; max-width: none; margin: auto; }
+.measure-workspace #drawing-stage[hidden], .measure-workspace #viewer-recovery[hidden] { display: none !important; }
+.measure-workspace #measurement-overlay { touch-action: none; }
+.measure-workspace #viewer-container { justify-content: flex-start !important; align-items: flex-start !important; }
+.measure-workspace #viewer-recovery { margin: auto; color: #172b43; }
+.measure-workspace #viewer-recovery a { margin: .25rem 0; }
+.measure-workspace #viewer-container:has(#viewer-recovery:not([hidden])) { height: auto !important; padding: 1rem; }
+@media (max-width: 1024px) {
+    .measure-workspace { grid-template-columns: minmax(0,1fr) !important; }
+    .measure-workspace #viewer-container { height: min(55vh, 520px) !important; }
+    .measure-workspace :is(div,li,h2) { flex-wrap: wrap; overflow-wrap: anywhere; }
+    .measure-workspace button { min-height: 44px; min-width: 44px; }
+}
+.measure-workspace > div:first-child:has(#viewer-recovery:not([hidden])) > div:not(#viewer-container) { display: none !important; }
+.measure-workspace #viewer-container { flex-wrap: nowrap; }
+.measure-workspace > div { min-width: 0; }
+
+@media (max-width: 1050px) {
+    [data-deck-rows] :is(tfoot,tfoot td) { display: block; width: 100%; box-sizing: border-box; white-space: normal; }
+    [data-deck-rows] td > :is(input,form,details,a,div) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+    [data-deck-rows] td[data-label="Actions"] > a { display: flex; min-height: 44px; align-items: center; }
+    [data-deck-rows] td[data-label="Actions"] > form { width: 100%; }
+}

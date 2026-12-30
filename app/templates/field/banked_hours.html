@@ -14,7 +14,7 @@
 {% include "field/_banked_balance.html" %}
 <section class="field-panel">
     <h1>Banked hours history</h1>
-    <p data-banked-totals>Earned {{ "%.2f"|format(summary.earned_total) }} · Used {{ "%.2f"|format(summary.used_total) }} · Remaining {{ "%.2f"|format(summary.balance) }} hours</p>
+    <p data-banked-totals>Earned {{ "%.2f"|format(summary.earned_total) }} · Used {{ "%.2f"|format(summary.used_total) }}{% if summary.adjustment_total %} · Adjustments {{ "%+.2f"|format(summary.adjustment_total) }}{% endif %} · Remaining {{ "%.2f"|format(summary.balance) }} hours</p>
     <p class="field-muted">Ask the office about time off or a correction.</p>
     {% if summary.rows %}
     <ul class="field-time-list" data-banked-ledger>

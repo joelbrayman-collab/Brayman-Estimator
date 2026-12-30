@@ -292,3 +292,26 @@ def test_page_offers_the_new_inputs_and_outputs():
     for needle in ("unpriced_requested_value", "missed_capture_percent", "takeoff_labour_value_unsuccessful_quotes",
                    "missed_opportunity_value", "Sponsorship and program cost"):
         assert needle in text
+
+
+def test_model_has_recovery_and_discards_outdated_calculations():
+    html = TEMPLATE.read_text()
+    assert 'id="sem-retry"' in html and 'id="sem-signin"' in html
+    assert 'href="#sem-output"' in html
+    assert "current === revision" in html and "current !== revision" in html
+    assert 'results.textContent = "";' in html.split("function schedule()", 1)[1]
+
+
+def test_malformed_assumptions_never_inflate_volume_or_money():
+    for value in ("1,5", "1$5", "1%5", "1e9999", "0.00001", "1,00,000", "1" * 50):
+        result = calculate({"takeoff_requests_per_month": _field(value)})
+        assert result["inputs"]["takeoff_requests_per_month"]["error"]
+        assert result["results"]["annual_takeoff_volume"]["status"] == "not_established"
+    parsed = calculate({
+        "estimator_cost_per_hour": _field("$1,200.50"),
+        "takeoff_share_percent": _field("1.5%"),
+        "missed_capture_percent": _field("1,5%"),
+    })["inputs"]
+    assert parsed["estimator_cost_per_hour"]["value"] == "1200.50"
+    assert parsed["takeoff_share_percent"]["value"] == "1.5"
+    assert parsed["missed_capture_percent"]["error"]

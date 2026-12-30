@@ -349,7 +349,9 @@ def test_the_whole_new_home_estimate_to_proposal_and_build(env):
     assert pdf.status_code == 200 and pdf.mimetype == "application/pdf"
     from pypdf import PdfReader
 
-    text = "".join(page.extract_text() for page in PdfReader(io.BytesIO(pdf.data)).pages)
+    pages = [page.extract_text() for page in PdfReader(io.BytesIO(pdf.data)).pages]
+    assert pages and all(page.count("NOT FOR CUSTOMER DISTRIBUTION") == 2 for page in pages)
+    text = "".join(pages)
     assert "INTERNAL" in text and "NOT FOR CUSTOMER DISTRIBUTION" in text and "Footings & foundation" in text
 
     # Review Pricing & Prepare Proposal: the existing costing approval and pricing engine, in order.
@@ -545,6 +547,9 @@ def test_revisions_create_new_versions_and_the_issued_version_is_never_overwritt
     _complete(d, project, windows)
     compare = d.get(f"/projects/{project.id}/guided/compare?older={v1.id}&newer={v2.id}")
     assert "Added: Patio door (synthetic)" in compare and "+2,400.00" in compare
+    for older, newer in ((v2.id, v2.id), (v2.id, v1.id), ("bad", v2.id), (v1.id, 999999)):
+        invalid = d.get(f"/projects/{project.id}/guided/compare?older={older}&newer={newer}")
+        assert 'role="alert"' in invalid and "data-compare-section=" not in invalid
     v1_after = [r for r in _fingerprint(guided.estimate)]
     v1_lines = {r for r in v1_rows}
     assert v1_lines <= set(v1_after)  # every v1 row unchanged
@@ -885,3 +890,71 @@ def test_the_migration_adds_exactly_the_guided_tables_and_columns(tmp_path):
         assert conn.execute(sa.text("SELECT * FROM project_calculations")).fetchall() == row_before
     engine.dispose()
     ctx.pop()
+
+
+def test_comparison_counts_duplicate_lines_even_across_repeated_sections():
+    from types import SimpleNamespace as Record
+
+    def section(*counts):
+        return Record(name="Siding", line_items=[
+            Record(description="Boards", unit="ea", quantity=n, unit_cost=Decimal("15.25"),
+                   extended_cost=n * Decimal("15.25")) for n in counts])
+
+    old = Record(sections=[section(2, 2), section(3)])
+    new = Record(sections=[section(3, 2), section(2, 2)])
+    row, = G.compare_versions(None, old, new)
+    assert (row["old_total"], row["new_total"], row["difference"]) == (
+        Decimal("106.75"), Decimal("137.25"), Decimal("30.50"))
+    assert len(row["changes"]) == 1 and row["changes"][0].startswith("Added: Boards")
+    reverse, = G.compare_versions(None, new, old)
+    assert reverse["difference"] == Decimal("-30.50") and reverse["changes"][0].startswith("Removed:")
+
+
+def test_locked_calculation_send_leaves_stage_and_estimate_unchanged(env):
+    from app.services.estimates import lock_version
+
+    application, d, _ben = env
+    project = _build_new_home(d)
+    payload, _ = d.calculator_result("flooring", FLOOR_FORM)
+    saved = d.link(project, "flooring", payload)
+    version = G.current_version(G.get_guided(ORG, project.id))
+    lock_version(version)
+    before = CalculationResultIntake.query.count(), EstimateLineItem.query.count()
+    d.send_to_review(project, saved["calculation_id"], stage=d.stage(project, "interior_finishes"))
+    db.session.expire_all()
+    record = db.session.get(ProjectCalculation, saved["calculation_id"])
+    assert record.guided_stage_id is None and record.calculation_result_intake_id is None
+    assert (CalculationResultIntake.query.count(), EstimateLineItem.query.count()) == before
+
+
+def test_opening_a_previous_calculation_review_does_not_send_to_a_new_revision(env):
+    from app.services.estimates import lock_version
+
+    application, d, _ben = env
+    project = _build_new_home(d)
+    guided = G.get_guided(ORG, project.id)
+    stage = d.stage(project, "interior_finishes")
+    payload, _ = d.calculator_result("flooring", FLOOR_FORM)
+    saved = d.link(project, "flooring", payload, stage=stage)
+    calc_id = saved["calculation_id"]
+    old_id = G.current_version(guided).id
+    first = d.send_to_review(project, calc_id)
+    url = f"/projects/{project.id}/calculations/{calc_id}"
+    page = d.get(url)
+    assert "data-review-again" in page and "data-send-review" not in page
+    assert "section_id=" in page and "return_to=" in page
+    lock_version(G.current_version(guided))
+    d.post(f"/projects/{project.id}/guided/revision", data={"reason": "Synthetic revision"})
+    db.session.expire_all()
+    new_id = G.current_version(G.get_guided(ORG, project.id)).id
+    assert old_id != new_id
+    before = CalculationResultIntake.query.count(), EstimateLineItem.query.count()
+    page = d.get(url)
+    assert "data-review-again" in page and "Send to this draft" in page
+    assert d.send_to_review(project, calc_id).split("?")[0] == first.split("?")[0]
+    stale = d.post(url + "/send", data={"target_version_id": old_id})
+    assert stale.headers["Location"] == url
+    assert (CalculationResultIntake.query.count(), EstimateLineItem.query.count()) == before
+    sent = d.post(url + "/send", data={"target_version_id": new_id})
+    assert f"/versions/{new_id}/" in sent.headers["Location"]
+    assert (CalculationResultIntake.query.count(), EstimateLineItem.query.count()) == (before[0]+1, before[1])

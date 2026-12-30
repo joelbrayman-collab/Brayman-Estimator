@@ -73,9 +73,25 @@ def sanitize_change_order_filename(change_order) -> str:
     return f"{number}-{label}.pdf"
 
 
-def _logo_flowable():
-    path = _static_root() / DEFAULT_LOGO_STATIC_PATH
-    if not path.is_file():
+def _document_identity(org_id):
+    from app.services.brand_profile import (
+        brand_logo_filesystem_path, brand_render_context_from_profile, get_current_brand_profile,
+    )
+    from app.services.change_order_review import _organization_name
+    from app.services.organizations import DEFAULT_ORGANIZATION_ID
+
+    profile = get_current_brand_profile(org_id)
+    if profile is not None:
+        context = brand_render_context_from_profile(profile)
+        name = (context.customer_facing_name or "").strip() or _organization_name(org_id)
+        return name, brand_logo_filesystem_path(context)
+    if org_id == DEFAULT_ORGANIZATION_ID:
+        return COMPANY_NAME, _static_root() / DEFAULT_LOGO_STATIC_PATH
+    return _organization_name(org_id), None
+
+
+def _logo_flowable(path):
+    if not path or not path.is_file():
         return None
     try:
         probe = Image(str(path))
@@ -100,6 +116,7 @@ POWERED_BY_LINE = "Powered by CalibraytAI"
 
 
 def generate_change_order_pdf(change_order) -> BytesIO:
+    company, logo_path = _document_identity(change_order.organization_id)
     styles_base = getSampleStyleSheet()
     primary = colors.HexColor(DEFAULT_PRIMARY)
     accent = colors.HexColor(DEFAULT_ACCENT)
@@ -186,11 +203,11 @@ def generate_change_order_pdf(change_order) -> BytesIO:
         topMargin=0.95 * inch,
         bottomMargin=0.75 * inch,
         title=change_order.title,
-        author=COMPANY_NAME,
+        author=company,
     )
 
     story = []
-    logo = _logo_flowable()
+    logo = _logo_flowable(logo_path)
     if logo:
         story.append(logo)
         story.append(Spacer(1, 6))
@@ -198,7 +215,7 @@ def generate_change_order_pdf(change_order) -> BytesIO:
     project = change_order.project
     client = project.client if project else None
     left = [
-        Paragraph(COMPANY_NAME, styles["product"]),
+        Paragraph(_escape(company), styles["product"]),
     ]
     if client:
         left.append(Paragraph(f"Customer: {_escape(client.name)}", styles["meta"]))
@@ -398,7 +415,8 @@ def generate_change_order_pdf(change_order) -> BytesIO:
         canvas.setFillColor(colors.HexColor("#666666"))
         canvas.drawString(0.7 * inch, 0.4 * inch, change_order.number or "")
         canvas.drawCentredString(letter[0] / 2, 0.4 * inch, f"Page {doc_.page}")
-        canvas.drawRightString(letter[0] - 0.7 * inch, 0.4 * inch, COMPANY_NAME)
+        if canvas.stringWidth(company, "Helvetica", 8) <= 2.9 * inch:
+            canvas.drawRightString(letter[0] - 0.7 * inch, 0.4 * inch, company)
         canvas.setFont("Helvetica", 7)
         canvas.drawCentredString(letter[0] / 2, 0.24 * inch, POWERED_BY_LINE)
         canvas.restoreState()

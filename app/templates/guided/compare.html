@@ -5,12 +5,16 @@
 {% block content %}
 <div class="ge-wrap" data-version-compare>
   <p class="eyebrow"><a href="{{ url_for('guided.workflow', project_id=project.id) }}">{{ project.name }} — all stages</a></p>
+  <h2>Compare estimate versions</h2>
+  {% if problem %}<p class="ge-warn" role="alert">{{ problem }}</p>{% endif %}
+  {% if versions|length > 1 %}
   <form method="get" class="ge-form-row ge-card">
     <label>Earlier version<select name="older">{% for v in versions %}<option value="{{ v.id }}" {% if older and v.id == older.id %}selected{% endif %}>{{ v.display_label }} ({{ v.status }})</option>{% endfor %}</select></label>
     <label>Later version<select name="newer">{% for v in versions %}<option value="{{ v.id }}" {% if newer and v.id == newer.id %}selected{% endif %}>{{ v.display_label }} ({{ v.status }})</option>{% endfor %}</select></label>
     <button class="ge-secondary" type="submit">Compare</button>
   </form>
-  {% if not rows %}<p class="ge-muted">There is only one version.</p>{% endif %}
+  {% if not problem and not rows %}<p class="ge-muted">Neither version has cost lines yet.</p>{% endif %}
+  {% else %}<p class="ge-muted">You need two versions to compare costs.</p>{% endif %}
   {% for row in rows %}
   <section class="ge-card" data-compare-section="{{ row.section }}">
     <div class="ge-stage-head"><h3>{{ row.section }}</h3><span>{{ "${:,.2f}".format(row.old_total|float) }} → {{ "${:,.2f}".format(row.new_total|float) }} ({{ "{:+,.2f}".format(row.difference|float) }})</span></div>

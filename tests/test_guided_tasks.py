@@ -263,7 +263,8 @@ def test_view_estimate_button_sits_beside_approve_and_opens_the_estimate_documen
     assert re.fullmatch(rf"/estimates/\d+/versions/{values['version_id']}/review-detail", href)
     detail = d.get(href)
     assert "Siding (synthetic)" in detail and project.name in detail
-    assert "Selected quote" in detail and "Saved price" in detail
+    for label in ("Quantity", "Unit input", "Waste", "Pricing basis", "Selected quote", "Saved price"):
+        assert f'data-label="{label}"' in detail
     version = G.current_version(guided)
     assert version.id == int(values["version_id"])
     assert not version.is_locked
@@ -350,7 +351,7 @@ def test_review_list_shows_the_jobs_ready_for_approval(env):
     _app, d, _ben = env
     project, _guided = _priced_job(d)
     page = d.get("/tasks/review-this-estimate")
-    assert "Review This Estimate" in page and f'href="/projects/{project.id}/guided/pricing"' in page
+    assert "Review This Estimate" in page and page.count(f'href="/projects/{project.id}/guided/pricing"') == 1
 
 
 # ================================================================================ surfaced from attention / next step

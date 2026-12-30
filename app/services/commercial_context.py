@@ -89,7 +89,19 @@ ORGANIZATION_REASON_POLICIES: Dict[str, Dict[str, List[str]]] = {
 
 class CommercialContextValidationError(ValueError):
     """Raised when commercial context data fails validation."""
-    pass
+    user_message = "Choose an option from each list in the project settings."
+
+    def __init__(self, message, *, field=None):
+        super().__init__(message)
+        if field:
+            label = {"pricing_posture": "pricing approach", "execution_risk": "job risk",
+                     "delivery_model": "who does the work", "schedule_condition": "schedule",
+                     "site_condition": "site conditions"}.get(field, field.replace("_", " "))
+            self.user_message = f"Choose an option for {label} from the list."
+
+
+class SettingsReasonRequired(CommercialContextValidationError):
+    user_message = "Your company requires a reason for these settings. Enter a reason and save again."
 
 
 def get_organization_reason_policy(organization_id: str) -> Dict[str, List[str]]:
@@ -133,7 +145,7 @@ def validate_commercial_context_data(
         val = data.get(field)
         if not val or val not in options:
             raise CommercialContextValidationError(
-                f"Invalid or missing {field.replace('_', ' ').title()}: '{val}'. Must be one of {options}."
+                f"Invalid or missing {field.replace('_', ' ').title()}: '{val}'. Must be one of {options}.", field=field
             )
         validated[field] = val
 
@@ -152,7 +164,7 @@ def validate_commercial_context_data(
 
     if reason_required_fields and not reason:
         fields_str = ", ".join(reason_required_fields)
-        raise CommercialContextValidationError(
+        raise SettingsReasonRequired(
             f"A justification reason is required by organization policy for exceptional selection: {fields_str}."
         )
 

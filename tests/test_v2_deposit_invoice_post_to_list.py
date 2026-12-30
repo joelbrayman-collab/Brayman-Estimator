@@ -63,6 +63,16 @@ def test_deposit_post_persists_and_both_lists_link_to_the_invoice(app):
             "description": ""}
     if token:
         data["csrf_token"] = token.group(1).decode()
+    basis = re.search(rb'name="invoice_basis" value="([^"]+)"', form.data).group(1).decode()
+    url = f"/accounting/projects/{project.id}/invoices/new"
+    for key in ("proposal_id", "change_order_id"):
+        invalid = client.post(url, data={**data, key: "invalid"})
+        assert invalid.status_code == 200 and b"Choose an accepted proposal" in invalid.data
+    conflict = client.post(url, data={**data, "invoice_basis": basis, "amount": "500",
+                                     "description": "Demo & test", "kind": "PROGRESS"})
+    assert b"not both" in conflict.data and b'value="PROGRESS" selected' in conflict.data
+    assert b'value="500"' in conflict.data and b'value="Demo &amp; test"' in conflict.data
+    assert CustomerInvoice.query.filter_by(organization_id=org).count() == 0
     resp = client.post(f"/accounting/projects/{project.id}/invoices/new", data=data)
     assert resp.status_code == 302, resp.data[:400]
 

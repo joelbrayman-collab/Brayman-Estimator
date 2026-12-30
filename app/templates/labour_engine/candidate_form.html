@@ -1,73 +1,73 @@
 {% extends "base.html" %}
 
-{% block title %}New Calibration Candidate | {{ platform_name() }}{% endblock %}
-{% block page_title %}Calibration Candidate{% endblock %}
+{% block title %}New Suggested rate update | {{ platform_name() }}{% endblock %}
+{% block page_title %}Suggested rate update{% endblock %}
 
 {% block content %}
 <div class="page-heading">
     <div>
         <p class="eyebrow">{{ contractor_copy.LABOUR_RATES_HEADING }}</p>
         <h1>New suggested rate update</h1>
-        <p>Starts as a draft. Not an operating standard.</p>
+        <p>Saving a draft leaves your company rates unchanged.</p>
     </div>
 </div>
 
 <form method="post" class="form-panel">
     <div class="form-grid">
         <label>
-            Standard kind *
+            Rate type *
             <select name="standard_kind" required>
                 {% for kind in kinds %}
-                <option value="{{ kind }}">{{ contractor_copy.office_status_label(kind) }}</option>
+                <option value="{{ kind }}" {% if request.form.get("standard_kind") == kind %}selected{% endif %}>{{ contractor_copy.office_status_label(kind) }}</option>
                 {% endfor %}
             </select>
         </label>
         <label>
-            Labour Task
+            Task (required for production rates)
             <select name="labour_task_id">
-                <option value="">None (cost-rate only)</option>
+                <option value="">No task (hourly cost only)</option>
                 {% for task in tasks %}
-                <option value="{{ task.id }}">{{ task.task_code }} — {{ task.canonical_name }}</option>
+                <option value="{{ task.id }}" {% if request.form.get("labour_task_id") == task.id|string %}selected{% endif %}>{{ task.task_code }} — {{ task.canonical_name }}</option>
                 {% endfor %}
             </select>
         </label>
         <label>
-            Proposed production rate
-            <input type="number" name="proposed_production_rate" step="0.000001" min="0">
+            Hours per unit
+            <input type="number" name="proposed_production_rate" step="0.000001" min="0" value="{{ request.form.get('proposed_production_rate', '') }}">
         </label>
         <label>
-            Proposed production unit
-            <input type="text" name="proposed_production_unit">
+            Unit of work
+            <input type="text" name="proposed_production_unit" value="{{ request.form.get('proposed_production_unit', '') }}">
         </label>
         <label>
-            Proposed direct labour cost rate
-            <input type="number" name="proposed_direct_labour_cost_rate" step="0.0001" min="0">
+            Direct labour cost per hour
+            <input type="number" name="proposed_direct_labour_cost_rate" step="0.0001" min="0" value="{{ request.form.get('proposed_direct_labour_cost_rate', '') }}">
         </label>
         <label>
             Currency
-            <input type="text" name="proposed_currency" value="CAD">
+            <input type="text" name="proposed_currency" value="{{ request.form.get('proposed_currency', 'CAD') }}">
         </label>
         <label>
             Applicable conditions
-            <input type="text" name="applicable_conditions">
+            <input type="text" name="applicable_conditions" value="{{ request.form.get('applicable_conditions', '') }}">
         </label>
         <label>
-            Evidence class
+            Source
             <select name="evidence_class">
                 {% for cls in evidence_classes %}
-                <option value="{{ cls }}" {% if cls == "ORG-HISTORICAL" %}selected{% endif %}>{{ contractor_copy.office_status_label(cls) }}</option>
+                <option value="{{ cls }}" {% if cls == request.form.get("evidence_class", "ORG-HISTORICAL") %}selected{% endif %}>{{ contractor_copy.labour_source_label(cls) }}</option>
                 {% endfor %}
             </select>
         </label>
-        {% include "partials/approver.html" %}
+        <p class="approver-line">Signed in as <strong>{{ current_user.display_name or current_user.email }}</strong></p>
     </div>
     <label>
         Analysis summary
-        <textarea name="analysis_summary" rows="3"></textarea>
+        <textarea name="analysis_summary" rows="3">{{ request.form.get('analysis_summary', '') }}</textarea>
     </label>
     <label>
-        Supporting evidence refs
-        <textarea name="supporting_evidence_refs" rows="2"></textarea>
+        Supporting records
+        <textarea name="supporting_evidence_refs" rows="2">{{ request.form.get('supporting_evidence_refs', '') }}</textarea>
     </label>
     <div class="form-actions">
         <button type="submit">Save draft</button>

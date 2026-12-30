@@ -4,6 +4,7 @@
 
 {% block page_title %}Proposals{% endblock %}
 
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/proposal-workspace.css', v='1054') }}">{% endblock %}
 {% block content %}
 {% set _n = proposals|length if proposals else 0 %}
 <section class="ds-page-header">
@@ -16,7 +17,7 @@
 
 {% if proposals %}
 <div class="ds-register-scroll">
-<table class="data-table">
+<table class="data-table proposal-register">
     <thead>
         <tr>
             <th>Proposal Number</th>
@@ -31,15 +32,15 @@
     <tbody>
         {% for proposal in proposals %}
         <tr>
-            <td>
+            <td data-label="Proposal">
                 <a href="{{ url_for('proposals.view_proposal', id=proposal.id) }}">{{ proposal.proposal_number }}</a>
             </td>
-            <td>{{ proposal.title }}</td>
-            <td>{{ proposal.client_name }}</td>
-            <td>{{ proposal.project_name }}</td>
-            <td><span class="status">{{ proposal.status }}</span></td>
-            <td>${{ "%.2f"|format(proposal.total) }}</td>
-            <td>{{ proposal.created_at.strftime("%Y-%m-%d") }}</td>
+            <td data-label="Title">{{ proposal.title }}</td>
+            <td data-label="Client">{{ proposal.client_name }}</td>
+            <td data-label="Project">{{ proposal.project_name }}</td>
+            <td data-label="Status"><span class="status">{{ proposal.status }}</span></td>
+            <td data-label="Total">${{ "{:,.2f}".format(proposal.total) }}</td>
+            <td data-label="Created">{{ proposal.created_at.strftime("%Y-%m-%d") }}</td>
         </tr>
         {% endfor %}
     </tbody>

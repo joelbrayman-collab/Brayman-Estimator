@@ -1,0 +1,11 @@
+{% if unsaved_edits %}
+<section class="form-panel" role="alert" data-unsaved-edits style="overflow-wrap:anywhere">
+    <h2>Your unsaved changes</h2>
+    <p>Another edit came in first, so nothing was saved from this tab. Copy any changes you still want into the updated form below.</p>
+    <ul>
+        {% for label, value in unsaved_edits %}
+        <li><strong>{{ label }}</strong> — {{ value or "Cleared" }}</li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}

@@ -1,87 +1,86 @@
 {% extends "base.html" %}
 
-{% block title %}Mapping {{ mapping.id }} | {{ platform_name() }}{% endblock %}
-{% block page_title %}Labour Mapping{% endblock %}
+{% block title %}Review task match | {{ platform_name() }}{% endblock %}
+{% block page_title %}Task match{% endblock %}
 
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/labour-list.css') }}">{% endblock %}
 {% block content %}
 <div class="page-heading">
     <div>
         <p class="eyebrow">{{ contractor_copy.LABOUR_RATES_HEADING }}</p>
-        <h1>Mapping {{ mapping.id }}</h1>
-        <p>Status {{ contractor_copy.office_status_label(mapping.review_status) }} · Suggested by {{ mapping.suggested_by }}</p>
+        <h1>Review task match</h1>
+        <p>{{ contractor_copy.office_status_label(mapping.review_status) }} · {{ {"HUMAN":"Team member", "RULE":"Previous match"}.get(mapping.suggested_by, mapping.suggested_by or "—") }}</p>
     </div>
-    <a class="button-link" href="{{ url_for('labour_engine.list_mappings') }}">Back to mappings</a>
+    <a class="button-link" href="{{ url_for('labour_engine.list_mappings') }}">Back to matches</a>
 </div>
 
-<table class="data-table">
+<table class="data-table labour-list">
     <tbody>
-        <tr><th>Source string</th><td>{{ mapping.source_string }}</td></tr>
+        <tr><th>Past work</th><td>{{ mapping.source_string }}</td></tr>
         <tr><th>Labour task</th><td>{{ mapping.labour_task.task_code if mapping.labour_task else "—" }}</td></tr>
-        <tr><th>Historical labour item</th><td>{{ mapping.historical_labour_item_id or "—" }}</td></tr>
         <tr><th>Confidence</th><td>{{ mapping.mapping_confidence if mapping.mapping_confidence is not none else "—" }}</td></tr>
-        <tr><th>Reviewed by</th><td>{{ mapping.reviewed_by or "—" }} at {{ mapping.reviewed_at or "—" }}</td></tr>
+        <tr><th>Reviewed by</th><td>{{ mapping.reviewed_by or "—" }}{% if mapping.reviewed_at %} · {{ mapping.reviewed_at|local_time }}{% endif %}</td></tr>
         <tr><th>Notes</th><td>{{ mapping.review_notes or "—" }}</td></tr>
         <tr><th>{{ contractor_copy.SOURCE_NOTES_LABEL }}</th><td>{{ mapping.provenance or "—" }}</td></tr>
     </tbody>
 </table>
 
 {% if mapping.historical_labour_item %}
-<h2>Source evidence (cannot change)</h2>
-<table class="data-table">
+<h2>Original estimate</h2>
+<table class="data-table labour-list">
     <tbody>
-        <tr><th>Description</th><td>{{ mapping.historical_labour_item.task_description }}</td></tr>
-        <tr><th>Crew size</th><td>{{ mapping.historical_labour_item.crew_size }}</td></tr>
-        <tr><th>Duration (days)</th><td>{{ mapping.historical_labour_item.duration_days }}</td></tr>
-        <tr><th>Hours per day</th><td>{{ mapping.historical_labour_item.hours_per_day }}</td></tr>
-        <tr><th>Hours</th><td>{{ mapping.historical_labour_item.total_man_hours }}</td></tr>
-        <tr><th>Hourly rate</th><td>{{ mapping.historical_labour_item.hourly_rate }}</td></tr>
-        <tr><th>Labour cost</th><td>{{ mapping.historical_labour_item.extended_labour_cost }}</td></tr>
-        <tr><th>Formula pattern</th><td>{{ mapping.historical_labour_item.formula_pattern }}</td></tr>
+        <tr><th>Description</th><td>{{ mapping.historical_labour_item.task_description if mapping.historical_labour_item.task_description is not none else "—" }}</td></tr>
+        <tr><th>Crew size</th><td>{{ mapping.historical_labour_item.crew_size if mapping.historical_labour_item.crew_size is not none else "—" }}</td></tr>
+        <tr><th>Duration (days)</th><td>{{ mapping.historical_labour_item.duration_days if mapping.historical_labour_item.duration_days is not none else "—" }}</td></tr>
+        <tr><th>Hours per day</th><td>{{ mapping.historical_labour_item.hours_per_day if mapping.historical_labour_item.hours_per_day is not none else "—" }}</td></tr>
+        <tr><th>Hours</th><td>{{ mapping.historical_labour_item.total_man_hours if mapping.historical_labour_item.total_man_hours is not none else "—" }}</td></tr>
+        <tr><th>Hourly rate</th><td>{{ mapping.historical_labour_item.hourly_rate if mapping.historical_labour_item.hourly_rate is not none else "—" }}</td></tr>
+        <tr><th>Labour cost</th><td>{{ mapping.historical_labour_item.extended_labour_cost if mapping.historical_labour_item.extended_labour_cost is not none else "—" }}</td></tr>
     </tbody>
 </table>
 {% endif %}
 
 {% if mapping.review_status == "SUGGESTED" %}
 <form method="post" action="{{ url_for('labour_engine.accept_mapping', mapping_id=mapping.id) }}" class="form-panel">
-    <h2>Human review</h2>
+    <h2>Review the task</h2>
     <label>
         Labour task
         <select name="labour_task_id">
-            <option value="">Keep suggested task</option>
+            <option value="">{{ "Keep suggested task" if mapping.labour_task_id else "Choose a task" }}</option>
             {% for task in tasks %}
             <option value="{{ task.id }}" {% if mapping.labour_task_id == task.id %}selected{% endif %}>{{ task.task_code }} — {{ task.canonical_name }}</option>
             {% endfor %}
         </select>
     </label>
-    {% include "partials/approver.html" %}
+    <p class="approver-line">Signed in as <strong>{{ current_user.display_name or current_user.email }}</strong></p>
     <label>
         Notes
-        <textarea name="review_notes" rows="3"></textarea>
+        <textarea name="review_notes" rows="3">{{ request.form.get("review_notes", "") }}</textarea>
     </label>
     <div class="form-actions">
-        <button type="submit">Accept mapping</button>
+        <button type="submit">Accept match</button>
     </div>
 </form>
 <form method="post" action="{{ url_for('labour_engine.reject_mapping', mapping_id=mapping.id) }}" class="form-panel">
-    <label>Reject notes <textarea name="review_notes" rows="2"></textarea></label>
-    <button type="submit">Reject mapping</button>
+    <label>Reason for rejecting <textarea name="review_notes" rows="2"></textarea></label>
+    <button type="submit">Reject match</button>
 </form>
 <form method="post" action="{{ url_for('labour_engine.not_labour_mapping', mapping_id=mapping.id) }}" class="form-panel">
-    <label>Not-labour notes <textarea name="review_notes" rows="2"></textarea></label>
+    <label>Why this is not labour <textarea name="review_notes" rows="2"></textarea></label>
     <button type="submit">Mark as not labour</button>
 </form>
 {% endif %}
 {% if mapping.review_status == "ACCEPTED" %}
 <form method="post" action="{{ url_for('labour_engine.revoke_mapping', mapping_id=mapping.id) }}" class="form-panel">
-    <h2>Revoke accepted mapping</h2>
-    <p>Revocation is a human-governed lifecycle action. Historical source evidence is not rewritten.</p>
-    {% include "partials/approver.html" %}
+    <h2>Undo this match</h2>
+    <p>Give a reason for undoing the match. The original estimate stays unchanged.</p>
+    <p class="approver-line">Signed in as <strong>{{ current_user.display_name or current_user.email }}</strong></p>
     <label>
         Reason *
         <textarea name="review_notes" rows="3" required></textarea>
     </label>
     <div class="form-actions">
-        <button type="submit">Revoke mapping</button>
+        <button type="submit">Undo match</button>
     </div>
 </form>
 {% endif %}

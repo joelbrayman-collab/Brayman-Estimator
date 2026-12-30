@@ -15,8 +15,8 @@
         <a class="field-btn field-btn-secondary" href="{{ url_for('field.week', start=week_nav.next) }}" data-week-next>Next week</a>
     </nav>
     {% if not view.cards %}
-    <p>{{ contractor_copy.FIELD_NO_WORK_WEEK }}</p>
-    {% endif %}
+    <p>{{ contractor_copy.FIELD_NO_WORK_WEEK }} <a href="{{ url_for('field.today') }}">Check today’s service calls</a></p>
+    {% else %}
     {% for day in view.days %}
     <section class="field-schedule-day{% if day.is_today %} is-today{% endif %}">
         <h2>{{ day.date_label }}</h2>
@@ -30,5 +30,6 @@
         {% endif %}
     </section>
     {% endfor %}
+    {% endif %}
 </section>
 {% endblock %}

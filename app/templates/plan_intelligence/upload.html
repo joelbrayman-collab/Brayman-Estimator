@@ -35,8 +35,7 @@
             </label>
         </div>
         <p class="muted-copy">
-            Phase A stores the file privately for this project. OCR, CAD, AI take-off, and revision
-            workflows are not included in this milestone.
+            Upload one PDF at a time. It stays with this project.
         </p>
         <div class="form-actions">
             <button type="submit">Upload</button>
@@ -69,6 +68,7 @@
         var files = event.dataTransfer && event.dataTransfer.files;
         if (!files || !files.length) return;
         event.preventDefault();
+        if (files.length !== 1) { say("Drop one plan PDF at a time."); return; }
         var file = files[0];
         if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") { say("That is not a PDF. Drop the plan as a PDF."); return; }
         var transfer = new DataTransfer(); transfer.items.add(file); input.files = transfer.files;

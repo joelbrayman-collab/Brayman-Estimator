@@ -169,6 +169,12 @@ step("1 Kevin, on his iPhone, records hours against the job and its work", async
   assert.deepEqual(works.sort(), [facts.activity, facts.co_activity].sort(), `work list: ${works}`);
   await shot(pg, "01-scheduled-today");
   await pg.selectOption("#field-time-activity", { label: facts.activity });
+  // Cancelling extra work must not change the original hours submitted below.
+  await pg.click("#field-time-extra-toggle");
+  await pg.fill("[name=extra_work_description]", "Synthetic cancelled request");
+  await pg.click("#field-time-extra-toggle");
+  assert.equal(await pg.locator("#field-time-form").evaluate(
+    form => new FormData(form).has("extra_work_description")), false);
   await pg.fill("input[name=hours]", "8");
   await pg.fill("textarea[name=worker_note]", "Formed the east footing (synthetic)");
   await submit(pg, pg.getByRole("button", { name: "Send time" }));

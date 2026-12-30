@@ -20,7 +20,7 @@
     <button class="button-destructive" type="submit">{{ "Deactivate" if assembly.is_active else "Activate" }}</button>
 </form>
 
-<section class="form-panel" style="margin-bottom: 24px;">
+<section class="form-panel work-summary">
     <div class="form-grid">
         <div>
             <p class="eyebrow">Code</p>
@@ -60,13 +60,12 @@
 
 <section class="page-heading">
     <div>
-        <p class="eyebrow">Components</p>
-        <h1>Assembly Items</h1>
+        <h2>Components</h2>
     </div>
 </section>
 
 {% if assembly.assembly_items %}
-<table class="data-table" style="margin-bottom: 24px;">
+<table class="data-table work-components" style="margin-bottom: 24px;">
     <thead>
         <tr>
             <th>Sort</th>
@@ -107,31 +106,31 @@
                         </label>
                     </div>
                     <div class="form-actions">
-                        <button type="submit">Update Component</button>
+                        <button type="submit">Save component</button>
                         <a href="{{ url_for('assemblies.view_assembly', id=assembly.id) }}">Cancel</a>
                     </div>
                 </form>
             </td>
             {% else %}
-            <td>{{ item.sort_order }}</td>
-            <td>{{ item.cost_item.code }}</td>
-            <td>{{ item.cost_item.name }}</td>
-            <td>
+            <td data-work-label="Order">{{ item.sort_order }}</td>
+            <td data-work-label="Code">{{ item.cost_item.code }}</td>
+            <td data-work-label="Cost item">{{ item.cost_item.name }}</td>
+            <td data-work-label="Catalogue">
                 {% if item.cost_item.canonical_material %}
                 <a class="button-link" href="{{ url_for('material_catalogue.material_detail', material_id=item.cost_item.canonical_material.id) }}">{{ item.cost_item.canonical_material.code }}</a>
                 {% else %}
                 —
                 {% endif %}
             </td>
-            <td>${{ "%.2f"|format(item.cost_item.unit_cost) }}</td>
-            <td>{{ item.quantity }}</td>
-            <td>{{ "%.2f"|format(item.waste_percent) }}%</td>
-            <td>${{ "%.2f"|format(item.extended_cost) }}</td>
-            <td>{{ item.notes or "—" }}</td>
-            <td>
-                <a class="button-link" href="{{ url_for('assemblies.view_assembly', id=assembly.id, edit_item=item.id) }}">Edit</a>
+            <td data-work-label="Unit cost">${{ "%.2f"|format(item.cost_item.unit_cost) }}</td>
+            <td data-work-label="Quantity">{{ item.quantity }}</td>
+            <td data-work-label="Waste %">{{ "%.2f"|format(item.waste_percent) }}%</td>
+            <td data-work-label="Total">${{ "%.2f"|format(item.extended_cost) }}</td>
+            <td data-work-label="Notes">{{ item.notes or "—" }}</td>
+            <td data-work-label="Actions">
+                <a class="button-link" href="{{ url_for('assemblies.view_assembly', id=assembly.id, edit_item=item.id) }}">Edit component</a>
                 <form method="post" action="{{ url_for('assemblies.delete_assembly_item', id=assembly.id, item_id=item.id) }}" style="display: inline;">
-                    <button type="submit">Delete</button>
+                    <button type="submit" class="button-destructive">Delete</button>
                 </form>
             </td>
             {% endif %}
@@ -142,12 +141,12 @@
 {% else %}
 <div class="empty-state" style="margin-bottom: 24px;">
     <h2>No components yet</h2>
-    <p>Add active cost library items to build this assembly’s unit cost.</p>
+    <p>Add a cost item below to calculate the cost per unit.</p>
 </div>
 {% endif %}
 
 <section class="form-panel">
-    <h2>Add Component</h2>
+    <h2>Add component</h2>
 
     {% if cost_items %}
     <form method="post" action="{{ url_for('assemblies.add_assembly_item', id=assembly.id) }}">
@@ -186,7 +185,7 @@
         </label>
 
         <div class="form-actions">
-            <button type="submit">Add Component</button>
+            <button type="submit">Add component</button>
         </div>
     </form>
     {% else %}

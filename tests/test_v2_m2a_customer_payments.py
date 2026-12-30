@@ -154,6 +154,13 @@ def test_invoice_screen_payment_workflow(app, people, job):
     client.post(f"/accounting/invoices/{inv.id}/sent")
     page = client.get(f"/accounting/invoices/{inv.id}")
     assert b"Record a payment" in page.data and b"No payments recorded yet" in page.data
+    invalid = client.post(f"/accounting/invoices/{inv.id}/payments", data={
+        "amount": "1,50", "reference": "<demo>", "method": "EFT", "received_on": "2025-12-20",
+        "after_payment_id": "0", "paid_basis": "0.00", "confirm_duplicate": "1"})
+    assert b"data-payment-error" in invalid.data and b'value="1,50"' in invalid.data
+    assert b'value="&lt;demo&gt;"' in invalid.data and b'value="EFT" selected' in invalid.data
+    assert b'value="2025-12-20"' in invalid.data and b'checked' not in invalid.data.split(b'name="confirm_duplicate"')[1].split(b'>')[0]
+    assert CustomerPayment.query.count() == 0
     r = client.post(f"/accounting/invoices/{inv.id}/payments", follow_redirects=True,
                     data={"amount": "1000", "method": "CHEQUE", "reference": "1042", "received_on": "2026-12-20"})
     assert b"Payment recorded" in r.data and b"1042" in r.data and b"$2,988.23" in r.data
@@ -170,8 +177,9 @@ def test_schedule_screen_plan_and_invoice_steps(app, people, job):
     client = app.test_client()
     login_office_user(client, email="ben.office@example.invalid", password="office-test-password")
     url = f"/accounting/projects/{job['project'].id}/schedule/{job['proposal'].id}"
+    from lxml import html
+
     def version():
-        from lxml import html
         return html.fromstring(client.get(url).data).xpath('//input[@name="schedule_version"]/@value')[0]
 
     empty = version()
@@ -185,7 +193,13 @@ def test_schedule_screen_plan_and_invoice_steps(app, people, job):
     assert current != empty
     assert b"schedule has changed" in client.post(url, data=data, follow_redirects=True).data
     over = dict(data, schedule_version=current, value=["30", "50", "40", "", "", ""])
-    assert b"more than the contract" in client.post(url, data=over, follow_redirects=True).data
+    rejected = client.post(url, data=over, follow_redirects=True)
+    assert b"more than the contract" in rejected.data
+    form = html.fromstring(rejected.data).xpath('//form[@data-schedule-form]')[0]
+    for key in ("label", "value", "holdback_percent"):
+        assert form.xpath(f'.//input[@name="{key}"]/@value') == over[key]
+    assert version() == current
+    assert b"Your changes have not been saved" not in client.get(url).data
     first = PaymentMilestone.query.order_by(PaymentMilestone.position).first()
     stale = {"action": "invoice", "milestone_id": str(first.id), "schedule_version": empty}
     assert b"schedule has changed" in client.post(url, data=stale, follow_redirects=True).data

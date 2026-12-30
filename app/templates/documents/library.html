@@ -19,9 +19,9 @@
   <a href="{{ url_for('documents.subcontractors') }}">Subcontractors</a>
   <a href="{{ url_for('equipment.index') }}" data-equipment-link>Equipment</a>
   {% if people_admin %}<a href="{{ url_for('documents.people') }}">People</a>{% endif %}
-  · <a href="{{ url_for('documents.library', expiring=30) }}" data-documents-expiring>Expiring in 30 days</a>
-  · <a href="{{ url_for('documents.library', dates='proposed') }}">Dates to confirm</a>
-  · <a href="{{ url_for('documents.library', review='1') }}">To review</a>
+  <a href="{{ url_for('documents.library', expiring=30) }}" data-documents-expiring>Expiring in 30 days</a>
+  <a href="{{ url_for('documents.library', dates='proposed') }}">Dates to confirm</a>
+  <a href="{{ url_for('documents.library', review='1') }}">To review</a>
 </p>
 
 <form class="docs-filters" method="get" action="{{ url_for('documents.library') }}" role="search" data-documents-search>

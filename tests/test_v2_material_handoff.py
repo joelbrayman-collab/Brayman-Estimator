@@ -182,3 +182,48 @@ def test_corrected_quantity_is_what_is_requested_ordered_and_delivered_and_the_f
     from app.services import delivery_confirmations as D_
 
     assert D_.outstanding(order) == []
+
+
+def test_empty_quantity_cannot_approve_the_old_value(env):
+    app, facts = env
+    _, row = _request(app, facts)
+    ben = Person(app, "ben")
+    url = f"/operations/material-requests/{row.id}"
+    for blank in ("", "  "):
+        result = ben.flash_after(url, {"action": "approve", "approved_quantity": blank,
+                                       "approved_unit": "EA", "office_note": "Hold for pickup"})
+        assert "Quantity: enter a number" in result
+        current = _fresh(FieldMaterialRequest, row.id)
+        assert current.status == "SUBMITTED" and current.approved_quantity is None
+        assert _shares() == 0
+    ben.post(url, data={"action": "approve", "approved_quantity": "27", "approved_unit": "EA"})
+    current = _fresh(FieldMaterialRequest, row.id)
+    assert current.status == "APPROVED" and current.order_quantity == D("27")
+    assert _shares() == 0
+
+
+def test_field_material_pdf_uses_current_contractor_identity(env):
+    from io import BytesIO
+    from pypdf import PdfReader
+    from app.services.brand_profile import ensure_current_brand_profile
+    from app.services.deck_takeoff import storage
+
+    app, facts = env
+    profile = ensure_current_brand_profile(ORG)
+    profile.customer_facing_name = "Harbour Services"
+    profile.legal_name = "Harbour Services Ltd"
+    profile.address = "42 Synthetic Lane"
+    db.session.commit()
+    _, row = _request(app, facts)
+    ben = Person(app, "ben")
+    url = f"/operations/material-requests/{row.id}"
+    ben.post(url, data={"action": "approve", "approved_quantity": "24", "approved_unit": "EA",
+                        "seen_quantity": "24", "seen_unit": "EA"})
+    ben.flash_after(url, {"action": "send", "account_id": str(facts["account"].id)})
+    share = SupplierRequestShare.query.filter_by(source_kind="FIELD_REQUEST").one()
+    reader = PdfReader(BytesIO(storage.request_pdf(ORG, facts["project"].id, share.source_ref)))
+    assert reader.metadata.author == "Harbour Services"
+    for page in reader.pages:
+        text = page.extract_text()
+        assert "Harbour Services" in text and "42 Synthetic Lane" in text
+        assert "brayman" not in text.lower()

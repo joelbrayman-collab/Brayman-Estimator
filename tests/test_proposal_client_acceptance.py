@@ -74,10 +74,15 @@ def test_signed_off_estimate_goes_to_the_client_as_a_link_and_acceptance_generat
     assert view.status_code == 200 and "Accept Proposal" in view.get_data(as_text=True)
     assert view.headers["Cache-Control"] == "no-store"
     assert db.session.get(ProposalClientLink, link.id).view_count == 1
-    assert public.get(path + "/pdf").mimetype == "application/pdf"
+    pdf = public.get(path + "/pdf")
+    assert pdf.mimetype == "application/pdf"
+    for response in (view, pdf, public.get(path + "/logo")):
+        assert response.headers["Cache-Control"] == "no-store"
+        assert response.headers["Referrer-Policy"] == "no-referrer"
 
     refused = public.post(path + "/accept", data={"confirmed_name": CLIENT[0]})
     assert refused.status_code == 400 and "Tick the box" in refused.get_data(as_text=True)
+    assert 'role="alert" tabindex="-1" autofocus' in refused.get_data(as_text=True)
     assert ProposalAcceptance.query.count() == 0
 
     accepted = public.post(path + "/accept", data={"accept": "yes", "requested_start": "2099-01-01", "confirmed_name": CLIENT[0]})
@@ -88,6 +93,17 @@ def test_signed_off_estimate_goes_to_the_client_as_a_link_and_acceptance_generat
     proposal = db.session.get(PA.Proposal, proposal.id)
     assert proposal.status == "Accepted" and proposal.estimate_version.status == "Accepted"
     assert row.contract_id is not None, row.contract_block_code
+
+    root = f"/estimates/{version.estimate_id}"
+    for path_suffix in ("", "/edit", f"/versions/{version.id}"):
+        screen = client.get(root + path_suffix)
+        assert b">Unlock</button>" not in screen.data and b">Create Proposal</a>" not in screen.data
+        assert b"data-accepted-next" in screen.data and b"/change-orders/new" in screen.data
+        assert b"/revise\"" not in screen.data and b"/versions/new\"" not in screen.data
+    for submission in ("/versions/new", f"/versions/{version.id}/revise"):
+        client.post(root + submission, data={"reason": "Stale edit"})
+        db.session.refresh(version.estimate)
+        assert version.estimate.current_version_id == version.id and len(version.estimate.versions) == 1
 
     again = public.post(path + "/accept", data={"accept": "yes", "requested_start": "2099-01-01", "confirmed_name": CLIENT[0]})
     assert again.status_code == 400 and "Proposal accepted" in again.get_data(as_text=True)
@@ -154,6 +170,11 @@ def test_old_wrong_and_expired_links_are_refused(app):
         PA.resolve_link(lookup + "." + secret[:-2] + "xx")
     link = db.session.get(ProposalClientLink, second.link.id)
     link.expires_at = datetime.utcnow() - timedelta(minutes=1); db.session.commit()
+    for path in (second.path, "/proposal/not-a-link"):
+        unavailable = app.test_client().get(path)
+        assert unavailable.status_code == 410
+        assert b"Ask your contractor" in unavailable.data and b"Brayman" not in unavailable.data
+        assert unavailable.headers["Cache-Control"] == "no-store"
     with pytest.raises(PA.ProposalAcceptanceError, match="expired"):
         PA.accept_via_link(_credential(second), confirmed_name=CLIENT[0], accepted=True, requested_start="2099-01-01", client_ip=None, user_agent=None)
     assert ProposalAcceptance.query.count() == 0

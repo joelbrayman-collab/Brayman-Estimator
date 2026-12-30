@@ -294,3 +294,27 @@ def test_version_page_has_create_proposal_button(client, estimate, template):
     response = client.get(f"/estimates/{estimate.id}/versions/{version.id}")
     assert response.status_code == 200
     assert b"Create Proposal" in response.data
+
+
+def test_template_editor_retains_unshown_legacy_fields(client, app):
+    legacy = {key: "Archived " + key for key in (
+        "default_intro_text", "default_scope_intro", "default_exclusions",
+        "default_clarifications", "default_schedule_text",
+    )}
+    saved = create_proposal_template(name="Legacy template", **legacy)
+    response = client.post(f"/proposal-templates/{saved.id}/edit", data={
+        "name": "Edited template", "is_active": "on", "default_payment_terms": "Due on receipt",
+    })
+    assert response.status_code == 302
+    db.session.refresh(saved)
+    assert saved.default_payment_terms == "Due on receipt"
+    assert {key: getattr(saved, key) for key in legacy} == legacy
+
+
+def test_invalid_default_edit_leaves_template_unchanged(app):
+    from app.services.proposals import update_proposal_template
+
+    saved = create_proposal_template(name="Original", is_default=True, is_active=True)
+    with pytest.raises(ProposalServiceError, match="must be active"):
+        update_proposal_template(saved, name="Rejected", is_active=False)
+    assert saved.name == "Original" and saved.is_active and saved.is_default

@@ -93,7 +93,12 @@
       a.addEventListener("click", function (event) {
         if (pagesLayout || !frame) return;  // the page list scrolls to the sheet by itself
         event.preventDefault();
-        frame.src = whole + "#page=" + a.getAttribute("data-sp-goto") + "&view=FitH";
+        // Chromium can ignore a fragment-only update in a loaded PDF viewer.
+        // Start a fresh viewer on the selected sheet, keeping the same offline file URL.
+        var nextFrame = frame.cloneNode(false);
+        nextFrame.src = whole + "#page=" + a.getAttribute("data-sp-goto") + "&view=FitH";
+        frame.replaceWith(nextFrame);
+        frame = nextFrame;
       });
     });
     if (navigator.standalone) {

@@ -388,3 +388,82 @@ def test_change_order_credit_lines_service_and_ui(client, project):
     # Verify change order subtotal reflects all credits: 2000 - 200 - 578.80 - 386.49 = 834.71
     db.session.refresh(co)
     assert co.subtotal == Decimal("834.71")
+
+
+def test_estimate_change_order_receipt_preserves_choice_and_prevents_repeat_review(client, estimate, monkeypatch):
+    import re
+    from types import SimpleNamespace
+    from app.services import change_order_review
+
+    notices = []
+
+    def capture(order, **kwargs):
+        notices.append(order.id)
+        return SimpleNamespace(sent=True, recipient_email="review@example.invalid")
+
+    monkeypatch.setattr(change_order_review, "send_change_order_review_notice_result", capture)
+    path = f"/estimates/{estimate.id}/versions/{estimate.current_version_id}/change-orders/new"
+
+    def token():
+        return re.search(r'name="submission_token" value="([^"]+)"', client.get(path).get_data(as_text=True))[1]
+
+    data = dict(title="Wiring", project_id=estimate.project_id, status="Pending Approval",
+                submission_token=token(), markup_percent="0", tax_percent="0", copy_estimate_lines="on")
+    bad = client.post(path, data=dict(data, markup_percent="invalid"))
+    assert b'name="copy_estimate_lines" checked' in bad.data and data["submission_token"].encode() in bad.data
+    assert not ChangeOrder.query.count()
+    first = client.post(path, data=data)
+    again = client.post(path, data=data)
+    assert first.status_code == again.status_code == 302 and first.location == again.location
+    order = ChangeOrder.query.one()
+    assert notices == [order.id] and len(order.items) == 1
+    changed = client.post(path, data=dict(data, copy_estimate_lines=""))
+    assert b"This form was already used" in changed.data and ChangeOrder.query.count() == 1
+    assert client.post(path, data=dict(data, submission_token=token())).status_code == 302
+    assert ChangeOrder.query.count() == 2 and len(notices) == 2
+
+
+def test_estimate_order_refuses_wrong_project_and_invalid_date(client, estimate):
+    path = f"/estimates/{estimate.id}/versions/{estimate.current_version_id}/change-orders/new"
+    for fields in (dict(project_id=999999), dict(requested_date="not a date")):
+        error = client.post(path, data=dict(title="Scope", **fields))
+        assert b"Create Change Order" in error.data and b"does not match format" not in error.data
+        assert not ChangeOrder.query.count()
+
+
+@pytest.mark.parametrize("start,end", [("invalid", "2026-01-01"), ("2026-02-01", "2026-01-01"), ("", "2026-02-30")])
+def test_invalid_change_order_filters_offer_recovery(client, project, start, end):
+    response = client.get("/project-controls/change-orders", query_string={
+        "project_id": project.id, "q": "Panel", "date_from": start, "date_to": end,
+    })
+    assert response.status_code == 200
+    assert b'data-date-error' in response.data and b'value="Panel"' in response.data
+    assert b"No change orders found" not in response.data
+
+
+def test_invalid_credit_preserved_only_on_current_revision(client, project):
+    co = create_change_order(project=project, title="Fixture swap")
+    path = f"/project-controls/change-orders/{co.id}/items/new"
+    draft = dict(_co_rev(co.id), description="Unused fixtures", entry_type="credit",
+                 quantity="3", unit="ea", unit_price="oops")
+    error = client.post(path, data=draft)
+    assert error.status_code == 200
+    assert b'value="Unused fixtures"' in error.data and b'value="credit" selected' in error.data
+    assert b'value="oops"' in error.data and not co.items
+    add_change_order_item(co, description="New work", quantity=1, unit="ea", unit_price=25)
+    stale = client.post(path, data=draft, follow_redirects=True)
+    assert b'New work' in stale.data and b'Unused fixtures' not in stale.data
+    assert len(co.items) == 1
+
+
+@pytest.mark.parametrize("bad_date", ["2026-02-30", "not-a-date"])
+def test_change_order_date_recovery(client, project, bad_date):
+    co = create_change_order(project=project, title="Original")
+    for path in ("new", f"{co.id}/edit"):
+        response = client.post(f"/project-controls/change-orders/{path}", data={
+            **_co_rev(co.id), "project_id": project.id, "title": "Correction",
+            "requested_date": bad_date, "notes": "Keep my notes",
+        })
+        assert b"Choose a valid requested date." in response.data
+        assert b"Keep my notes" in response.data and b"does not match format" not in response.data
+        assert ChangeOrder.query.one().title == "Original"

@@ -22,10 +22,6 @@ from app.models import Estimate, EstimateVersion, Project
 from app.project_controls import repository as repo
 from app import db
 from app.project_controls.models import CHANGE_ORDER_STATUSES, ChangeOrder, ChangeOrderItem
-from app.project_controls.pdf import (
-    generate_change_order_pdf,
-    sanitize_change_order_filename,
-)
 from app.services.auth import form_actor
 from app.services.organizations import get_current_organization_id
 from app.services.shared_api import get_organization_project
@@ -85,6 +81,13 @@ def _parse_date(value):
     if not value:
         return None
     return datetime.strptime(value, "%Y-%m-%d").date()
+
+
+def _requested_date():
+    try:
+        return _parse_date(request.form.get("requested_date"))
+    except ValueError as exc:
+        raise ChangeOrderServiceError("Choose a valid requested date.") from exc
 
 
 def _parse_datetime_start(value):
@@ -154,10 +157,17 @@ def list_change_orders():
     project_id = request.args.get("project_id", type=int)
     status = (request.args.get("status") or "").strip() or None
     search = (request.args.get("q") or "").strip() or None
-    date_from = _parse_datetime_start(request.args.get("date_from"))
-    date_to = _parse_datetime_end(request.args.get("date_to"))
+    date_error = None
+    try:
+        date_from = _parse_datetime_start(request.args.get("date_from"))
+        date_to = _parse_datetime_end(request.args.get("date_to"))
+    except ValueError:
+        date_error = "Choose valid dates, then apply the filters again."
+    else:
+        if date_from and date_to and date_from > date_to:
+            date_error = "Choose an end date on or after the start date, then apply the filters again."
 
-    change_orders = repo.list_change_orders(
+    change_orders = [] if date_error else repo.list_change_orders(
         project_id=project_id,
         status=status,
         date_from=date_from,
@@ -170,6 +180,7 @@ def list_change_orders():
     )
     return render_template(
         "project_controls/change_orders/list.html",
+        date_error=date_error,
         change_orders=change_orders,
         signing_overlays=signing_overlays,
         projects=projects,
@@ -184,7 +195,7 @@ def list_change_orders():
     )
 
 
-def _co_submission(org_id, project_id, activity_id, actor_id, form):
+def _co_submission(org_id, project_id, activity_id, actor_id, form, *, estimate_version_id=None):
     """Claim a served form before saving its order and pricing audit in one transaction."""
     from app.models import PricingAuditEvent
     from app.services.company_claim import claim_company
@@ -195,6 +206,8 @@ def _co_submission(org_id, project_id, activity_id, actor_id, form):
     fields = ("title", "description", "reason", "requested_by", "requested_date",
               "markup_percent", "tax_percent", "status", "notes", "approved_internal_direct_cost")
     payload = [project_id, activity_id, actor_id, [form.get(k) for k in fields]]
+    if estimate_version_id is not None:
+        payload.append(["estimate", estimate_version_id, form.get("copy_estimate_lines") == "on"])
     key = hashlib.sha256(token.encode()).hexdigest()
     fingerprint = hashlib.sha256(json.dumps(payload).encode()).hexdigest()
     detail = key + ":" + fingerprint
@@ -311,7 +324,7 @@ def create_change_order_route():
                     description=request.form.get("description", ""),
                     reason=request.form.get("reason", ""),
                     requested_by=form_actor("requested_by"),
-                    requested_date=_parse_date(request.form.get("requested_date")),
+                    requested_date=_requested_date(),
                     markup_percent=request.form.get("markup_percent") or 0,
                     tax_percent=request.form.get("tax_percent") or None,
                     notes=request.form.get("notes", ""),
@@ -334,7 +347,7 @@ def create_change_order_route():
                     description=request.form.get("description", ""),
                     reason=request.form.get("reason", ""),
                     requested_by=form_actor("requested_by"),
-                    requested_date=_parse_date(request.form.get("requested_date")),
+                    requested_date=_requested_date(),
                     markup_percent=request.form.get("markup_percent") or 0,
                     tax_percent=request.form.get("tax_percent") or None,
                     notes=request.form.get("notes", ""),
@@ -361,7 +374,7 @@ def create_change_order_route():
                 next_view=next_view,
             )
 
-        flash("Change order created. Add line items, then set status to Pending Approval or click 'Email Review Link to Ben'.", "success")
+        flash("Change order created. Add line items, then set the status to Pending Approval or select Email Review Link.", "success")
         detail_kwargs = {"id": change_order.id}
         if next_view == "hub":
             detail_kwargs["next"] = "hub"
@@ -399,7 +412,7 @@ def create_from_estimate_version(estimate_id, version_id):
     org_id = get_current_organization_id()
     estimate = (
         Estimate.query.join(Project, Estimate.project_id == Project.id)
-        .filter(Estimate.id == estimate_id, Project.organization_id == org_id)
+        .filter(Estimate.id == estimate_id, Estimate.organization_id == org_id, Project.organization_id == org_id)
         .first_or_404()
     )
     version = EstimateVersion.query.filter_by(
@@ -410,9 +423,25 @@ def create_from_estimate_version(estimate_id, version_id):
     projects = customer_projects_only(Project.query.filter_by(organization_id=org_id)).order_by(Project.name).all()
 
     if request.method == "POST":
+        from flask_login import current_user
+        from app.services.pricing_engine import record_pricing_audit
+        from app.services.work_scope import actor_name
+
         copy_lines = request.form.get("copy_estimate_lines") == "on"
         try:
+            if "project_id" in request.form and request.form.get("project_id", type=int) != project.id:
+                raise ChangeOrderServiceError(CHANGE_ORDER_PROJECT_MISMATCH)
+            earlier, receipt = _co_submission(
+                org_id, project.id, None, current_user.id, request.form, estimate_version_id=version.id,
+            )
+            if earlier is not None:
+                destination = url_for("project_controls.view_change_order", id=earlier.id)
+                db.session.rollback()
+                flash("That change order was already saved. Nothing was added twice.", "success")
+                return redirect(destination)
+            requested_date = _requested_date()
             change_order = create_change_order(
+                commit=False,
                 project=project,
                 title=request.form.get("title")
                 or f"Change Order — {estimate.estimate_number}",
@@ -421,7 +450,7 @@ def create_from_estimate_version(estimate_id, version_id):
                 or estimate.title,
                 reason=request.form.get("reason", ""),
                 requested_by=form_actor("requested_by"),
-                requested_date=_parse_date(request.form.get("requested_date")),
+                requested_date=requested_date,
                 estimate_version=version,
                 markup_percent=request.form.get("markup_percent")
                 or (
@@ -436,21 +465,20 @@ def create_from_estimate_version(estimate_id, version_id):
                 status=request.form.get("status") or "Draft",
                 organization_id=org_id,
             )
+            if receipt:
+                record_pricing_audit(
+                    "CHANGE_ORDER_CREATED", "change_order", change_order.id,
+                    actor=actor_name(current_user), detail=receipt, organization_id=org_id,
+                )
+            db.session.commit()
         except (ChangeOrderServiceError, ValueError) as exc:
+            db.session.rollback()
             flash(str(exc), "error")
-            form = request.form
-            return render_template(
-                "project_controls/change_orders/form.html",
-                form=form,
-                projects=projects,
-                statuses=CHANGE_ORDER_STATUSES,
-                change_order=None,
-                estimate=estimate,
-                version=version,
+            return _render_change_order_form(
+                form=request.form, projects=projects, estimate=estimate, version=version,
             )
 
         if change_order.status == "Pending Approval" and change_order.items:
-            from flask_login import current_user
             from app.services.change_order_review import send_change_order_review_notice_result
 
             notice = send_change_order_review_notice_result(
@@ -466,7 +494,7 @@ def create_from_estimate_version(estimate_id, version_id):
                 )
             else:
                 flash(
-                    f"Change order created from estimate version, but Ben was NOT emailed ({notice.error}). Use 'Email Review Link to Ben' to retry.",
+                    "Change order created. The review email was not sent. Check the reviewer settings and select Email Review Link to try again.",
                     "error",
                 )
         else:
@@ -491,26 +519,20 @@ def create_from_estimate_version(estimate_id, version_id):
         "notes": "",
         "copy_estimate_lines": "",
     }
-    return render_template(
-        "project_controls/change_orders/form.html",
-        form=form,
-        projects=projects,
-        statuses=CHANGE_ORDER_STATUSES,
-        change_order=None,
-        estimate=estimate,
-        version=version,
-    )
+    return _render_change_order_form(form=form, projects=projects, estimate=estimate, version=version)
 
 
 @project_controls_bp.route("/project-controls/change-orders/<int:id>")
-def view_change_order(id):
+def view_change_order(id, *, line_error=None, status_error=None):
     change_order = repo.get_change_order(id)
     if change_order is None:
         abort(404)
     tab = (request.args.get("tab") or "overview").strip().lower()
+    if line_error:
+        tab = "items"
     if tab not in {"overview", "items", "notes", "history"}:
         tab = "overview"
-    editing_item_id = request.args.get("edit_item", type=int)
+    editing_item_id = None if line_error else request.args.get("edit_item", type=int)
     item_edit_form = None
     if editing_item_id:
         item = next(
@@ -552,12 +574,16 @@ def view_change_order(id):
     )
 
     package_options = [(p.id, p.display_name) for p in WP.packages(G.get_guided(organization_id, change_order.project_id))]
+    from app.services.change_order_review import review_display_name
     return render_template(
         "project_controls/change_orders/detail.html",
+        review_label=review_display_name(organization_id),
         package_options=package_options,
         package_names=dict(package_options),
         change_order=change_order,
         tab=tab,
+        line_error=line_error,
+        status_error=status_error,
         statuses=CHANGE_ORDER_STATUSES,
         editing_item_id=editing_item_id,
         item_edit_form=item_edit_form,
@@ -593,7 +619,7 @@ def _flash_pending_approval_review_notice(change_order, *, previous_status, base
         return
     if not change_order.items:
         flash(
-            f'{base_message} Ben was NOT emailed because there are no line items yet. Add line items and click "Email Review Link to Ben".',
+            f"{base_message} Add line items before sending the review link.",
             "error",
         )
         return
@@ -613,7 +639,7 @@ def _flash_pending_approval_review_notice(change_order, *, previous_status, base
         )
     else:
         flash(
-            f'{base_message} Ben was NOT emailed ({notice.error}). Use "Email Review Link to Ben" to retry.',
+            f"{base_message} The review email was not sent. Check the reviewer settings and select Email Review Link to try again.",
             "error",
         )
 
@@ -634,7 +660,7 @@ def edit_change_order(id):
                 description=request.form.get("description", ""),
                 reason=request.form.get("reason", ""),
                 requested_by=form_actor("requested_by"),
-                requested_date=_parse_date(request.form.get("requested_date")),
+                requested_date=_requested_date(),
                 project_id=request.form.get("project_id", type=int),
                 markup_percent=request.form.get("markup_percent") or 0,
                 tax_percent=request.form.get("tax_percent") or 0,
@@ -688,6 +714,14 @@ def update_status(id):
             seen_revision=request.form.get("seen_revision", ""),
         )
     except ChangeOrderServiceError as exc:
+        from app.project_controls.services import change_order_revision
+        db.session.rollback()
+        if (str(exc) != STALE_CHANGE_ORDER
+                and request.form.get("seen_revision") == change_order_revision(change_order)
+                and change_order_is_extra_work(change_order)
+                and change_order.status not in ("Approved", "Invoiced")
+                and request.form.get("status") == "Approved"):
+            return view_change_order(id, status_error=str(exc))
         flash(str(exc), "error")
     else:
         _flash_pending_approval_review_notice(
@@ -724,7 +758,12 @@ def add_item(id):
             seen_revision=request.form.get("seen_revision", ""),
         )
     except ChangeOrderServiceError as exc:
-        flash(str(exc), "error")
+        from app.project_controls.services import change_order_revision
+        db.session.rollback()
+        if (str(exc) != STALE_CHANGE_ORDER and not terms_lock(change_order)
+                and request.form.get("seen_revision") == change_order_revision(change_order)):
+            return view_change_order(id, line_error=str(exc))
+        flash(STALE_CHANGE_ORDER if not terms_lock(change_order) else str(exc), "error")
     else:
         flash("Line item added.", "success")
     return redirect(
@@ -762,8 +801,10 @@ def edit_item(id, item_id):
         if str(exc) == STALE_CHANGE_ORDER:   # open the items as they are now, not the old typing under the new lines
             return redirect(url_for("project_controls.view_change_order", id=change_order.id, tab="items"))
         organization_id = getattr(g, "organization_id", None) or get_current_organization_id()
+        from app.services.change_order_review import review_display_name
         return render_template(
             "project_controls/change_orders/detail.html",
+            review_label=review_display_name(organization_id),
             change_order=change_order,
             tab="items",
             statuses=CHANGE_ORDER_STATUSES,
@@ -808,7 +849,7 @@ def send_review_notice_route(id):
     )
     if not notice.sent:
         flash(
-            f"Ben was NOT emailed ({notice.error}). Check reviewer/email settings and retry.",
+            "The review email was not sent. Check the reviewer settings and try again.",
             "error",
         )
     else:
@@ -883,21 +924,21 @@ def add_change_order_attachment(id):
     if change_order is None:
         abort(404)
     organization_id = getattr(g, "organization_id", None) or get_current_organization_id()
-    back = redirect(url_for("project_controls.view_change_order", id=change_order.id))
+    back = redirect(url_for("project_controls.view_change_order", id=change_order.id, section="attachments", _anchor="attachments"))
     if is_change_order_sent(change_order.id, organization_id):
-        flash("This change order has already been sent; attachments are locked.", "error")
+        flash("Attachments are locked because this change order has already been sent.", "error")
         return back
     upload = request.files.get("attachment")
     if upload is None or not upload.filename:
         flash("Choose a PDF or a picture to attach.", "error")
         return back
     try:
-        entry = add_extra_pdf(change_order, filename=upload.filename, data=upload.read(MAX_EXTRA_READ + 1),
-                              actor=actor_name(current_user))
+        add_extra_pdf(change_order, filename=upload.filename, data=upload.read(MAX_EXTRA_READ + 1),
+                      actor=actor_name(current_user))
     except ExtraPdfError as exc:
         flash(str(exc), "error")
         return back
-    flash(f"'{entry['filename']}' will be attached to this Change Order PDF and CaliSIGN package.", "success")
+    flash("The file will be attached to the customer PDF and CaliSIGN package.", "success")
     return back
 
 
@@ -913,10 +954,12 @@ def remove_change_order_attachment(id, attachment_id):
         abort(404)
     organization_id = getattr(g, "organization_id", None) or get_current_organization_id()
     if is_change_order_sent(change_order.id, organization_id):
-        flash("This change order has already been sent; attachments are locked.", "error")
+        flash("Attachments are locked because this change order has already been sent.", "error")
     elif remove_extra_pdf(change_order, attachment_id, actor=actor_name(current_user)):
         flash("Attached PDF removed.", "success")
-    return redirect(url_for("project_controls.view_change_order", id=change_order.id))
+    else:
+        flash("The attachment is no longer available. Check the current list below.", "error")
+    return redirect(url_for("project_controls.view_change_order", id=change_order.id, section="attachments", _anchor="attachments"))
 
 
 @project_controls_bp.route("/project-controls/change-orders/<int:id>/attachments/<attachment_id>")
@@ -939,60 +982,16 @@ MAX_EXTRA_READ = 40 * 1024 * 1024
 
 @project_controls_bp.route("/project-controls/change-orders/<int:id>/pdf")
 def download_change_order_pdf(id):
-    from io import BytesIO
-    from app import db
-    from app.models.signing import SigningRequest
-    from app.services.change_order_review import SENT_SIGNING_STATUSES
-    from app.services.signing import retrieve_frozen_artifact_bytes
-
     change_order = repo.get_change_order(id)
     if change_order is None:
         abort(404)
     organization_id = getattr(g, "organization_id", None) or get_current_organization_id()
     overlay = overlay_for_change_order(change_order.id, organization_id)
-    if overlay.request_id is not None and overlay.request_status == "EXECUTED":
-        # 21 Dec 2026: once both sides have signed, the top Download PDF is the SIGNED copy (it used to hand back the
-        # unsigned original, which looked blank next to the emailed signed copy).
-        from app.services.signing import SigningServiceError, retrieve_executed_artifact_bytes
+    from app.project_controls.pdf_response import change_order_pdf_response
 
-        try:
-            executed = retrieve_executed_artifact_bytes(overlay.request_id, organization_id)
-        except SigningServiceError:
-            executed = None
-        if executed:
-            base = sanitize_change_order_filename(change_order)
-            return send_file(
-                BytesIO(executed),
-                mimetype="application/pdf",
-                as_attachment=True,
-                download_name=(base[:-4] if base.lower().endswith(".pdf") else base) + "-signed.pdf",
-            )
-    if overlay.request_id is not None and overlay.request_status in SENT_SIGNING_STATUSES:
-        signing_req = db.session.get(SigningRequest, overlay.request_id)
-        if signing_req is not None and signing_req.frozen_artifact is not None:
-            try:
-                frozen_bytes = retrieve_frozen_artifact_bytes(signing_req.frozen_artifact)
-            except Exception:
-                from flask import current_app
-
-                current_app.logger.error(
-                    "Frozen signing artifact verification failed for sent CO %s",
-                    change_order.id,
-                    exc_info=True,
-                )
-                abort(500)
-            return send_file(
-                BytesIO(frozen_bytes),
-                mimetype="application/pdf",
-                as_attachment=True,
-                download_name=sanitize_change_order_filename(change_order),
-            )
-    pdf_buffer = generate_change_order_pdf(change_order)
-    return send_file(
-        pdf_buffer,
-        mimetype="application/pdf",
-        as_attachment=True,
-        download_name=sanitize_change_order_filename(change_order),
+    return change_order_pdf_response(
+        change_order, organization_id, overlay, office=True,
+        back=url_for("project_controls.view_change_order", id=id),
     )
 
 
@@ -1012,8 +1011,8 @@ def change_order_review_hold(id):
     actor = getattr(current_user, "name", None) or getattr(current_user, "email", None) or "Office"
     set_review_hold(change_order, held, actor=str(actor))
     flash(
-        "On hold: no reminders to Ben and no red flag until you take it off hold." if held
-        else "Off hold: Ben is waited on and reminded every 2 days again.",
+        "On hold. Review reminders and alerts are paused." if held
+        else "Review reminders will resume every two days.",
         "success",
     )
     return redirect(url_for("project_controls.view_change_order", id=change_order.id))

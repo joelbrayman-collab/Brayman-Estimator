@@ -3,12 +3,13 @@
 {% block title %}Production Rates | {{ platform_name() }}{% endblock %}
 {% block page_title %}Production Rates{% endblock %}
 
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/labour-list.css') }}">{% endblock %}
 {% block content %}
 <div class="page-heading">
     <div>
         <p class="eyebrow">{{ contractor_copy.LABOUR_RATES_HEADING }}</p>
         <h1>Production rates</h1>
-        <p>Hours per production unit. Not a direct labour cost rate. Organization-approved versions are created only by approving a suggested update.</p>
+        <p>Review hours per unit of work. Approve a suggested update to set a company rate.</p>
     </div>
     <a class="button" href="{{ url_for('labour_engine.create_standard') }}">New draft standard</a>
 </div>
@@ -16,7 +17,7 @@
 <p><a class="button-link" href="{{ url_for('labour_engine.index') }}">{{ contractor_copy.LABOUR_RATES_HEADING }} home</a></p>
 
 {% if standards %}
-<table class="data-table">
+<table class="data-table labour-list">
     <thead>
         <tr>
             <th>Task</th>
@@ -24,7 +25,7 @@
             <th>Rate</th>
             <th>Unit</th>
             <th>Conditions</th>
-            <th>Class</th>
+            <th>Source</th>
             <th>Approval</th>
             <th></th>
         </tr>
@@ -32,13 +33,13 @@
     <tbody>
         {% for standard in standards %}
         <tr>
-            <td>{{ standard.labour_task.task_code }}</td>
-            <td>v{{ standard.version_number }}</td>
-            <td>{{ standard.production_rate }}</td>
-            <td>{{ standard.unit_of_measure }}</td>
-            <td>{{ standard.applicable_conditions or "—" }}</td>
-            <td>{{ contractor_copy.office_status_label(standard.evidence_class) }}</td>
-            <td>{{ contractor_copy.office_status_label(standard.approval_status) }}</td>
+            <td data-title="Task">{{ standard.labour_task.task_code }}</td>
+            <td data-title="Version">v{{ standard.version_number }}</td>
+            <td data-title="Rate">{{ standard.production_rate }}</td>
+            <td data-title="Unit">{{ standard.unit_of_measure }}</td>
+            <td data-title="Conditions">{{ standard.applicable_conditions or "—" }}</td>
+            <td data-title="Source">{{ contractor_copy.labour_source_label(standard.evidence_class) }}</td>
+            <td data-title="Approval">{{ contractor_copy.office_status_label(standard.approval_status) }}</td>
             <td><a class="button-link" href="{{ url_for('labour_engine.standard_detail', standard_id=standard.id) }}">View</a></td>
         </tr>
         {% endfor %}
@@ -47,7 +48,7 @@
 {% else %}
 <div class="empty-state">
     <h2>No production rate standards</h2>
-    <p>Create a draft, then approve it as a suggested rate update. Historical evidence does not auto-promote.</p>
+    <p>Start with a draft to record how long a task takes.</p>
 </div>
 {% endif %}
 {% endblock %}

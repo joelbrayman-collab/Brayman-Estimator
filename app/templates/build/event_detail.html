@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 
-{% block title %}Field observation {{ event.id }} | {{ project.name }}{% endblock %}
+{% block title %}Site note | {{ project.name }}{% endblock %}
 {% block page_title %}Field observation{% endblock %}
 
 {% block content %}
 <div class="page-heading">
     <div>
         <p class="eyebrow">BUILD</p>
-        <h1>Field observation {{ event.id }}</h1>
+        <h1>Site note</h1>
         <p class="muted-copy">{{ project.name }}{% if project.project_number %} · {{ project.project_number }}{% endif %}</p>
     </div>
     <div>
@@ -19,7 +19,7 @@
     <div class="form-grid">
         <div><p class="eyebrow">Occurred at</p><p>{{ event.occurred_at|local_time("%Y-%m-%d %H:%M") }}</p></div>
         <div><p class="eyebrow">Recorded at</p><p>{{ event.created_at|local_time("%Y-%m-%d %H:%M") }}</p></div>
-        <div><p class="eyebrow">Actor</p><p>{{ event.actor_display_name }}</p></div>
+        <div><p class="eyebrow">Recorded by</p><p>{{ event.actor_display_name }}</p></div>
         <div>
             <p class="eyebrow">Status</p>
             <p>
@@ -46,11 +46,11 @@
 </section>
 
 <section class="form-panel" style="margin-bottom: 20px;">
-    <h2>Original payloads</h2>
+    <h2>Original notes and files</h2>
     {% if originals %}
         {% for item in originals %}
         {% set original = item.original %}
-        <article class="panel" style="margin-top: 16px;">
+        <article class="panel" style="margin-top: 16px; overflow-wrap: anywhere;">
             {% if original.kind == "text" %}
             <p class="eyebrow">Text</p>
             <p class="muted-copy">Recorded by {{ original.actor_display_name }} at {{ original.created_at|local_time("%Y-%m-%d %H:%M") }}</p>
@@ -85,7 +85,7 @@
             <p class="muted-copy">Recorded by {{ original.actor_display_name }} at {{ original.created_at|local_time("%Y-%m-%d %H:%M") }}</p>
             {% if item.browser_audio %}
             <p style="margin-top: 12px;">
-                <audio controls src="{{ item.content_url }}" preload="metadata">
+                <audio style="max-width:100%" controls src="{{ item.content_url }}" preload="metadata">
                     Browser audio playback is not available for this original.
                 </audio>
             </p>
@@ -104,85 +104,72 @@
         {% endfor %}
     {% else %}
     <div class="empty-state empty-state-compact">
-        <h3>No original payloads</h3>
+        <h3>No notes or files</h3>
         <p>This event has no stored text, audio, or image originals yet.</p>
     </div>
     {% endif %}
 </section>
 
+{% if derived %}
 <section class="form-panel" style="margin-bottom: 20px;">
-    <h2>Derived candidates</h2>
-    <p class="muted-copy">Derived candidates are optional. Confirming or rejecting them does not change estimates, proposals, Change Orders, permits, take-off, or MONITOR records.</p>
-    {% if derived %}
-    <table class="data-table">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Kind</th>
-                <th>Status</th>
-                <th>Source</th>
-                <th>Proposer</th>
-                <th>Decision</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for candidate in derived %}
-            <tr>
-                <td>{{ candidate.id }}</td>
-                <td>{{ candidate.kind }}</td>
-                <td><span class="status">{{ candidate.status }}</span></td>
-                <td>{{ candidate.source }}</td>
-                <td>{{ candidate.proposer_display_name }}</td>
-                <td>
-                    {% if candidate.decided_at %}
-                    {{ candidate.decided_by_display_name }} · {{ candidate.decided_at|local_time("%Y-%m-%d %H:%M") }}
-                    {% else %}
-                    —
-                    {% endif %}
-                </td>
-                <td>
-                    {% if candidate.status == "PROPOSED" %}
-                    <form method="post" action="{{ url_for('build.confirm_candidate', project_id=project.id, event_id=event.id, candidate_id=candidate.id) }}" style="display:inline;">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit">Confirm</button>
-                    </form>
-                    <form method="post" action="{{ url_for('build.reject_candidate', project_id=project.id, event_id=event.id, candidate_id=candidate.id) }}" style="display:inline;">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit">Reject</button>
-                    </form>
-                    {% endif %}
-                </td>
-            </tr>
-            <tr>
-                <td colspan="7">
-                    <pre style="white-space: pre-wrap;">{{ candidate.payload_json }}</pre>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-    {% else %}
-    <div class="empty-state empty-state-compact">
-        <h3>No derived candidates</h3>
-        <p>Originals can stand alone. There is no Generate AI control on this office surface.</p>
-    </div>
-    {% endif %}
+    <h2>Suggestions</h2>
+    <p class="muted-copy">Review each suggestion here. Your decision won’t change the estimate or price.</p>
+    {% macro show_value(value) %}
+        {% if value is mapping %}
+            <dl>
+                {% for key, item in value.items() %}
+                <dt><strong>{{ key|replace('_', ' ')|capitalize }}</strong></dt>
+                <dd style="margin:0 0 .5rem">{{ show_value(item) }}</dd>
+                {% endfor %}
+            </dl>
+        {% elif value is sequence and value is not string %}
+            <ul>{% for item in value %}<li>{{ show_value(item) }}</li>{% endfor %}</ul>
+        {% elif value is boolean %}
+            {{ "Yes" if value else "No" }}
+        {% else %}
+            {{ value if value is not none else "—" }}
+        {% endif %}
+    {% endmacro %}
+    {% for candidate, details in derived %}
+    <article class="panel" style="overflow-wrap:anywhere">
+        <h3>{{ 'Test note' if candidate.kind == 'uat_note' else candidate.kind|replace('_', ' ')|capitalize }}</h3>
+        <p class="muted-copy">Suggested by {{ candidate.proposer_display_name }}
+            {% if candidate.source == "PROCESSOR" %} · Automated suggestion{% else %} · Test suggestion{% endif %}
+        </p>
+        {{ show_value(details) }}
+        {% if candidate.status == "PROPOSED" %}
+        <div class="form-actions">
+            <form method="post" action="{{ url_for('build.confirm_candidate', project_id=project.id, event_id=event.id, candidate_id=candidate.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit">Confirm</button>
+            </form>
+            <form method="post" action="{{ url_for('build.reject_candidate', project_id=project.id, event_id=event.id, candidate_id=candidate.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="button-secondary">Reject</button>
+            </form>
+        </div>
+        {% else %}
+        <p>{{ candidate.status|capitalize }} by {{ candidate.decided_by_display_name }} · {{ candidate.decided_at|local_time("%Y-%m-%d %H:%M") }}</p>
+        {% endif %}
+    </article>
+    {% endfor %}
 </section>
+{% endif %}
 
+{% if not successor %}
 <section class="form-panel">
     <h2>Record correction</h2>
-    <p class="muted-copy">A correction creates a new event with a new text original. The prior observation remains visible and is not edited.</p>
+    <p class="muted-copy">Save a new note linked to this one. The original stays visible.</p>
     <form method="post" action="{{ url_for('build.supersede_field_event', project_id=project.id, event_id=event.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label>
             Corrected observation *
-            <textarea name="text" rows="6" required></textarea>
+            <textarea name="text" rows="6" required>{{ request.form.get("text", "") }}</textarea>
         </label>
         <div class="form-grid">
             <label>
                 Occurred at (optional, {{ company_time_zone }} time)
-                <input type="datetime-local" name="occurred_at">
+                <input type="datetime-local" name="occurred_at" value="{{ request.form.get('occurred_at', '') }}">
             </label>
         </div>
         <div class="form-actions">
@@ -190,4 +177,5 @@
         </div>
     </form>
 </section>
+{% endif %}
 {% endblock %}

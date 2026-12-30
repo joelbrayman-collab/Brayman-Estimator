@@ -8,12 +8,14 @@ from __future__ import annotations
 
 from io import BytesIO
 
+from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 
-from app.presentation import contractor_copy
+NAVY = HexColor("#1E395B")
+GOLD = HexColor("#C99D2E")
 
 
 def render_fact_sheet(title: str, sections: list[tuple[str, list[str]]]) -> bytes:
@@ -23,7 +25,7 @@ def render_fact_sheet(title: str, sections: list[tuple[str, list[str]]]) -> byte
         pagesize=letter,
         leftMargin=0.75 * inch,
         rightMargin=0.75 * inch,
-        topMargin=0.75 * inch,
+        topMargin=1.05 * inch,
         bottomMargin=0.75 * inch,
         title=title,
     )
@@ -31,32 +33,43 @@ def render_fact_sheet(title: str, sections: list[tuple[str, list[str]]]) -> byte
     heading = ParagraphStyle(
         "DeskPrintHeading",
         parent=styles["Heading1"],
-        fontName="Times-Bold",
-        fontSize=16,
-        leading=20,
+        fontName="Helvetica-Bold",
+        textColor=NAVY,
+        fontSize=20,
+        leading=25,
         spaceAfter=8,
     )
     section = ParagraphStyle(
         "DeskPrintSection",
         parent=styles["Heading2"],
-        fontName="Times-Bold",
-        fontSize=12,
-        leading=15,
+        fontName="Helvetica-Bold",
+        textColor=NAVY,
+        fontSize=14,
+        leading=18,
         spaceBefore=10,
         spaceAfter=4,
     )
     body = ParagraphStyle(
         "DeskPrintBody",
         parent=styles["Normal"],
-        fontName="Times-Roman",
-        fontSize=11,
-        leading=14,
+        fontName="Helvetica",
+        fontSize=12,
+        leading=17,
+        spaceAfter=6,
     )
 
-    def _footer(canvas, document):
+    def _page(canvas, document):
         canvas.saveState()
-        canvas.setFont("Times-Roman", 9)
-        canvas.drawString(0.75 * inch, 0.45 * inch, f"Page {document.page}")
+        left = document.leftMargin + 6
+        right = letter[0] - document.rightMargin - 6
+        canvas.setFillColor(NAVY)
+        canvas.setFont("Helvetica-Bold", 13)
+        canvas.drawString(left, letter[1] - 52, "CalibraytAI")
+        canvas.setStrokeColor(GOLD)
+        canvas.setLineWidth(2)
+        canvas.line(left, letter[1] - 63, right, letter[1] - 63)
+        canvas.setFont("Helvetica", 10)
+        canvas.drawRightString(right, 0.45 * inch, f"Page {document.page}")
         canvas.restoreState()
 
     story = [Paragraph(_escape(title), heading), Spacer(1, 6)]
@@ -67,9 +80,7 @@ def render_fact_sheet(title: str, sections: list[tuple[str, list[str]]]) -> byte
             continue
         for line in lines:
             story.append(Paragraph(_escape(line), body))
-    story.append(Spacer(1, 8))
-    story.append(Paragraph(_escape(contractor_copy.PRINT_LABEL), body))
-    doc.build(story, onFirstPage=_footer, onLaterPages=_footer)
+    doc.build(story, onFirstPage=_page, onLaterPages=_page)
     return buffer.getvalue()
 
 

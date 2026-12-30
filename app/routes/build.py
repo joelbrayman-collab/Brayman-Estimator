@@ -4,6 +4,7 @@ Desktop HTML calls the authoritative BUILD service. Does not own Change Orders
 and does not implement Field Web capture chrome.
 """
 
+import json
 import re
 import uuid
 
@@ -85,7 +86,11 @@ def _handle_service_error(exc: BuildServiceError):
     if isinstance(exc, BuildConflictError):
         flash(str(exc), "error")
         return "conflict"
-    flash(str(exc), "error")
+    message = {
+        "occurred_at is not a valid datetime.": "Enter a valid date and time or leave it blank.",
+        "Text observation content is required.": "Enter a site note before saving.",
+    }.get(str(exc), str(exc))
+    flash(message, "error")
     return "invalid"
 
 
@@ -350,7 +355,7 @@ def view_field_event(project_id, event_id):
         event=event,
         successor=successor_event(event),
         originals=originals,
-        derived=list_derived_candidates(event),
+        derived=[(item, json.loads(item.payload_json)) for item in list_derived_candidates(event)],
     )
 
 
@@ -366,18 +371,10 @@ def supersede_field_event(project_id, event_id):
     try:
         correction = supersede_event(event, text=text, occurred_at=occurred)
     except BuildServiceError as exc:
-        result = _handle_service_error(exc)
-        if result == "conflict":
-            return redirect(
-                url_for(
-                    "build.view_field_event",
-                    project_id=project.id,
-                    event_id=event.id,
-                )
-            )
-        return redirect(
-            url_for("build.view_field_event", project_id=project.id, event_id=event.id)
-        )
+        db.session.rollback()
+        if _handle_service_error(exc) == "conflict":
+            return redirect(url_for("build.view_field_event", project_id=project.id, event_id=event.id))
+        return view_field_event(project.id, event.id)
     flash("Correction recorded. The prior observation remains visible.", "success")
     return redirect(
         url_for(
@@ -405,7 +402,7 @@ def confirm_candidate(project_id, event_id, candidate_id):
         return redirect(
             url_for("build.view_field_event", project_id=project.id, event_id=event.id)
         )
-    flash("Derived candidate confirmed. Commercial records were not changed.", "success")
+    flash("Suggestion confirmed. Your estimate and prices are unchanged.", "success")
     return redirect(
         url_for("build.view_field_event", project_id=project.id, event_id=event.id)
     )
@@ -428,7 +425,7 @@ def reject_candidate(project_id, event_id, candidate_id):
         return redirect(
             url_for("build.view_field_event", project_id=project.id, event_id=event.id)
         )
-    flash("Derived candidate rejected. Commercial records were not changed.", "success")
+    flash("Suggestion rejected. Your estimate and prices are unchanged.", "success")
     return redirect(
         url_for("build.view_field_event", project_id=project.id, event_id=event.id)
     )
@@ -451,13 +448,15 @@ def original_content(project_id, event_id, original_id):
         abort(404)
     as_attachment = str(request.args.get("download") or "") == "1"
     download_name = original.original_filename or path.name
-    return send_file(
+    response = send_file(
         path,
         mimetype=original.mime_type,
         as_attachment=as_attachment,
         download_name=download_name,
         max_age=0,
     )
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 @build_bp.route(
@@ -472,13 +471,15 @@ def original_display(project_id, event_id, original_id):
     path = open_display_rendition(original)
     if path is None or not path.is_file():
         abort(404)
-    return send_file(
+    response = send_file(
         path,
         mimetype="image/jpeg",
         as_attachment=False,
         download_name="display.jpg",
         max_age=0,
     )
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 def _original_view(project, event, original):

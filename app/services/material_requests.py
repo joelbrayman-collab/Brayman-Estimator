@@ -299,7 +299,7 @@ def _rows_for_manifest(rows):
 
 def send_to_supplier(rows: list, actor, *, account_id) -> dict:
     """Issue ONE supplier request (PDF, manifest, Supplier Hub share) for approved requests of one job."""
-    from app.services.brayman_supplier_estimate import render_supplier_response_request
+    from app.services.brayman_supplier_estimate import render_supplier_response_request, supplier_request_identity
     from app.services.deck_takeoff import storage
     from app.services.deck_takeoff.records import fingerprint
     from app.services.deck_takeoff.supplier_request import CURRENT_RESPONSE_FORM, FINAL
@@ -340,9 +340,9 @@ def send_to_supplier(rows: list, actor, *, account_id) -> dict:
     names = "; ".join(f"{r.number} from {r.requested_by_name}" for r in rows)
     intro = (
         "Please provide your current contractor pricing for the materials listed below (requested from the job site: "
-        f"{names}). Brayman Construction set every quantity and unit on this request. Please do not change them.",
+        f"{names}). Please keep the quantities and units as shown.",
         "For each line, enter your SKU, the unit cost, and the contractor discount (enter 0 if there is none). "
-        "Brayman calculates every total from its quantity when this PDF is returned. A blank discount is not zero.",
+        "The contractor calculates totals when you return this PDF. A blank discount is not zero.",
         f"{len(lines)} of {len(lines)} lines are marked {FINAL}. Prices are CAD before HST."
         + (f" Needed on site by {needed:%A %B} {needed.day}." if needed else ""),
     )
@@ -358,6 +358,7 @@ def send_to_supplier(rows: list, actor, *, account_id) -> dict:
     }
     if storage.load_request(org, project.id, request_id) is None:
         pdf = render_supplier_response_request(
+            contractor=supplier_request_identity(org),
             project_name=project.name, project_address=project.address or "",
             supplier_name=account.supplier.legal_name, issued_on=issued_at.strftime("%d %B %Y").lstrip("0"),
             intro=intro, rows=tuple({"number": l["number"], "item": l["item"], "status_label": l["status_label"],

@@ -72,6 +72,8 @@ def test_signed_out_goes_to_the_training_sign_in(app):
     r = app.test_client().get("/training/lessons/c01-sign-in")
     assert r.status_code == 302 and r.headers["Location"].endswith("/training/signin")
     page = app.test_client().get("/training/signin").get_data(as_text=True)
+    assert "brayman-construction-logo" not in page
+    assert "Need help signing in?" in page
     assert "I work for a contractor" in page and "I work for a building supplier" in page
     assert "I work on a crew (Field)" in page  # the third group: the Field crew (22 Oct 2026)
 
@@ -161,6 +163,23 @@ def test_tutor_minimize_restore_and_answers(app):
     assert TrainingTrainee.query.one().training_resume == f"{lesson.key}:0"
 
 
+def test_training_search_is_limited_to_my_tests_and_keeps_progress(app):
+    client = _client(app, "ben")
+    _post(client, "/training/register", data={"role": "OWNER"})
+    overview = _get(client, "/training/uat").get_data(as_text=True)
+    assert "<details class=\"tc-times\" data-test-module>" in overview
+    assert overview.count("data-uat-row=") == len(C.uat_for("CONTRACTOR", "OWNER"))
+    page = _get(client, "/training/uat?q=SIGN+IN").get_data(as_text=True)
+    assert 'action="/training/uat#tests"' in page
+    assert "<details class=\"tc-times\" data-test-module open>" in page
+    assert 'data-uat-row="uat-c01-sign-in"' in page
+    assert 'data-uat-row="uat-f01-sign-in"' not in page
+    empty = _get(client, "/training/uat?q=missing-case-958").get_data(as_text=True)
+    assert "No tests match" in empty and "Show all" in empty
+    assert "data-uat-row=" not in empty
+    assert TrainingUatResult.query.count() == 0
+
+
 def test_uat_is_separate_with_pass_fail_blocked_and_retests(app):
     ben = _client(app, "ben")
     _post(ben, "/training/register", data={"role": "OWNER"})
@@ -169,7 +188,10 @@ def test_uat_is_separate_with_pass_fail_blocked_and_retests(app):
     assert "Say what went wrong" in refused.get_data(as_text=True) and TrainingUatResult.query.count() == 0
     _post(ben, f"/training/uat/{case.key}", data={"status": "FAIL", "issue": "Password page error (synthetic)"})
     _post(ben, f"/training/uat/{case.key}", data={"status": "BLOCKED", "issue": "Waiting for the fix (synthetic)"})
+    overview = _get(ben, "/training/uat").get_data(as_text=True)
+    assert 'data-test-module open>' in overview and "1 to retest" in overview
     _post(ben, f"/training/uat/{case.key}", data={"status": "PASS", "notes": "Retested after the fix"})
+    assert "1 to retest" not in _get(ben, "/training/uat").get_data(as_text=True)
     attempts = TrainingUatResult.query.order_by(TrainingUatResult.attempt).all()
     assert [(a.attempt, a.status) for a in attempts] == [(1, "FAIL"), (2, "BLOCKED"), (3, "PASS")]
     page = _get(ben, f"/training/uat/{case.key}").get_data(as_text=True)
@@ -339,6 +361,15 @@ def test_uat_save_exit_keeps_invalid_notes_and_records_once(app):
     data["issue"] = "Synthetic issue"
     saved = _post(client, path, data=data)
     assert saved.status_code == 302 and saved.location.endswith("/training/uat")
+    data["notes"] = "Second <draft>"
+    stale = _post(client, path, data=data).get_data(as_text=True)
+    assert "Second &lt;draft&gt;" in stale and "data-retest-confirm" in stale
+    data.update(previous_attempts="1", review_required="1")
     _post(client, path, data=data)
     result = TrainingUatResult.query.one()
     assert (result.status, result.issue, result.notes) == ("BLOCKED", "Synthetic issue", "Retry <later>")
+    data["confirm_retest"] = "yes"
+    _post(client, path, data=data)
+    _post(client, path, data=data)
+    assert TrainingUatResult.query.count() == 2
+    assert TrainingUatResult.query.filter_by(attempt=2).one().notes == "Second <draft>"

@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-heading"><div><p class="eyebrow">PRO Desk · one-time setup</p><h1>Standard buildings</h1>
 <p class="muted-copy">The framing, lumber, panel and fastening answers {{ brand_for(supplier).name }} uses for its usual buildings. Quick Quote fills these in, so the counter only asks for the size, doors and floor. Every value here is the store's own; CalibraytAI does not supply or check structural values, and posts, trusses and headers stay flagged for technical review on every quotation.</p></div>
-<div class="pd-actions"><a class="button-quiet" href="{{ url_for('supplier_pro_desk.quick', supplier_id=supplier.id) }}">Quick Quote</a></div></div>
+<div class="pd-actions"><a class="button button-secondary" href="{{ url_for('supplier_pro_desk.index', supplier_id=supplier.id) }}">Back to quotations</a> <a class="button-quiet" href="{{ url_for('supplier_pro_desk.quick', supplier_id=supplier.id) }}">Quick Quote</a></div></div>
 
 {% for a in rows %}{% set v = a.values_json %}
 <div class="form-panel" data-standard-row="{{ a.id }}" data-standard-status="{{ a.status }}">

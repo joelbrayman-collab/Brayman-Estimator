@@ -3,7 +3,7 @@
 {% set f = package.frozen %}
 {% block content %}
 <div class="page-heading"><div><p class="eyebrow">PRO Desk · order-ready package</p><h1>Order for {{ q.number }}</h1>
-<p class="muted-copy">Accepted by {{ package.accepted_by }} on {{ package.accepted_at.strftime("%b %d, %Y") }} · record {{ (package.sha256 or "")[:12] }}. Enter it into {{ brand_for(supplier).name }}'s own sales system; quantities and prices are the accepted ones.</p></div>
+<p class="muted-copy">Accepted by {{ package.accepted_by }} on {{ package.accepted_at.strftime("%b %d, %Y") }}. The quantities and prices match the accepted quotation.</p></div>
 <div><a class="button button-secondary" href="{{ url_for('supplier_pro_desk.order_csv', supplier_id=supplier.id, quote_id=q.id) }}">Order CSV</a> <a class="button button-secondary" href="{{ url_for('supplier_pro_desk.quote', supplier_id=supplier.id, quote_id=q.id) }}">Back to the quotation</a></div></div>
 {% if f.demo_synthetic or f.demo_prices %}<p class="pd-synthetic">Synthetic demonstration data — do not enter as a real order.</p>{% endif %}
 <section class="form-panel" data-order-sheet="true">

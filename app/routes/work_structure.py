@@ -88,6 +88,7 @@ def create_type():
         flash("Work type added.", "success")
     except WorkStructureError as exc:
         flash(str(exc), "error")
+        return catalog_index()
     return redirect(url_for("work_structure.catalog_index"))
 
 
@@ -102,6 +103,7 @@ def create_element_template():
         flash("Element added.", "success")
     except (WorkStructureError, ValueError) as exc:
         flash(str(exc) if isinstance(exc, WorkStructureError) else "Choose a work type.", "error")
+        return catalog_index()
     return redirect(url_for("work_structure.catalog_index"))
 
 
@@ -118,6 +120,7 @@ def create_activity_template():
         flash("Activity added.", "success")
     except (WorkStructureError, ValueError) as exc:
         flash(str(exc) if isinstance(exc, WorkStructureError) else "Choose an element.", "error")
+        return catalog_index()
     return redirect(url_for("work_structure.catalog_index"))
 
 

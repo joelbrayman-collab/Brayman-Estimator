@@ -9,29 +9,30 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="client_uuid" data-client-uuid>
         <div class="field-choice" role="radiogroup" aria-label="What arrived">
-            <label><input type="radio" name="outcome" value="RECEIVED" required data-outcome="RECEIVED"><span>Received</span></label>
-            <label><input type="radio" name="outcome" value="SHORT" data-outcome="SHORT"><span>Short</span></label>
-            <label><input type="radio" name="outcome" value="DAMAGED" data-outcome="DAMAGED"><span>Damaged</span></label>
+            <label><input type="radio" name="outcome" value="RECEIVED" required data-outcome="RECEIVED"{% if request.form.get('outcome') == 'RECEIVED' %} checked{% endif %}><span>Received</span></label>
+            <label><input type="radio" name="outcome" value="SHORT" data-outcome="SHORT"{% if request.form.get('outcome') == 'SHORT' %} checked{% endif %}><span>Short</span></label>
+            <label><input type="radio" name="outcome" value="DAMAGED" data-outcome="DAMAGED"{% if request.form.get('outcome') == 'DAMAGED' %} checked{% endif %}><span>Damaged</span></label>
         </div>
         <table class="field-lines">
             <thead><tr><th>Item</th><th>Still due</th><th>Arrived</th><th>Damaged</th></tr></thead>
             <tbody>
             {% for l in lines %}
             <tr data-line="{{ l.number }}">
-                <td>{{ l.description }}</td>
-                <td>{{ l.outstanding|qty }} {{ l.unit }}</td>
-                <td><input name="received_{{ l.number }}" type="text" inputmode="decimal" placeholder="{{ l.outstanding|qty }}" aria-label="Arrived, line {{ l.number }}"></td>
-                <td><input name="damaged_{{ l.number }}" type="text" inputmode="decimal" placeholder="0" aria-label="Damaged, line {{ l.number }}"></td>
+                <td data-label="Item">{{ l.description }}</td>
+                <td data-label="Still due">{{ l.outstanding|qty }} {{ l.unit }}</td>
+                <td data-label="Arrived"><input name="received_{{ l.number }}" value="{{ request.form.get('received_' ~ l.number, '') }}" type="text" inputmode="decimal" placeholder="{{ l.outstanding|qty }}" aria-label="Arrived, line {{ l.number }}"></td>
+                <td data-label="Damaged"><input name="damaged_{{ l.number }}" value="{{ request.form.get('damaged_' ~ l.number, '') }}" type="text" inputmode="decimal" placeholder="0" aria-label="Damaged, line {{ l.number }}"></td>
             </tr>
             {% endfor %}
             </tbody>
         </table>
         <p class="field-muted">Received with the boxes left empty means everything still due arrived.</p>
         <label class="field-label">Note (needed for Short or Damaged)
-            <textarea name="note" class="field-textarea" rows="2" maxlength="2000"></textarea>
+            <textarea name="note" class="field-textarea" rows="2" maxlength="2000">{{ request.form.get('note', '') }}</textarea>
         </label>
+        {% if request.files.get('photos') %}<p role="alert">Add your photos again before saving.</p>{% endif %}
         <label class="field-btn field-btn-secondary field-file-btn">Add photos
-            <input name="photos" type="file" accept="image/*" capture="environment" hidden multiple>
+            <input name="photos" type="file" accept="image/*" capture="environment" multiple>
         </label>
         <button type="submit" class="field-btn field-btn-primary" data-save-delivery>Save</button>
     </form>

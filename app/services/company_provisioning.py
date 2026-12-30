@@ -41,7 +41,7 @@ def _next_id() -> str:
 
 def provision_company(actor, *, legal_name, display_name, admin_email, admin_name, trade_key,
                       region: Optional[str] = None, currency: str = "CAD", tax_jurisdiction: Optional[str] = None,
-                      address: Optional[str] = None) -> dict:
+                      address: Optional[str] = None, additional_trades=()) -> dict:
     if not can_provision(actor):
         raise ProvisioningError("Only the platform owner can create a company.")
     legal_name, display_name, admin_name = (" ".join((v or "").split()) for v in (legal_name, display_name, admin_name))
@@ -59,8 +59,11 @@ def provision_company(actor, *, legal_name, display_name, admin_email, admin_nam
     if Organization.query.filter(db.func.lower(Organization.legal_name) == legal_name.lower()).first() is not None:
         raise ProvisioningError("A company with that legal name already exists.")
     trade_profiles.seed_starter_profiles()
+    extras = tuple(dict.fromkeys(k for k in additional_trades if k != trade_key))
     try:
         trade_profiles._profile(trade_key)
+        for key in extras:
+            trade_profiles._profile(key)
     except trade_profiles.TradeProfileError:
         raise ProvisioningError("Choose one of the trades in the list.")
     org = Organization(id=_next_id(), legal_name=legal_name[:255], display_name=(display_name or legal_name)[:255],
@@ -76,6 +79,8 @@ def provision_company(actor, *, legal_name, display_name, admin_email, admin_nam
     db.session.flush()
     set_instance_owner(org.id, membership.id, actor)
     trade_profiles.enable_trade(org.id, trade_key, user_id=getattr(actor, "id", None), primary=True)
+    for key in extras:
+        trade_profiles.enable_trade(org.id, key, user_id=getattr(actor, "id", None))
     db.session.commit()
     from app.services.password_reset import issue_link_without_email
     path, expires = issue_link_without_email(admin)

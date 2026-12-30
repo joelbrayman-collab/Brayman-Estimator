@@ -134,6 +134,8 @@ step("1 Ben enters the company's own hours policy from Getting started; the form
   const pg = ben.pg;
   await go(pg, "/getting-started");
   assert.equal(await pg.locator("#step-hours_policy").getAttribute("data-done"), "no");
+  const day = pg.locator("details[data-adoption-day]").filter({ has: pg.locator("#step-hours_policy") });
+  if (await day.getAttribute("open") === null) await day.locator("summary").click();
   await submit(pg, pg.locator("#step-hours_policy").getByRole("link", { name: /Go there/ }));
   assert.match(new URL(pg.url()).pathname, /\/settings\/hours-policy$/);
   const form = pg.locator("[data-hours-policy-form]");
@@ -142,7 +144,7 @@ step("1 Ben enters the company's own hours policy from Getting started; the form
   }
   assert.equal(await form.locator("input[type=radio]:checked").count(), 0, "no choice is preset");
   assert.equal(await form.locator("[name=week_start_day]").inputValue(), "");
-  assert.match(await text(pg), /No hours policy has been entered yet, so no hours are banked\./);
+  assert.match(await text(pg), /No hours policy has been entered yet\. Extra hours are not banked automatically\./);
   await shot(pg, "01-hours-policy-empty");
   await training(pg, "c04-hours-policy-empty.png");
   // Saving with a value missing names it.
@@ -163,7 +165,7 @@ step("1 Ben enters the company's own hours policy from Getting started; the form
   await submit(pg, pg.getByRole("button", { name: "Save hours policy" }));
   assert.match(await flash(pg), /Hours policy saved \(version 1, in effect from/);
   const current = await pg.locator("[data-hours-policy-current]").innerText();
-  assert.match(current, /Normal work week: 8\.00 hours \(Monday to Sunday\)\. Hours after 8\.00 in a week are banked: 1\.5 banked hour for each extra hour\. Shop \/ Company Work counts\./);
+  assert.match(current, /Normal work week: 8\.00 hours \(Monday to Sunday\)\. Hours after 8\.00 in a week are banked: 1\.5 banked hours for each extra hour\. Shop \/ Company Work counts\./);
   assert.match(await pg.locator("[data-hours-policy-history]").innerText(), new RegExp(facts.ben_name.replace(/[()]/g, "\\$&")));
   await shot(pg, "01-hours-policy-saved");
   await training(pg, "c04-hours-policy-saved.png");

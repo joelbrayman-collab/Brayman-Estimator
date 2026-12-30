@@ -13,8 +13,9 @@ from datetime import date, datetime, timedelta
 from typing import Optional
 
 from app import db
+from app.services.email_delivery_state import STATUS_SENDING
 from app.models.transactional_message import (
-    STATUS_ACCEPTED, STATUS_FAILED_CONFIG, STATUS_LOCAL_CAPTURED, STATUS_SKIPPED_ALLOWLIST, STATUS_SENDING,
+    STATUS_ACCEPTED, STATUS_FAILED_CONFIG, STATUS_LOCAL_CAPTURED, STATUS_SKIPPED_ALLOWLIST,
 )
 
 SUCCESSFUL_CONFIRMATIONS = (STATUS_ACCEPTED, STATUS_LOCAL_CAPTURED)

@@ -19,6 +19,7 @@ from typing import Any, Mapping, Optional
 from flask import current_app
 
 from app import db
+from app.services.email_delivery_state import STATUS_SENDING
 from app.models.transactional_message import (
     PROVIDER_FAKE,
     PROVIDER_LOCAL,
@@ -29,7 +30,6 @@ from app.models.transactional_message import (
     STATUS_FAILED_CONFIG,
     STATUS_LOCAL_CAPTURED,
     STATUS_SKIPPED_ALLOWLIST,
-    STATUS_SENDING,
     TEMPLATE_CO_REVIEW_NOTICE,
     TEMPLATE_SIGNING_ALERT,
     TEMPLATE_PROPOSAL_ACCEPTED_ALERT,

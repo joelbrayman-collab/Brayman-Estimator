@@ -133,7 +133,7 @@ for (const { label, viewport } of WIDTHS) {
     assert.equal(await pg.locator('.wzc-modal [data-wizard-flash] [role="alert"]').count(), 1, "the refusal is announced");
     await pg.fill('[name="name"]', job);
     // The Brayman Project # is assigned when the project is created (Joel, 30 Oct 2026); the client's own number is typed.
-    assert.match(await pg.locator("[data-brayman-number]").innerText(), /Assigned automatically/);
+    assert.equal(await pg.locator("[data-brayman-number]").innerText(), "Project number assigned automatically.");
     await pg.fill('[name="client_project_number"]', `CNP-${viewport.width}`);
     await pg.locator('[name="guided_project_type"][value="ADDITION_RENOVATION"]').check();
     await pg.fill('[name="description"]', "Rear deck and stairs (synthetic)");

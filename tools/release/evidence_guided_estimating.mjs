@@ -407,6 +407,8 @@ step("Independent calculator: Create New Project carries the result into the new
   await press(pg, "a[data-open-workflow]");
   assert.match(await pg.locator("[data-waiting-calculations]").innerText(), /Concrete/);
   await submit(pg, pg.locator("a[data-waiting-calculation]").first());
+  await pg.locator("[data-review-inputs] > summary").click();
+  assert.ok(await pg.locator("[data-carried-inputs]").isVisible());
   assert.match(await pg.locator("[data-carried-inputs]").innerText(), /Length: 24/);
   assert.match(await pg.locator("select[data-stage-select] option:checked").innerText(), /Concrete slab/);
   assert.deepEqual(errors, []);

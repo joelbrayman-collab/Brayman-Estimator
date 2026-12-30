@@ -413,7 +413,11 @@ step("Supplier Pro Desk: Quick Quote, choose it, price, issue, the customer's an
   const accept = pg.locator("form[data-record-acceptance]");
   await accept.locator("[name=method]").selectOption("in_person").catch(async () => accept.locator('[name=method][value=in_person]').check());
   await accept.locator("[name=customer_name]").fill("Pat Walk-in");
+  const answer = accept.locator("[name=answer]");
+  assert.equal(await answer.inputValue(), "", "no customer decision is assumed");
+  await answer.selectOption("accept");
   await submit(pg, accept.locator("button[type=submit]"));
+  assert.ok(await pg.locator('[data-answer="ACCEPTED"]').isVisible());
   await go(pg, wiz("order"));
   assert.equal(await state(pg), "todo");
   await submit(pg, pg.locator('[data-wizard-action="order-ready"]'));

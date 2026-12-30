@@ -306,6 +306,14 @@ def main():
         org_b = _org_b_project()
         facts = _proposals(users)
         facts = _signing(users, facts)
+        if os.environ.get("UC_DRAFT_FIXTURE") == "1":
+            from app.services.estimates import create_estimate
+            from tests.test_brayman_v1_interim_contract import _ottawa_project
+
+            editable = _ottawa_project(name="Calculator draft (synthetic)")
+            draft = create_estimate(project_id=editable.id, estimate_number="EST-UC-1",
+                                    title="Calculator draft", organization_id=editable.organization_id)
+            facts.update(draft_project_id=editable.id, draft_id=draft.id, draft_version_id=draft.current_version.id)
         facts.update(crew_id=users["crew_id"], org_b_project_id=org_b.id, staff_user_id=users["staff"].id,
                      kevin_user_id=users["kevin"].id)
         facts.update(_scheduled_work(facts["project_id"]))

@@ -1687,3 +1687,9 @@ Do not backfill earlier slices from this recording. Capture begins with current 
 - The crew register is readable by ordinary Office members. Crew changes require the appropriate administrator or owner permissions. Field workers use their own sign-ins.
 - Supplier quotations show the delivery town. Check the full street address on the placed order.
 - See the [first company walkthrough](../testing/v2-field-test-walkthrough.md) for the desktop and phone rehearsal, correction steps and limits of a checklist result.
+
+### Supplier quotes and job calculators · 2026-12-30
+
+- Check **Quote date** before returning the quote. It starts with today’s date and can be changed. Enter **Prices valid until**. The supplier lesson and phone image show these controls.
+- Review the recorded supplier price before ordering. Approval for another quote does not authorize this one, even when both quote the same amount.
+- Choose a draft estimate to **Add from calculation**. For an issued estimate, choose **Review estimate**. For an accepted proposal, choose **Create Change Order**.

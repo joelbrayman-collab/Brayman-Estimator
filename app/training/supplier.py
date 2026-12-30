@@ -409,11 +409,11 @@ MODULES = (
                          if_wrong="If the keyboard hides a box, scroll down a little.",
                          endpoint="supplier_portal.request_detail", shot="s4-material-quote-phone.png"),
                     Step(title="Fill the bottom of the form", app=APP_SUPPLIER, where="The request → under the lines",
-                         do="Check Your name (contact); fill Quote date, Prices valid until, General notes and Minutes "
-                            "this quote took (optional)",
-                         enter="Prices valid until: 30 days from today. Minutes: 14",
-                         expect="Prices valid until is required. General notes is for substitutions: the line number and "
-                                "the replacement SKU.",
+                         do="Check Your name (contact) and Quote date. The date starts at today. Change it if you "
+                            "prepared the quote on a different day. Enter Prices valid until.",
+                         enter="For practice, choose 30 days from today for Prices valid until and enter 14 minutes.",
+                         expect="Both dates are required. For substitutions, enter the line number and replacement SKU "
+                                "in General notes.",
                          if_wrong="Instead of typing, you can upload the filled request PDF in Or upload the filled request PDF.",
                          why="Minutes are optional and appear on your Dashboard as measured quotation effort.",
                          endpoint="supplier_portal.request_detail", shot="s4-material-quote-send-phone.png"),

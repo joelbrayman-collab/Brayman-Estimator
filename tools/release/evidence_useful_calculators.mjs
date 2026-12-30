@@ -29,7 +29,7 @@ const sessions = {};
 before(async () => {
   const port = await freePort();
   server = spawn(path.join(REPO, "venv/bin/python"), [path.join(REPO, "tests/roles_page_server.py")], {
-    cwd: REPO, env: { ...process.env, ROLES_PAGE_PORT: String(port) }, stdio: ["ignore", "pipe", "pipe"] });
+    cwd: REPO, env: { ...process.env, UC_DRAFT_FIXTURE: "1", ROLES_PAGE_PORT: String(port) }, stdio: ["ignore", "pipe", "pipe"] });
   let out = "";
   server.stdout.on("data", (c) => (out += c)); server.stderr.on("data", (c) => (out += c));
   await new Promise((resolve, reject) => {
@@ -203,6 +203,7 @@ test("iPhone, Field-only crew: every crew calculator opens and works; office one
   }
   for (const p of ["/useful-calculators/projects", "/calculators/concrete", "/calculators/employment-vs-entrepreneurship",
                    "/supplier-program/economic-model", `/estimates/${facts.estimate_id}/versions/${facts.version_id}/calculations`,
+                   `/estimates/${facts.draft_id}/versions/${facts.draft_version_id}/calculations`,
                    `/projects/${facts.project_id}/deck-takeoff`, "/cost-library/", "/pricing-engine/"]) {
     await go(s.pg, p);
     assert.equal(pathOf(s.pg), "/field/today", `${p} sends the crew to Field`);
@@ -249,9 +250,20 @@ test("Desktop, owner: every calculator and the job calculators open in the right
     if (OFFICE_CALCS.includes(key)) assert.equal(target, "_blank", `${key} opens in the office`);
   }
   await go(s.pg, "/useful-calculators/projects");
-  await s.pg.locator("[data-uc-job] summary").first().click();
+  const job = id => s.pg.locator(`[data-uc-job="${id}"]`);
+  const locked = job(facts.project_id);
+  await locked.locator("summary").click();
+  assert.ok(await locked.locator("[data-uc-review]").isVisible(), "issued estimate offers review");
+  assert.equal(await locked.locator('[data-uc-tool="add-from-calculation"]').count(), 0);
+  const accepted = job(facts.signed_project_id);
+  await accepted.locator("summary").click();
+  assert.ok(await accepted.locator("[data-uc-change-order]").isVisible(), "accepted estimate offers change order");
+  assert.equal(await accepted.locator('[data-uc-tool="add-from-calculation"]').count(), 0);
+  const draft = job(facts.draft_project_id);
+  await draft.locator("summary").click();
+  assert.ok(await draft.locator('[data-uc-tool="add-from-calculation"]').isVisible());
   const tools = await s.pg.locator("[data-uc-tool]").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
-  assert.ok(tools.includes(`/estimates/${facts.estimate_id}/versions/${facts.version_id}/calculations`), "Add from calculation for the job");
+  assert.ok(tools.includes(`/estimates/${facts.draft_id}/versions/${facts.draft_version_id}/calculations`), "Add from calculation for the job");
   assert.ok(tools.includes(`/projects/${facts.project_id}/deck-takeoff`), "deck takeoff for the job");
   for (const href of [...new Set(tools)].slice(0, 16)) {
     const r = await go(s.pg, href);

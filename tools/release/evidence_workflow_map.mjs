@@ -246,6 +246,12 @@ test("Training Centre: the map lists each stage's lessons; map -> lesson -> tick
     [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]);
   assert.notEqual(colours[0], colours[1], "Open in CalibraytAI is readable in the Training Centre");
   const lesson = '[data-wf-page="c-price"] [data-wf-lesson="c09-new-estimate"]';
+  const openLessons = async () => {
+    const group = pg.locator('details.wf-training-group').filter({ has: pg.locator('[data-wf-lesson="c09-new-estimate"]') }).filter({ visible: true });
+    if (await group.getAttribute("open") === null) await group.locator("summary").click();
+    assert.ok(await pg.locator(`${lesson} a`).isVisible());
+  };
+  await openLessons();
   assert.match(await pg.textContent(`${lesson} [data-wf-lesson-state]`), /steps/);
   await Promise.all([pg.waitForNavigation(), pg.locator(`${lesson} a`).click()]);
   assert.match(new URL(pg.url()).pathname, /\/training\/lessons\/c09-new-estimate$/);
@@ -253,6 +259,7 @@ test("Training Centre: the map lists each stage's lessons; map -> lesson -> tick
   await pg.waitForFunction(() => document.querySelector('[data-step-card="0"]').classList.contains("is-done"));
   await Promise.all([pg.waitForNavigation(), pg.click('[data-lesson-stage="c-price"]')]);
   assert.equal(await current(pg), "c-price", "the lesson links back to its stage");
+  await openLessons();
   assert.match(await pg.textContent(`${lesson} [data-wf-lesson-state]`), /^1 of \d+ steps$/, "the ticked step is kept");
   await everyLinkAnswers(sessions.ben, "training map");
   await pg.goto(`${base}/training/lessons/c09-new-estimate`);

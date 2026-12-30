@@ -158,11 +158,20 @@ async function expectDone(pg, key, number) {
   const c = await checklist(pg);
   assert.equal(c.total, 18);
   assert.equal(c.steps[key], true, `Getting started shows step ${number} (${key}) done`);
-  await pg.locator(`#step-${key}`).scrollIntoViewIfNeeded();
+  await showStep(pg, key);
   return c;
+}
+// Each day can be collapsed. Open the requested day through its visible summary.
+async function showStep(pg, key) {
+  const row = pg.locator(`#step-${key}`);
+  const day = pg.locator("details[data-adoption-day]").filter({ has: row });
+  if (!(await day.evaluate(el => el.open))) await day.locator(":scope > summary").click();
+  await row.waitFor({ state: "visible" });
+  await row.scrollIntoViewIfNeeded();
 }
 async function markDone(pg, key) {
   await checklist(pg);
+  await showStep(pg, key);
   await submit(pg, pg.locator(`form[action="/getting-started/steps/${key}"] button`, { hasText: "Mark done" }));
   assert.equal(await pg.locator(`#step-${key}`).getAttribute("data-done"), "yes");
 }
@@ -249,7 +258,7 @@ step("03 finance: a gross-margin pricing policy with 13 % Ontario HST, approved 
   await shot(pg, "03-finance", "form");
   await submit(pg, pg.getByRole("button", { name: "Create draft" }));
   assert.match(await flash(pg), /Draft pricing policy created/);
-  await submit(pg, pg.getByRole("button", { name: "Approve (human)" }));
+  await submit(pg, pg.getByRole("button", { name: "Approve pricing policy" }));
   await submit(pg, pg.getByRole("button", { name: "Use for this company" }));
   const text = await pg.locator("main").innerText();
   assert.match(text, /Company default/);
@@ -711,6 +720,7 @@ step("14 crew schedule: a work item, dates on the calendar, a crew with Kevin; K
 step("15 hours policy: Ben enters the company's own work-week rules (no preset values); Kevin sees the policy on Field", async () => {
   const { pg } = await owner();
   await checklist(pg);
+  await showStep(pg, "hours_policy");
   await submit(pg, pg.locator("#step-hours_policy").getByRole("link", { name: /Go there/ }));
   assert.match(new URL(pg.url()).pathname, /\/settings\/hours-policy$/);
   const form = pg.locator("[data-hours-policy-form]");
@@ -790,13 +800,13 @@ step("16 working day: Home in the morning, Kevin's Field day, then Ben marks the
   assert.equal(c.done, 16);
   assert.equal(await pg.locator("[data-all-done]").count(), 0);
   for (const key of ["service_trades", "first_service_call"]) {
-    const row = pg.locator("#step-" + key);
-    await row.scrollIntoViewIfNeeded();
+    await showStep(pg, key);
     await shot(pg, key, "checklist");
     await markDone(pg, key);
   }
   assert.equal((await checklist(pg)).done, 18);
   assert.equal(await pg.locator("[data-all-done]").count(), 1);
+  await showStep(pg, "first_service_call");
   await submit(pg, pg.locator("#step-first_service_call button", {hasText:"Undo"}));
   assert.equal((await checklist(pg)).done, 17);
   assert.equal(await pg.locator("[data-all-done]").count(), 0);

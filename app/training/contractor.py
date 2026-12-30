@@ -273,7 +273,7 @@ M02 = Module(
             why="Getting started step 3: every estimate is priced with this policy and every proposal and invoice "
                 "carries this HST.",
             steps=(
-                Step(title="Open How we price", app=O, where="COSTS & PRICING → How we price",
+                Step(title="Open How we price", app=O, where="Admin → Pricing and documents → How we price",
                      do="Read the policies; the one marked Company default is in use",
                      expect="A list such as 'Gross Margin Pricing 15% of the customer price is margin. Tax 13.00%. "
                             "Approved · Company default'.",
@@ -291,11 +291,11 @@ M02 = Module(
                      shot="c02-pricing-draft.png", endpoint="pricing_engine.create_policy"),
                 Step(title="Create the draft", app=O, where="Create draft policy → the bottom",
                      do="Press Create draft",
-                     expect="Draft pricing policy created, with the buttons Approve (human) and Withdraw.",
+                     expect="Draft pricing policy created, with the buttons Approve pricing policy and Withdraw.",
                      if_wrong="A code already in use is refused; add your initials.",
                      shot="c02-pricing-approve.png", endpoint="pricing_engine.policy_detail"),
                 Step(title="Approve it", app=O, where="The new policy",
-                     do="Press Approve (human)",
+                     do="Press Approve pricing policy",
                      expect="The policy is Approved and the button Use for this company appears.",
                      if_wrong="Only a person approves a pricing policy; nothing is approved by itself.",
                      shot="c02-pricing-use.png", endpoint="pricing_engine.policy_detail"),
@@ -1963,8 +1963,8 @@ UAT_CASES = (
        "Add a person with Field only ticked; press Add and email the link.",
        "The person is added, a set-password email is sent, and their page says Field only; Getting started step 5 is ticked.",
        OWNER),
-    _u("uat-c02-pricing", "c02", "Company pricing with 13 % HST", "COSTS & PRICING → How we price",
-       "Create a Gross Margin 0.20 draft with CA-ON 13 %, Approve (human), Use for this company.",
+    _u("uat-c02-pricing", "c02", "Company pricing with 13 % HST", "Admin → Pricing and documents → How we price",
+       "Create a Gross Margin 0.20 draft with CA-ON 13 %, Approve pricing policy, Use for this company.",
        "The policy shows Company default, '20% of the customer price is margin' and Tax 13.00%.", OWNER),
     _u("uat-c02-office-no-people", "c02", "Office staff cannot manage people", "Signed in as office staff, Home",
        "Look for People & Access in the menu, then type /settings/people.",

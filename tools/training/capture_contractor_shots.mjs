@@ -19,7 +19,7 @@ import { spawn, spawnSync } from "node:child_process";
 import test, { after, afterEach, before } from "node:test";
 import { REPO, freePort, launch } from "../release/evidence_common.mjs";
 
-const SHOTS = path.join(REPO, "app/static/training/shots");
+const SHOTS = process.env.CONTRACTOR_SHOTS_DIR || path.join(REPO, "app/static/training/shots");
 const DUMP = process.env.CAPTURE_DUMP || "";
 const PHONE = { width: 390, height: 844 };
 const DESK = { width: 1280, height: 900 };
@@ -179,12 +179,29 @@ function newestMail(template, to) {
   return { count: bodies.length, body: bodies.at(-1) || "" };
 }
 async function menu(pg, section, href) {
+  // Task-First UX (Joel's mandate, 31 Oct 2026): the sidebar keeps six destinations; every other page is one click
+  // further, under More, the Admin gear, or the Purchasing / Time & Money pages. The walk follows those clicks.
+  // (`section` names where the link used to be in the old sidebar.)
   await go(pg, "/");
-  const nav = pg.locator("nav.sidebar-nav .sidebar-section").filter({ has: pg.locator(".sidebar-section-label", { hasText: new RegExp(`^\\s*${section}\\s*$`) }) }).first();
-  await submit(pg, nav.locator(`a.sidebar-link[href="${href}"]`));
+  const direct = pg.locator(`nav.sidebar-nav a.sidebar-link[href="${href}"]`);
+  if (await direct.count()) return submit(pg, direct.first());
+  const via = { "/accounting": "/time-and-money", "/suppliers": "/purchasing", "/settings/people": "/admin",
+                "/settings/crews": "/admin", "/pricing-engine/": "/admin" }[href] || "/more";
+  await submit(pg, via === "/admin" ? pg.locator("[data-admin-gear]")
+                                    : pg.locator(`nav.sidebar-nav a.sidebar-link[href="${via}"]`));
+  await submit(pg, pg.locator(`a[data-link-hub-item][href="${href}"]`).first());
+}
+// Each day can be collapsed. Open the requested day through its visible summary.
+async function showStep(pg, key) {
+  const row = pg.locator(`#step-${key}`);
+  const day = pg.locator("details[data-adoption-day]").filter({ has: row });
+  if (!(await day.evaluate(el => el.open))) await day.locator(":scope > summary").click();
+  await row.waitFor({ state: "visible" });
+  await row.scrollIntoViewIfNeeded();
 }
 async function markDone(pg, key) {
   await go(pg, "/getting-started");
+  await showStep(pg, key);
   const form = pg.locator(`form[action="/getting-started/steps/${key}"] button`, { hasText: "Mark done" });
   if (await form.count()) await submit(pg, form);
   assert.equal(await pg.locator(`#step-${key}`).getAttribute("data-done"), "yes");
@@ -256,6 +273,7 @@ step("c02: Getting started, brand profile and the pricing policy with 13 % HST",
   const { pg } = await ben();
   await menu(pg, "Company", "/getting-started");
   await shot(pg, "c02-getting-started");
+  await showStep(pg, "people");
   await shot(pg, "c02-getting-started-steps", pg.locator("#step-people"));
   await go(pg, "/settings/brand-profile");
   await pg.fill("[name=legal_name]", "Brayman Construction (training)");
@@ -269,7 +287,7 @@ step("c02: Getting started, brand profile and the pricing policy with 13 % HST",
   await submit(pg, pg.getByRole("button", { name: "Save Brand Profile" }));
   assert.match(await flash(pg), /Brand Profile saved/);
   await shot(pg, "c02-brand-saved");
-  await menu(pg, "Costs & pricing", "/pricing-engine/");
+  await menu(pg, "Admin", "/pricing-engine/");
   await shot(pg, "c02-how-we-price");
   await submit(pg, pg.getByRole("link", { name: "New pricing draft" }));
   await pg.fill("[name=policy_code]", "HARBOUR-GM-20");
@@ -284,8 +302,8 @@ step("c02: Getting started, brand profile and the pricing policy with 13 % HST",
   await shot(pg, "c02-pricing-draft", pg.locator("[name=tax_percent]"));
   await submit(pg, pg.getByRole("button", { name: "Create draft" }));
   assert.match(await flash(pg), /Draft pricing policy created/);
-  await shot(pg, "c02-pricing-approve", pg.getByRole("button", { name: "Approve (human)" }));
-  await submit(pg, pg.getByRole("button", { name: "Approve (human)" }));
+  await shot(pg, "c02-pricing-approve", pg.getByRole("button", { name: "Approve pricing policy" }));
+  await submit(pg, pg.getByRole("button", { name: "Approve pricing policy" }));
   await shot(pg, "c02-pricing-use", pg.getByRole("button", { name: "Use for this company" }));
   await submit(pg, pg.getByRole("button", { name: "Use for this company" }));
   const text = await pg.locator("main").innerText();
@@ -377,6 +395,7 @@ step("c03: Tyler opens the invitation on his phone, chooses a password and sees 
   await go(pg, W.tylerUrl);
   await shot(pg, "c03-activated");
   await go(pg, "/getting-started");
+  await showStep(pg, "phones");
   await shot(pg, "c03-mark-phones", pg.locator("#step-phones"));
   await markDone(pg, "phones");
 });

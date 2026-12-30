@@ -1678,3 +1678,12 @@ Do not backfill earlier slices from this recording. Capture begins with current 
 - Desktop and mobile Office share the result page. Field permissions stay unchanged.
 - No change to printed output. Capture the result screen after acceptance.
 - Training and onboarding point to the check. Rehearse disputed, reversed and externally recorded payments.
+
+### V2 onboarding and first-day corrections · 2026-12-30
+
+- The platform administrator selects the main trade and any additional trades when creating a company. The company administrator follows a one-time invitation. Keep private links out of training materials.
+- In **Getting started**, expand a day to revisit it. **Undo** corrects a manual check. For an automatic check, open the linked record. Shared progress belongs to the company.
+- The contractor pricing lesson and approval image now show **Approve pricing policy**. Only **Use for this company** makes the approved policy the default.
+- The crew register is readable by ordinary Office members. Crew changes require the appropriate administrator or owner permissions. Field workers use their own sign-ins.
+- Supplier quotations show the delivery town. Check the full street address on the placed order.
+- See the [first company walkthrough](../testing/v2-field-test-walkthrough.md) for the desktop and phone rehearsal, correction steps and limits of a checklist result.

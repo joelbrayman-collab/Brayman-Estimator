@@ -2,6 +2,20 @@
 
 Nothing here touches a hosted database, sends email, or spends money. Email is CAPTURED ("Captured, not sent").
 
+## First company walkthrough · Office and phone
+
+Use an isolated training database that supports company creation and separate browser sessions for the platform administrator, company administrator and worker. The two-user seed below is a separate exercise. Use fictional names, local message capture and a fresh database for this walkthrough.
+
+1. In **Create a company**, select the **Main trade** before entering the company details. For a second run, expand **Additional trades (optional)** and choose one other trade. Check that the main trade stays selected. Create the company once.
+2. Open the one-time invitation in the company administrator’s browser. Choose a password, then sign in. A second attempt to use the invitation must fail. Keep the invitation out of reports and screenshots.
+3. Open **Getting started** and compare the company name and trades with step 1. Check the same details on a phone. If anything differs, stop and have the platform administrator check the company before entering work.
+4. Open the Admin gear. Under **Pricing and documents**, select **How we price**. Check the current company default. In the training company, select **New pricing draft**. Use **0.20** for the target gross margin and **13** for tax in this Ontario example. Choose **Create draft**. Check that the policy shows a 20% gross margin and 13% tax before choosing **Approve pricing policy**, then **Use for this company**. Confirm the company default. These figures belong to this exercise only.
+5. Save a fictional customer and site. Under **Start your first job**, choose **Log a service call**, **Quote a small job** or **Open projects**. Verify the customer and site before saving. Separately, open **Set Up This Project**, choose a new customer and omit the name once. Check that validation keeps the other entries and the Create button remains in view on a 1280 × 800 laptop.
+6. Invite a Field worker using the capture inbox. Assign work and compare the assignment on the worker’s phone. Send time from Field and approve it in Office. Check that Field cannot view internal pricing. An ordinary Office member can view the crew register but cannot create a crew.
+7. Expand a day, choose **Mark done** for a manual practice step, reload and choose **Undo**. Confirm the count returns to its earlier value. To correct an automatically tracked step, choose **Go there** and correct the source record. Sign back in and confirm that the first unfinished step is available.
+
+Record elapsed time, device, outcome and any help required. A manually checked service step does not prove that a technician completed a call. Use the separate service walkthrough for that result. If a submission is interrupted, check for an existing record before trying again.
+
 ## Start fresh (Mac Terminal, from the repository folder)
 
     python scripts/v2_field_test_seed.py /tmp/v2-field-test.db

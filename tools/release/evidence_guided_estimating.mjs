@@ -453,7 +453,9 @@ step("Kevin (Field only) calculates on his phone but gets no project choices and
   const { pg, errors } = await person("kevin", PHONE);
   await go(pg, "/useful-calculators/footing");
   await fillFooting(pg);
-  assert.equal(await pg.locator(".cc-result").count(), 1);
+  assert.equal(await pg.locator(".cc-result:visible").count(), 1);
+  assert.ok(await pg.locator('[data-trade-result="footing"] [data-order-volume]').isVisible());
+  assert.ok(await pg.locator("[data-recalculate]").isHidden());
   assert.equal(await pg.locator("[data-result-options], [data-link-project], [data-new-project-button]").count(), 0);
   for (const url of [`/projects/${W.project}/guided`, "/estimating/start", "/projects/new",
     `/projects/${W.project}/guided/internal-cost`]) {

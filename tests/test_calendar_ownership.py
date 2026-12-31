@@ -154,8 +154,8 @@ def test_my_calendar_shows_deliveries_only_for_my_work(app, people, monkeypatch)
 
     def fake_deliveries(organization_id, start, end):
         return [
-            {"order_id": 1, "project_id": mine.id, "date": TODAY, "pending": False, "label": "Concrete · mine", "href": "#", "status": "Agreed"},
-            {"order_id": 2, "project_id": theirs.id, "date": TODAY, "pending": False, "label": "Concrete · theirs", "href": "#", "status": "Agreed"},
+            {"order_id": 1, "project_id": mine.id, "date": TODAY, "pending": False, "calendar_category": "delivery", "label": "Concrete · mine", "href": "#", "status": "Agreed"},
+            {"order_id": 2, "project_id": theirs.id, "date": TODAY, "pending": False, "calendar_category": "delivery", "label": "Concrete · theirs", "href": "#", "status": "Agreed"},
         ]
 
     monkeypatch.setattr("app.services.home_planning._delivery_rows", fake_deliveries)
@@ -163,6 +163,7 @@ def test_my_calendar_shows_deliveries_only_for_my_work(app, people, monkeypatch)
                                   viewer=kevin, mine_user_id=kevin.id)
     assert {e["label"] for e in plan["day_entries"] if e["kind"] == "delivery"} == {"Concrete · mine"}
     company = assemble_home_planning(ORG, year=TODAY.year, month=TODAY.month, selected_day=TODAY.day, today=TODAY, viewer=kevin)
+    assert {e["category"] for e in company["day_entries"] if e["kind"] == "delivery"} == {"delivery"}
     assert {e["label"] for e in company["day_entries"] if e["kind"] == "delivery"} == {"Concrete · mine", "Concrete · theirs"}
 
 

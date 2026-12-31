@@ -60,8 +60,10 @@ def test_the_guide_does_not_send_a_trainee_to_real_jobs_and_states_pilot_and_fie
     html = _get(ben, "/training/ben-guide").get_data(as_text=True)
     assert "on real jobs" not in html and "Production Verified" not in html
     assert "fictional" in html and "isolated test site" in html
-    assert "Open PILOT" in html and "not on any screen yet" not in html
-    assert "Field-only users" in html and "Show service calls" in html
+    assert "Open PILOT" not in html and "not on any screen yet" not in html
+    assert "PILOT chat is unavailable on hosted Practice." in html
+    assert "use <strong>Cal</strong> in the header" in html and "Search by name or number" in html
+    assert "Field-only crew never see money" in html and "Show service calls" not in html
     assert "Acceptance tests" in html and "fictional Harbour Lane job" in html
     # nothing that was there is gone
     for kept in ("What Works Today vs. Still Under Development", "Practical 5-Day Operational Adoption Checklist",

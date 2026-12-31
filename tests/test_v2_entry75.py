@@ -10,6 +10,8 @@ from tests.test_change_order_review_workflow import app, client  # noqa: F401
 from tests.test_v2_cycle74 import _served, _work_done_form
 from tests.test_v2_field_week_from_seed import PHONE, _login, _ok, week  # noqa: F401
 
+REPLAY_MESSAGE = "This form was already used. Nothing new was saved. Check the call before entering any changes."
+
 
 def _last_flash(r):
     """The newest message the page shows (earlier presses that were not followed leave their messages queued)."""
@@ -46,9 +48,9 @@ def test_an_old_entry_page_pressed_after_a_send_back_says_so_and_the_corrected_e
     # a fresh page, corrected; a double tap of the SAME fresh page is one entry
     url2, fresh = _entry_form(tech, "time")
     assert fresh["submission_token"] != old["submission_token"]
-    for _ in range(2):
+    for expected in ("Saved.", REPLAY_MESSAGE):
         r = tech.post(url2, headers=PHONE, data={**fresh, "hours": "1.5", "note": "Thermostat"}, follow_redirects=True)
-        assert _last_flash(r) == "Saved."
+        assert _last_flash(r) == expected
     assert _count(one, kind="TIME") == 2 and _count(one, kind="TIME", status="SUBMITTED") == 1
     _ok(tech.post(f"/field/service/{one}/done", headers=PHONE))
     good = ServiceJobEntry.query.filter_by(work_order_id=one, kind="TIME", status="SUBMITTED").one()
@@ -95,9 +97,9 @@ def test_part_and_photo_pages_after_work_done_and_a_withdrawn_entry_are_safe_and
     r = tech.post(purl, headers=PHONE, data={**pold, "description": "Igniter", "quantity": "1"}, follow_redirects=True)
     assert _last_flash(r).startswith("NOT SAVED: 1 x Igniter") and _count(one, kind="PART") == 0
     purl2, pfresh = _entry_form(tech, "part")
-    for _ in range(2):
+    for expected in ("Saved.", REPLAY_MESSAGE):
         r = tech.post(purl2, headers=PHONE, data={**pfresh, "description": "Igniter", "quantity": "1"}, follow_redirects=True)
-        assert _last_flash(r) == "Saved."
+        assert _last_flash(r) == expected
     assert _count(one, kind="PART") == 1
     # an entry the office has approved cannot be taken back from an old tab
     part = ServiceJobEntry.query.filter_by(work_order_id=one, kind="PART").one()
@@ -202,7 +204,7 @@ def test_second_tab_left_open_before_work_done_cannot_add_or_withdraw_after_the_
     _ok(office.post(f"/service/{one}/send-back", data={"reason": "Wrong igniter fitted"}))
     # exact replay of an entry that WAS saved (same token, old page) still returns the earlier entry: no second row, no refusal
     r = tech.post(t_url, headers=PHONE, data={**t_old, "hours": "2", "note": "Diagnose"}, follow_redirects=True)
-    assert _last_flash(r) == "Saved." and _count(one, kind="TIME") == 1
+    assert _last_flash(r) == REPLAY_MESSAGE and _count(one, kind="TIME") == 1
     # but the second tab cannot add new time, a new part or a photo, and says exactly what was not saved
     r = tech.post(tab2["time"][0], headers=PHONE, data={**tab2["time"][1], "hours": "5", "note": "Extra"}, follow_redirects=True)
     assert _last_flash(r).startswith("NOT SAVED: 5 h Extra")
@@ -221,9 +223,9 @@ def test_second_tab_left_open_before_work_done_cannot_add_or_withdraw_after_the_
     assert db.session.get(ServiceJobEntry, time_entry.id).status == "APPROVED"
     # fresh pages work: the corrected part, a photo, and a double tap is still one entry
     fp_url, fp = _entry_form(tech, "part")
-    for _ in range(2):
+    for expected in ("Saved.", REPLAY_MESSAGE):
         r = tech.post(fp_url, headers=PHONE, data={**fp, "quantity": "1", "description": "Right igniter"}, follow_redirects=True)
-        assert _last_flash(r) == "Saved."
+        assert _last_flash(r) == expected
     ph_page = _served(tech, "/field/today", "contains(@action,'/entry/photo')", PHONE)
     r = tech.post(ph_page[0], headers=PHONE, content_type="multipart/form-data",
                   data={**ph_page[1], "photo": (io.BytesIO(b"\x89PNG\r\n\x1a\n" + b"0" * 64), "p.png")}, follow_redirects=True)

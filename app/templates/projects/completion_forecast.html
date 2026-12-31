@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Forecast profit | {{ project.name }}{% endblock %}
+{% block page_title %}Forecast profit{% endblock %}
+{% block content %}
+<section class="form-panel">
+  <a href="{{ url_for('projects.view_project', id=project.id) }}">Back to {{ project.name }}</a>
+  <h1>Forecast profit</h1>
+  {% if error %}<p role="alert" class="ge-warn">{{ error }}</p>{% endif %}
+  {% if ready %}
+  <p>Cost to date <strong>${{ "{:,.2f}".format(actual.total) }}</strong> including approved labour and posted costs.</p>
+  <form action="{{ url_for('projects.completion_forecast', id=project.id) }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+    {% for name,label,hint in [('outstanding','Open commitments','Orders and subcontracts less matched costs and releases.'),('remaining','Other work left','Include remaining labour and purchases you have yet to commit.')] %}
+      <label>{{ label }} ($)
+        <input type="text" inputmode="decimal" name="{{ name }}" value="{{ request.form.get(name,'')[:32] }}" maxlength="32" required aria-describedby="{{ name }}-help">
+        <span class="muted-copy" id="{{ name }}-help">{{ hint }}</span>
+      </label>
+    {% endfor %}
+    </div>
+    <p class="muted-copy">Use amounts before tax. Count each cost once. This preview is not saved.</p>
+    <button class="button button-primary" type="submit">Calculate forecast</button>
+  </form>
+  {% if result %}
+  <section aria-label="Forecast results" data-forecast-result>
+    <h2>Estimated at completion</h2>
+    <dl class="form-grid">
+    {% for label,value in [('Revenue',result.revenue),('Cost',result.cost),('Gross profit',result.profit)] %}
+      <div><dt>{{ label }}</dt><dd>${{ "{:,.2f}".format(value) }}</dd></div>
+    {% endfor %}
+      <div><dt>Gross profit margin</dt><dd>{{ "{:.2f}%".format(result.margin * 100) if result.margin is not none else "No revenue" }}</dd></div>
+    </dl>
+    <p>Forecast cost includes ${{ "%.2f"|format(result.actual) }} to date, ${{ "%.2f"|format(result.outstanding) }} committed and ${{ "%.2f"|format(result.remaining) }} for other work.</p>
+  </section>
+  {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

@@ -5,7 +5,7 @@
 <section class="page-header"><div><h2 class="page-title">{{ order.number }}{% if order.urgency == 'URGENT' %} · URGENT{% endif %}</h2>
   <p class="page-purpose" data-status>{{ order.status_label }}</p></div><a class="button button-secondary" href="{{ url_for('service_work_orders.index') }}">All calls</a></section>
 <div class="form-panel"><p><strong>{{ order.summary }}</strong></p>
-  <p>{{ order.client.name }}, {{ order.location.label }}{% if order.contact %}, contact {{ order.contact.name }}{% endif %}</p>
+  <p>{{ order.client.name }}, {{ order.location.label }} · <a data-site-history href="{{ url_for('service_work_orders.site_history', client_id=order.client_id, site_id=order.location_id) }}">Site history</a>{% if order.contact %}, contact {{ order.contact.name }}{% endif %}</p>
   {% if order.details %}<p>{{ order.details }}</p>{% endif %}
   <p>{% if order.assigned_name %}Assigned to {{ order.assigned_name }}{% if order.scheduled_start %} at {{ order.scheduled_start|local_time('%d %b %Y %H:%M') }}{% endif %}{% else %}Not assigned yet{% endif %}.
   {% if order.pricing_mode == 'FLAT_RATE' %} Flat rate ${{ '{:,.2f}'.format(order.flat_rate_amount) }}.{% elif order.pricing_mode == 'TIME_MATERIALS' %} Time and materials.{% endif %}
@@ -126,5 +126,5 @@
 <form method="post" action="{{ url_for('service_work_orders.closeout', order_id=order.id) }}" class="form-panel" data-closeout><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="closeout_basis" value="{{ closeout_basis }}"><h3>Close out this call</h3>
   {% if closeout.blockers %}<ul>{% for b in closeout.blockers %}<li>{{ b }}</li>{% endfor %}</ul>{% elif closeout.owing and closeout.owing > 0 %}<p>${{ closeout.owing }} is still owing.</p><label><input type="checkbox" name="accept_owing" value="1"> Close it anyway; the balance stays on the invoice</label>{% else %}<p>Paid in full.</p>{% endif %}
   <button type="submit" class="button" {{ 'disabled' if closeout.blockers }}>Close out</button></form>{% endif %}
-<div class="form-panel"><h3>History</h3><ul data-history>{% for e in events %}<li>{{ e.occurred_at|local_time('%d %b %H:%M') }} · {{ e.actor_name }} · {{ history_action(e.action) }}{% if e.note %} · {{ e.note }}{% endif %}</li>{% endfor %}</ul></div>
+<div class="form-panel"><h3>History</h3><ul data-history>{% for e in events %}<li>{{ e.occurred_at|local_time('%d %b %H:%M') }} · {{ e.actor_name }} · {{ history_action(e.action) }}{% if e.note %} · {{ history_note(e) }}{% endif %}</li>{% endfor %}</ul></div>
 {% endblock %}

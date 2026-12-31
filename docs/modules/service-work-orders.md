@@ -1,5 +1,7 @@
 # Service work orders (V2 M3-A)
 
+> [V2 field trial status · December 30](../operations/v2-field-trial-status.md) covers release 1152, Practice access and outstanding checks.
+
 Service calls for companies that do repair and installation work without a construction project (V2-056 quick job, V2-058 service work orders, V2-059 urgent dispatch).
 
 - **Data:** `service_work_orders` (company, customer, customer location, optional contact, summary, urgency, status, pricing mode, flat rate, assignee and start) and append-only `service_work_order_events`. Alembic revision `k0c3d6f9a2b4` (new empty tables only, after `j9b2c5e8f1a3`).

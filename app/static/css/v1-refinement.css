@@ -778,6 +778,7 @@ button.button-secondary {
 .delivery-change.is-pending { border-left: 4px solid #c8871a; padding: 8px 14px; background: #fbf6ec; border-radius: 6px; }
 .delivery-history { margin: 6px 0 0; padding-left: 18px; }
 .home-band.accent-delivery { border-left-color: #2f6f4f; background: #eef6f1; }
+.home-band.accent-delivery-waiting { border-left-color: #546683; background: #edf1f8; }
 .home-band.accent-delivery-pending { border-left-color: #c8871a; background: #fbf3e4; }
 
 /* Company Calendar workspace (Joel, 18 Oct 2026): toolbar, full-width calendar, activity colours,
@@ -843,6 +844,7 @@ button.button-secondary {
 .cal-cat-interiors { --cat: #5a4380; --cat-tint: #ece6f5; }
 .cal-cat-general { --cat: #6b6b6b; --cat-tint: #eeeeec; }
 .cal-cat-delivery { --cat: #2f6f4f; --cat-tint: #eef6f1; }
+.cal-cat-delivery-waiting { --cat: #546683; --cat-tint: #edf1f8; }
 .cal-cat-delivery-pending { --cat: #c8871a; --cat-tint: #fbf3e4; }
 .cal-workspace .home-band[class*="cal-cat-"] { background: var(--cat-tint); border-color: color-mix(in srgb, var(--cat) 35%, transparent); border-left-color: var(--cat); }
 .cal-workspace .home-band.is-conflict { box-shadow: inset 0 -2px 0 #8a3b32; }

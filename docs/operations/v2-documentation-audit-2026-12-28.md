@@ -1,5 +1,7 @@
 # V2 documentation audit against the application (28 Dec 2026)
 
+> [V2 field trial status · December 30](v2-field-trial-status.md) covers release 1152, Practice access and outstanding checks.
+
 Offline record. Nothing here is published, sent or changed in the product. Patches 377 and 378 and this file are the documentation corrections made from this branch.
 
 Source scope covers Claude’s checkout at 846ccbed. Missing inputs below refer to that checkout only. The Mac edition reconciles the walkthrough with the purchase order race tests on 4b496700. Partially verified by Cursor IV-002 on 4b496700 against ac9ee365. All six ordering tests and both replacement tests passed. Walkthrough step 9 matches both outcomes. The revised lessons, guides and manual supplement await independent review.

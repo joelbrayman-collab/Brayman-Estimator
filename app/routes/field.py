@@ -363,6 +363,8 @@ def service_entry(order_id, kind):
         if getattr(row, "replayed", False) and row.status == "REJECTED":
             # an old page pressed again for an entry that was sent back or taken back: say so, never "Saved"
             flash("That entry was sent back or taken back, so it is not on the call. Enter it again with the right figures.", "error")
+        elif getattr(row, "replayed", False):
+            flash("This form was already used. Nothing new was saved. Check the call before entering any changes.", "info")
         else:
             flash("Saved.", "success")
     return redirect(url_for("field.today"))

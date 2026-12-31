@@ -1,5 +1,7 @@
 # Session Handoff & Review Turnover Package — The Estimator
 
+> [V2 field trial status · December 30](operations/v2-field-trial-status.md) covers release 1152, Practice access and outstanding checks. The earlier priorities and resume points below are historical.
+
 ## ★ CURRENT RESUME POINT — 21 Dec 2026 (V2 Planning Closed & Parked; Return to V1 — Ben & Brayman Construction Priority)
 
 - **V2 Program Status:** **APPROVED STRATEGY — EXECUTION PARKED.** No further V2 planning, development, or expenditure is authorized until explicitly directed by the Owner.

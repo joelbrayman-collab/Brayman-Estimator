@@ -9,13 +9,13 @@
     <p class="page-purpose">Review invoices and receipts, check crew hours and reconcile QuickBooks.</p>
   </div>
   <div class="acct-actions">
-    <a class="button-primary" href="{{ url_for('accounting.invoices') }}">All invoices</a>
+    <a class="button-primary" href="{{ url_for('accounting.invoices') }}">Project invoices</a>
     <a class="button button-secondary" href="{{ url_for('accounting.receipts_inbox') }}" data-open-receipts-inbox>Receipts Inbox</a>
   </div>
 </section>
 
 <div class="form-panel">
-  <h3>Recent invoices</h3>
+  <h3>Recent project invoices</h3>
   {% if invoices %}
   <div class="acct-scroll"><table class="acct-table">
     <thead><tr><th>Invoice</th><th>Customer</th><th>Job</th><th class="num">Total</th><th>Status</th></tr></thead>
@@ -44,7 +44,7 @@
   <a class="button button-secondary" href="{{ url_for('accounting.reconcile_time') }}">Check time in QuickBooks</a>
   </div>
   <p><strong>{{ qbo.message }}</strong></p>
-  <p class="muted-copy">For invoices, bills, customers and suppliers: you download a file here and import it in QuickBooks (gear icon → Import data). CalibraytAI never asks for your QuickBooks password.</p>
+  <p class="muted-copy">For project invoices, bills, customers and suppliers: you download a file here and import it in QuickBooks (gear icon → Import data). CalibraytAI never asks for your QuickBooks password.</p>
 </div>
 
 <div class="form-panel" data-payroll-panel>
@@ -58,12 +58,13 @@
 
 <div class="form-panel">
   <h3>Files for QuickBooks</h3>
+  <p class="muted-copy" data-project-invoices-only>The invoice file covers project invoices only. Check <a href="{{ url_for('service_work_orders.receivables') }}">Service receivables</a> separately.</p>
   <div class="acct-scroll"><table class="acct-table" data-exports>
     <thead><tr><th>File</th><th class="num">New</th><th class="num">Already in a file</th><th>In QuickBooks</th></tr></thead>
     <tbody>
     {% for kind, (label, where) in exports.items() %}
       <tr data-export="{{ kind }}">
-        <td data-label="File"><a href="{{ url_for('accounting.export', kind=kind) }}">{{ label }}</a></td>
+        <td data-label="File"><a href="{{ url_for('accounting.export', kind=kind) }}">{{ 'Project invoices' if kind == 'invoices' else label }}</a></td>
         <td data-label="New" class="num" data-new>{{ counts[kind][0] }}</td>
         <td data-label="Already in a file" class="num" data-again>{{ counts[kind][1] }}</td>
         <td data-label="In QuickBooks" class="muted-copy">{{ where }}</td>

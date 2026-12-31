@@ -129,7 +129,7 @@ C16 = Module(
             why="No box of receipts and no typing: the photo, the supplier, the amounts and the job are entered once. "
                 "QuickBooks gets each receipt once, attached to the expense or bill already there when there is one.",
             steps=(
-                Step(title="The Receipts Inbox", app=O, where="Accounting → Receipts Inbox",
+                Step(title="The Receipts Inbox", app=O, where="Time & Money → Receipts Inbox",
                      do="Choose New", expect="Every receipt from Field: date, supplier, amount, job, who sent it, "
                      "the review and QuickBooks status.", if_wrong="Not listed? The crew's phone may still be "
                      "sending it; it arrives when the phone is back online.",
@@ -157,7 +157,7 @@ C16 = Module(
                      expect="The vendor, date, amounts, the job and the receipt image attached; the memo starts "
                             "'CalibraytAI receipt R-…'.", if_wrong="Not there? Check the receipt's QuickBooks history.",
                      shot="m7-qbo-reconciliation-desktop.png", endpoint="accounting.quickbooks_online_reconciliation"),
-                Step(title="A job already in QuickBooks", app=O, where="Accounting → QuickBooks Online connection → "
+                Step(title="A job already in QuickBooks", app=O, where="Time & Money → Accounting overview → QuickBooks Online connection → "
                      "Projects in QuickBooks (or the item on Home)",
                      do="Read the job QuickBooks already has; if it is the same job, press This is the same customer / "
                         "project / job code",
@@ -174,7 +174,7 @@ C16 = Module(
             what="See the QuickBooks Online connection and set the company's reminder time and working days.",
             why="Only the owner or a System Administrator connects QuickBooks or changes company settings.",
             steps=(
-                Step(title="QuickBooks Online", app=O, where="Accounting → QuickBooks Online connection",
+                Step(title="QuickBooks Online", app=O, where="Time & Money → Accounting overview → QuickBooks Online connection",
                      do="Read the connection and the accounts receipts go to",
                      expect="Connected (or what is still needed to switch it on), the expense and payment accounts, "
                             "the tax codes, and the transfer counts.",
@@ -185,7 +185,7 @@ C16 = Module(
                      expect="Reminders go out once a day between those times, on those days, in the company's time.",
                      if_wrong="Fields greyed out? Only the owner or a System Administrator changes them.",
                      shot="m7-reminders-desktop.png", endpoint="operations.reminders"),
-                Step(title="Projects in QuickBooks", app=O, where="Accounting → QuickBooks Online connection → "
+                Step(title="Projects in QuickBooks", app=O, where="Time & Money → Accounting overview → QuickBooks Online connection → "
                      "Projects in QuickBooks",
                      do="Read each job's QuickBooks Online customer and project and its QuickBooks Time job code",
                      expect="A new or accepted job is made in QuickBooks once (the customer, the project under it, "
@@ -323,7 +323,7 @@ UAT_CASES: Tuple[UatCase, ...] = (
     _c("uat-c16-delivery", "Short delivery resolved", "Home → Delivery short",
        "Choose The rest is coming and save.",
        "The item leaves Home; the order stays open until the rest is received."),
-    _c("uat-c16-receipt", "Receipt to QuickBooks once", "Accounting → Receipts Inbox → a New receipt",
+    _c("uat-c16-receipt", "Receipt to QuickBooks once", "Time & Money → Receipts Inbox → a New receipt",
        "Save the review, approve it; then try to approve it again.",
        "Confirmed by QuickBooks with the image attached; it cannot be approved again; Reconciliation lists it once.",
        roles=(ROLE_OWNER, ROLE_OFFICE)),

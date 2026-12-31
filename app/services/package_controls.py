@@ -116,7 +116,7 @@ def package_cost_report(project) -> dict:
     e = economics(version)
     rate = Decimal(str(e.get("labour_rate") or 0))
     actuals = _labour_actuals(project)
-    committed = PG.committed_by_package(project)
+    committed, orders, subcontracts = PG.commitment_breakdown(project)
     changes = _change_by_package(project)
     rows = []
     shown_ids = set()
@@ -188,13 +188,20 @@ def package_cost_report(project) -> dict:
     # package. Commitments are promises, not spend: they feed only the forecast, never the actual cost or margin to date.
     from app.services.monitor import posted_direct_costs
 
-    posted = posted_direct_costs(project.organization_id, project.id)
+    from app.services.direct_cost_actuals import actual_cost_by_class
+    from app.models.direct_cost_actual import COST_CLASS_MATERIAL, COST_CLASS_SUBCONTRACT
+
+    posted_classes = actual_cost_by_class(project.organization_id, project.id) or {}
+    posted = posted_direct_costs(project.organization_id, project.id, posted_classes)
     posted_total = posted["posted_total"]
-    committed_unposted = max(totals["committed"] - posted_total, ZERO)
+    # Project-level estimates by class. No individual receipt-to-order link is implied.
+    materials = posted["receipt_cost"] + posted_classes.get(COST_CLASS_MATERIAL, ZERO)
+    committed_unposted = (max(orders - materials, ZERO)
+                          + max(subcontracts - posted_classes.get(COST_CLASS_SUBCONTRACT, ZERO), ZERO))
     # Forecast at completion: each package's larger-of estimate and commitment, the actual labour so far on unallocated work,
-    # and never less than what is already posted.
+    # and never less than posted costs plus open commitments.
     non_labour_forecast = exact["non_labour"] + unl_committed
-    posted_over = max(posted_total - non_labour_forecast, ZERO)
+    posted_over = max(posted_total + committed_unposted - non_labour_forecast, ZERO)
     totals["forecast"] = _q(exact["forecast"] + unl["cost"] + unl_committed + posted_over) if complete else None
     totals["margin"] = _q(totals["revenue"] - totals["forecast"]) if complete else None
     totals["forecast_margin"] = totals["margin"]
@@ -213,7 +220,7 @@ def package_cost_report(project) -> dict:
         notes.append("No direct costs have been posted yet, so cost and margin to date count approved labour only.")
     if committed_unposted > 0:
         notes.append(f"${committed_unposted:,.2f} is committed (approved subcontracts and placed orders) but not yet posted as cost. "
-                     "It is in the forecast, not in the cost to date.")
+                     "The forecast includes this estimate. Receipts count against orders and subcontract costs against subcontracts.")
     return {"version": version, "rows": rows, "totals": totals, "unlinked": unlinked, "rounding": rounding,
             "posted": posted, "coverage_notes": notes,
             "labour_rate": _q(rate),

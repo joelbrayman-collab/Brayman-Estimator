@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Site history | {{ site.label }}{% endblock %}
+{% block page_title %}Site history{% endblock %}
+{% block content %}
+<section class="ds-page-header">
+  <div><h1 class="page-title">{{ site.label }}</h1>
+    <p class="page-purpose">{{ customer.name }} · {{ calls.total }} service {{ 'call' if calls.total == 1 else 'calls' }}{% if calls.total > 1 %}, newest first{% endif %}</p>
+  </div>
+  <a class="button button-secondary" href="{{ url_for('clients.contacts_sites', client_id=customer.id) }}">All sites</a>
+</section>
+{% for call in calls.items %}
+<section class="form-panel" data-site-call="{{ call.number }}" style="overflow-wrap:anywhere">
+  <h2><a href="{{ url_for('service_work_orders.detail', order_id=call.id) }}">{{ call.number }} · {{ call.summary }}</a></h2>
+  <p>{{ call.status_label }} · Opened {{ call.created_at|local_time('%d %b %Y') }}{% if call.assigned_name %} · {{ call.assigned_name }}{% endif %}</p>
+  {% if events[call.id] %}
+  <details>
+    <summary style="padding:.65rem 0;cursor:pointer">View activity for {{ call.number }}</summary>
+    <ul>{% for event in events[call.id] %}
+      <li>{{ event.occurred_at|local_time('%d %b %Y %H:%M') }} · {{ history_action(event.action) }} · {{ event.actor_name }}{% if event.note %} · {{ history_note(event) }}{% endif %}</li>
+    {% endfor %}</ul>
+  </details>
+  {% endif %}
+</section>
+{% else %}<p>No service calls to show. <a href="{{ url_for('service_work_orders.index') }}">Open service calls</a></p>{% endfor %}
+{% if calls.pages > 1 %}
+<nav aria-label="Service history pages">
+  {% if calls.has_prev %}<a class="button" href="{{ url_for('service_work_orders.site_history', client_id=customer.id, site_id=site.id, page=calls.prev_num) }}">Newer calls</a>{% endif %}
+  {% if calls.has_next %}<a class="button" href="{{ url_for('service_work_orders.site_history', client_id=customer.id, site_id=site.id, page=calls.next_num) }}">Older calls</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

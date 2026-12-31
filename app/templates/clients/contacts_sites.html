@@ -27,7 +27,7 @@
 <form method="post" action="{{ url_for('clients.site_use', client_id=client.id, site_id=s.id) }}" data-change-site-use><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <select name="use" aria-label="What {{ s.label }} is used for"><option value="service" {{ 'selected' if site_use(s) == 'service' }}>Service (work is done here)</option><option value="billing" {{ 'selected' if site_use(s) == 'billing' }}>Billing only</option><option value="both" {{ 'selected' if site_use(s) == 'both' }}>Billing and service</option></select>
 <button type="submit" class="button-secondary">Change use</button></form></td>
-<td><a href="{{ url_for('clients.edit_site', client_id=client.id, site_id=s.id) }}" data-edit-site>Edit site</a>
+<td><a href="{{ url_for('clients.edit_site', client_id=client.id, site_id=s.id) }}" data-edit-site>Edit site</a> · <a data-site-history href="{{ url_for('service_work_orders.site_history', client_id=client.id, site_id=s.id) }}">Site history</a>
 {% if site_use(s) != 'billing' %}<a href="{{ url_for('projects.create_project', client_id=client.id, site_id=s.id) }}" data-start-project-here>Start a project here</a>{% endif %}
 <form method="post" action="{{ url_for('clients.remove_site', client_id=client.id, site_id=s.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="button-secondary">Remove</button></form></td></tr>{% endfor %}
 </tbody></table></div>{% else %}<p class="page-purpose">No sites yet. Add each building or address we work at.</p>{% endif %}

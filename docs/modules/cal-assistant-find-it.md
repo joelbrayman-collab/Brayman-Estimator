@@ -1,5 +1,7 @@
 # Cal Assistant — Phase 1: Find It
 
+> [V2 field trial status · December 30](../operations/v2-field-trial-status.md) covers release 1152, Practice access and outstanding checks.
+
 Status: **LIVE since 18 Oct 2026** (`0e2c917`, deploy `dep-dbaa9p2jnfac73ev79h0`, authorized by Joel 18 Oct 06:51). Until that release it was implemented on branch `v1/completion` and not deployed. Phases 2 ("Understand it") and 3 ("Get it done") are **not authorized and not built**.
 
 ## What it does

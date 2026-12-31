@@ -242,14 +242,23 @@ def commitment_queue(project) -> list:
 
 def committed_by_package(project) -> dict:
     """Committed cost per work package id (None = not tied to a package): approved subcontracts and placed orders."""
+    return commitment_breakdown(project)[0]
+
+
+def commitment_breakdown(project):
+    """Read the package and cost class totals from the same commitments."""
     from app.models import SupplierPurchaseOrder
 
+    orders = subcontracts = Decimal("0")
+    scope = dict(project_id=project.id, organization_id=project.organization_id)
     out: dict = {}
-    for c in SubcontractCommitment.query.filter_by(project_id=project.id, status=COMMITMENT_APPROVED):
+    for c in SubcontractCommitment.query.filter_by(status=COMMITMENT_APPROVED, **scope):
+        subcontracts += Decimal(c.amount)
         out[c.guided_stage_id] = out.get(c.guided_stage_id, Decimal("0")) + Decimal(c.amount)
-    for po in SupplierPurchaseOrder.query.filter_by(project_id=project.id):
+    for po in SupplierPurchaseOrder.query.filter_by(**scope):
         if getattr(po, "status", None) == "CANCELLED":
             continue
+        orders += Decimal(po.total or 0)
         key = getattr(po, "guided_stage_id", None)
         out[key] = out.get(key, Decimal("0")) + Decimal(po.total or 0)
-    return out
+    return out, orders, subcontracts

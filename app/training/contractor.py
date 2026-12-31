@@ -58,9 +58,8 @@ M01 = Module(
                 "place is saved, so you can stop and carry on later on your computer or your iPhone.",
             steps=(
                 Step(title="Open the Training Centre", app=O, where="The training site address from your invitation, then /training",
-                     do="Press I work for a contractor",
-                     expect="The page says Welcome to CalibraytAI training, with three buttons: I work for a contractor, "
-                            "I work on a crew (Field) and I work for a building supplier.",
+                     do="On Training sign in, choose I work for a contractor.",
+                     expect="The sign-in form asks for your training email and password.",
                      if_wrong="If the page is not found, check the address with the person who invited you: the Training "
                               "Centre is only on the training site, never on the real office.",
                      shot="c01-training-signin.png", endpoint="training.signin"),
@@ -527,20 +526,20 @@ M04 = Module(
             why="CalibraytAI keeps jobs, proposals, change orders and orders; QuickBooks Online keeps the books. They "
                 "meet through files. CalibraytAI never asks for your QuickBooks password.",
             steps=(
-                Step(title="Open Accounting", app=O, where="Time & Money → Accounting",
+                Step(title="Open Accounting overview", app=O, where="Time & Money → Accounting overview",
                      do="Read the page",
                      expect="QuickBooks Online (Not connected. Use the export files below), Files for QuickBooks, Invoices, "
                             "Last check against QuickBooks, History; Check QuickBooks at the top right.",
                      if_wrong="Crew on Field never see Accounting.",
                      shot="c04-accounting.png", endpoint="accounting.index"),
-                Step(title="Read Files for QuickBooks", app=O, where="Accounting → Files for QuickBooks",
+                Step(title="Read Files for QuickBooks", app=O, where="Time & Money → Accounting overview → Files for QuickBooks",
                      do="Read each row: Customers, Suppliers (vendors), Invoices, Bills from purchase orders, Purchase orders "
                         "(list to enter by hand)",
                      expect="NEW (not yet in a file), ALREADY IN A FILE, and where to import it in QuickBooks.",
                      if_wrong="A record goes into a file once; the next file leaves it out.",
                      shot="c04-files.png", endpoint="accounting.index"),
             ),
-            exercise="Open Time & Money → Accounting on the training site and write down how many NEW customers and invoices "
+            exercise="Open Time & Money → Accounting overview on the training site and write down how many NEW customers and invoices "
                      "it shows.",
         ),
         Lesson(
@@ -549,7 +548,7 @@ M04 = Module(
                  "Construction services item.",
             why="Invoices import only when their customer already exists in QuickBooks.",
             steps=(
-                Step(title="Download Customers", app=O, where="Accounting → Customers",
+                Step(title="Download Customers", app=O, where="Time & Money → Accounting overview → Customers",
                      do="Press Download the file",
                      expect="A .csv file named like calibraytai-customers-<date>.csv downloads, with Morgan Ellis (training).",
                      if_wrong="'Nothing new' means every customer is already in a file; choose Include those again only "
@@ -561,7 +560,7 @@ M04 = Module(
                      expect="Morgan Ellis (training) is in QuickBooks' customer list.",
                      if_wrong="Needs a QuickBooks Online account with admin rights. Practise on a QuickBooks sample or "
                               "sandbox company, never your real books, with training data."),
-                Step(title="Suppliers the same way", app=O, where="Accounting → Suppliers (vendors)",
+                Step(title="Suppliers the same way", app=O, where="Time & Money → Accounting overview → Suppliers (vendors)",
                      do="Press Download the file; in QuickBooks: Import data → Suppliers",
                      expect="BMR Winchester (training) is a supplier in QuickBooks.",
                      if_wrong="As for customers.", shot="c04-export-suppliers.png", endpoint="accounting.export"),
@@ -613,7 +612,7 @@ M04 = Module(
             what="Download the Invoices file and import it in QuickBooks with the right settings.",
             why="Only invoices not already sent are in the file, so nothing is entered twice.",
             steps=(
-                Step(title="Download Invoices", app=O, where="Accounting → Invoices",
+                Step(title="Download Invoices", app=O, where="Time & Money → Accounting overview → Invoices",
                      do="Press Download the file",
                      expect="A .csv with InvoiceNo, Customer, InvoiceDate, DueDate … ItemTaxCode. Opening it again later "
                             "says Nothing new.",
@@ -624,7 +623,7 @@ M04 = Module(
                         "number and the Item columns",
                      expect="The invoices appear in QuickBooks with HST ON.",
                      if_wrong="If an import failed, in CalibraytAI choose Include those again and say why."),
-                Step(title="Nothing new next time", app=O, where="Accounting → Invoices",
+                Step(title="Nothing new next time", app=O, where="Time & Money → Accounting overview → Invoices",
                      do="Open it again",
                      expect="Nothing new: every invoice has been in a file.",
                      if_wrong="That is correct; it prevents duplicates.",
@@ -639,7 +638,7 @@ M04 = Module(
             why="Supplier bills are checked against the supplier's own invoice; the weekly check finds anything missing "
                 "or entered twice.",
             steps=(
-                Step(title="Bills from purchase orders", app=O, where="Accounting → Bills from purchase orders",
+                Step(title="Bills from purchase orders", app=O, where="Time & Money → Accounting overview → Bills from purchase orders",
                      do="Press Download the file; check each bill against BMR's own invoice before importing (QuickBooks: "
                         "Import data → Bills)",
                      expect="A draft bill for each confirmed or delivered order: the order amount before tax plus 13 % HST.",
@@ -650,7 +649,7 @@ M04 = Module(
                      do="Set the dates, then Export → Export to CSV",
                      expect="A .csv of QuickBooks' invoices.",
                      if_wrong="Needs QuickBooks Online report access."),
-                Step(title="Check QuickBooks", app=O, where="Accounting → Check QuickBooks",
+                Step(title="Check QuickBooks", app=O, where="Time & Money → Accounting overview → Check QuickBooks",
                      do="Choose that file, press Check",
                      expect="Each invoice: match, amount differs, exported but not in QuickBooks, in QuickBooks but not in "
                             "CalibraytAI, in QuickBooks more than once, or flagged for payment review.",
@@ -669,7 +668,7 @@ M04 = Module(
             roles=OWNER,
             steps=(
                 Step(title="Open the hours policy", app=O, where="Help → 15 Hours and banked time → "
-                                                                 "Go there (or Accounting → Hours policy)",
+                                                                 "Go there (or Time & Money → Accounting overview → Hours policy)",
                      do="Press Go there",
                      expect="Hours policy: 'No hours policy has been entered yet. Extra hours are not banked automatically.' and an empty form.",
                      if_wrong="Only the owner or a System Administrator can open it.",
@@ -696,11 +695,11 @@ M04 = Module(
         Lesson(
             key="c04-approve-to-quickbooks-time", title="[Not Yet Live on Production — Future] Approve hours to QuickBooks Time",
             what="Preview of future QuickBooks Time auto-sync. On Production today, live QuickBooks Time OAuth sync is "
-                 "OFF — approve crew hours under Time & Money → Approve time and use Time & Money → Accounting (CSV) "
+                 "OFF — approve crew hours under Time & Money → Approve time and use Time & Money → Accounting overview (CSV) "
                  "for QuickBooks.",
             why="Do not rely on automatic QuickBooks Time transfers until Joel confirms the live connector is switched on.",
             steps=(
-                Step(title="Review and approve", app=O, where=f"{HUB} → Time → Review time (or Accounting → QuickBooks "
+                Step(title="Review and approve", app=O, where=f"{HUB} → Time → Review time (or Time & Money → Accounting overview → QuickBooks "
                                                               "Time transfers → Time review)",
                      do="Tick the Submitted rows and press Approve selected",
                      expect="'Approved N time entries.' and, when QuickBooks Time is switched on, 'Sent to QuickBooks "
@@ -708,7 +707,7 @@ M04 = Module(
                      if_wrong="'Not everything reached QuickBooks Time' — do the next lesson. Not switched on: the "
                               "column says Waiting to send and nothing is sent.",
                      shot="c04-time-review-qbt.png", endpoint="time_entry.review"),
-                Step(title="Open QuickBooks Time transfers", app=O, where="Time & Money → Accounting → Crew hours and payroll "
+                Step(title="Open QuickBooks Time transfers", app=O, where="Time & Money → Accounting overview → Crew hours and payroll "
                                                                           "→ QuickBooks Time transfers",
                      do="Read the Connection box and the Transfers table",
                      expect="Each approved entry once: CT-T number, worker, date, hours, job, status (In QuickBooks "
@@ -737,7 +736,7 @@ M04 = Module(
             what="Reference for future QuickBooks Time auto-sync (currently OFF on Production).",
             why="Skip this lesson for daily Production work until live QuickBooks Time sync is enabled.",
             steps=(
-                Step(title="Find it", app=O, where="Accounting → QuickBooks Time transfers",
+                Step(title="Find it", app=O, where="Time & Money → Accounting overview → QuickBooks Time transfers",
                      do="Press the Failed — retry (or Needs a link) count at the top",
                      expect="Only those rows, each with What to do.",
                      if_wrong="No such count: everything went.", endpoint="payroll_time.quickbooks_time"),
@@ -779,7 +778,7 @@ M04 = Module(
             what="See everyone's banked hours, record time off taken, and make an agreed adjustment.",
             why="The ledger keeps every week earned, every day off and every adjustment, with who and why.",
             steps=(
-                Step(title="Open Banked hours", app=O, where="Accounting → Crew hours and payroll → Banked hours",
+                Step(title="Open Banked hours", app=O, where="Time & Money → Accounting overview → Crew hours and payroll → Banked hours",
                      do="Read the policy line and the balances",
                      expect="The hours policy in one line, each person and their banked hours.",
                      if_wrong="'Nothing is banked until the owner enters the company's hours policy': lesson Hours and "
@@ -804,14 +803,14 @@ M04 = Module(
                 "to a customer's job or shown as one.",
             steps=(
                 Step(title="Set it up (once)", app=O, where="Help → 15 Hours and banked time → "
-                                                           "Go there (Hours policy; or Accounting → Shop / Company Work)",
+                                                           "Go there (Hours policy; or Time & Money → Accounting overview → Shop / Company Work)",
                      do="Press Set up Shop / Company Work",
                      expect="'Shop / Company Work is ready. Crew choose Shop / Company Work on My time; it is never "
                             "billed to a customer.' The Shop / Company Work page opens.",
                      if_wrong="Already set up: Hours policy links to Shop / Company Work instead. Time review no longer "
                               "has this button; once set up, Shop / Company Work is a choice in its Project filter.",
                      endpoint="payroll_time.hours_policy"),
-                Step(title="Add a category", app=O, where="Accounting → Shop / Company Work",
+                Step(title="Add a category", app=O, where="Time & Money → Accounting overview → Shop / Company Work",
                      do="Type a new category (for example Snow clearing at the yard) and press Add",
                      expect="'Category added.' Crew see it under Shop / Company Work on Field.",
                      if_wrong="Categories are kinds of company work, not customers.",
@@ -821,7 +820,7 @@ M04 = Module(
                      expect="Approved like other time; they go to QuickBooks Time under the category's job code and are "
                             "not on any customer's job.",
                      if_wrong="Shop / Company Work never appears in Projects, Clients, estimates, change orders or "
-                              "invoices; its page is Accounting → Shop / Company Work."),
+                              "invoices; its page is Time & Money → Accounting overview → Shop / Company Work."),
             ),
             exercise="Add the category 'Snow clearing at the yard (training)' and find it on Kevin's Shop / Company "
                      "Work list.",
@@ -1870,7 +1869,7 @@ M12 = Module(
                      expect="'Invoice INV-… made: $12,312.41 with HST' (the rest of $15,565.63 after the 30 % deposit, plus HST).",
                      if_wrong="You cannot invoice more than the proposal.",
                      shot="c12-final-invoice.png", endpoint="accounting.new_invoice"),
-                Step(title="Export", app=O, where="Time & Money → Accounting → Invoices",
+                Step(title="Export", app=O, where="Time & Money → Accounting overview → Invoices",
                      do="Press Download the file and import it in QuickBooks (module 4)",
                      expect="Only the new invoices are in the file.",
                      if_wrong="Include those again only with a reason.",
@@ -1980,7 +1979,7 @@ UAT_CASES = (
        "Kind Deposit, 30 percent, Make the invoice.",
        "An invoice INV-… is made for 30 % of the proposal before HST plus 13 % ($5,276.75 with the 20 % policy).",
        OFFICE),
-    _u("uat-c04-export", "c04", "Invoices file has no duplicates", "Time & Money → Accounting → Invoices",
+    _u("uat-c04-export", "c04", "Invoices file has no duplicates", "Time & Money → Accounting overview → Invoices",
        "Download the file, then open Invoices again.",
        "The file lists the new invoice with HST ON; the second time the page says Nothing new.", OFFICE),
     _u("uat-c04-hours-policy", "c04", "Enter the company's hours policy", "Help → 15 Hours and "
@@ -1993,18 +1992,18 @@ UAT_CASES = (
        "Tick Kevin's rows, press Approve selected; open QuickBooks Time transfers; press Send waiting and retry failed.",
        "'Sent to QuickBooks Time: N.'; each entry is In QuickBooks Time once; pressing Send again sends nothing more.",
        TEAM),
-    _u("uat-c04-qbt-failed", "c04", "A failed transfer is shown and retried", "Accounting → QuickBooks Time transfers "
+    _u("uat-c04-qbt-failed", "c04", "A failed transfer is shown and retried", "Time & Money → Accounting overview → QuickBooks Time transfers "
        "with a row Needs a link",
        "Add the missing link (owner), then press Retry on the row.",
        "The row showed what to do; after Retry it is In QuickBooks Time, and Check QuickBooks Time shows it once.", TEAM),
-    _u("uat-c04-banked", "c04", "Banked hours, time off and correction", "Accounting → Banked hours → Kevin",
+    _u("uat-c04-banked", "c04", "Banked hours, time off and correction", "Time & Money → Accounting overview → Banked hours → Kevin",
        "Record 2 hours of time off with a reason; then correct one of his approved entries down by 1 hour.",
        "The ledger shows Time off taken -2.00 and a difference row from the correction; Kevin sees the same balance on "
        "Field. You cannot adjust your own hours.", TEAM),
     _u("uat-c04-shop", "c04", "Shop / Company Work is never a customer job", "Hours policy (Help → Hours and banked time) → Set up Shop / Company Work",
        "Approve a shop entry; look for Shop / Company Work in Projects, Clients, Cal (search 'shop') and New estimate.",
-       "It is in none of them; its page is Accounting → Shop / Company Work with the hours by category.", TEAM),
-    _u("uat-c04-check", "c04", "Check QuickBooks", "Time & Money → Accounting → Check QuickBooks",
+       "It is in none of them; its page is Time & Money → Accounting overview → Shop / Company Work with the hours by category.", TEAM),
+    _u("uat-c04-check", "c04", "Check QuickBooks", "Time & Money → Accounting overview → Check QuickBooks",
        "Upload a QuickBooks Invoice List CSV (sandbox) and press Check.",
        "Each invoice is shown as match, amount differs, exported but not in QuickBooks, in QuickBooks but not in "
        "CalibraytAI, in QuickBooks more than once, or flagged for payment review.", OFFICE),

@@ -552,12 +552,12 @@ GENERAL_HELP = GENERAL_HELP + (
      "Materials, Extra Work, Confirm Delivery, Job Update and My Schedule. Each opens on the job you are on; if you "
      "are on more than one, choose the job first."),
     ("receipt receipts photo inbox", "Field → Add Receipt: choose the job (or Shop / Company Expense), take the photo "
-     "and save. No signal? It says Saved on this phone and sends itself later. Suzanne reviews it in Accounting → "
+     "and save. No signal? It says Saved on this phone and sends itself later. Suzanne reviews it in Time & Money → Accounting overview → "
      "Receipts Inbox and approves it for QuickBooks."),
-    ("quickbooks online synced sync connection reconnect", "Accounting → QuickBooks Online connection shows whether "
+    ("quickbooks online synced sync connection reconnect", "Time & Money → Accounting overview → QuickBooks Online connection shows whether "
      "QuickBooks is connected and switched on. A receipt is Synced only when QuickBooks confirms it; Retry never "
      "enters it twice. Only the owner or a System Administrator connects QuickBooks."),
-    ("project projects customer job code jobcode quickbooks match confirm same", "Accounting → QuickBooks Online "
+    ("project projects customer job code jobcode quickbooks match confirm same", "Time & Money → Accounting overview → QuickBooks Online "
      "connection → Projects in QuickBooks: each job's customer and project in QuickBooks Online and its job code in "
      "QuickBooks Time. A job QuickBooks already had waits for This is the same project (matched once). Renames "
      "follow; a closed job becomes inactive, never deleted."),

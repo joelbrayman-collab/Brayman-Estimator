@@ -5,7 +5,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from app import db
 from app.services.money_input import library_number
 from app.models import CostItem
-from app.models.cost_item import COST_ITEM_CATEGORIES
+from app.services.cost_categories import COST_ITEM_CATEGORIES
 from app.services.material_catalogue import (
     MaterialCatalogueError,
     list_active_canonical_materials,

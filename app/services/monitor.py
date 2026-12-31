@@ -347,3 +347,19 @@ def job_cost_with_approved_time(organization_id, project_id, class_totals, reven
             "total": total, "gm": _gross_margin(total, revenue) if total else None,
             "waiting_hours": labour["total"]["waiting_hours"]}
 
+
+
+def preview_completion_cost(monitor, *, outstanding, remaining):
+    """Read-only estimate. Both remaining amounts must be explicit, including zero."""
+    from app.services.money_input import STORED_MAX, parse_decimal
+
+    actual = monitor.get("with_approved_time") or {}
+    revenue = monitor.get("current_authorized_pre_tax_revenue")
+    if revenue is None or actual.get("state") != "OK" or actual.get("total") is None or actual.get("waiting_hours"):
+        return None
+    open_cost = parse_decimal(outstanding, "Open commitments", allow_zero=True, maximum=STORED_MAX)
+    uncommitted = parse_decimal(remaining, "Other work left", allow_zero=True, maximum=STORED_MAX)
+    cost = as_money(actual["total"] + open_cost + uncommitted)
+    return {"revenue": revenue, "cost": cost, "profit": revenue - cost,
+            "margin": _gross_margin(cost, revenue), "actual": actual["total"],
+            "outstanding": open_cost, "remaining": uncommitted}

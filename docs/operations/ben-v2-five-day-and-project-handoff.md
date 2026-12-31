@@ -12,7 +12,7 @@ The live copies are: Getting started (`app/services/onboarding.py`), Ben's Opera
 | 2 | Calendars, phone feed, crew schedule. | Calendar |
 | 3 | Invite crew, phones, hours policy, a full working day. **Crew send time on the iPhone; you record your own with Record time; approve, return or correct.** | Field Today, Approve time |
 | 4 | Suppliers, purchase orders, deliveries, receipts. | Purchasing, Receipts Inbox |
-| 5 | How we price, Project → Performance, QuickBooks CSV and Check QuickBooks. | Admin, Accounting |
+| 5 | How we price, Project → Performance, QuickBooks CSV and Check QuickBooks. | Admin and Time & Money → Accounting overview |
 
 ## Direct View Estimate and the Live P&L
 
@@ -63,4 +63,4 @@ The Training Centre uses the fictional Harbour Lane company: nothing there touch
 
 ## Help, Training Centre and PILOT
 
-Ben's Operating Guide is read only by Office and Owner trainees on the Contractor pathway. A Field trainee is sent back to My training and cannot write a note on it. Each lesson link appears only when the lesson is in the person's own pathway. In Office, choose **Open PILOT** when available and compare its results with the fictional records. Field-only users do not see this control.
+Ben's Operating Guide is read only by Office and Owner trainees on the Contractor pathway. A Field trainee is sent back to My training and cannot write a note on it. Each lesson link appears only when the lesson is in the person's own pathway. In Office, use **Cal** in the header to find a record by name or number. Check the company and job. Choose **Help** for Getting started or open a Training Centre lesson. PILOT chat is unavailable on hosted Practice.

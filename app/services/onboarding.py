@@ -174,7 +174,7 @@ DAY_5 = "Day 5: Project performance and financial management"
 STEPS: List[Step] = [
     # -------------------------------------------------------------------------- Day 1: Existing projects, contracts & COs
     Step("sign_in", "Sign in for the first time", "Your own sign-in keeps your work under your name.",
-         "You are signed in. Change your password any time with the key button at the top right (Change password). "
+         "You are signed in. To change your password, choose Go there under this step. "
          "Use your separate training account in the Training Centre.",
          "auth.change_password", lambda org, user: True, day=1, day_title=DAY_1),
     Step("company", "Set up your company", "Your logo, colours and contact details go on every proposal and contract.",

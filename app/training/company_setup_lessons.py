@@ -38,7 +38,7 @@ C17 = Module(
                      expect="The person is listed as Field only: Field pages and their own account, no office pages, no wages.",
                      if_wrong="Not marked Field only? Open the person and press Mark Field only."),
                 Step(title="Remove access", app=APP_OFFICE, where="People & Access → the person → Deactivate",
-                     do="Press Deactivate", expect="They are signed out at once and cannot sign in. Reactivate brings them back.",
+                     do="Leave new sign-ins active. Only press Deactivate to remove access", expect="They are signed out at once and cannot sign in. Reactivate brings them back.",
                      if_wrong="You cannot deactivate yourself or the company owner. Ask the owner."),
             ),
             exercise="Brand your practice company, add one office person and one Field-only crew member, check the crew "

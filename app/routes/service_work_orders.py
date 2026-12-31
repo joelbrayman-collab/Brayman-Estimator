@@ -112,7 +112,7 @@ def _render_detail(order_id, form):
                            changes=sj.changes_for(org, order.id), closeout=sj.closeout_check(org, order.id),
                            deficiencies=sd.deficiencies(org, order.id), billing_basis=sj.billing_basis(org, order.id), closeout_basis=sj.closeout_basis(org, order.id), cycle=sw.cycle(org, order.id), pricing_version=sw.pricing_version(org, order.id),
                            deliveries=sj.invoice_deliveries(invoice) if invoice else [],
-                           invoice_email_label=_invoice_email_label, history_action=_history_action,
+                           invoice_email_label=_invoice_email_label, history_action=_history_action, history_note=_history_note,
                            invoice_ref={"id": invoice.id, "basis": sj.invoice_basis(org, invoice),
                                         "send_basis": sj.send_basis(org, invoice)} if invoice else None)
 
@@ -672,13 +672,13 @@ def pricebook_starter():
     if not names:
         flash("The platform administrator has not set a trade for this company yet, so there is nothing to add. Nothing was added.", "error")
     elif not done:
-        flash(f"There is no starter price list for {', '.join(without)}. Add your own prices under Costs → Cost library. Nothing was added.", "error")
+        flash(f"There is no starter price list for {', '.join(without)}. Add your own prices under Costs & pricing → What we pay. Nothing was added.", "error")
     else:
         text = (f"Added {added} starter price(s) for {', '.join(names[k] for k in done)}." if added
                 else f"The starter prices for {', '.join(names[k] for k in done)} are already there. Nothing was added.")
         if without:
-            text += f" There is no starter list for {', '.join(without)}: add those prices under Costs → Cost library."
-        flash(text + " Edit them in the cost library; nothing you already had was changed.", "success")
+            text += f" There is no starter list for {', '.join(without)}: add those prices under Costs & pricing → What we pay."
+        flash(text + " Edit them under Costs & pricing → What we pay. Your existing prices are unchanged.", "success")
     # Rebuild the menu without losing draft lines or creating a quote.
     if request.form.get("submission_token"):
         return _new_quote_form(_org(), request.form)
@@ -758,3 +758,41 @@ def deficiency_resolve(order_id, deficiency_id, outcome):
     return _act(order_id, lambda o: sd.resolve(_org(), o.id, deficiency_id, user=current_user, outcome=outcome,
                                                note_text=request.form.get("note", "")),
                 "Marked fixed." if outcome == "fixed" else "Left as it is, and the reason is on the history.")
+
+
+@service_bp.route("/customers/<int:client_id>/sites/<int:site_id>/history")
+def site_history(client_id, site_id):
+    """Only show calls and events for this company's selected customer and site."""
+    from app.models.service_work_order import ServiceWorkOrder, ServiceWorkOrderEvent
+
+    org = _org()
+    customer = Client.query.filter_by(organization_id=org, id=client_id).first_or_404()
+    site = ClientLocation.query.filter_by(organization_id=org, client_id=client_id, id=site_id).first_or_404()
+    query = ServiceWorkOrder.query.filter_by(organization_id=org, client_id=client_id, location_id=site_id)
+    calls = query.order_by(ServiceWorkOrder.created_at.desc(), ServiceWorkOrder.id.desc()).paginate(
+        page=max(1, request.args.get("page", 1, type=int)), per_page=20, error_out=False)
+    events = {call.id: [] for call in calls.items}
+    if events:
+        rows = ServiceWorkOrderEvent.query.filter_by(organization_id=org).filter(
+            ServiceWorkOrderEvent.work_order_id.in_(list(events))).order_by(ServiceWorkOrderEvent.id.desc())
+        for event in rows:
+            events[event.work_order_id].append(event)
+    return render_template("service_work_orders/site_history.html", customer=customer, site=site,
+                           calls=calls, events=events, history_action=_history_action, history_note=_history_note)
+
+
+def _history_note(event):
+    """Translate stored pricing and payment codes without altering typed notes."""
+    note = event.note or ""
+    if event.action == "pricing set":
+        if note == "TIME_MATERIALS":
+            return "Time and materials"
+        if note.startswith("FLAT_RATE "):
+            return "Flat rate $" + note.split(" ", 1)[1]
+    if event.action == "payment received":
+        amount, _, method = note.rpartition(" ")
+        labels = {"E_TRANSFER": "e-transfer", "CHEQUE": "cheque", "CARD": "card",
+                  "CASH": "cash", "OTHER": "other"}
+        if method in labels:
+            return amount + " by " + labels[method]
+    return note

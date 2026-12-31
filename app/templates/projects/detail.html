@@ -977,6 +977,7 @@
 {% if project_economics_visible() %}
 {% call ts.details("Money", "ts-money", hint="Estimated against actual cost, and the costs recorded", open=(open_section is defined and open_section == "ts-money")) %}
 <p class="hub-section-label" id="hub-monitor">Money</p>
+<a class="button button-secondary" href="{{ url_for('projects.completion_forecast', id=project.id) }}">Forecast profit</a>
 {{ contextual_help(help_content.hub_topic("monitor")) }}
 {% set monitor = hub.monitor %}
 {% set gm_percent = hub.monitor_gm_percent %}

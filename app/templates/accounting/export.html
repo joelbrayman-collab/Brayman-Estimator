@@ -8,6 +8,7 @@
   <a class="button button-secondary" href="{{ url_for('accounting.index') }}">Accounting</a></section>
 {% set headings = {'InvoiceNo':'Invoice', 'InvoiceDate':'Invoice date', 'DueDate':'Due date', 'BillNo':'Bill', 'BillDate':'Bill date'} %}
 <div class="form-panel" data-export-preview="{{ kind }}">
+  {% if kind == 'invoices' %}<p class="muted-copy" data-project-invoices-only>This file includes project invoices only. Review service calls separately in <a href="{{ url_for('service_work_orders.receivables') }}">Service receivables</a>.</p>{% endif %}
   <p><strong data-fresh-count>{{ preview.fresh|length }}</strong> new · <span data-again-count>{{ preview.again|length }}</span> already in an earlier file.
     {% if include %}<a href="{{ url_for('accounting.export', kind=kind) }}">Show new only</a>{% elif preview.again %}<a href="{{ url_for('accounting.export', kind=kind, include_exported=1) }}">Include those again</a>{% endif %}</p>
   {% set amount_label = "Before tax" if kind == "purchase_orders" else "Total with tax" if kind in ("invoices", "bills") else "" %}

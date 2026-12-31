@@ -1,5 +1,7 @@
 # Module — Signing Service
 
+> [V2 field trial status · December 30](../operations/v2-field-trial-status.md) covers release 1152, Practice access and outstanding checks.
+
 | Attribute | Value |
 |-----------|--------|
 | Status | **Current.** [FG-033](../feature-gates/FG-033-native-signing-document-approval-signature-and-executed-artifact.md) **CLOSED / OPERATIONAL FOR UAT**. SIGN-A **IMPLEMENTED**. SIGN-B **IMPLEMENTED**. SIGN-C **IMPLEMENTED**. SIGN-D **IMPLEMENTED** (automated). SIGN-E **IMPLEMENTED**. Native Signing functional target: **desktop + iPhone / mobile** on one responsive ceremony. Real iPhone UAT **DEFERRED TO BRAYMAN / BEN REAL-WORLD UAT** — **NOT CLAIMED AS PASS**. Production / real-customer Native Signing **NOT COMPLETE**. No external-review dependency in the development workflow. |

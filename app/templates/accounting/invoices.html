@@ -4,7 +4,7 @@
 {% block content %}
 {% include "accounting/_style.html" %}
 <section class="page-header"><div><h2 class="page-title">Invoices</h2>
-  <p class="page-purpose">Open an invoice to see its balance and payment history.</p></div>
+  <p class="page-purpose" data-project-invoices-only>Open project invoices to check balances and payments. For service calls, see <a href="{{ url_for('service_work_orders.receivables') }}">Service receivables</a>.</p></div>
   <a class="button button-secondary" href="{{ url_for('accounting.index') }}">Accounting</a></section>
 <div class="form-panel" data-aging><h3>Who owes what</h3>
   <div class="acct-scroll"><table class="acct-table"><thead><tr>{% for key, label in aging_labels %}<th class="num">{{ label }}</th>{% endfor %}<th class="num">Total owing</th></tr></thead>

@@ -22,7 +22,8 @@ from sqlalchemy.exc import IntegrityError
 
 from app import db
 from app.models import Client
-from app.models.cost_item import COST_ITEM_CATEGORIES, CostItem
+from app.models.cost_item import CostItem
+from app.services.cost_categories import COST_ITEM_CATEGORIES
 from app.services import clients as client_service
 
 MAX_BYTES = 1_000_000

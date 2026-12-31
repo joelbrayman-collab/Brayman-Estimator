@@ -1,5 +1,7 @@
 # CalibraytAI V2 user manual supplement — site corrections, purchase orders and retries
 
+> [V2 field trial status · December 30](v2-field-trial-status.md) covers release 1152, Practice access and outstanding checks.
+
 For Office staff practising with fictional records in the isolated test site.
 
 ## Correcting a customer's site address

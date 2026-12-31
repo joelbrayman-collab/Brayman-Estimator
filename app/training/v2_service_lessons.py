@@ -24,7 +24,7 @@ C18 = Module(
             why="A $450 outlet job should not need a full estimate. The customer reads the same frozen quote and PDF you sent, "
                 "and what they accepted cannot be changed afterwards.",
             steps=(
-                Step(title="Start a quote", app=APP_OFFICE, where="Service → Quick quotes → New quote", endpoint="service_work_orders.quotes",
+                Step(title="Start a quote", app=APP_OFFICE, where="Service calls → Quick quotes → New quote", endpoint="service_work_orders.quotes",
                      do="Pick the customer, the site and the contact. Add one or two lines. Save",
                      expect="The quote is saved as a draft with its number (QQ-0001) and the tax worked out.",
                      if_wrong="No site to pick? Add a service site first: Customers → Contacts and sites for the customer → add a site marked Service."),
@@ -50,7 +50,7 @@ C18 = Module(
                 Step(title="Make the call", app=APP_OFFICE, where="The accepted quote", do="Choose a technician under Send someone now and set When, or leave Not yet to assign later. Press Make the call",
                      expect="A call with the same customer, site and price. Pressing it twice never makes a second call.",
                      if_wrong="Not accepted yet? Accept or record the acceptance first."),
-                Step(title="Assign the technician", app=APP_OFFICE, where="Service → the call", endpoint="service_work_orders.index",
+                Step(title="Assign the technician", app=APP_OFFICE, where="Service calls → the call", endpoint="service_work_orders.index",
                      do="If unassigned, choose Who and When under Send someone and press Save assignment. Otherwise check the scheduled technician and time",
                      expect="The call shows on that person's Field Today (Field module 10).",
                      if_wrong="The person is not in the list? Only active people with Field access can be assigned."),
@@ -80,12 +80,12 @@ C18 = Module(
             why="A call with an open deficiency will not close out. That keeps a loose cover plate or an unpainted patch from being "
                 "billed as finished work.",
             steps=(
-                Step(title="Send the second call to the technician", app=APP_OFFICE, where="Service → SC-0002 (Burst pipe) → Send someone",
+                Step(title="Send the second call to the technician", app=APP_OFFICE, where="Service calls → SC-0002 (Burst pipe) → Send someone",
                      endpoint="service_work_orders.index",
                      do="Assign the call to Synthetic Tech under Who, set When to a time today and press Save assignment",
                      expect="SC-0002 shows as scheduled for the technician and appears on their Field Today. SC-0001 is not used here; it is already finished.",
                      if_wrong="Asked to confirm a double booking? Choose another time; the technician is booked near then."),
-                Step(title="Note one", app=APP_OFFICE, where="Service → the call → Deficiencies", endpoint="service_work_orders.index",
+                Step(title="Note one", app=APP_OFFICE, where="Service calls → the call → Deficiencies", endpoint="service_work_orders.index",
                      do="Type what still needs putting right and press Note it",
                      expect="It shows in the list as open with your name. Pressing it twice never adds a second one.",
                      if_wrong="No box? The call is already closed; deficiencies cannot be added to a closed call."),
@@ -110,7 +110,7 @@ C18 = Module(
             why="A holdback never releases by itself. Releasing it makes it due now and puts it in the aging; undoing it puts it back. "
                 "Both are written to the invoice's history.",
             steps=(
-                Step(title="Open the invoice", app=APP_OFFICE, where="Accounting → Invoices → the invoice", endpoint="accounting.invoices",
+                Step(title="Open the invoice", app=APP_OFFICE, where="Time & Money → Invoices → the invoice", endpoint="accounting.invoices",
                      do="Find the Holdback panel", expect="It says how much is held back and that it is never released by itself.",
                      if_wrong="No Holdback panel? That invoice has no holdback."),
                 Step(title="Release it", app=APP_OFFICE, where="The invoice → Holdback",
@@ -131,7 +131,7 @@ C18 = Module(
             why="Each trade needs prices on the first quote, a way to bring back yearly work, and a list of unpaid service invoices "
                 "so nothing is forgotten.",
             steps=(
-                Step(title="Add starter prices", app=APP_OFFICE, where="Service → Quick quotes → New quote", endpoint="service_work_orders.quotes",
+                Step(title="Add starter prices", app=APP_OFFICE, where="Service calls → Quick quotes → New quote", endpoint="service_work_orders.quotes",
                      do="Press Add starter prices for my trades",
                      expect="A starter price list for each trade your company has switched on appears in the quote menu. Your own prices are never changed.",
                      if_wrong="Nothing added, and the page says the company has no trade or no starter list? The company's trades are chosen by the platform administrator when the company is set up (Platform → Companies); the office cannot switch them on, so ask them. Prices already added are not added twice."),
@@ -139,11 +139,11 @@ C18 = Module(
                      do="Pick a price from the menu. Leave the description and price blank to fill them in",
                      expect="Description and price fill in. You can change them before saving.",
                      if_wrong="Menu empty? Add the starter prices first."),
-                Step(title="Set up repeat work", app=APP_OFFICE, where="Service → Maintenance plans", endpoint="service_work_orders.maintenance",
+                Step(title="Set up repeat work", app=APP_OFFICE, where="Service calls → Maintenance plans", endpoint="service_work_orders.maintenance",
                      do="Save a plan, then press Make calls that are due",
                      expect="One call per plan per due date. Pressing it again makes none.",
                      if_wrong="No calls made? Nothing is due yet."),
-                Step(title="Follow up unpaid invoices", app=APP_OFFICE, where="Service → Service receivables", endpoint="service_work_orders.receivables",
+                Step(title="Follow up unpaid invoices", app=APP_OFFICE, where="Service calls → Service receivables", endpoint="service_work_orders.receivables",
                      do="Press Send reminder on an overdue invoice",
                      expect="One captured reminder; pressing again says it was already sent. Nothing is sent on the training site.",
                      if_wrong="List empty? No service invoice is overdue."),
@@ -199,9 +199,9 @@ F10 = Module(
                      do="Look for the call with the customer's name and address",
                      expect="The call shows the time, customer, site and contact, with Call and Directions buttons. A call you started "
                             "yesterday and did not finish is still there.",
-                     if_wrong="No call? The office has not assigned it to you. Call the office."),
+                     if_wrong="No call? Ask the office to check the assignment and date."),
                 Step(title="Start", app=APP_FIELD, where="Today → your call", do="Press Start this job",
-                     expect="Add time, Add part and Add photo appear.", if_wrong="Start missing? It is already started."),
+                     expect="Add time, Add part and Add photo appear.", if_wrong="If Add time is visible, continue there. Otherwise ask the office to check the call."),
                 Step(title="Add time, a part, a photo", app=APP_FIELD, where="Today → your call",
                      do="Type the hours and what you did, press Add time. Type how many and the part, press Add part. Take a photo, press Add photo",
                      enter="1.5 hours, Replaced thermostat",
@@ -249,7 +249,7 @@ MODULES = (C18, F10)
 
 UAT_CASES = (
     UatCase(key="uat-c18-quote-to-paid", pathway=PATHWAY_CONTRACTOR, module_key="c18", title="Quick quote to paid invoice",
-            start="Service → Quick quotes", action="Quote, send, accept on the customer page, make the call, approve the technician's "
+            start="Service calls → Quick quotes", action="Quote, send, accept on the customer page, make the call, approve the technician's "
             "entries, invoice, pay in two parts, close out.",
             expected="One call only; the accepted quote cannot be edited; the invoice equals what was approved; the balance reaches $0.00; "
                      "both emails say Captured, not sent.", roles=ROLES),
@@ -261,13 +261,13 @@ UAT_CASES = (
             expected="Your entries show with their status, no money amount appears anywhere, and the finished call shows under Waiting for the customer.",
             roles=(ROLE_FIELD,)),
     UatCase(key="uat-c18-deficiencies", pathway=PATHWAY_CONTRACTOR, module_key="c18", title="Deficiencies hold the close-out",
-            start="Service → the call", action="Note two deficiencies, fix one, leave one with a reason, then close out.",
+            start="Service calls → the call", action="Note two deficiencies, fix one, leave one with a reason, then close out.",
             expected="Close out refuses while one is open and works when none is; a reason is required to leave one.", roles=ROLES),
     UatCase(key="uat-c18-holdback", pathway=PATHWAY_CONTRACTOR, module_key="c18", title="Release and undo a holdback",
-            start="Accounting → Invoices → the invoice", action="Release the holdback, check the amount due, undo it with a reason.",
+            start="Time & Money → Invoices → the invoice", action="Release the holdback, check the amount due, undo it with a reason.",
             expected="Release makes it due now; undo puts it back; each is in the invoice history; nothing releases by itself.", roles=ROLES),
     UatCase(key="uat-c18-day-one-trades", pathway=PATHWAY_CONTRACTOR, module_key="c18", title="Day one for four trades",
-            start="Service → Quick quotes", action="Add starter prices, quote from the menu, save a plan, send a reminder.",
+            start="Service calls → Quick quotes", action="Add starter prices, quote from the menu, save a plan, send a reminder.",
             expected="Prices appear only for the company's trades; one call per plan per date; one reminder per invoice.", roles=ROLES),
     UatCase(key="uat-f10-deficiencies", pathway=PATHWAY_FIELD_CREW, module_key="f10", title="Note and fix what is left on a call",
             start="Field → Today", action="Note one thing left, mark it fixed, press Work done.",

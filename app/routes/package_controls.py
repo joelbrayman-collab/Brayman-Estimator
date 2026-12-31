@@ -36,3 +36,33 @@ def package_controls(id):
                            closeouts=ProjectCloseoutRecord.query.filter_by(project_id=project.id)
                            .order_by(ProjectCloseoutRecord.id.desc()).all(),
                            calibration=PC.calibration_proposals(project.organization_id))
+
+
+@projects_bp.route("/<int:id>/completion-forecast", methods=["GET", "POST"])
+def completion_forecast(id):
+    """Read-only forecast. Never dispatch this form to the closeout handler."""
+    from flask import make_response
+    from app.services.financial_access import require_project_economics
+    from app.services.monitor import assemble_monitor_v1, preview_completion_cost
+    from app.services.service_work_orders import ServiceError
+
+    require_project_economics()
+    project = _project(id)
+    monitor = assemble_monitor_v1(project, project.organization_id)
+    actual = monitor.get("with_approved_time") or {}
+    result = error = None
+    if monitor.get("current_authorized_pre_tax_revenue") is None:
+        error = "Check the accepted proposal and lock its estimate before forecasting."
+    elif actual.get("state") != "OK" or actual.get("total") is None or actual.get("waiting_hours"):
+        error = "Review pending time and missing labour rates before forecasting."
+    ready = error is None
+    if ready and request.method == "POST":
+        try:
+            result = preview_completion_cost(monitor, outstanding=request.form.get("outstanding"),
+                                             remaining=request.form.get("remaining"))
+        except ServiceError:
+            error = "Enter both amounts in dollars and cents. Use 0 if none remains."
+    response = make_response(render_template("projects/completion_forecast.html", project=project,
+                             ready=ready, actual=actual, result=result, error=error))
+    response.headers["Cache-Control"] = "private, no-store"
+    return response

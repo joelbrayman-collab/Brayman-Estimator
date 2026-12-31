@@ -1,5 +1,7 @@
 # The Estimator — Documentation Index
 
+> [V2 field trial status · December 30](operations/v2-field-trial-status.md) covers release 1152, Practice access and outstanding checks.
+
 | Attribute | Value |
 |-----------|--------|
 | Status | Authoritative documentation map |

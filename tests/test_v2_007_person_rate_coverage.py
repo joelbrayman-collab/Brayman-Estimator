@@ -35,7 +35,7 @@ def _timed(project):
 def test_linked_employee_without_a_company_standard_prices_six_hours_at_31_25(app):
     owner, (project, activity), worker = _owner(), _job(), _worker_user()
     person = _person(owner)
-    _profile(person, owner, 26, effective_from=date(2026, 1, 1))
+    _profile(person, owner, 26, year=2026, effective_from=date(2026, 1, 1))
     link_person_to_user(ORG, person.id, worker.id, actor=owner)
     _approved_time(worker, owner, project, activity, 6, date(2026, 11, 2))
     timed = _timed(project)
@@ -54,7 +54,7 @@ def test_unlinked_time_is_incomplete_even_when_the_company_has_a_standard(app):
 def test_work_before_the_first_profile_is_incomplete_not_priced_at_the_first_profile(app):
     owner, (project, activity), worker = _owner(), _job(), _worker_user()
     person = _person(owner)
-    _profile(person, owner, 26, effective_from=date(2026, 11, 1))
+    _profile(person, owner, 26, year=2026, effective_from=date(2026, 11, 1))
     link_person_to_user(ORG, person.id, worker.id, actor=owner)
     _approved_time(worker, owner, project, activity, 6, date(2026, 10, 20))
     timed = _timed(project)
@@ -64,7 +64,7 @@ def test_work_before_the_first_profile_is_incomplete_not_priced_at_the_first_pro
 def test_a_profile_built_on_another_years_rates_is_incomplete(app):
     owner, (project, activity), worker = _owner(), _job(), _worker_user()
     person = _person(owner)
-    _profile(person, owner, 26, effective_from=date(2025, 1, 1))  # saved on the 2026 statutory rates
+    _profile(person, owner, 26, year=2026, effective_from=date(2025, 1, 1))  # saved on the 2026 statutory rates
     link_person_to_user(ORG, person.id, worker.id, actor=owner)
     _approved_time(worker, owner, project, activity, 6, date(2025, 6, 2))
     timed = _timed(project)
@@ -74,8 +74,8 @@ def test_a_profile_built_on_another_years_rates_is_incomplete(app):
 def test_dated_profiles_price_each_day_at_its_own_rate_and_one_gap_blocks_the_margin(app):
     owner, (project, activity), worker, other = _owner(), _job(), _worker_user(), _worker_user("b@example.com")
     person = _person(owner)
-    _profile(person, owner, 26, effective_from=date(2026, 1, 1))
-    _profile(person, owner, 30, effective_from=date(2026, 11, 15))
+    _profile(person, owner, 26, year=2026, effective_from=date(2026, 1, 1))
+    _profile(person, owner, 30, year=2026, effective_from=date(2026, 11, 15))
     link_person_to_user(ORG, person.id, worker.id, actor=owner)
     _approved_time(worker, owner, project, activity, 6, date(2026, 11, 2))
     _approved_time(worker, owner, project, activity, 4, date(2026, 11, 20))
@@ -95,7 +95,7 @@ def test_field_only_stays_on_the_membership_when_the_person_is_linked(app):
     membership = UserMembership.query.filter_by(user_id=worker.id, organization_id=ORG).one()
     set_field_only(membership, True, owner)
     person = _person(owner)
-    _profile(person, owner, 26, effective_from=date(2026, 1, 1))
+    _profile(person, owner, 26, year=2026, effective_from=date(2026, 1, 1))
     link_person_to_user(ORG, person.id, worker.id, actor=owner)
     assert is_field_only(membership) is True
 

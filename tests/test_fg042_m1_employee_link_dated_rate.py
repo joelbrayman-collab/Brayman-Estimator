@@ -66,7 +66,7 @@ def _person(owner, name="Synthetic Worker A", wage="26"):
     return OrganizationPerson.query.get(identity.id)
 
 
-def _profile(person, owner, wage, *, effective_from=None, year=2026, **extra):
+def _profile(person, owner, wage, *, effective_from=None, year=LCP.CURRENT_YEAR, **extra):
     form = {"hourly_wage": str(wage), **extra}
     inputs = LCP.parse_inputs(form, year=year, company_wsib=D("3.55"))
     profile, _ = LCP.save_profile(person, inputs, actor_user=owner, wsib_override=False, reason="t",
@@ -113,7 +113,7 @@ def test_other_cost_accepts_a_genuinely_different_cost_and_a_blank_note_with_no_
 def test_other_cost_is_stored_and_round_trips(app):
     owner = _owner()
     person = _person(owner)
-    profile = _profile(person, owner, 26, other_employment_cost_annual="500",
+    profile = _profile(person, owner, 26, year=2026, other_employment_cost_annual="500",
                        other_employment_cost_note="Training course fees")
     assert profile.other_employment_cost_annual == D("500.00")
     assert profile.other_employment_cost_note == "Training course fees"
@@ -183,8 +183,8 @@ def test_unlink_is_refused_once_the_user_has_time_entries(app):
 def test_rate_on_a_date_uses_the_profile_in_force_that_day(app):
     owner = _owner()
     person = _person(owner)
-    first = _profile(person, owner, 26, effective_from=date(2026, 1, 1))
-    second = _profile(person, owner, 30, effective_from=date(2026, 7, 1))
+    first = _profile(person, owner, 26, year=2026, effective_from=date(2026, 1, 1))
+    second = _profile(person, owner, 30, year=2026, effective_from=date(2026, 7, 1))
     before = loaded_rate_on(person.id, date(2026, 6, 30))
     on = loaded_rate_on(person.id, date(2026, 7, 1))
     after = loaded_rate_on(person.id, date(2026, 12, 1))
@@ -197,24 +197,24 @@ def test_rate_on_a_date_uses_the_profile_in_force_that_day(app):
 def test_a_later_profile_never_changes_an_earlier_date(app):
     owner = _owner()
     person = _person(owner)
-    _profile(person, owner, 26, effective_from=date(2026, 1, 1))
+    _profile(person, owner, 26, year=2026, effective_from=date(2026, 1, 1))
     snapshot = loaded_rate_on(person.id, date(2026, 3, 1))
-    _profile(person, owner, 40, effective_from=date(2026, 9, 1))
+    _profile(person, owner, 40, year=2026, effective_from=date(2026, 9, 1))
     assert loaded_rate_on(person.id, date(2026, 3, 1)) == snapshot
 
 
 def test_same_effective_date_newest_saved_wins(app):
     owner = _owner()
     person = _person(owner)
-    _profile(person, owner, 26, effective_from=date(2026, 5, 1))
-    newer = _profile(person, owner, 28, effective_from=date(2026, 5, 1))
+    _profile(person, owner, 26, year=2026, effective_from=date(2026, 5, 1))
+    newer = _profile(person, owner, 28, year=2026, effective_from=date(2026, 5, 1))
     assert loaded_rate_on(person.id, date(2026, 5, 1)).cost_profile_id == newer.id
 
 
 def test_a_profile_with_no_effective_date_applies_from_the_day_it_was_saved(app):
     owner = _owner()
     person = _person(owner)
-    profile = _profile(person, owner, 26)
+    profile = _profile(person, owner, 26, year=2026)
     saved_day = profile.created_at.date()
     assert loaded_rate_on(person.id, saved_day).basis == BASIS_IN_FORCE
     early = loaded_rate_on(person.id, saved_day - timedelta(days=30))
@@ -232,7 +232,7 @@ def test_user_rate_book_returns_none_for_an_unlinked_user(app):
     worker = _worker_user()
     assert UserRateBook(DEFAULT_ORGANIZATION_ID).on(worker.id, date(2026, 11, 1)) is None
     person = _person(owner)
-    _profile(person, owner, 26, effective_from=date(2026, 1, 1))
+    _profile(person, owner, 26, year=2026, effective_from=date(2026, 1, 1))
     link_person_to_user(DEFAULT_ORGANIZATION_ID, person.id, worker.id, actor=owner)
     assert UserRateBook(DEFAULT_ORGANIZATION_ID).on(worker.id, date(2026, 11, 1)).loaded_rate == D("31.25")
 
@@ -240,7 +240,7 @@ def test_user_rate_book_returns_none_for_an_unlinked_user(app):
 def test_existing_profile_rows_stay_insert_only(app):
     owner = _owner()
     person = _person(owner)
-    profile = _profile(person, owner, 26)
+    profile = _profile(person, owner, 26, year=2026)
     assert profile.id is not None
     cols = {c.name for c in OrganizationPersonCostProfile.__table__.columns}
     assert {"effective_from", "other_employment_cost_annual", "other_employment_cost_note"} <= cols
@@ -255,7 +255,7 @@ def test_project_labour_cost_prices_linked_time_at_the_employee_rate_and_labels_
     project, activity, _ = seeded_project()
     linked_user, other_user = _worker_user("linked@example.com"), _worker_user("unlinked@example.com")
     person = _person(owner)
-    _profile(person, owner, 26, effective_from=date(2026, 1, 1))
+    _profile(person, owner, 26, year=2026, effective_from=date(2026, 1, 1))
     link_person_to_user(DEFAULT_ORGANIZATION_ID, person.id, linked_user.id, actor=owner)
     _approved_time(linked_user, owner, project, activity, 8, date(2026, 11, 2))
     _approved_time(other_user, owner, project, activity, 4, date(2026, 11, 2))
@@ -288,10 +288,10 @@ def test_a_rate_change_does_not_reprice_earlier_approved_time(app):
     project, activity, _ = seeded_project()
     worker = _worker_user()
     person = _person(owner)
-    _profile(person, owner, 26, effective_from=date(2026, 1, 1))
+    _profile(person, owner, 26, year=2026, effective_from=date(2026, 1, 1))
     link_person_to_user(DEFAULT_ORGANIZATION_ID, person.id, worker.id, actor=owner)
     _approved_time(worker, owner, project, activity, 10, date(2026, 3, 2))
     before = assemble_project_labour_cost(DEFAULT_ORGANIZATION_ID, project.id, today=date(2026, 11, 24))["total"]
-    _profile(person, owner, 45, effective_from=date(2026, 9, 1))
+    _profile(person, owner, 45, year=2026, effective_from=date(2026, 9, 1))
     after = assemble_project_labour_cost(DEFAULT_ORGANIZATION_ID, project.id, today=date(2026, 11, 24))["total"]
     assert after["actual_cost"] == before["actual_cost"] == D("312.50")

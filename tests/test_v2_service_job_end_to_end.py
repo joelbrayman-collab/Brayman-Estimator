@@ -41,7 +41,7 @@ def _call(owner, worker, *, mode="TIME_MATERIALS", flat=None):
 def _linked_worker(owner):
     worker = _worker_user()
     person = _person(owner)
-    _profile(person, owner, 26, effective_from=date(2026, 1, 1))
+    _profile(person, owner, 26, year=2026, effective_from=date(2026, 1, 1))
     link_person_to_user(ORG, person.id, worker.id, actor=owner)
     return worker
 

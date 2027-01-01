@@ -60,9 +60,7 @@ def _build(path: str):
         from app.services.access_domains import set_field_only
         assert set_field_only(tech_membership, True, office) is True
         person = _person(office, name="Synthetic Tech")
-        from app.services.local_time import local_today
-        year = local_today().year
-        _profile(person, office, 26, year=year, effective_from=local_today().replace(month=1, day=1))
+        _profile(person, office, 26, effective_from=date(2026, 1, 1))
         link_person_to_user(ORG, person.id, tech.id, actor=office)
 
         client = Client(organization_id=ORG, name="Synthetic Dental", email="customer@synthetic.test")

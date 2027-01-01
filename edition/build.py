@@ -85,6 +85,8 @@ def build(name,items):
  s=re.sub(r'(<div class="folio"><span>[^<]*</span><b>)\d+</b>',lambda m:m[1]+str(next(nums))+'</b>',s)
  s=s.replace('e.target.tagName === "INPUT"', '["INPUT","SELECT","A"].includes(e.target.tagName) || (e.target.tagName==="BUTTON" && e.key===" ")')
  assert 'next release' not in s and 'V2 · '+items[0][2] in s
+ from screens import current
+ s=current(s,name,pattern)
  (root/file).write_text(s)
  print(name,len(ids))
 build('contractor',contractor)

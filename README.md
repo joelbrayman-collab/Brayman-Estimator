@@ -4,7 +4,7 @@ The public site serves four self-contained books under /storybook/ in contractor
 
 ## Build
 
-Run `python3 -B edition/build.py` at the repository root in a full checkout with the history of storybooks/site. The builder reuses the embedded artwork, fonts and calculator from archived commit 4540c609d2419c1b9babb3777791abeb961aabb8. Edit the V2 text in edition/chapters.py. Earlier screenshots are labelled for historical context. The V2 workflow reference is application build e4098d134.
+Run `python3 -B edition/build.py` at the repository root in a full checkout with the history of storybooks/site. The builder reuses the embedded artwork, fonts and calculator from archived commit 4540c609d2419c1b9babb3777791abeb961aabb8. Edit the V2 text in edition/chapters.py. Application screenshots come from V2 build e4098d134f064414e5df04c5e3cdd93f3c506a0f, rendered in Chromium using isolated fictional jobs. The dated project drawings remain source illustrations. See edition/screens.py for placements, edition/screens for originals and the per-book JSON files for SHA-256 hashes.
 
 ## Check and publish
 

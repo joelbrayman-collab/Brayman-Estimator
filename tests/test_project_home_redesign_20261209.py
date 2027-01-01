@@ -147,8 +147,10 @@ def test_project_calendar_shows_only_this_projects_items(app):
     world = make_world()
     staff_user = User.query.filter_by(email=STAFF[0]).one()
     mine, other = world["project"], Project.query.filter_by(name="Hillside Garage (synthetic)").one()
-    _create(staff_user, title="Zebra pour for Lakeview", visibility="COMPANY", project_id=mine.id)
-    _create(staff_user, title="Quokka framing for Hillside", visibility="COMPANY", project_id=other.id)
+    from app.services.local_time import local_today
+    day = local_today().isoformat()
+    _create(staff_user, appointment_date=day, title="Zebra pour for Lakeview", visibility="COMPANY", project_id=mine.id)
+    _create(staff_user, appointment_date=day, title="Quokka framing for Hillside", visibility="COMPANY", project_id=other.id)
     staff = signed_in(app, STAFF)
     home = staff.get(f"/projects/{mine.id}").get_data(as_text=True)
     href = re.search(r'href="([^"]+)" data-project-calendar-button', home).group(1)

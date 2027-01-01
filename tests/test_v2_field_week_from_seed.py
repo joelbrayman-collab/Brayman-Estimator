@@ -483,10 +483,10 @@ def test_scenario_a_wrong_rate_invoice_is_paid_reversed_voided_remade_and_paid_w
     assert ServiceJobInvoice.query.filter_by(work_order_id=oid).count() == 2          # the voided one stays as the record
     fixed = sj.profit(ORG, oid)
     assert fixed["revenue"] == D("280.00") and fixed["parts_cost"] == before["parts_cost"] and fixed.get("labour_cost") == before.get("labour_cost")
-    assert (fixed["state"], fixed["labour_cost"], fixed["parts_cost"], fixed["profit"]) == ("OK", D("62.50"), D("20.00"), D("197.50"))
-    assert _profit_text(office, oid).startswith("Profit $197.50 on $280.00 (labour $62.50, parts $20.00)")
+    assert (fixed["state"], fixed["labour_cost"], fixed["parts_cost"], fixed["profit"]) == ("OK", D("62.40"), D("20.00"), D("197.60"))
+    assert _profit_text(office, oid).startswith("Profit $197.60 on $280.00 (labour $62.40, parts $20.00)")
     # the wrong invoice showed the lower profit (230.00 - 82.50), so the correction visibly raised it by the 50.00 rate difference
-    assert before["state"] == "OK" and before["profit"] == D("147.50")
+    assert before["state"] == "OK" and before["profit"] == D("147.60")
     _ok(submit(office, f"/service/{oid}/payments", data={"amount": "316.40", "method": "CHEQUE", "submission_token": "ab-p2"}))
     db.session.expire_all()
     assert db.session.get(ServiceJobInvoice, live.id).status == "PAID"
@@ -546,7 +546,7 @@ def test_scenario_b_quoted_call_with_wrong_tax_is_paid_reversed_voided_remade_an
     wrong = ServiceJobInvoice.query.filter_by(work_order_id=oid).one()
     assert (wrong.subtotal, wrong.total) == (D("200.00"), D("210.00"))
     first = sj.profit(ORG, oid)
-    assert first["state"] == "OK" and first["revenue"] == D("200.00") and first["labour_cost"] == D("46.88") and first["profit"] == D("153.12")
+    assert first["state"] == "OK" and first["revenue"] == D("200.00") and first["labour_cost"] == D("46.80") and first["profit"] == D("153.20")
     _ok(submit(office, f"/service/{oid}/payments", data={"amount": "210.00", "method": "E_TRANSFER", "submission_token": "bb-p1"}))
     db.session.expire_all()
     assert db.session.get(ServiceJobInvoice, wrong.id).status == "PAID" and not _void_form(office, oid)
@@ -556,7 +556,7 @@ def test_scenario_b_quoted_call_with_wrong_tax_is_paid_reversed_voided_remade_an
     assert D(db.session.get(ServiceJobInvoice, wrong.id).amount_paid) == D("0.00")
     reversed_profit = sj.profit(ORG, oid)
     assert (reversed_profit["revenue"], reversed_profit["profit"]) == (first["revenue"], first["profit"])   # tax and cash never touch profit
-    assert _profit_text(office, oid).startswith("Profit $153.12 on $200.00")
+    assert _profit_text(office, oid).startswith("Profit $153.20 on $200.00")
     assert _void_form(office, oid)
     _ok(submit(office, f"/service/{oid}/invoice/void", data={"reason": "Wrong HST"}))
     db.session.expire_all()
@@ -566,7 +566,7 @@ def test_scenario_b_quoted_call_with_wrong_tax_is_paid_reversed_voided_remade_an
     live = ServiceJobInvoice.query.filter(ServiceJobInvoice.work_order_id == oid, ServiceJobInvoice.status != "VOID").one()
     assert (live.subtotal, live.tax_amount, live.total) == (D("200.00"), D("26.00"), D("226.00"))
     again = sj.profit(ORG, oid)
-    assert (again["revenue"], again["profit"]) == (D("200.00"), D("153.12"))                                 # same revenue: only the tax was wrong
+    assert (again["revenue"], again["profit"]) == (D("200.00"), D("153.20"))                                 # same revenue: only the tax was wrong
     _ok(submit(office, f"/service/{oid}/payments", data={"amount": "226.00", "method": "E_TRANSFER", "submission_token": "bb-p2"}))
     db.session.expire_all()
     assert db.session.get(ServiceJobInvoice, live.id).status == "PAID"

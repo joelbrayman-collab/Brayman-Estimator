@@ -327,7 +327,7 @@ def test_sign_identity_and_change_order_freeze(app):
     project = _project()
     change_order = _approved_change_order(project)
     request = _create_co_request(change_order, user)
-    assert request.request_number.startswith("SIGN-2026-")
+    assert request.request_number.startswith(f"SIGN-{datetime.utcnow().year}-")
     assert request.organization_id == DEFAULT_ORGANIZATION_ID
     assert request.document_family == DOCUMENT_FAMILY_CHANGE_ORDER
     assert request.status == STATUS_CREATED

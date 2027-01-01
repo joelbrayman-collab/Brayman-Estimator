@@ -55,7 +55,9 @@ def _party(trade):
 def _linked(owner, email, name):
     worker = _worker_user(email)
     person = _person(owner, name=name)
-    _profile(person, owner, 26, effective_from=datetime(2026, 1, 1).date())
+    from app.services.local_time import local_today
+    year = local_today().year
+    _profile(person, owner, 26, year=year, effective_from=local_today().replace(month=1, day=1))
     link_person_to_user(ORG, person.id, worker.id, actor=owner)
     from app.models.user import UserMembership
     from app.services.access_domains import set_field_only
@@ -206,5 +208,5 @@ def test_trade_from_quote_to_closed_call_reconciles(app, client, trade, summary,
     money = final["money"]
     assert money["revenue"] == quote_total["subtotal"]
     assert money["hours"] == D("1.5")  # the withdrawn 15 h bills nothing and costs nothing
-    assert money["state"] == "OK" and money["labour_cost"] == D("46.88")
+    assert money["state"] == "OK" and money["labour_cost"] == D("46.80")
     assert Project.query.count() == projects

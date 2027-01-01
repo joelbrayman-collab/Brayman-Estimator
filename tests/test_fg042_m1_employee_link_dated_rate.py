@@ -66,9 +66,9 @@ def _person(owner, name="Synthetic Worker A", wage="26"):
     return OrganizationPerson.query.get(identity.id)
 
 
-def _profile(person, owner, wage, *, effective_from=None, **extra):
+def _profile(person, owner, wage, *, effective_from=None, year=2026, **extra):
     form = {"hourly_wage": str(wage), **extra}
-    inputs = LCP.parse_inputs(form, year=2026, company_wsib=D("3.55"))
+    inputs = LCP.parse_inputs(form, year=year, company_wsib=D("3.55"))
     profile, _ = LCP.save_profile(person, inputs, actor_user=owner, wsib_override=False, reason="t",
                                   effective_from=effective_from)
     return profile

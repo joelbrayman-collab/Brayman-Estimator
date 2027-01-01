@@ -49,13 +49,13 @@ def test_a_linked_worker_is_an_actual_and_the_table_is_complete_again(app):
     ben, kevin, project, activity = _setup()
     owner = _owner()
     person = _person(owner)
-    _profile(person, owner, 26, effective_from=date(2020, 1, 1))
+    _profile(person, owner, 26, year=TODAY.year, effective_from=TODAY.replace(month=1, day=1))
     link_person_to_user(ORG, person.id, kevin.id, actor=owner)
     e = submit_time(project_id=project.id, project_work_activity_id=activity.id, hours="4", work_date=TODAY, worker_user_id=kevin.id)
     approve_time(time_entry_id=e.id, reviewer_user_id=ben.id)
     t = assemble_project_labour_cost(ORG, project.id)["total"]
     assert t["cost_state"] == "OK" and t["gap_hours"] == D("0.00") and t["provisional_cost"] == D("0.00")
-    assert t["actual_cost"] == D("125.00") == assemble_monitor_v1(project, ORG)["with_approved_time"]["labour_cost"]
+    assert t["actual_cost"] == D("124.80") == assemble_monitor_v1(project, ORG)["with_approved_time"]["labour_cost"]
     assert t["cost_difference"] is not None
 
 

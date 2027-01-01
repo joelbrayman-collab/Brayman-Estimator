@@ -134,8 +134,8 @@ def test_phone_through_approval_invoice_payment_and_profit_with_every_bad_number
     assert sorted(p.amount for p in ServiceJobPayment.query.filter_by(invoice_id=inv.id)) == [D("1.50"), D("314.90")]
 
     money = sj.profit(ORG, oid)
-    assert (money["state"], money["revenue"], money["labour_cost"], money["parts_cost"], money["profit"]) == ("OK", D("280.00"), D("62.50"), D("20.00"), D("197.50"))
-    assert _profit_text(office, oid).startswith("Profit $197.50 on $280.00")
+    assert (money["state"], money["revenue"], money["labour_cost"], money["parts_cost"], money["profit"]) == ("OK", D("280.00"), D("62.40"), D("20.00"), D("197.60"))
+    assert _profit_text(office, oid).startswith("Profit $197.60 on $280.00")
 
 
 def test_changes_flat_rates_and_quote_prices_refuse_ambiguous_numbers(week):

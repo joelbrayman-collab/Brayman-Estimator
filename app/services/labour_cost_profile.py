@@ -252,13 +252,13 @@ def breakdown_json(result: dict) -> str:
 
 
 # ---------------------------------------------------------------------------------------------- company setting
-def company_wsib(organization_id: str) -> dict:
+def company_wsib(organization_id: str, *, year: int = CURRENT_YEAR) -> dict:
     """The company's WSIB rate per $100 (its newest setting), or the year's default class rate."""
     from app.models.person import OrganizationLabourCostSetting
 
     row = (OrganizationLabourCostSetting.query.filter_by(organization_id=organization_id)
            .order_by(OrganizationLabourCostSetting.id.desc()).first())
-    r = rates(CURRENT_YEAR)
+    r = rates(year)
     if row is None:
         return {"rate": r["wsib_default_per_100"], "label": r["wsib_default_class"], "is_default": True, "row": None}
     return {"rate": Decimal(str(row.wsib_rate_per_100)), "label": row.wsib_class_label or "", "is_default": False,

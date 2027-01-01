@@ -264,7 +264,7 @@ def test_whole_job_from_invitation_to_margin_stays_in_the_second_company(app, co
                                 hourly_wage=Decimal("26"), created_by_user_id=owner.id, updated_by_user_id=owner.id)
     db.session.add(person)
     db.session.commit()
-    LCP.save_profile(person, LCP.parse_inputs({"hourly_wage": "26"}, company_wsib=Decimal("3.55")), actor_user=owner,
+    LCP.save_profile(person, LCP.parse_inputs({"hourly_wage": "26"}, year=2026, company_wsib=Decimal("3.55")), actor_user=owner,
                      wsib_override=False, reason="synthetic", effective_from=date(2026, 1, 1))
     link_person_to_user(org, person.id, fred.id, actor=owner)
     loaded = LCP.loaded_rate_for(person)

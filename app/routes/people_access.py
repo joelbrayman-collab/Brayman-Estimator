@@ -671,6 +671,19 @@ def _employee_form(person=None, *, values=None, preview=None, status=200):
     return page, status
 
 
+def _cost_inputs(values, effective_from=None):
+    from app.services import labour_cost_profile as LCP
+    from app.services.local_time import local_today
+    from app.services.payroll_statutory import StatutoryYearError
+
+    year = (effective_from or local_today()).year
+    try:
+        wsib = LCP.company_wsib(_org(), year=year)
+    except StatutoryYearError as exc:
+        raise LCP.CostProfileError(f"Payroll rates for {year} are unavailable. Check the work date before saving.") from exc
+    return LCP.parse_inputs(values, company_wsib=wsib["rate"], year=year)
+
+
 @people_access_bp.route("/employees/new", methods=["GET", "POST"])
 def employee_new():
     from app.services import labour_cost_profile as LCP
@@ -680,7 +693,7 @@ def employee_new():
         return _employee_form(values={})
     values = {f: (request.form.get(f) or "").strip() for f in COST_FIELDS + IDENTITY_FIELDS}
     try:
-        inputs = LCP.parse_inputs(values, company_wsib=LCP.company_wsib(_org())["rate"])
+        inputs = _cost_inputs(values)
     except LCP.CostProfileError as exc:
         flash(str(exc), "error")
         return _employee_form(values=values, status=400)
@@ -713,13 +726,6 @@ def employee(person_id):
     if request.method == "GET":
         return _employee_form(person)
     values = {f: (request.form.get(f) or "").strip() for f in COST_FIELDS}
-    try:
-        inputs = LCP.parse_inputs(values, company_wsib=LCP.company_wsib(_org())["rate"])
-    except LCP.CostProfileError as exc:
-        flash(str(exc), "error")
-        return _employee_form(person, values=values, status=400)
-    if request.form.get("action") == "calculate":
-        return _employee_form(person, values=values, preview=LCP.calculate(inputs))
     effective_text = (request.form.get("effective_from") or "").strip()
     effective_from = None
     if effective_text:
@@ -728,6 +734,13 @@ def employee(person_id):
         except ValueError:
             flash("Effective from must be a date (YYYY-MM-DD).", "error")
             return _employee_form(person, values=values, status=400)
+    try:
+        inputs = _cost_inputs(values, effective_from)
+    except LCP.CostProfileError as exc:
+        flash(str(exc), "error")
+        return _employee_form(person, values=values, status=400)
+    if request.form.get("action") == "calculate":
+        return _employee_form(person, values=values, preview=LCP.calculate(inputs))
     try:
         _profile, result = LCP.save_profile(
             person, inputs, actor_user=current_user, wsib_override=bool(values["wsib_rate_per_100"]),

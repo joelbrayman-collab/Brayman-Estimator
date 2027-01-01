@@ -169,3 +169,30 @@ def test_employee_profile_failure_preserves_date_reason_and_wage_history(app, co
     assert db.session.get(OrganizationPerson, pid).hourly_wage == M("32.50")
     assert OrganizationPersonCostProfile.query.filter_by(person_id=pid).count() == 1
     assert OrganizationPersonWageEvent.query.filter_by(person_id=pid).count() == 0
+
+
+def test_year_boundary_preview_and_save_use_work_year_and_refuse_missing_rates(app, co):
+    from app.models.person import OrganizationPersonCostProfile as Profile
+
+    client = co["admin"]
+    _fresh()
+    data = dict(full_name="Synthetic January", mobile_number="6135550100", hourly_wage="32.50")
+    assert client.post("/settings/people/employees/new", data=data).status_code == 302
+    pid = OrganizationPerson.query.filter_by(full_name=data["full_name"]).one().id
+    url = f"/settings/people/employees/{pid}"
+    profiles = Profile.query.filter_by(person_id=pid)
+    count = profiles.count()
+    for year in (2026, 2027):
+        payload = dict(hourly_wage="32", effective_from=f"{year}-01-01", reason="Annual review")
+        _fresh()
+        preview = client.post(url, data=dict(payload, action="calculate"))
+        assert preview.status_code == 200 and f"and EI {year}" in preview.text
+        assert profiles.count() == count
+        _fresh()
+        assert client.post(url, data=payload).status_code == 302
+        count += 1
+        assert profiles.order_by(Profile.id.desc()).first().statutory_year == year
+    _fresh()
+    refused = client.post(url, data=dict(hourly_wage="33", effective_from="2099-01-01"))
+    assert refused.status_code == 400 and "Payroll rates for 2099 are unavailable" in refused.text
+    assert profiles.count() == count

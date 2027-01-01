@@ -120,7 +120,7 @@ def test_larger_job_through_guided_packages_time_change_invoices_margin_and_clos
     from tests.test_v2_scenario_c_rates_and_closeouts import _person
     rate = _person(big["org"], User.query.filter_by(email="rae@example.invalid").one(),
                    User.query.filter_by(email="finn@example.invalid").one(), "26")  # the worker's own dated cost profile
-    assert rate == M("31.25")
+    assert rate == {2026: M("31.25"), 2027: M("31.20")}[local_today().year]
     # mobile time: a double tap on a slow phone is one entry, not two
     assert _send_time(big, "8").status_code == 302
     assert _send_time(big, "8").status_code == 302
@@ -154,7 +154,7 @@ def test_larger_job_through_guided_packages_time_change_invoices_margin_and_clos
     report = PC.package_cost_report(project)
     rows = {r["package"].display_name: r for r in report["rows"]}
     framing, finishing = rows["Framing"], rows["Finishing"]
-    assert framing["estimate_hours"] == M("40.00") and framing["actual_hours"] == M("6.00") and framing["actual_labour"] == M("187.50")
+    assert framing["estimate_hours"] == M("40.00") and framing["actual_hours"] == M("6.00") and framing["actual_labour"] == 6 * rate
     assert finishing["change"] == M("1200.00") and framing["change"] == M("0.00")
     for r in report["rows"]:
         assert r["margin"] == r["revenue"] - r["forecast"] and r["revenue"] == r["estimate_sell"] + r["change"]

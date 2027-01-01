@@ -13,10 +13,10 @@ import pytest
 from app.services.labour_cost_profile import CostInputs, CostProfileError, calculate, parse_inputs, working_hours
 from app.services.payroll_statutory import StatutoryYearError, rates
 
-WORKER_A = CostInputs(hourly_wage=D("36"), truck_monthly=D("1100"), fuel_monthly=D("700"),
+WORKER_A = CostInputs(statutory_year=2026, hourly_wage=D("36"), truck_monthly=D("1100"), fuel_monthly=D("700"),
                       tool_allowance_annual=D("1000"), rrsp_percent=D("2"), health_premium_monthly=D("0"),
                       wsib_rate_per_100=D("3.55"))
-WORKER_B = CostInputs(hourly_wage=D("26"), wsib_rate_per_100=D("3.55"))
+WORKER_B = CostInputs(statutory_year=2026, hourly_wage=D("26"), wsib_rate_per_100=D("3.55"))
 
 
 def _row(result, key):
@@ -56,18 +56,18 @@ def test_worker_b_reproduces_the_verified_sheet():
 
 
 def test_cpp2_stops_at_the_yampe_and_ei_at_the_maximum_insurable():
-    high = calculate(CostInputs(hourly_wage=D("60"), wsib_rate_per_100=D("0")))  # 124,800 a year
+    high = calculate(CostInputs(statutory_year=2026, hourly_wage=D("60"), wsib_rate_per_100=D("0")))  # 124,800 a year
     r = rates(2026)
     assert _row(high, "cpp2") == D("416.00")  # 4 % x (85,000 - 74,600), not of the whole excess
     assert _row(high, "cpp") == (r["cpp_rate"] * (r["cpp_ympe"] - r["cpp_basic_exemption"])).quantize(D("0.01"))
     assert _row(high, "ei") == D("1572.30")
-    between = calculate(CostInputs(hourly_wage=D("38"), wsib_rate_per_100=D("0")))  # 79,040: between YMPE and YAMPE
+    between = calculate(CostInputs(statutory_year=2026, hourly_wage=D("38"), wsib_rate_per_100=D("0")))  # 79,040: between YMPE and YAMPE
     assert _row(between, "cpp2") == D("177.60")
 
 
 def test_the_health_premium_carries_no_cpp_ei_or_wsib():
     base = calculate(WORKER_B)
-    with_premium = calculate(CostInputs(hourly_wage=D("26"), health_premium_monthly=D("250"),
+    with_premium = calculate(CostInputs(statutory_year=2026, hourly_wage=D("26"), health_premium_monthly=D("250"),
                                         wsib_rate_per_100=D("3.55")))
     for key in ("cpp", "cpp2", "ei", "wsib"):
         assert _row(with_premium, key) == _row(base, key), key
@@ -75,7 +75,7 @@ def test_the_health_premium_carries_no_cpp_ei_or_wsib():
 
 
 def test_rrsp_is_on_wages_and_the_tool_allowance_is_pensionable():
-    tools = calculate(CostInputs(hourly_wage=D("26"), tool_allowance_annual=D("1000"), rrsp_percent=D("2"),
+    tools = calculate(CostInputs(statutory_year=2026, hourly_wage=D("26"), tool_allowance_annual=D("1000"), rrsp_percent=D("2"),
                                  wsib_rate_per_100=D("3.55")))
     base = calculate(WORKER_B)
     assert _row(tools, "rrsp") == D("1081.60")  # 2 % of 54,080 wages, not of the allowance
@@ -125,3 +125,11 @@ def test_employee_costs_allow_grouping_and_explicit_units():
                           company_wsib=D("3.55"))
     assert (inputs.hourly_wage, inputs.paid_hours_per_year, inputs.truck_monthly,
             inputs.rrsp_percent, inputs.wsib_rate_per_100) == tuple(map(D, ["32.50", "2080", "1100.50", "2.5", ".5"]))
+
+def test_2027_contribution_limits_keep_prior_year_available():
+    result = calculate(CostInputs(hourly_wage=D("60"), wsib_rate_per_100=D("3.42"), statutory_year=2027))
+    assert _row(result, "cpp") == D("4209.00")
+    assert _row(result, "cpp2") == D("428.00")
+    assert _row(result, "ei") == D("1625.57")
+    assert rates(2027)["wsib_default_per_100"] == D("3.42")
+    assert rates(2026)["wsib_default_per_100"] == D("3.55")

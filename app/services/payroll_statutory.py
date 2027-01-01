@@ -35,9 +35,24 @@ STATUTORY = {
         "wsib_default_class": "G3 (building exterior construction)",
         "ontario_eht_rate": D("0"),
     },
+    # CRA T4127 January 2027, chapter 8, CPP/CPP2 and EI outside Quebec.
+    # https://www.wsib.ca/en/2027premiumrates (G3 default only)
+    2027: {
+        "cpp_rate": D("0.0575"),
+        "cpp_ympe": D("76700"),
+        "cpp_basic_exemption": D("3500"),
+        "cpp2_rate": D("0.04"),
+        "cpp2_yampe": D("87400"),
+        "ei_employee_rate": D("0.0164"),
+        "ei_employer_multiplier": D("1.4"),
+        "ei_max_insurable": D("70800"),
+        "wsib_default_per_100": D("3.42"),
+        "wsib_default_class": "G3 (building exterior construction)",
+        "ontario_eht_rate": D("0"),
+    },
 }
 
-CURRENT_YEAR = 2026
+CURRENT_YEAR = 2027
 
 
 class StatutoryYearError(LookupError):

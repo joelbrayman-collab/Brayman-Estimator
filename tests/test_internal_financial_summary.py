@@ -97,7 +97,11 @@ def env():
 
 
 def _add_employee(d, values):
-    d.post("/settings/people/employees/new", data=dict(values, action="save"))
+    # Reproduce the two hand-verified November 2026 cost sheets even after a year change.
+    from datetime import date
+    from unittest.mock import patch
+    with patch("app.services.local_time.local_today", return_value=date(2026, 11, 2)):
+        d.post("/settings/people/employees/new", data=dict(values, action="save"))
     return OrganizationPerson.query.filter_by(full_name=values["full_name"]).one()
 
 

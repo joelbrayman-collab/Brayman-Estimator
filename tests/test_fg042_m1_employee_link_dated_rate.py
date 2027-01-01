@@ -68,7 +68,7 @@ def _person(owner, name="Synthetic Worker A", wage="26"):
 
 def _profile(person, owner, wage, *, effective_from=None, **extra):
     form = {"hourly_wage": str(wage), **extra}
-    inputs = LCP.parse_inputs(form, company_wsib=D("3.55"))
+    inputs = LCP.parse_inputs(form, year=2026, company_wsib=D("3.55"))
     profile, _ = LCP.save_profile(person, inputs, actor_user=owner, wsib_override=False, reason="t",
                                   effective_from=effective_from)
     return profile
@@ -76,14 +76,14 @@ def _profile(person, owner, wage, *, effective_from=None, **extra):
 
 # ----------------------------------------------------------------------------------------- other employment cost
 def test_other_cost_is_zero_by_default_and_changes_nothing(app):
-    base = LCP.calculate(LCP.CostInputs(hourly_wage=D("26"), wsib_rate_per_100=D("3.55")))
+    base = LCP.calculate(LCP.CostInputs(statutory_year=2026, hourly_wage=D("26"), wsib_rate_per_100=D("3.55")))
     assert base["loaded_rate"] == D("31.25")
     assert not any(r["key"] == "other" for r in base["rows"])
 
 
 def test_other_cost_is_added_as_a_plain_annual_cost(app):
     inputs = LCP.parse_inputs({"hourly_wage": "26", "other_employment_cost_annual": "1928",
-                               "other_employment_cost_note": "Safety boot programme"}, company_wsib=D("3.55"))
+                               "other_employment_cost_note": "Safety boot programme"}, year=2026, company_wsib=D("3.55"))
     result = LCP.calculate(inputs)
     row = next(r for r in result["rows"] if r["key"] == "other")
     assert row["per_year"] == D("1928.00")

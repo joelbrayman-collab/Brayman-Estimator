@@ -47,10 +47,10 @@ def _users():
 def test_package_report_and_monitor_price_the_same_hours_at_each_persons_rate_on_the_work_date(app, big):
     org = big["org"]
     rae, finn, ola = _users()
-    r_finn, r_ola = _person(org, rae, finn, "26"), _person(org, rae, ola, "41.37")
+    r_finn, r_ola = _person(org, rae, finn, "26", year=2026), _person(org, rae, ola, "41.37", year=2026)
     # Finn's pay changes on 24 Dec: earlier work keeps the earlier rate (nothing is rewritten), later work uses the new one
     person = OrganizationPerson.query.filter_by(email_address=f"p{finn.id}@example.invalid").one()
-    LCP.save_profile(person, LCP.parse_inputs({"hourly_wage": "30"}, company_wsib=M("3.55")), actor_user=rae, wsib_override=False,
+    LCP.save_profile(person, LCP.parse_inputs({"hourly_wage": "30"}, year=2026, company_wsib=M("3.55")), actor_user=rae, wsib_override=False,
                      reason="raise", effective_from=date(2026, 12, 24))
     new_rate = LCP.loaded_rate_on(person.id, date(2026, 12, 26)) if hasattr(LCP, "loaded_rate_on") else None
     from app.services.employee_rates import loaded_rate_on
@@ -78,7 +78,7 @@ def test_package_report_and_monitor_price_the_same_hours_at_each_persons_rate_on
 def test_a_missing_person_profile_or_profile_in_force_is_incomplete_with_the_gap_hours_and_no_margin(app, big):
     org = big["org"]
     rae, finn, ola = _users()
-    _person(org, rae, finn, "26")
+    _person(org, rae, finn, "26", year=2026)
     _entry(big, finn, 5, date(2025, 12, 20))   # before the profile was in force
     _entry(big, ola, 3, date(2026, 12, 21))    # worker with no linked person at all
     _entry(big, finn, 2, date(2026, 12, 22))   # fully covered
@@ -109,7 +109,7 @@ def test_closeout_records_the_incomplete_state_and_later_records_are_new_never_r
     assert payload["cost_state"] == "INCOMPLETE" and payload["gap_hours"] == "6.00" and payload["totals"]["margin"] is None
     assert all(p["margin"] is None and p["forecast"] is None for p in payload["packages"] if p["name"] == "Framing")
     assert _post(a, f"/projects/{pid}/package-controls", note="Early").status_code == 302  # replay: nothing new
-    _person(org, rae, finn, "26")  # the mapping is fixed afterwards
+    _person(org, rae, finn, "26", year=2026)  # the mapping is fixed afterwards
     db.session.expire_all()
     assert db.session.get(ProjectCloseoutRecord, first.id).report_json == first_json  # history is not rewritten
     assert _post(a, f"/projects/{pid}/package-controls", note="Complete").status_code == 302
@@ -150,7 +150,7 @@ def _unassign(big, element="Framing", stage="none"):
 def test_approved_hours_on_unassigned_or_stale_work_count_once_in_hours_cost_and_closeout(app, big, stage):
     org = big["org"]
     rae, finn, ola = _users()
-    r = _person(org, rae, finn, "26")
+    r = _person(org, rae, finn, "26", year=2026)
     _unassign(big, "Framing", stage)
     _entry(big, finn, 5, date(2026, 12, 22))
     project = db.session.get(Project, big["project"].id)
@@ -192,7 +192,7 @@ def test_billed_change_order_work_with_no_package_is_revenue_once_and_forecast_d
 
     org = big["org"]
     rae, finn, ola = _users()
-    _person(org, rae, finn, "26")
+    _person(org, rae, finn, "26", year=2026)
     project = db.session.get(Project, big["project"].id)
     base = PC.package_cost_report(project)
     chg = create_change_order(project=project, title="Extra footing", markup_percent=10, tax_percent=13, organization_id=org)
@@ -216,8 +216,8 @@ def test_billed_change_order_work_with_no_package_is_revenue_once_and_forecast_d
 def test_totals_tie_to_the_monitor_to_the_cent_and_any_rounding_is_shown(app, big):
     org = big["org"]
     rae, finn, ola = _users()
-    _person(org, rae, finn, "26.37")
-    _person(org, rae, ola, "41.37")
+    _person(org, rae, finn, "26.37", year=2026)
+    _person(org, rae, ola, "41.37", year=2026)
     for i, h in enumerate(("0.37", "1.13", "2.07", "0.61")):
         _entry(big, finn if i % 2 else ola, h, date(2026, 12, 14 + i), element="Framing" if i < 2 else "Finishing")
     _unassign(big, "Finishing", 999999)
@@ -237,7 +237,7 @@ def test_commitments_are_not_posted_cost_and_posted_cost_counts_once_with_the_mo
 
     org = big["org"]
     rae, finn, ola = _users()
-    _person(org, rae, finn, "26")
+    _person(org, rae, finn, "26", year=2026)
     _entry(big, finn, 8, date(2026, 12, 22))
     project = db.session.get(Project, big["project"].id)
     framing = big["packages"]["Framing"]
@@ -278,7 +278,7 @@ def test_posted_cost_above_every_commitment_and_estimate_raises_the_forecast_not
 
     org = big["org"]
     rae, finn, ola = _users()
-    _person(org, rae, finn, "26")
+    _person(org, rae, finn, "26", year=2026)
     project = db.session.get(Project, big["project"].id)
     base = PC.package_cost_report(project)["totals"]
     create_direct_cost_actual(project, cost_class="material", amount="50000.00", incurred_on=date(2026, 12, 23),

@@ -80,8 +80,8 @@ def test_dated_profiles_price_each_day_at_its_own_rate_and_one_gap_blocks_the_ma
     _approved_time(worker, owner, project, activity, 6, date(2026, 11, 2))
     _approved_time(worker, owner, project, activity, 4, date(2026, 11, 20))
     timed = _timed(project)
-    old, new = LCP.calculate(LCP.parse_inputs({"hourly_wage": "26"}, company_wsib=D("3.55")))["loaded_rate"], \
-        LCP.calculate(LCP.parse_inputs({"hourly_wage": "30"}, company_wsib=D("3.55")))["loaded_rate"]
+    old, new = LCP.calculate(LCP.parse_inputs({"hourly_wage": "26"}, year=2026, company_wsib=D("3.55")))["loaded_rate"], \
+        LCP.calculate(LCP.parse_inputs({"hourly_wage": "30"}, year=2026, company_wsib=D("3.55")))["loaded_rate"]
     assert timed["state"] == "OK" and timed["labour_cost"] == 6 * old + 4 * new
     _approved_time(other, owner, project, activity, 1, date(2026, 11, 20))  # someone not linked to an employee
     assert _timed(project)["state"] == "INCOMPLETE"

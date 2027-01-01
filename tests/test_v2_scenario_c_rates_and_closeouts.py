@@ -30,14 +30,15 @@ from tests.test_v2_scenario_c_larger_job import _hours, _send_time, big  # noqa:
 pytestmark = pytest.mark.no_office_auth
 
 
-def _person(org, owner, user, wage):
+def _person(org, owner, user, wage, *, year=None):
+    year = year or local_today().year
     person = OrganizationPerson(organization_id=org, full_name=f"{user.display_name} (person)", address="2 Synthetic Rd",
                                 mobile_number="555-0102", email_address=f"p{user.id}@example.invalid", hourly_wage=M(wage),
                                 created_by_user_id=owner.id, updated_by_user_id=owner.id)
     db.session.add(person)
     db.session.commit()
-    LCP.save_profile(person, LCP.parse_inputs({"hourly_wage": str(wage)}, company_wsib=M("3.55")), actor_user=owner,
-                     wsib_override=False, reason="synthetic", effective_from=date(2026, 1, 1))
+    LCP.save_profile(person, LCP.parse_inputs({"hourly_wage": str(wage)}, year=year, company_wsib=M("3.55")), actor_user=owner,
+                     wsib_override=False, reason="synthetic", effective_from=date(year, 1, 1))
     link_person_to_user(org, person.id, user.id, actor=owner)
     return LCP.loaded_rate_for(person)
 

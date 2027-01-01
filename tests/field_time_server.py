@@ -136,12 +136,14 @@ def main():
                                  address="1 Test Rd", mobile_number="613-555-0100",
                                  email_address=KEVIN[0], hourly_wage=Decimal("26"))
         link_person_to_user(org, identity.id, worker.id, actor=owner)
-        inputs = lcp.parse_inputs({"hourly_wage": "26", "other_employment_cost_annual": "1446",
+        # The browser walk checks a fixed $32/hour. Use the allowance for the year of work.
+        allowance = {2026: "1446", 2027: "1546.13"}[local_today().year]
+        inputs = lcp.parse_inputs({"hourly_wage": "26", "other_employment_cost_annual": allowance,
                                    "other_employment_cost_note": "Synthetic equipment allowance"},
                                   company_wsib=Decimal("3.55"))
         profile, _ = lcp.save_profile(db.session.get(OrganizationPerson, identity.id), inputs,
                                       actor_user=owner, wsib_override=False, reason="Synthetic browser test",
-                                      effective_from=local_today() - timedelta(days=30))
+                                      effective_from=local_today().replace(month=1, day=1))
         assert profile.loaded_rate == Decimal("32.00")
         db.session.commit()
         facts["workdir"] = workdir

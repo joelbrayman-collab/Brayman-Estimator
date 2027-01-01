@@ -1,14 +1,13 @@
-# CalibraytAI storybooks — website files
+# CalibraytAI V2 Storybooks
 
-Built storybooks for https://calibraytai.com/storybook/ (HostPapa VPS). Each page carries `noindex, nofollow`.
+The public site serves four self-contained books under /storybook/ in contractor, supplier-connection, bmr-winchester and kbc. Append #v2 to open the new chapters. The supplier editions describe proposals. They imply no endorsement or signed agreement.
 
-| Address | Book |
-|---|---|
-| /storybook/contractor/ | The Contractor Storybook |
-| /storybook/supplier-connection/ | CalibraytAI — Supplier Connection (supplier-neutral master) |
-| /storybook/bmr-winchester-<private>/ | Your Price in More Estimates — BMR Winchester (proposal for discussion) |
-| /storybook/kbc-<private>/ | Supplier Connection — prepared for KBC, Kemptville (proposal for discussion) |
+## Build
 
-Install or update: run `install_storybooks.sh` as root in WHM Terminal. Sources: `docs/storybook/supplier-editions/` on `feature/supplier-storybook-editions`.
+Run `python3 -B edition/build.py` at the repository root in a full checkout with the history of storybooks/site. The builder reuses the embedded artwork, fonts and calculator from archived commit 4540c609d2419c1b9babb3777791abeb961aabb8. Edit the V2 text in edition/chapters.py. Earlier screenshots are labelled for historical context. The V2 workflow reference is application build e4098d134.
 
-The BMR and KBC editions are not at guessable addresses. The install script makes a random name for each once, on the server only (`/root/calibrayt-storybook-links.txt`, readable by root), reuses it on every run and prints the two private links at the end. The names are not in GitHub. `/storybook/` itself does not list its folders. Anyone who is given a private link can open it, so give each only to that supplier.
+## Check and publish
+
+With Playwright Chromium and Poppler installed, run `python3 edition/check.py /path/to/empty-output-directory` to test navigation and layout at 320, 390, 820 and 1366 pixels and create offline PDFs. Keep generated evidence outside the site. Check supplier calculations against the application before changing the worksheet.
+
+Back up and verify the four existing index.html files. Publish only the corresponding storybook/<edition>/index.html files from the tested revision. Preserve all other host paths. The historical installer is for the original migration only. Verify the public responses on both domains against the tested files.

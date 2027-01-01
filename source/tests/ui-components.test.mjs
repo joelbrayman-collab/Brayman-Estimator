@@ -36,15 +36,15 @@ async function readCssTree(directory) {
 }
 
 test("emits the Website's responsive layout protections", async () => {
-  const css = await readCssTree(path.join(root, "dist"));
+  const css = await readCssTree(path.join(root, process.env.STATIC_EXPORT === "1" ? "out" : "dist"));
 
   assert.match(css, /html\{scroll-behavior:smooth\}/);
   assert.match(css, /\.tools-row\{/);
   assert.match(css, /\.tool-calculator-layout\{/);
   assert.match(css, /\.stair-diagram\{/);
-  assert.match(css, /@media\s*\(width<=640px\)/);
-  assert.match(css, /@media\s*\(width<=520px\)/);
-  assert.match(css, /@media\s*\(width<=860px\)/);
+  assert.match(css, /@media\s*\((?:width<=|max-width:)640px\)/);
+  assert.match(css, /@media\s*\((?:width<=|max-width:)520px\)/);
+  assert.match(css, /@media\s*\((?:width<=|max-width:)860px\)/);
   assert.doesNotMatch(css, /scroll-fade-reveal-b|tw-shimmer/);
 });
 

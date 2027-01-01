@@ -1,1 +1,26 @@
-import {PhasePage} from "../site"; export default function Page(){return <PhasePage data={{name:"CONTRACT",title:"Carry the approved project forward.",description:"CalibraytAI carries approved scope, pricing, allowances, exclusions and commercial decisions into the documents that govern the work.",image:"/05-contract-jobsite-signing-approved-locked.png",eyebrow:"WHAT CONTRACT CONNECTS",features:[{title:"Approved scope",text:"Use the approved estimate as the commercial foundation for the project."},{title:"Contract terms",text:"Connect the agreed scope and commercial terms to the construction agreement."},{title:"Warranty documentation",text:"Keep warranty obligations attached to the same approved project record."},{title:"Controlled baseline",text:"Create a clear starting point for execution, changes and reconciliation."}]}}/>}
+import {PhasePage} from "../site";
+export default function Page(){return <PhasePage data={{
+  "name": "CONTRACT",
+  "title": "From estimate review to customer signature.",
+  "description": "The contractor reviews the job and approves the estimate. The customer receives a proposal based on that approved version.",
+  "image": "/05-contract-jobsite-signing-approved-locked.png",
+  "eyebrow": "WHAT TO REVIEW",
+  "features": [
+    {
+      "title": "Review the estimate",
+      "text": "Open the detailed lines to check the work, quantities and pricing."
+    },
+    {
+      "title": "Check profitability",
+      "text": "Review projected costs and profit before approving the estimate."
+    },
+    {
+      "title": "Request a signature",
+      "text": "Preview the proposal and confirm the recipient before requesting a signature."
+    },
+    {
+      "title": "Follow up",
+      "text": "Personalize the subject and message for a one-time reminder. Scheduled reminders continue separately."
+    }
+  ]
+}}/>}

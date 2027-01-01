@@ -111,3 +111,7 @@ The timeout defaults can be overridden for a controlled canary with `SITES_INSTA
 
 - [vinext Documentation](https://github.com/cloudflare/vinext)
 - [Drizzle D1 Guide](https://orm.drizzle.team/docs/get-started/d1-new)
+
+## CalibraytAI public site on HostPapa
+
+From source/ run npm ci, npm run build:static, npm run check:static and npm run test:static. Publish only the generated out/ tree on the website static branch. The static target uses Next.js directory indexes and ES2020 for calculator arithmetic. The separate Cloudflare worker and database bindings belong to the Sites target. Preserve the separately hosted /storybook/ and Training Centre. Verify both public domains and the three sign-in destinations after publication.

@@ -88,6 +88,7 @@ export function calculateConcretePour(input) {
   const wasteM3 = baseM3 * wastePercent / 100;
   const adjustedM3 = baseM3 + wasteM3;
   const recommendedOrderM3 = ceilRatio(adjustedM3, orderIncrementM3) * orderIncrementM3;
+  /** @type {{baseM3:number, wasteM3:number, adjustedM3:number, recommendedOrderM3:number, sections:typeof sections, bagCount?:number, truckCount?:number}} */
   const result = {baseM3,wasteM3,adjustedM3,recommendedOrderM3,sections};
   if (input.bagYieldM3 !== undefined) result.bagCount = ceilRatio(adjustedM3, positiveNumber(input.bagYieldM3,"bagYieldM3"));
   if (input.truckCapacityM3 !== undefined) result.truckCount = ceilRatio(adjustedM3, positiveNumber(input.truckCapacityM3,"truckCapacityM3"));

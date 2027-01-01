@@ -220,3 +220,34 @@
 .calc-icon-link:focus-visible{outline:3px solid var(--gold2);outline-offset:4px}
 @media(max-width:820px){.tools-hero-grid{grid-template-columns:1fr;gap:28px}.calc-icon-link{width:180px}}
 @media(max-width:640px){.calc-icon-link{width:160px}}
+
+/* V2: preserve contrast on narrow screens and keep job choices reachable. */
+.hero .kicker { color:var(--gold2);font-size:15px;margin-bottom:12px }
+.hero h1 {font-size:clamp(36px,4.65vw,62px)}
+.hero-copy-inner {max-width:590px}
+.hero .actions .btn {text-align:center}
+:focus-visible {outline:3px solid #1675cd;outline-offset:4px}
+@media(max-width:800px){
+  .hero-art:after{background:linear-gradient(90deg,#061426f7,#061426bd)}
+  .hero-copy{padding:128px 22px 54px}
+  .hero p:not(.kicker){font-size:18px;line-height:1.45}
+  .section{padding:50px 20px}
+  .section h2,.contrast-copy h2,.page-hero h1,.connection-hero h1{overflow-wrap:anywhere}
+}
+@media(max-width:480px){.hero .actions .btn{flex:1 1 100%}.hero h1{font-size:clamp(30px,8vw,38px)}}
+@media(min-width:801px){
+  .hero-art:after{background:linear-gradient(90deg,#061426 0%,rgba(6,20,38,.96) 28%,rgba(6,20,38,.8) 43%,transparent 74%)}
+}
+@media(max-width:800px){
+  .band-inner{padding:8px 18px 14px;gap:8px;align-items:center;flex-direction:column}
+  .brand{width:174px}
+  .brand img{height:68px;object-position:center}
+  .nav{display:grid;grid-template-columns:repeat(3,1fr);width:100%;gap:5px;margin:0}
+  .nav a[href="/"]{display:none}
+  .nav a{padding:13px 0;text-align:center;font-size:12px}
+  .hero{min-height:0}
+  .hero-calc-icon{width:72px;height:72px}
+  .hero-copy{padding:50px 20px 48px}
+  .hero .kicker{margin-bottom:32px;font-size:13px}
+  .hero .actions{gap:10px}
+}

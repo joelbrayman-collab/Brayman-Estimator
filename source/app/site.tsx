@@ -1,7 +1,7 @@
 const phases = ["plan","price","contract","build","monitor","learn"] as const;
 
 export function Header({active="home"}:{active?:string}) {
-  return <header className="top-band"><div className="band-inner"><a className="brand" href="/"><img src="/calibraytai-logo-v1.png" alt="CalibraytAI approved logo"/></a><nav className="nav"><a className={active==="home"?"active":""} href="/">HOME</a>{phases.map(p=><a key={p} className={active===p?"active":""} href={"/"+p}>{p.toUpperCase()}</a>)}</nav></div></header>
+  return <header className="top-band"><div className="band-inner"><a className="brand" href="/"><img src="/calibraytai-logo-v1.png" alt="CalibraytAI home"/></a><nav className="nav"><a className={active==="home"?"active":""} href="/">HOME</a>{phases.map(p=><a key={p} className={active===p?"active":""} href={"/"+p+"/"}>{p.toUpperCase()}</a>)}</nav></div></header>
 }
 
 export const LINKS = {
@@ -29,5 +29,5 @@ export type PhaseData={name:string;title:string;description:string;image:string;
 
 export function PhasePage({data}:{data:PhaseData}){
   const active=data.name.toLowerCase();
-  return <><Header active={active}/><section className={`page-hero page-hero-${active}`}><div className="wrap"><div className="phase-copy"><span className="phase-label">{data.name}</span><h1>{data.title}</h1><p>{data.description}</p><div className="phase-nav">{phases.map(p=><a key={p} className={active===p?"active":""} href={"/"+p}>{p.toUpperCase()}</a>)}</div></div><div className={`phase-visual phase-visual-${active}`}><img src={data.image} alt="CalibraytAI approved visual"/></div></div></section><section className="section light"><div className="wrap"><p className="eyebrow">{data.eyebrow}</p><h2>{data.name} becomes part of one authoritative project record.</h2><div className="feature-list">{data.features.map(f=><div className="feature" key={f.title}><h3>{f.title}</h3><p>{f.text}</p></div>)}</div></div></section><section className="quote-band"><strong>Construction intelligence. Calibrated.</strong></section><Footer/></>
+  return <><Header active={active}/><section className={`page-hero page-hero-${active}`}><div className="wrap"><div className="phase-copy"><span className="phase-label">{data.name}</span><h1>{data.title}</h1><p>{data.description}</p><div className="phase-nav">{phases.map(p=><a key={p} className={active===p?"active":""} href={"/"+p+"/"}>{p.toUpperCase()}</a>)}</div></div><div className={`phase-visual phase-visual-${active}`}><img src={data.image} alt="Illustration of this stage of the job"/></div></div></section><section className="section light"><div className="wrap"><p className="eyebrow">{data.eyebrow}</p><h2>What to do at this stage</h2><div className="feature-list">{data.features.map(f=><div className="feature" key={f.title}><h3>{f.title}</h3><p>{f.text}</p></div>)}</div></div></section><section className="quote-band"><a className="btn primary" href={active==="learn"?LINKS.training:"/"+phases[phases.indexOf(active as typeof phases[number])+1]+"/"}>{active==="learn"?"Open the Training Centre":"Next: "+phases[phases.indexOf(active as typeof phases[number])+1].toUpperCase()+" →"}</a></section><Footer/></>
 }
